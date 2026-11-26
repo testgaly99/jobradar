@@ -1,4 +1,4 @@
-import { chromeStatus, pruefeGrenzfaelle, type GrenzBelege } from "./cv-chrome.ts";
+import { chromeLaden, chromeStatus, pruefeGrenzfaelle, type GrenzBelege } from "./cv-chrome.ts";
 import { kannGenauer } from "./cv-browser-daten.ts";
 import type { BrowserErgebnis, Gespeichert, RechenCv } from "./cv-ausloeser.ts";
 import type { Anforderung } from "./cv-ergebnis.ts";
@@ -42,4 +42,13 @@ export async function genauerPruefen(d: GrenzDaten, speichern: (daten: BrowserEr
       return [cv, n && !(n.farbe === "gelb" && n.grund === "nicht_pruefbar") ? n : e];
     })) })) };
   try { return (await speichern(daten)).art === "fehler" ? "fehler" : "fertig"; } catch { return "fehler"; }
+}
+
+export const RUECKFRAGE_TEXT = "Chrome lädt dafür einmalig Gemini Nano herunter, ein KI-Modell von Google. Es wird von Chrome auf diesem Computer gespeichert "
+  + "(nicht bei jobradar) und steht danach allen Websites in Chrome zur Verfügung. Der Download ist mehrere GB groß; Chrome verlangt dafür etwa 22 GB freien Speicher. "
+  + "Dein CV bleibt auf deinem Gerät – die KI prüft nur hier im Browser. Ohne diese KI siehst du Grün und Gelb, aber kein Rot.";
+
+// Der erste Klick zeigt nur die Rückfrage; erst "Jetzt laden" ruft das auf (und ist die Nutzergeste), "Abbrechen" tut nichts.
+export async function nachRueckfrage(entscheidung: "laden" | "abbrechen", fortschritt: (anteil: number) => void): Promise<boolean | null> {
+  return entscheidung === "laden" ? chromeLaden(fortschritt) : null;
 }

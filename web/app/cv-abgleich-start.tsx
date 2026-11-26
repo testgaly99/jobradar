@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Ziel } from "@/lib/cv-ausloeser";
 import { abgleichen } from "@/lib/cv-worker-start";
-import { chromeLaden } from "@/lib/cv-chrome";
-import { chromeAngebot, genauerPruefen, type GrenzDaten } from "@/lib/cv-genauer";
+import { RUECKFRAGE_TEXT, chromeAngebot, genauerPruefen, nachRueckfrage, type GrenzDaten } from "@/lib/cv-genauer";
 import { abgleichGrenzfaelle, abgleichSpeichern, abgleichVerbessern, abgleichVorbereiten, gemerkteZiele } from "./cv-abgleich-actions";
 
-type Anzeige = { art: "ruhe" | "laeuft" | "fehler" | "angebot" | "genau" } | { art: "laedt"; anteil: number } | { art: "text_fehlt"; name: string };
+type Anzeige = { art: "ruhe" | "laeuft" | "fehler" | "angebot" | "rueckfrage" | "genau" } | { art: "laedt"; anteil: number } | { art: "text_fehlt"; name: string };
 const GRENZE = 20; // höchstens 20 Rechnungen je Seitenbesuch
 
 // Mit ziel: rechnet beim Öffnen dieses Ziels. Ohne ziel: hört auf Merken und CV-Änderungen (eine Instanz je Seite).
@@ -47,10 +46,15 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
     setAnzeige(r === "fehler" ? { art: "fehler" } : { art: "ruhe" });
     if (r === "fertig") { router.refresh(); nachherRef.current?.(); }
   };
-  // chromeLaden steht bewusst als Erstes im Klick (Nutzeraktion nötig); danach werden die Grenzfälle geprüft.
+  const knopf = useRef<HTMLButtonElement>(null), ja = useRef<HTMLButtonElement>(null);
+  const [fokusZurueck, setFokusZurueck] = useState(false);
+  useEffect(() => { if (anzeige.art === "rueckfrage") ja.current?.focus(); }, [anzeige.art]);
+  useEffect(() => { if (fokusZurueck && anzeige.art === "angebot") { knopf.current?.focus(); setFokusZurueck(false); } }, [fokusZurueck, anzeige.art]);
+  const abbrechen = () => { setAnzeige({ art: "angebot" }); setFokusZurueck(true); };
+  // "Jetzt laden" ist die Nutzergeste: nachRueckfrage/chromeLaden steht bewusst als Erstes im Klick; danach werden die Grenzfälle geprüft.
   const laden = async () => {
     setAnzeige({ art: "laedt", anteil: 0 });
-    if (await chromeLaden((anteil) => setAnzeige({ art: "laedt", anteil }))) await genauer();
+    if (await nachRueckfrage("laden", (anteil) => setAnzeige({ art: "laedt", anteil }))) await genauer();
     else setAnzeige({ art: "fehler" });
   };
 
@@ -81,7 +85,16 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
   }, [schluessel, rechne]);
 
   if (anzeige.art === "angebot") {
-    return <p className="gedaempft"><button type="button" onClick={laden}>Genauer prüfen: Chrome-KI einmalig laden (mehrere GB, etwa 22 GB freier Speicher nötig)</button></p>;
+    return <p className="gedaempft"><button type="button" ref={knopf} onClick={() => setAnzeige({ art: "rueckfrage" })}>Genauer prüfen: Chrome-KI einmalig laden (mehrere GB, etwa 22 GB freier Speicher nötig)</button></p>;
+  }
+  if (anzeige.art === "rueckfrage") {
+    return (
+      <div role="group" aria-labelledby="chrome-ki-rueckfrage" className="meldung hinweis" onKeyDown={(e) => { if (e.key === "Escape") abbrechen(); }}>
+        <p id="chrome-ki-rueckfrage">{RUECKFRAGE_TEXT}</p>
+        <button type="button" ref={ja} onClick={laden}>Jetzt laden</button>{" "}
+        <button type="button" onClick={abbrechen}>Abbrechen</button>
+      </div>
+    );
   }
   if (anzeige.art === "laedt") return <p className="gedaempft" role="status">Chrome-KI wird geladen … {Math.round(anzeige.anteil * 100)} %</p>;
   if (anzeige.art === "genau") return <p className="gedaempft" role="status">Wird genauer geprüft …</p>;

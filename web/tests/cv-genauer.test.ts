@@ -1,6 +1,6 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { grenzDatenAus, chromeAngebot, genauerPruefen, type GrenzDaten } from "../lib/cv-genauer.ts";
+import { nachRueckfrage, RUECKFRAGE_TEXT, grenzDatenAus, chromeAngebot, genauerPruefen, type GrenzDaten } from "../lib/cv-genauer.ts";
 
 const global = globalThis as typeof globalThis & { LanguageModel?: unknown };
 afterEach(() => { delete global.LanguageModel; });
@@ -69,4 +69,15 @@ test("bereit: Angebot meldet Stufe bereit, Nachprüfung läuft ohne create-Downl
   creates = 0; prompts = 0;
   assert.equal(await chromeAngebot(async () => grenzDatenAus(true, stand)), null);
   assert.equal(creates + prompts, 0);
+});
+
+test("Rückfrage: Text nennt Modell und Speicher; Abbrechen ruft nichts auf; Jetzt laden erzeugt genau einmal create", async () => {
+  assert.match(RUECKFRAGE_TEXT, /Gemini Nano/); assert.match(RUECKFRAGE_TEXT, /22 GB/); assert.match(RUECKFRAGE_TEXT, /kein Rot/);
+  let creates = 0;
+  global.LanguageModel = { availability: async () => "downloadable", create: async () => { creates++; return { destroy() {} }; } };
+  // Der erste Klick im Knopf setzt nur den Anzeigezustand und ruft nichts aus der Bibliothek auf.
+  assert.equal(await nachRueckfrage("abbrechen", () => {}), null);
+  assert.equal(creates, 0);
+  assert.equal(await nachRueckfrage("laden", () => {}), true);
+  assert.equal(creates, 1);
 });
