@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from scraper import claude_cli, cv_abgleich
+from scraper import claude_cli, cv_abgleich, db as datenbank
 
 GEHEIM_CV = 'Datenbankabfragen regelmäßig erstellt. Führerschein Klasse B nicht vorhanden. Wohnort Geheimstadt'
 GEHEIM_ANZ = 'Erfahrung mit SQL bei der Firma Geheimfirma'
@@ -29,8 +29,9 @@ class FakeDB:
     def cv_dokumente(self, owner):
         return self.docs
 
-    def speichere_cv_text(self, *a):
-        self.texte[a[0]] = a
+    def speichere_cv_text(self, dokument_id, _owner, eintrag, _vorher_hash):
+        self.texte[dokument_id] = eintrag
+        return eintrag
 
     def speichere_profil(self, dokument_id, owner, text_hash, aussagen):
         self.profile[dokument_id] = aussagen
@@ -47,6 +48,70 @@ class FakeDB:
 
     def speichere_ergebnis(self, owner, ziel, **daten):
         self.ergebnisse.append((ziel, daten))
+
+
+def test_browser_leer_laesst_admin_scan_im_nachtlauf_zu(monkeypatch):
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'leer'
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    anfragen = []
+    def frage(_prompt, bilder=()):
+        anfragen.append(len(bilder))
+        return {'text': 'Erfahrung mit synthetischen Daten.'}
+    ergebnis = cv_abgleich._cv_text(doc, 'admin-1', db, frage)
+    assert ergebnis['text'] == 'Erfahrung mit synthetischen Daten.'
+    assert anfragen == [1]
+
+
+def test_korrigierter_cv_wird_nie_erneut_ausgelesen():
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'korrigiert'
+    assert cv_abgleich._cv_text(doc, 'admin-1', db, None) is doc['cv_text']
+
+
+@pytest.mark.parametrize('vorhanden', [False, True])
+def test_cv_scan_bewahrt_gleichzeitige_korrektur(monkeypatch, vorhanden):
+    hash_leer = cv_abgleich._hash('')
+    vorher = {'text': '', 'herkunft': 'leer', 'hash': hash_leer} if vorhanden else None
+    doc = {'id': 'cv1', 'storage_pfad': 'u/cv1.pdf', 'cv_text': vorher}
+    korrektur = {'text': '', 'herkunft': 'korrigiert', 'hash': hash_leer}
+    zeile, aufrufe = {}, []
+
+    def frage(_prompt, bilder=()):
+        assert len(bilder) == 1
+        zeile.update(korrektur)  # Beim laufenden Scan leert der Nutzer die Vorschau manuell.
+        return {'text': 'Veraltete Auslesung des Scans'}
+
+    def req(methode, tabelle, **kw):
+        assert tabelle == 'cv_texte'
+        aufrufe.append((methode, kw.get('params', {})))
+        if methode == 'POST':
+            if 'resolution=ignore-duplicates' not in kw.get('headers', {}).get('Prefer', ''):
+                zeile.update(kw['json'])
+        elif methode == 'PATCH':
+            filterwerte = {'dokument_id': 'eq.cv1', 'owner_id': 'eq.admin-1',
+                           'herkunft': f"eq.{zeile['herkunft']}", 'hash': f"eq.{zeile['hash']}"}
+            if all(filterwerte.get(k) == v for k, v in kw['params'].items()):
+                zeile.update(kw['json'])
+        elif methode == 'GET':
+            return [dict(zeile)]
+
+    monkeypatch.setattr(datenbank, '_req', req)
+    monkeypatch.setattr(datenbank, 'lade_datei', lambda _pfad: b'%PDF-synthetisch')
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    assert cv_abgleich._cv_text(doc, 'admin-1', datenbank, frage) == korrektur
+    assert zeile == korrektur
+    if vorhanden:
+        assert aufrufe[0] == ('PATCH', {'dokument_id': 'eq.cv1', 'owner_id': 'eq.admin-1',
+                                       'herkunft': 'eq.leer', 'hash': f'eq.{hash_leer}'})
+    else:
+        assert aufrufe[0] == ('POST', {'on_conflict': 'dokument_id'})
+    assert aufrufe[1][0] == 'GET'
+    assert aufrufe[1][1]['dokument_id'] == 'eq.cv1'
+    assert aufrufe[1][1]['owner_id'] == 'eq.admin-1'
 
 
 def _einbetten(texte, art):
@@ -133,10 +198,12 @@ def test_grenze_fuer_probelauf_nur_nach_unten(monkeypatch, wert, erwartet):
     assert db.grenze == erwartet and len(db.ergebnisse) == erwartet
 
 
-def test_leerer_cv_nie_rot():
+def test_leerer_cv_nie_rot(monkeypatch):
     db = FakeDB(text='')
     db.docs[0]['cv_text']['herkunft'] = 'leer'
-    _lauf(db, Claude())
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    _lauf(db, lambda _prompt, bilder=(): {'text': ''})
     for _, d in db.ergebnisse:
         assert all(e['farbe'] != 'rot' for a in d['anforderungen'] for e in a['je_cv'].values())
 

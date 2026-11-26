@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ANLAGE_ARTEN, loeschMeldung, pruefeDokument } from "@/lib/dokumente";
 import { pruefeBriefkopf, pruefeVorlage } from "@/lib/unterlagen";
 import { cvTextBereinigen } from "@/lib/cv-ergebnis";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import einwilligungen from "@/lib/cv-einwilligung.json";
 
@@ -17,17 +17,27 @@ async function nutzer() {
   return { sb, uid: data?.claims?.sub as string | undefined };
 }
 
+async function aktuelleCvEinwilligung(sb: Awaited<ReturnType<typeof createClient>>, uid: string) {
+  const [n, { data }] = await Promise.all([
+    aktuellerNutzer(),
+    sb.from("cv_einwilligung").select("fassung").eq("owner_id", uid).maybeSingle(),
+  ]);
+  return n?.id === uid && data?.fassung === einwilligungen[n.admin ? "admin" : "browser"].fassung;
+}
+
 // Der Upload ging schon vom Browser in den Speicher; hier wird nur die Zeile angelegt.
-export async function dokumentAnlegen(art: string, name: string, versionDatum: string, pfad: string, anlageArt?: string): Promise<{ fehler?: string }> {
+export async function dokumentAnlegen(art: string, name: string, versionDatum: string, pfad: string, anlageArt?: string): Promise<{ id?: string; fehler?: string }> {
   const { sb, uid } = await nutzer();
   if (!uid) return { fehler: "Bitte melde dich an." };
   if (art === "anlage" && !anlageArt) return { fehler: "Bitte wähle die Art der Anlage." };
   const ergebnis = pruefeDokument(uid, art, name, versionDatum, pfad, anlageArt);
   if ("fehler" in ergebnis) return ergebnis;
-  const { error } = await sb.from("documents").insert(ergebnis.daten);
+  if (art === "cv" && !await aktuelleCvEinwilligung(sb, uid)) return { fehler: "Bitte willige zuerst in den CV-Abgleich ein." };
+  const id = randomUUID();
+  const { error } = await sb.from("documents").insert({ id, ...ergebnis.daten });
   if (error) return { fehler: "Dokument konnte nicht gespeichert werden." };
   revalidatePath("/unterlagen");
-  return {};
+  return { id };
 }
 
 export async function dokumentLoeschen(id: string): Promise<{ fehler?: string }> {
@@ -117,14 +127,25 @@ export async function standardSetzen(id: string) {
   revalidatePath("/unterlagen");
 }
 
-// Korrigierter Text bekommt einen neuen Hash; der Datenbank-Trigger löscht dadurch veraltete Ergebnisse.
-export async function cvTextSpeichern(id: string, f: FormData): Promise<{ fehler?: string }> {
+// Der Datenbank-Trigger löscht veraltete Ergebnisse, wenn sich der Text-Hash ändert.
+export async function cvTextSpeichern(id: string, f: FormData, herkunft: "korrigiert" | "ausgelesen" | "leer" = "korrigiert"): Promise<{ fehler?: string }> {
   const { sb, uid } = await nutzer();
   if (!uid) return { fehler: "Bitte melde dich an." };
+  const [erteilt, { data: dokument }] = await Promise.all([
+    aktuelleCvEinwilligung(sb, uid),
+    sb.from("documents").select("id").eq("id", id).eq("owner_id", uid).eq("art", "cv").maybeSingle(),
+  ]);
+  if (!erteilt) return { fehler: "Bitte willige zuerst in den CV-Abgleich ein." };
+  if (!dokument) return { fehler: "Lebenslauf nicht gefunden." };
   const text = cvTextBereinigen(String(f.get("text") ?? ""));
+  if (herkunft !== "korrigiert" && herkunft !== (text ? "ausgelesen" : "leer")) return { fehler: "Ungültige Textherkunft." };
   if (text.length > MAX_CV_TEXT) return { fehler: "Der Text ist zu lang (höchstens 100 000 Zeichen)." };
   const hash = createHash("sha256").update(text, "utf8").digest("hex");
-  const { error } = await sb.from("cv_texte").upsert({ dokument_id: id, text, herkunft: text ? "korrigiert" : "leer", hash, geaendert: new Date().toISOString() });
+  // Trifft die Auslesung später ein als eine Korrektur, bleibt der vorhandene Text erhalten.
+  const { error } = await sb.from("cv_texte").upsert(
+    { dokument_id: id, owner_id: uid, text, herkunft, hash, geaendert: new Date().toISOString() },
+    { onConflict: "dokument_id", ignoreDuplicates: herkunft !== "korrigiert" },
+  );
   if (error) return { fehler: "Text konnte nicht gespeichert werden." };
   revalidatePath("/unterlagen");
   return {};

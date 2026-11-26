@@ -103,8 +103,11 @@ def _hash(text):
 
 def _cv_text(doc, owner, db, frage):
     """Vorhandenen (ggf. korrigierten) Text nutzen; sonst Datei kurz holen, auslesen, Scan über Claude, Datei löschen."""
-    if doc.get('cv_text') is not None:
-        return doc['cv_text']
+    # Browser kann Scans nicht lesen. Ein bewusst gespeicherter/korrigierter Text bleibt unverändert;
+    # nur ein ausdrücklich als leer markierter Ausleseversuch darf im Admin-Nachtlauf zu Claude.
+    vorher = doc.get('cv_text')
+    if vorher is not None and vorher.get('herkunft') != 'leer':
+        return vorher
     ordner = Path(tempfile.mkdtemp(prefix='cv-'))
     try:
         datei = ordner / ('cv' + (Path(doc.get('storage_pfad') or '').suffix or '.pdf'))
@@ -119,8 +122,7 @@ def _cv_text(doc, owner, db, frage):
     finally:
         shutil.rmtree(ordner, ignore_errors=True)
     eintrag = {'text': text, 'hash': _hash(text), 'herkunft': 'ausgelesen' if text else 'leer'}
-    db.speichere_cv_text(doc['id'], owner, text, eintrag['herkunft'], eintrag['hash'])
-    return eintrag
+    return db.speichere_cv_text(doc['id'], owner, eintrag, vorher['hash'] if vorher is not None else None)
 
 
 def _profil(doc, cv, owner, db, frage):
@@ -207,6 +209,10 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
     if not nur_schaetzen:
         try:
             cvs = {d['id']: _cv_text(d, owner, db, frage) for d in docs}
+            docs = [d for d in docs if cvs[d['id']] is not None]
+            if not docs:
+                z['hinweise'].append('übersprungen: kein CV')
+                return
             profile = {d['id']: _profil(d, cvs[d['id']], owner, db, frage) for d in docs}
             stellen = db.stellen_fuer_abgleich(owner, z['grenze'])[:z['grenze']]
             warteschlange = []

@@ -30,3 +30,5 @@ data/einrichtung_privat.md
 
 # ZIP der Chrome-Erweiterung entsteht beim Build (web/scripts/erweiterung-zip.mjs)
 web/public/downloads/
+web/public/pdfjs/
+web/public/modell/onnx/

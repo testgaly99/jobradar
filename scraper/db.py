@@ -1,7 +1,7 @@
 """Supabase per PostgREST (Service-Key). Jeder HTTP-Aufruf geht durch _req, damit Tests ihn ersetzen koennen."""
 import hashlib
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -174,9 +174,23 @@ def lade_datei(pfad):
     return r.content
 
 
-def speichere_cv_text(dokument_id, owner, text, herkunft, pruefsumme):
-    _req('POST', 'cv_texte', params={'on_conflict': 'dokument_id'}, headers={'Prefer': 'resolution=merge-duplicates'},
-         json={'dokument_id': dokument_id, 'owner_id': owner, 'text': text, 'herkunft': herkunft, 'hash': pruefsumme})
+def speichere_cv_text(dokument_id, owner, eintrag, vorher_hash):
+    """Automatisch ausgelesenen Text speichern, solange die Ausgangszeile noch leer ist."""
+    ziel = {'dokument_id': f'eq.{dokument_id}', 'owner_id': f'eq.{owner}'}
+    daten = {**eintrag, 'geaendert': datetime.now(timezone.utc).isoformat()}
+    if vorher_hash is None:
+        try:
+            _req('POST', 'cv_texte', params={'on_conflict': 'dokument_id'},
+                 headers={'Prefer': 'resolution=ignore-duplicates'},
+                 json={'dokument_id': dokument_id, 'owner_id': owner, **daten})
+        except DatenbankFehler as e:
+            if e.code == '23503':  # Der Lebenslauf ist während des Auslesens gelöscht worden.
+                return None
+            raise
+    else:
+        _req('PATCH', 'cv_texte', params={**ziel, 'herkunft': 'eq.leer', 'hash': f'eq.{vorher_hash}'}, json=daten)
+    zeilen = _req('GET', 'cv_texte', params={**ziel, 'select': 'text,herkunft,hash', 'limit': 1})
+    return zeilen[0] if zeilen else None
 
 
 def speichere_profil(dokument_id, owner, text_hash, aussagen):

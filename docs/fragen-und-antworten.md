@@ -2,6 +2,10 @@
 
 Stand: 2026-11-17. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
 
+## Q-Codex-6b-Start – Browser-CV-Abgleich (2026-11-26)
+
+Anschluss an Q-Codex-Naechstes26: Empfehlung Phase 6b nach dem vorhandenen Plan, unter Abgleich mit bereits gebauten Sofortfarben; Halt vor Migration (falls erforderlich) und echter Konto-/Chrome-Abnahme. Nutzerantwort im Wortlaut: „Go“. Freigabe für lokale Umsetzung und Prüfungen mit künstlichen Daten bis zum vorgesehenen Haltepunkt. Keine Freigabe für Veröffentlichung, echte Konten, CVs oder Live-Datenbank. Zurückgestellte Claude-Prüfungen bleiben dokumentiert.
+
 ## Q-Codex-Naechstes26 – Nächstes mögliches Paket (2026-11-26)
 
 Nutzer: „Was kannst du als nächstes abarbeiten?“

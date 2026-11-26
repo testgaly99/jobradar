@@ -83,6 +83,7 @@ async function browser(ziel, python) {
 }
 
 async function main(args = process.argv.slice(2)) {
+  await import('../cv-assets.mjs');
   let mitBrowser = false, python = process.platform === 'win32' ? 'py' : 'python3';
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--browser') mitBrowser = true;
