@@ -240,7 +240,9 @@ def speichere_ergebnis(owner, ziel, **daten):
         raise ValueError('Ungültiges Ziel')
     zeile = {'owner_id': owner, feld: wert, **daten, 'erstellt': datetime.now(timezone.utc).isoformat()}
     filter_ = {'owner_id': f'eq.{owner}', feld: f'eq.{wert}'}
-    if daten.get('weg') != 'claude':
+    if daten.get('weg') == 'schaetzung':  # Rang: claude > browser > schaetzung; nur Schätzungen ersetzen.
+        filter_['weg'] = 'in.(schaetzung,browser-vorlaeufig)'
+    elif daten.get('weg') != 'claude':
         filter_['weg'] = 'neq.claude'  # Auch eine inzwischen fertige Claude-Zeile schützen.
     for _ in range(3):
         try:
@@ -272,7 +274,7 @@ def stellen_fuer_schaetzung(owner, cv_hashes):
                                    'order': 'erstmals_gesehen.desc,id'}):
         e = ergebnisse.get(j['id'])
         if j.get('unternehmen') in sichtbar and j.get('anforderungsliste') and (
-                e is None or (e['weg'] == 'schaetzung' and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
+                e is None or (e['weg'] in ('schaetzung', 'browser-vorlaeufig') and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
                     (e.get('cv_hashes') or {}).get(c) != h for c, h in cv_hashes.items())))):
             aus.append({'job_id': j['id'], 'anforderungen': j['anforderungsliste'], 'anforderungs_hash': j['anforderungs_hash']})
     return aus

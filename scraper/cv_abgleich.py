@@ -16,6 +16,7 @@ from pathlib import Path
 
 from scraper import claude_cli, cv_stufe1
 from scraper.claude_cli import UngueltigeAntwort
+from scraper.fehler import DatenbankFehler
 
 MAX_STELLEN = 50   # Stellen je Nacht und Konto (Plan, Q30); am Haltepunkt bestätigen oder senken
 BUENDEL = 5        # Stellen je Claude-Aufruf
@@ -101,12 +102,16 @@ def _hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+SCAN_LEER = _hash('scan-leer')
+
+
 def _cv_text(doc, owner, db, frage):
     """Vorhandenen (ggf. korrigierten) Text nutzen; sonst Datei kurz holen, auslesen, Scan über Claude, Datei löschen."""
     # Browser kann Scans nicht lesen. Ein bewusst gespeicherter/korrigierter Text bleibt unverändert;
     # nur ein ausdrücklich als leer markierter Ausleseversuch darf im Admin-Nachtlauf zu Claude.
     vorher = doc.get('cv_text')
-    if vorher is not None and vorher.get('herkunft') != 'leer':
+    # Ein Scan, der auch nach Claude leer blieb, trägt SCAN_LEER als Hash und wird je CV-Version nicht erneut versucht.
+    if vorher is not None and (vorher.get('herkunft') != 'leer' or vorher.get('hash') == SCAN_LEER):
         return vorher
     ordner = Path(tempfile.mkdtemp(prefix='cv-'))
     try:
@@ -121,7 +126,7 @@ def _cv_text(doc, owner, db, frage):
                 text = ''
     finally:
         shutil.rmtree(ordner, ignore_errors=True)
-    eintrag = {'text': text, 'hash': _hash(text), 'herkunft': 'ausgelesen' if text else 'leer'}
+    eintrag = {'text': text, 'hash': _hash(text) if text else SCAN_LEER, 'herkunft': 'ausgelesen' if text else 'leer'}
     return db.speichere_cv_text(doc['id'], owner, eintrag, vorher['hash'] if vorher is not None else None)
 
 
@@ -171,7 +176,8 @@ def passung_sortwert(anforderungen, je_cv, empfohlen):
         for a in anforderungen:
             f = je_cv[a['id']][cv]['farbe']
             if f == 'rot':
-                muss_rot, soll_rot = muss_rot + bool(a.get('muss', True)), soll_rot + (not a.get('muss', True))
+                ist_muss = a.get('muss') is not False
+                muss_rot, soll_rot = muss_rot + ist_muss, soll_rot + (not ist_muss)
             elif f == 'gelb':
                 gelb += 1
         werte.append(1000 * muss_rot + round(100 * (gelb + 1.5 * soll_rot) / n))
@@ -208,7 +214,13 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
     fehler = None
     if not nur_schaetzen:
         try:
-            cvs = {d['id']: _cv_text(d, owner, db, frage) for d in docs}
+            cvs = {}
+            for d in docs:
+                try:
+                    cvs[d['id']] = _cv_text(d, owner, db, frage)
+                except DatenbankFehler:  # Datei fehlt im Speicher: dieses CV auslassen, Lauf und Schätzung gehen weiter
+                    z['hinweise'].append('CV-Datei nicht ladbar (DatenbankFehler)')
+            docs = [d for d in docs if d['id'] in cvs]
             docs = [d for d in docs if cvs[d['id']] is not None]
             if not docs:
                 z['hinweise'].append('übersprungen: kein CV')

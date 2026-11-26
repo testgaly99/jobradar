@@ -36,7 +36,7 @@ def test_schaetzung_ueberschreibt_keinen_inzwischen_fertigen_claude(monkeypatch)
     zeile = {'id': 4, 'weg': 'claude'}
     def anfrage(verb, pfad, **kw):
         if verb == 'PATCH':
-            assert kw['params'].get('weg') == 'neq.claude'
+            assert kw['params'].get('weg') == 'in.(schaetzung,browser-vorlaeufig)'
             return []
         if verb == 'POST':
             raise db.DatenbankFehler('POST', 'cv_ergebnisse', 409, '23505')
@@ -44,3 +44,23 @@ def test_schaetzung_ueberschreibt_keinen_inzwischen_fertigen_claude(monkeypatch)
     monkeypatch.setattr(db, '_req', anfrage)
     db.speichere_ergebnis('synthetischer-owner', {'job_id': 'synthetisch:1'}, weg='schaetzung')
     assert zeile['weg'] == 'claude'
+
+
+def test_schaetzung_ueberschreibt_kein_browser_ergebnis(monkeypatch):
+    zeile = {'id': 5, 'weg': 'browser', 'erstellt': 'alt'}
+    def anfrage(verb, pfad, **kw):
+        if verb == 'PATCH':
+            erlaubt = kw['params']['weg'][4:-1].split(',')
+            if zeile['weg'] not in erlaubt:
+                return []
+            zeile.update(kw['json'])
+            return [dict(zeile)]
+        if verb == 'POST':
+            raise db.DatenbankFehler('POST', 'cv_ergebnisse', 409, '23505')
+        raise AssertionError('Niemals Löschen')
+    monkeypatch.setattr(db, '_req', anfrage)
+    db.speichere_ergebnis('synthetischer-owner', {'job_id': 'synthetisch:1'}, weg='schaetzung')
+    assert zeile['weg'] == 'browser' and zeile['erstellt'] == 'alt'
+    zeile['weg'] = 'browser-vorlaeufig'  # Eine vorläufige Admin-Zeile darf die Schätzung ersetzen.
+    db.speichere_ergebnis('synthetischer-owner', {'job_id': 'synthetisch:1'}, weg='schaetzung')
+    assert zeile['weg'] == 'schaetzung'

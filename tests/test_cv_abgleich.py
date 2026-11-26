@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from scraper import claude_cli, cv_abgleich, db as datenbank
+from scraper import claude_cli, cv_abgleich, cv_stufe1, db as datenbank
 
 GEHEIM_CV = 'Datenbankabfragen regelmäßig erstellt. Führerschein Klasse B nicht vorhanden. Wohnort Geheimstadt'
 GEHEIM_ANZ = 'Erfahrung mit SQL bei der Firma Geheimfirma'
@@ -392,3 +392,41 @@ def test_schaetzung_speichert_keine_belegtexte():
 def test_sortwert_fehlende_muss_kennzeichnung_zaehlt_als_muss():
     a = [{'id': 'a0', 'text': 't'}]
     assert cv_abgleich.passung_sortwert(a, {'a0': {'cv1': {'farbe': 'rot'}}}, ['cv1']) >= 1000
+
+
+def test_sortwert_und_waehle_muss_null_zaehlt_als_muss():
+    a = [{'id': 'a0', 'text': 't', 'muss': None}]
+    assert cv_abgleich.passung_sortwert(a, {'a0': {'cv1': {'farbe': 'rot'}}}, ['cv1']) >= 1000
+    bew = {'cv1': [{'id': 'a0', 'stufe': 'sicher'}], 'cv2': []}
+    assert cv_stufe1.waehle(bew, a)[0] == 'cv1'  # kein TypeError, null zählt als Muss
+
+
+def test_leerer_scan_geht_je_cv_version_nur_einmal_an_claude(monkeypatch):
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'leer'
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    anfragen = []
+    def frage(_prompt, bilder=()):
+        anfragen.append(1)
+        return {'text': ''}
+    erster = cv_abgleich._cv_text(doc, 'admin-1', db, frage)
+    assert anfragen == [1] and erster['herkunft'] == 'leer' and erster['text'] == ''
+    doc['cv_text'] = erster
+    db.lade_datei = lambda _pfad: (_ for _ in ()).throw(AssertionError('Datei nicht erneut laden'))
+    assert cv_abgleich._cv_text(doc, 'admin-1', db, frage) is erster
+    assert anfragen == [1]
+
+
+def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
+    db = FakeDB(stellen=0, cvs=('cv1', 'cv2'))
+    db.docs[1]['cv_text'] = None
+    db.docs[1]['storage_pfad'] = 'geheim/privat-name.pdf'
+    def lade(_pfad):
+        raise datenbank.DatenbankFehler('GET', 'storage', 404)
+    db.lade_datei = lade
+    assert _lauf(db, Claude()) == 0
+    assert db.schaetz_hashes == {'cv1': 'h-cv1'}  # Schätzung läuft mit dem ladbaren CV weiter
+    log = capsys.readouterr().out
+    assert 'CV-Datei' in log and 'privat-name' not in log and 'cv2' not in log

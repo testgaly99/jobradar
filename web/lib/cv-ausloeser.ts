@@ -10,8 +10,9 @@ type Bewertung = { id: string; stufe: "sicher" | "grenzfall" | "nicht_belegt"; b
 export function sollRechnen({ istAdmin, vorhanden, gueltig: aktuell }: {
   istAdmin: boolean; vorhanden: { weg: string } | null; gueltig: boolean;
 }): Weg | null {
-  if (aktuell && vorhanden?.weg !== "schaetzung") return null;
-  return istAdmin ? "browser-vorlaeufig" : "browser";
+  // Admin: Nachtlauf (Schätzung/Claude) ist zuständig; der Browser füllt nur die Lücke ganz ohne Ergebnis (Q356).
+  if (istAdmin) return vorhanden ? null : "browser-vorlaeufig";
+  return aktuell && vorhanden?.weg !== "schaetzung" ? null : "browser";
 }
 
 export function auftraegeWaehlen<T extends { schluessel: string; gemerkt: boolean }>(kandidaten: T[], grenze = 20): T[] {
@@ -34,12 +35,11 @@ export function ergebnisAusStufe1(anforderungen: Anforderung[], anforderungsHash
       let e: Eintrag;
       if (b?.stufe === "sicher" && b.beleg && texte.get(cv)!.includes(b.beleg)) {
         e = { farbe: "gruen", grund: "belegt", beleg: b.beleg, begruendung: "" };
-      } else if (b?.stufe === "nicht_belegt") {
+      } else if (b?.stufe === "nicht_belegt" || istAdmin) {  // Admin wie _schaetzen: Grenzfall = gelb, nie rot (Q357)
         e = { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: "noch nicht belegt" };
       } else {
-        e = { farbe: "gelb", grund: istAdmin ? "vorlaeufig" : "nicht_automatisch",
-          beleg: b?.beleg && texte.get(cv)!.includes(b.beleg) ? b.beleg : null,
-          begruendung: istAdmin ? "wird heute Nacht genauer geprüft" : "nicht automatisch prüfbar" };
+        e = { farbe: "gelb", grund: "nicht_automatisch",
+          beleg: b?.beleg && texte.get(cv)!.includes(b.beleg) ? b.beleg : null, begruendung: "nicht automatisch prüfbar" };
       }
       return [cv, e];
     })) })),

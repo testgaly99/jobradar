@@ -29,6 +29,9 @@ export function gueltig(ergebnis: Ergebnis | null | undefined, anforderungsHash:
   return a.length === b.length && b.every((id) => ergebnis.cv_hashes[id] === cvHashes[id]);
 }
 
+// Nur Stufe 1, ohne Prüfung: Nachtschätzung und vorläufiges Admin-Ergebnis sehen gleich aus (blass, „geschätzt“).
+export const istGeschaetzt = (weg: string | null | undefined) => weg === "schaetzung" || weg === "browser-vorlaeufig";
+
 function label(e: Eintrag): string {
   if (e.farbe === "gruen") return LABEL.gruen;
   if (e.farbe === "rot") return LABEL.rot;

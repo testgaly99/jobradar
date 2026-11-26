@@ -13,7 +13,11 @@ test("gültige Ergebnisse wiederverwenden; Schätzung durch Beleg-Abgleich verbe
   assert.equal(sollRechnen({ istAdmin: false, vorhanden: { weg: "browser" }, gueltig: true }), null);
   assert.equal(sollRechnen({ istAdmin: true, vorhanden: null, gueltig: false }), "browser-vorlaeufig");
   assert.equal(sollRechnen({ istAdmin: false, vorhanden: null, gueltig: false }), "browser");
-  assert.equal(sollRechnen({ istAdmin: true, vorhanden: { weg: "schaetzung" }, gueltig: true }), "browser-vorlaeufig");
+  assert.equal(sollRechnen({ istAdmin: true, vorhanden: { weg: "schaetzung" }, gueltig: true }), null);
+  assert.equal(sollRechnen({ istAdmin: true, vorhanden: { weg: "browser-vorlaeufig" }, gueltig: true }), null);
+  assert.equal(sollRechnen({ istAdmin: true, vorhanden: { weg: "schaetzung" }, gueltig: false }), null);
+  assert.equal(sollRechnen({ istAdmin: false, vorhanden: { weg: "schaetzung" }, gueltig: true }), "browser");
+  assert.equal(sollRechnen({ istAdmin: false, vorhanden: { weg: "browser" }, gueltig: false }), "browser");
 });
 test("Warteschlange enthält höchstens20 unterschiedliche Ziele, gemerkte zuerst", () => {
   const k = Array.from({ length: 30 }, (_, i) => ({ schluessel: String(i), gemerkt: i >= 15 }));
@@ -25,7 +29,9 @@ test("Stufe1 markiert nur versionsreine Belege grün und niemals rot", () => {
   const e = daten();
   assert.equal(e.anforderungen[0].je_cv.cv1.farbe, "gruen");
   assert.equal(e.anforderungen[1].je_cv.cv1.grund, "nicht_automatisch");
-  assert.equal(ergebnisAusStufe1(anf, "h1", cvs, bewertungen, ["cv1"], true).anforderungen[1].je_cv.cv1.grund, "vorlaeufig");
+  const admin = ergebnisAusStufe1(anf, "h1", cvs, bewertungen, ["cv1"], true).anforderungen[1].je_cv.cv1;
+  assert.deepEqual([admin.farbe, admin.grund, admin.beleg], ["gelb", "nicht_belegt", null]);
+  assert.ok(!admin.begruendung.includes("Nacht"));
   assert.equal(ergebnisAusStufe1(anf, "h1", [{ ...cvs[0], text: "Fremde Version." }], bewertungen, ["cv1"], false).anforderungen[0].je_cv.cv1.farbe, "gelb");
 });
 test("Sortwert folgt Nachtlauf: Muss-Rot vor Gelb, beste Version und gerade Rundung", () => {

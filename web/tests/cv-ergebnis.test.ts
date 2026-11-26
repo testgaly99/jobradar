@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abgleich, cvTextBereinigen, gueltig, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
+import { abgleich, cvTextBereinigen, gueltig, istGeschaetzt, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
 
 const liste = [{ id: "a1", text: "Erfahrung mit SQL", muss: true }, { id: "a2", text: "Englisch C1", muss: true },
   { id: "a3", text: "Power BI", muss: false }, { id: "a4", text: "Führerschein", muss: true }, { id: "a5", text: "Ungeprüft", muss: true }];
@@ -70,4 +70,12 @@ test("abgleich: Standard-CV zuerst, je empfohlener CV eine Spalte mit Markierung
 
 test("cvTextBereinigen vereinheitlicht Zeilenenden und Ränder", () => {
   assert.equal(cvTextBereinigen("  SQL\r\nPython \r\n"), "SQL\nPython");
+});
+
+test("geschätzt gilt für Nachtschätzung und vorläufiges Admin-Ergebnis, nicht für Browser/Claude", () => {
+  assert.equal(istGeschaetzt("schaetzung"), true);
+  assert.equal(istGeschaetzt("browser-vorlaeufig"), true);
+  assert.equal(istGeschaetzt("browser"), false);
+  assert.equal(istGeschaetzt("claude"), false);
+  assert.equal(istGeschaetzt(undefined), false);
 });
