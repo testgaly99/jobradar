@@ -28,7 +28,7 @@ test("ladbar ohne Klick: kein create, Angebot nur wenn Server Grenzfälle meldet
   let creates = 0;
   global.LanguageModel = { availability: async () => "downloadable", create: async () => { creates++; return { destroy() {} }; } };
   const daten = grenzDatenAus(false, stand)!;
-  assert.equal(await chromeAngebot(async () => daten), daten);
+  assert.deepEqual(await chromeAngebot(async () => daten), { stufe: "ladbar", daten });
   assert.equal(creates, 0);
   assert.equal(await chromeAngebot(async () => null), null);
   global.LanguageModel = { availability: async () => "unavailable", create: async () => { creates++; } };
@@ -55,4 +55,18 @@ test("Chrome kann nicht prüfen: Zelle bleibt nicht_automatisch, Fehler beim Spe
   assert.equal(await genauerPruefen(grenzDatenAus(false, stand)!, async (d) => { gespeichert = d as never; return { art: "gespeichert" }; }), "fertig");
   assert.equal(gespeichert!.anforderungen[0].je_cv.cv1.grund, "nicht_automatisch");
   assert.equal(await genauerPruefen(grenzDatenAus(false, stand)!, async () => ({ art: "fehler" })), "fehler");
+});
+
+test("bereit: Angebot meldet Stufe bereit, Nachprüfung läuft ohne create-Download; Admin (Server null) nutzt das Modell nie", async () => {
+  let creates = 0, prompts = 0;
+  global.LanguageModel = { availability: async () => "available", create: async () => { creates++; return { prompt: async () => { prompts++; return "[]"; }, destroy() {} }; } };
+  const daten = grenzDatenAus(false, stand)!;
+  const a = await chromeAngebot(async () => daten);
+  assert.equal(a?.stufe, "bereit");
+  assert.equal(creates, 0); // Angebot allein lädt und prüft nichts
+  assert.equal(await genauerPruefen(a!.daten, async () => ({ art: "gespeichert" })), "fertig");
+  assert.equal(creates, 1); assert.equal(prompts, 1); // eine Prüf-Sitzung, kein Download-Aufruf mit monitor
+  creates = 0; prompts = 0;
+  assert.equal(await chromeAngebot(async () => grenzDatenAus(true, stand)), null);
+  assert.equal(creates + prompts, 0);
 });

@@ -20,9 +20,13 @@ export function grenzDatenAus(admin: boolean, s: Stand): GrenzDaten | null {
   return { anforderungen: s.anforderungen.filter((a) => offen.has(a.id)), cvs, belege, vorhanden: s.vorhanden };
 }
 
-// Fragt nur bei ladbarem Modell den Server; startet nie einen Download (das tut allein der Klick).
-export async function chromeAngebot(vorbereiten: () => Promise<GrenzDaten | null>): Promise<GrenzDaten | null> {
-  return await chromeStatus() === "ladbar" ? vorbereiten() : null;
+// Fragt nur bei ladbarem oder schon bereitem Modell den Server; startet nie einen Download (das tut allein der Klick).
+export type Angebot = { stufe: "ladbar" | "bereit"; daten: GrenzDaten };
+export async function chromeAngebot(vorbereiten: () => Promise<GrenzDaten | null>): Promise<Angebot | null> {
+  const stufe = await chromeStatus();
+  if (stufe === "nein") return null;
+  const daten = await vorbereiten();
+  return daten ? { stufe, daten } : null;
 }
 
 // Prüft die offenen Zellen mit Chrome und speichert das zusammengeführte Ergebnis über den bestehenden Verbessern-Weg.
