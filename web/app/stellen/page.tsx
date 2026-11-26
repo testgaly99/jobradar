@@ -11,6 +11,7 @@ import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import { merken, entmerken } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
+import CvAbgleichStart, { MerkenForm } from "../cv-abgleich-start";
 import FilterBlock from "./filterblock";
 import FilterClient from "./filter-client";
 import SortierAuswahl from "./sortierung";
@@ -137,6 +138,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       </div>
       {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
+      {nutzer && <CvAbgleichStart />}
       {listenHinweis && <p className="meldung hinweis" role="status">{listenHinweis} <Link href={filterZuUrl({ ...f, liste: [], sort: f.sort === "rangliste" ? "neu" : f.sort, seite: 1 })}>Listenfilter zurücksetzen</Link></p>}
       {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}
       {rankingKategorien.fehler && <p className="meldung hinweis" role="status">{rankingKategorien.fehler}</p>}
@@ -306,9 +308,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                     // Ab "beworben" kein Umschalter mehr: ein Klick würde Status zurücksetzen, ein zweiter die Bewerbung samt Eingaben löschen.
                     <Link className="knopf knopf-zustand knopf-schmal" href={`/bewerbung/${app.id}`} title="Zur Bewerbung">Beworben ✓</Link>
                   ) : (
-                    <form action={merken.bind(null, j.id)}>
+                    <MerkenForm action={merken.bind(null, j.id)} jobId={j.id}>
                       <SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" />
-                    </form>
+                    </MerkenForm>
                   )}
                 </li>
               );

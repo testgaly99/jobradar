@@ -51,6 +51,14 @@ test("eigene Bewerbung ohne Stelle und ausschließlich eigene CV-Versionen", asy
   assert.equal((await ladeBrowserStand(sb, n, { application_id: "a" })).art, "ohne");
 });
 
+test("fehlt einem von mehreren CVs der Text, nennt der Stand diesen CV (M4)", async () => {
+  const { sb } = datenbank({ cv_einwilligung: [{ owner_id: n.id, fassung: einwilligungen.browser.fassung }],
+    applications: [{ id: "a", owner_id: n.id, job_id: null, anforderungsliste: anf, anforderungs_hash: "anf" }],
+    cv_texte: [{ owner_id: n.id, dokument_id: "cv1", text: cvs[0].text, hash: "h" }],
+    documents: [{ owner_id: n.id, art: "cv", id: "cv1", name: "CV Daten" }, { owner_id: n.id, art: "cv", id: "cv2", name: "CV Vertrieb" }] });
+  assert.deepEqual(await ladeBrowserStand(sb, n, { application_id: "a" }), { art: "text_fehlt", name: "CV Vertrieb" });
+});
+
 test("atomarer Ersatz vergleicht Eigentümer, Ziel, ID, Zeitstempel und bisherigen Weg", async () => {
   const alt = { ...daten, id: 7, erstellt: "2026-01-01T00:00:00.000Z" };
   for (const anders of [{ owner_id: "fremd" }, { job_id: "Test:2" }, { id: 8 }, { erstellt: "neuer" }, { weg: "claude" }, {}]) {

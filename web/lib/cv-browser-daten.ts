@@ -6,7 +6,7 @@ import { saetze } from "./cv-saetze.ts";
 
 export type Konto = { id: string; admin: boolean };
 type Stand = { art: "bereit"; cvs: (RechenCv & Cv)[]; anforderungen: Anforderung[]; anforderungsHash: string; vorhanden: Gespeichert | null }
-  | { art: "ohne" | "text_fehlt" | "fehler" };
+  | { art: "ohne" | "fehler" } | { art: "text_fehlt"; name: string };
 
 export async function eingewilligt(sb: SupabaseClient, n: Konto) {
   const ew = await sb.from("cv_einwilligung").select("fassung").eq("owner_id", n.id).maybeSingle();
@@ -34,7 +34,7 @@ export async function ladeBrowserStand(sb: SupabaseClient, n: Konto, ziel: Ziel)
   const cvs: (RechenCv & Cv)[] = [];
   for (const d of docs.data) {
     const t = versionen.get(d.id);
-    if (!t?.hash || typeof t.text !== "string" || !saetze(t.text).length) return { art: "text_fehlt" };
+    if (!t?.hash || typeof t.text !== "string" || !saetze(t.text).length) return { art: "text_fehlt", name: d.name || "Lebenslauf" };
     cvs.push({ id: d.id, name: d.name || "Lebenslauf", standard: !!d.standard, hash: t.hash, text: t.text });
   }
   return { art: "bereit", cvs, anforderungen, anforderungsHash, vorhanden: erg.data as Gespeichert | null };

@@ -20,6 +20,7 @@ import Abschnitte from "../../abschnitte";
 import Ranglisten from "../../ranglisten";
 import { ladeRankingZuordnungen } from "@/lib/rankings";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
+import CvAbgleichStart from "../../cv-abgleich-start";
 
 const sicher = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
@@ -155,6 +156,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
       {begriffe.length > 0 && <p className="meldung hinweis">{n} deiner wichtigen Punkte kommen vor</p>}
       {nutzer ? (
         <div className="cv-abgleich">
+          {cv?.zustand === "offen" && <CvAbgleichStart ziel={{ job_id: id }} />}
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>

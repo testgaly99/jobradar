@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Abschnitte from "../abschnitte";
 import { anzeigeLaden } from "./actions";
+import CvAbgleichStart from "../cv-abgleich-start";
 
 type Geladen = Exclude<Awaited<ReturnType<typeof anzeigeLaden>>, { fehler: string }>;
 
@@ -10,8 +11,7 @@ export default function AnzeigeAufklappen({ jobId }: { jobId: string }) {
   const [daten, setDaten] = useState<Geladen | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
-  const beiToggle = async (e: React.SyntheticEvent<HTMLDetailsElement>) => {
-    if (!e.currentTarget.open || daten || laedt) return;
+  const laden = async () => {
     setLaedt(true); setFehler(null);
     try {
       const r = await anzeigeLaden(jobId);
@@ -19,11 +19,15 @@ export default function AnzeigeAufklappen({ jobId }: { jobId: string }) {
     } catch { setFehler("Anzeige konnte nicht geladen werden."); }
     setLaedt(false);
   };
+  const beiToggle = (e: React.SyntheticEvent<HTMLDetailsElement>) => {
+    if (e.currentTarget.open && !daten && !laedt) void laden();
+  };
   return (
     <details className="stelle-anzeige" onToggle={beiToggle}>
       <summary>Anzeige lesen</summary>
       {laedt && <p className="gedaempft" role="status">Lädt …</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
+      {daten?.offen && <CvAbgleichStart ziel={{ job_id: jobId }} nachher={() => void laden()} />}
       {daten && <Abschnitte abschnitte={daten.abschnitte} text={daten.text} begriffe={daten.begriffe} ebene={3} spalten={daten.spalten} geschaetzt={daten.geschaetzt} />}
     </details>
   );

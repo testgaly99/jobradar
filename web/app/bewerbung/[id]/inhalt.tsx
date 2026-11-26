@@ -10,6 +10,7 @@ import {
 import Abschnitte from "../../abschnitte";
 import { leseAbschnitte } from "@/lib/anzeige";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
+import CvAbgleichStart from "../../cv-abgleich-start";
 import { STATUS_RANG, zurueckZuGemerkt } from "@/lib/zug";
 import { offlineSeit } from "@/lib/offline";
 import { bewerbungenBei, bewerbungenLink } from "@/lib/bewerbung-anlegen";
@@ -389,6 +390,7 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
       {nach.nachruesten && <p className="meldung hinweis">Die Anzeige wird gerade gelesen. Das dauert meist 2–5 Minuten, spätestens bis zum nächsten Morgen. Danach die Seite neu laden.</p>}
       {kiSnap && <Ueberblick ki={kiSnap} ohne="" />}
       <SteckbriefKarte eintraege={steckSnap} />
+      {cv?.zustand === "offen" && <CvAbgleichStart ziel={{ application_id: id }} />}
       <details className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
         <summary><h2>Snapshot der Anzeige</h2></summary>
         <div className="kopfzeile"><DruckKnopf /></div>

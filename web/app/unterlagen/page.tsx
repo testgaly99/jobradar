@@ -7,6 +7,7 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import einwilligungen from "@/lib/cv-einwilligung.json";
 import { BriefkopfFormular } from "./briefkopf";
 import { Vorlagen } from "./vorlagen";
+import CvAbgleichStart from "../cv-abgleich-start";
 
 type Dok = { id: string; art: string | null; name: string | null; version_datum: string | null; anlage_art?: string | null; standard?: boolean | null };
 type CvTexte = Map<string, { text: string; herkunft: string }> | null;
@@ -84,6 +85,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       {weitere.length > 0 && <><h2>Gespeicherte Anschreiben</h2><Liste docs={weitere} leer="" /></>}
       <h2>Hochladen</h2>
       <UploadFormular einwilligung={erteilt ? null : einw.text} />
+      <CvAbgleichStart />
     </div>
   );
 }

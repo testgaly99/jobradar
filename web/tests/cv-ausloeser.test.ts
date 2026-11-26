@@ -75,3 +75,19 @@ test("geänderter CV oder veränderte Anforderungen verhindern verspätete Speic
   assert.equal((await browserSpeichernMit(daten(), db.p)).art, "veraltet");
   assert.equal(db.lesen(), null);
 });
+
+test("merkAuftraege: höchstens 20, „Neu gemerkt“ und „Gemerkt“ vor „Für später“, darin neueste zuerst", async () => {
+  const { merkAuftraege } = await import("../lib/cv-ausloeser.ts");
+  const tag = (i: number) => `2026-11-${String(i + 1).padStart(2, "0")}T10:00:00+00:00`;
+  // 30 Zeilen: die 20 neuesten sind „Für später“, dazu 5 „Neu gemerkt“, 4 „Gemerkt“, 1 ohne Stufe (Migration 026 fehlt)
+  const zeilen = Array.from({ length: 30 }, (_, i) => ({ id: `a${i}`, job_id: `j:${i}`, erstellt_am: tag(i),
+    merk_stufe: i >= 10 ? "spaeter" : i < 5 ? "neu" : i < 9 ? "gemerkt" : undefined }));
+  const aus = merkAuftraege(zeilen);
+  assert.equal(aus.length, 20);
+  assert.deepEqual(aus.slice(0, 10), [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((i) => ({ job_id: `j:${i}` })));
+  assert.deepEqual(aus.slice(10), [29, 28, 27, 26, 25, 24, 23, 22, 21, 20].map((i) => ({ job_id: `j:${i}` })));
+  // Bewerbung ohne Stelle wird über ihre eigene ID gerechnet; doppelte Stelle nur einmal.
+  assert.deepEqual(merkAuftraege([{ id: "b1", job_id: null, erstellt_am: tag(1), merk_stufe: "neu" },
+    { id: "b2", job_id: "j:1", erstellt_am: tag(2) }, { id: "b3", job_id: "j:1", erstellt_am: tag(0) }]),
+  [{ job_id: "j:1" }, { application_id: "b1" }]);
+});

@@ -23,6 +23,14 @@ export function auftraegeWaehlen<T extends { schluessel: string; gemerkt: boolea
   }).slice(0, Math.max(0, Math.min(20, grenze)));
 }
 
+export type MerkZeile = { id: string; job_id: string | null; erstellt_am: string | null; merk_stufe?: string | null };
+// Nach CV-Änderung: „Neu gemerkt“/„Gemerkt“ (fehlende Stufe = gemerkt) vor „Für später“, darin neueste zuerst; höchstens 20.
+export function merkAuftraege(zeilen: MerkZeile[], grenze = 20): Ziel[] {
+  const neueste = zeilen.toSorted((a, b) => (b.erstellt_am ?? "").localeCompare(a.erstellt_am ?? ""));
+  return auftraegeWaehlen(neueste.map((z) => ({ schluessel: z.job_id ?? `bewerbung ${z.id}`, gemerkt: z.merk_stufe !== "spaeter", z })), grenze)
+    .map(({ z }): Ziel => z.job_id ? { job_id: z.job_id } : { application_id: z.id });
+}
+
 export function ergebnisAusStufe1(anforderungen: Anforderung[], anforderungsHash: string, cvs: RechenCv[],
   bewertungen: Record<string, Bewertung[]>, empfohlen: string[], istAdmin: boolean): BrowserErgebnis {
   const texte = new Map(cvs.map((c) => [c.id, c.text]));
