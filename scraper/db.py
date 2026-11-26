@@ -234,19 +234,30 @@ def stellen_fuer_abgleich(owner, grenze):
 
 
 def speichere_ergebnis(owner, ziel, **daten):
-    """Ein Ergebnis je Konto und Stelle bzw. Bewerbung: altes löschen, neues schreiben (Teilindizes, Migration 018)."""
+    """Teilindizes: bedingt aktualisieren oder einfügen, ohne Löschfenster gegenüber Browser-Tabs."""
     (feld, wert), = ziel.items()
     if feld not in ('job_id', 'application_id'):
         raise ValueError('Ungültiges Ziel')
-    _req('DELETE', 'cv_ergebnisse', params={'owner_id': f'eq.{owner}', feld: f'eq.{wert}'})
-    zeile = {'owner_id': owner, feld: wert, **daten}
-    try:
-        _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
-    except RuntimeError as e:  # Migration 027 noch offen: ohne Sortwert schreiben, Nachtlauf läuft weiter
-        if ': 400 ' not in str(e) or not any(c in str(e) for c in ('42703', 'PGRST204')):
+    zeile = {'owner_id': owner, feld: wert, **daten, 'erstellt': datetime.now(timezone.utc).isoformat()}
+    filter_ = {'owner_id': f'eq.{owner}', feld: f'eq.{wert}'}
+    if daten.get('weg') != 'claude':
+        filter_['weg'] = 'neq.claude'  # Auch eine inzwischen fertige Claude-Zeile schützen.
+    for _ in range(3):
+        try:
+            if _req('PATCH', 'cv_ergebnisse', params=filter_, headers={'Prefer': 'return=representation'}, json=zeile):
+                return
+            _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
+            return
+        except DatenbankFehler as e:
+            if e.status == 409 and e.code == '23505':
+                if daten.get('weg') != 'claude':
+                    return  # Eine konkurrierende fertige Zeile bleibt erhalten.
+                continue  # Browser hat inzwischen eingefügt: Claude gewinnt mit dem nächsten PATCH.
+            if e.status == 400 and e.code in ('42703', 'PGRST204') and 'passung_sortwert' in zeile:
+                zeile.pop('passung_sortwert')  # Migration027 fehlt: bisheriger Rückfall bleibt.
+                continue
             raise
-        zeile.pop('passung_sortwert', None)
-        _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
+    raise RuntimeError('CV-Ergebnis wegen paralleler Änderungen nicht gespeichert')
 
 
 def stellen_fuer_schaetzung(owner, cv_hashes):

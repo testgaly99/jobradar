@@ -44,7 +44,7 @@ test("Punkt ohne passende Anforderung oder fremde CV-Version ergibt null", () =>
 
 test("Label-Texte wie im Plan", () => {
   assert.deepEqual(LABEL, { gruen: "belegt", teilweise: "teilweise", nicht_belegt: "noch nicht belegt",
-    nicht_pruefbar: "konnte nicht geprüft werden", rot: "nicht erfüllt" });
+    nicht_pruefbar: "konnte nicht geprüft werden", nicht_automatisch: "nicht automatisch prüfbar", rot: "nicht erfüllt" });
 });
 
 const cvs = [{ id: "cv2", name: "CV B", standard: true, hash: "c2" }, { id: "cv1", name: "CV A", standard: false, hash: "c1" }];

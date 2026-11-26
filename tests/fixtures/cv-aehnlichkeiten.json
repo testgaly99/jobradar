@@ -1,5 +1,35 @@
 {
  "hinweis": "Erzeugt 2026-11-24 mit web/public/modell/e5-small aus docs/beispiele/cv-abgleich.json; Profil = CV-Zeilen (Aussage = Beleg).",
+ "stufe1": {
+  "bewertungen": {
+   "cv-daten": [
+    {"id": "a1", "stufe": "sicher", "beleg": "Regelmäßig SQL-Abfragen für Datenanalysen erstellt.", "wert": 0.9252},
+    {"id": "a2", "stufe": "nicht_belegt", "beleg": null, "wert": 0.8379},
+    {"id": "a3", "stufe": "sicher", "beleg": "Abgeschlossenes Bachelorstudium der Wirtschaftsinformatik.", "wert": 0.9467},
+    {"id": "a4", "stufe": "grenzfall", "beleg": "Englischkenntnisse auf Niveau B2.", "wert": 0.9149},
+    {"id": "a5", "stufe": "nicht_belegt", "beleg": null, "wert": 0.8557},
+    {"id": "a6", "stufe": "grenzfall", "beleg": "Führerschein Klasse B nicht vorhanden.", "wert": 0.9363}
+   ],
+   "cv-projekte": [
+    {"id": "a1", "stufe": "nicht_belegt", "beleg": null, "wert": 0.8372},
+    {"id": "a2", "stufe": "sicher", "beleg": "Fachübergreifende Projekte mit drei Teams koordiniert.", "wert": 0.8834},
+    {"id": "a3", "stufe": "sicher", "beleg": "Abgeschlossenes Bachelorstudium der Wirtschaftsinformatik.", "wert": 0.9467},
+    {"id": "a4", "stufe": "grenzfall", "beleg": "Englischkenntnisse auf Niveau B2.", "wert": 0.9149},
+    {"id": "a5", "stufe": "nicht_belegt", "beleg": null, "wert": 0.8519},
+    {"id": "a6", "stufe": "grenzfall", "beleg": "Führerschein Klasse B nicht vorhanden.", "wert": 0.9363}
+   ],
+   "cv-kombiniert": [
+    {"id": "a1", "stufe": "sicher", "beleg": "Regelmäßig SQL-Abfragen für Datenanalysen erstellt.", "wert": 0.9252},
+    {"id": "a2", "stufe": "sicher", "beleg": "Fachübergreifende Projekte mit drei Teams koordiniert.", "wert": 0.8834},
+    {"id": "a3", "stufe": "sicher", "beleg": "Abgeschlossenes Bachelorstudium der Wirtschaftsinformatik.", "wert": 0.9467},
+    {"id": "a4", "stufe": "grenzfall", "beleg": "Englischkenntnisse auf Niveau B2.", "wert": 0.9149},
+    {"id": "a5", "stufe": "nicht_belegt", "beleg": null, "wert": 0.8557},
+    {"id": "a6", "stufe": "grenzfall", "beleg": "Führerschein Klasse B nicht vorhanden.", "wert": 0.9363}
+   ]
+  },
+  "empfohlen": ["cv-kombiniert", "cv-daten"],
+  "empfohlen_mit_standard": ["cv-kombiniert", "cv-projekte"]
+ },
  "anforderungen": [
   {
    "id": "a1",

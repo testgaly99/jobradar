@@ -1,9 +1,7 @@
 import { textAusDocx } from "./brief-datei.ts";
+export { saetze } from "./cv-saetze.ts";
 
 export const CV_TEXT_LEER = "Kein Text erkannt – bitte in der Vorschau einfügen";
-
-// Häufige Abkürzungen bleiben im Satz, damit der ganze Beleg erhalten bleibt.
-const SATZENDE = /(?<!\b(?:inkl|bzw|ca|ggf|evtl|Dr|Prof|Nr|z|u|d)\.|\b(?:z\.\s*B|u\.\s*a|d\.\s*h)\.)(?<=[.!?…]["'»”’)]?)\s+/iu;
 
 async function textAusPdf(datei: File): Promise<string> {
   const { getDocument, GlobalWorkerOptions, VerbosityLevel } = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -36,13 +34,4 @@ export async function textAusDatei(datei: File): Promise<string> {
     // Die Datei bleibt gespeichert. In der Vorschau kann der Text eingefügt werden.
   }
   return "";
-}
-
-export function saetze(text: string): string[] {
-  return text.split(/[\r\n\u2028\u2029•▪◦‣●]+/u).flatMap((zeile) => zeile
-    .trim()
-    .replace(/^(?:[-*–—]|\d+[.)])\s+/u, "")
-    .split(SATZENDE)
-    .map((satz) => satz.trim())
-    .filter((satz) => (satz.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’.-][\p{L}\p{N}\p{M}]+)*/gu)?.length ?? 0) >= 3));
 }

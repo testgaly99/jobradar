@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { ladeBrowserStand, schreibeBrowserZeile, pruefeBrowserErgebnis } from "../lib/cv-browser-daten.ts";
+import { ergebnisAusStufe1 } from "../lib/cv-ausloeser.ts";
+import einwilligungen from "../lib/cv-einwilligung.json" with { type: "json" };
+
+const n = { id: "eigen", admin: false }, ziel = { job_id: "Test:1" };
+const cvs = [{ id: "cv1", standard: false, hash: "h", text: "SQL in der Praxis." }];
+const anf = [{ id: "a01", text: "SQL", muss: true }];
+const daten = ergebnisAusStufe1(anf, "anf", cvs, { cv1: [{ id: "a01", stufe: "sicher", beleg: cvs[0].text, wert: 1 }] }, ["cv1"], false);
+type Zeile = Record<string, unknown>;
+function datenbank(tabellen: Record<string, Zeile[]>) {
+  const aufrufe: string[] = [];
+  const sb = { from(t: string) {
+    aufrufe.push(t);
+    let zeilen = tabellen[t] ?? [], aenderung: Zeile | undefined;
+    const q = {
+      select: () => q, order: () => q,
+      eq(k: string, v: unknown) { zeilen = zeilen.filter(z => z[k] === v); return q; },
+      is(k: string, v: unknown) { return q.eq(k, v); },
+      update(d: Zeile) { aenderung = d; return q; },
+      maybeSingle() { return Promise.resolve({ data: zeilen[0] ?? null, error: null }); },
+      then(resolve: (x: unknown) => unknown) { if (aenderung) zeilen.forEach(z => Object.assign(z, aenderung)); return resolve({ data: zeilen, error: null }); },
+    }; return q;
+  } };
+  return { sb: sb as unknown as SupabaseClient, aufrufe };
+}
+
+test("fehlende oder veraltete Einwilligung beendet Lesen vor allen privaten CV-Daten", async () => {
+  for (const zeilen of [[], [{ owner_id: "fremd", fassung: einwilligungen.browser.fassung }], [{ owner_id: "eigen", fassung: einwilligungen.admin.fassung }]]) {
+    const { sb, aufrufe } = datenbank({ cv_einwilligung: zeilen });
+    assert.equal((await ladeBrowserStand(sb, n, ziel)).art, "ohne");
+    assert.deepEqual(aufrufe, ["cv_einwilligung"]);
+  }
+});
+
+test("eigene Bewerbung ohne Stelle und ausschließlich eigene CV-Versionen", async () => {
+  const tabellen = { cv_einwilligung: [{ owner_id: n.id, fassung: einwilligungen.browser.fassung }],
+    applications: [{ id: "a", owner_id: n.id, job_id: null, anforderungsliste: anf, anforderungs_hash: "anf" }],
+    cv_texte: [{ owner_id: n.id, dokument_id: "cv1", text: cvs[0].text, hash: "h" }],
+    documents: [{ owner_id: n.id, art: "cv", id: "cv1" }, { owner_id: "fremd", art: "cv", id: "2" }, { owner_id: n.id, art: "anlage", id: "3" }],
+  };
+  const { sb } = datenbank(tabellen);
+  const r = await ladeBrowserStand(sb, n, { application_id: "a" });
+  assert.equal(r.art, "bereit");
+  if (r.art === "bereit") assert.deepEqual(r.cvs.map(c => c.id), ["cv1"]);
+  tabellen.applications[0].owner_id = "fremd";
+  assert.equal((await ladeBrowserStand(sb, n, { application_id: "a" })).art, "ohne");
+  tabellen.applications[0] = { ...tabellen.applications[0], owner_id: n.id, job_id: "Test:1" as unknown as null };
+  assert.equal((await ladeBrowserStand(sb, n, { application_id: "a" })).art, "ohne");
+});
+
+test("atomarer Ersatz vergleicht Eigentümer, Ziel, ID, Zeitstempel und bisherigen Weg", async () => {
+  const alt = { ...daten, id: 7, erstellt: "2026-01-01T00:00:00.000Z" };
+  for (const anders of [{ owner_id: "fremd" }, { job_id: "Test:2" }, { id: 8 }, { erstellt: "neuer" }, { weg: "claude" }, {}]) {
+    const zeile = { owner_id: n.id, ...ziel, ...alt, ...anders };
+    const { sb } = datenbank({ cv_ergebnisse: [zeile] });
+    const erfolgreich = !Object.keys(anders).length;
+    assert.equal(await schreibeBrowserZeile(sb, n.id, ziel, daten, alt), erfolgreich ? "gespeichert" : "konflikt");
+    if (erfolgreich) assert.notEqual(zeile.erstellt, alt.erstellt);
+  }
+});
+
+test("falsche Dimensionen, fremde Texte und unzulässige Rollenformate werden verworfen", () => {
+  const pruefe = (d: unknown, admin = false) => pruefeBrowserErgebnis(d, anf, "anf", cvs, admin);
+  assert.ok(pruefe(daten));
+  assert.equal(pruefe({ ...daten, empfohlen: ["fremd"] }), null);
+  assert.equal(pruefe({ ...daten, geprueft: [] }), null);
+  assert.equal(pruefe({ ...daten, cv_hashes: { cv1: "alt" } }), null);
+  assert.equal(pruefe({ ...daten, anforderungen: [] }), null);
+  const rot = (beleg: string, begruendung: string) => ({ ...daten, anforderungen: [{ id: "a01", je_cv: { cv1: { farbe: "rot", grund: "nicht_erfuellt", beleg, begruendung } } }] });
+  assert.equal(pruefe(rot("erfunden", "Widerspruch")), null);
+  assert.equal(pruefe(rot(" ", "Widerspruch")), null);
+  assert.equal(pruefe(rot("SQL", "")), null);
+  assert.ok(pruefe(rot("SQL", "Widerspruch")));
+  assert.equal(pruefe({ ...rot("SQL", "Widerspruch"), weg: "browser-vorlaeufig" }, true), null);
+  assert.equal(pruefe(daten, true), null);
+});

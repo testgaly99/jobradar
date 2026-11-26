@@ -49,9 +49,9 @@ def _eintrag(e, cv_text):
         return dict(GELB_NICHT_PRUEFBAR)
     if beleg is not None and beleg not in cv_text:
         return dict(GELB_NICHT_PRUEFBAR)  # erfunden oder aus einer anderen Version (A7)
-    if farbe == 'gruen' and not beleg:
+    if farbe == 'gruen' and (not beleg or not beleg.strip()):
         return dict(GELB_NICHT_PRUEFBAR)
-    if farbe == 'rot' and (not cv_text.strip() or not beleg or not begruendung):
+    if farbe == 'rot' and (not cv_text.strip() or not beleg or not beleg.strip() or not begruendung):
         return dict(GELB_NICHT_PRUEFBAR)  # Rot nur mit negativem Beleg und Begründung (A6)
     return {'farbe': farbe, 'grund': grund, 'beleg': beleg, 'begruendung': begruendung}
 

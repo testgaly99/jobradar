@@ -42,3 +42,9 @@ def test_leerer_cv_nie_rot_und_gelb_gruende_erhalten():
     assert erg['a1']['cv2'] == GELB_NP
     assert erg['a6']['cv1'] == {'farbe': 'gelb', 'grund': 'teilweise', 'beleg': None, 'begruendung': 'nur teilweise'}
     assert antwort_pruefen('kaputt', ANF, {'cv1': CV['cv1']})['a1']['cv1'] == GELB_NP
+
+
+def test_leerzeichen_ist_kein_nachweis_fuer_gruen_oder_rot():
+    for farbe, grund in [('gruen', 'belegt'), ('rot', 'nicht_erfuellt')]:
+        a = [{'id': 'a1', 'cv': 'cv1', 'farbe': farbe, 'grund': grund, 'beleg': ' ', 'begruendung': 'beliebig'}]
+        assert antwort_pruefen(a, ANF, CV)['a1']['cv1'] == GELB_NP

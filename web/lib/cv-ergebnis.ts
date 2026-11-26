@@ -16,6 +16,7 @@ export const LABEL = {
   teilweise: "teilweise",
   nicht_belegt: "noch nicht belegt",
   nicht_pruefbar: "konnte nicht geprüft werden",
+  nicht_automatisch: "nicht automatisch prüfbar",
   rot: "nicht erfüllt",
 } as const;
 
@@ -31,7 +32,8 @@ export function gueltig(ergebnis: Ergebnis | null | undefined, anforderungsHash:
 function label(e: Eintrag): string {
   if (e.farbe === "gruen") return LABEL.gruen;
   if (e.farbe === "rot") return LABEL.rot;
-  return e.grund === "teilweise" ? LABEL.teilweise : e.grund === "nicht_belegt" ? LABEL.nicht_belegt : LABEL.nicht_pruefbar;
+  return e.grund === "teilweise" ? LABEL.teilweise : e.grund === "nicht_belegt" ? LABEL.nicht_belegt
+    : e.grund === "nicht_automatisch" ? LABEL.nicht_automatisch : LABEL.nicht_pruefbar;
 }
 
 // Zuordnung Anzeigenpunkt ↔ Anforderung über exakt gleichen Text (die Liste entsteht aus denselben Punkten).

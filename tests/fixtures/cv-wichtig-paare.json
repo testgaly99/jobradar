@@ -1,0 +1,62 @@
+[
+  {
+    "begriff": "Teamarbeit",
+    "punkt": "Zusammenarbeit im Team",
+    "passend": true,
+    "wert": 0.875679
+  },
+  {
+    "begriff": "Analytisches Denken",
+    "punkt": "Komplexe Sachverhalte systematisch untersuchen",
+    "passend": true,
+    "wert": 0.846936
+  },
+  {
+    "begriff": "Kundenberatung",
+    "punkt": "Kunden zu passenden Lösungen beraten",
+    "passend": true,
+    "wert": 0.893841
+  },
+  {
+    "begriff": "Eigenverantwortung",
+    "punkt": "Aufgaben selbstständig und verantwortlich bearbeiten",
+    "passend": true,
+    "wert": 0.862506
+  },
+  {
+    "begriff": "Projektleitung",
+    "punkt": "Projekte leiten und koordinieren",
+    "passend": true,
+    "wert": 0.875307
+  },
+  {
+    "begriff": "Teamarbeit",
+    "punkt": "Jahresabschlüsse eigenständig prüfen",
+    "passend": false,
+    "wert": 0.790619
+  },
+  {
+    "begriff": "Analytisches Denken",
+    "punkt": "Empfang und Telefonzentrale besetzen",
+    "passend": false,
+    "wert": 0.817655
+  },
+  {
+    "begriff": "Kundenberatung",
+    "punkt": "Maschinen und Anlagen warten",
+    "passend": false,
+    "wert": 0.802028
+  },
+  {
+    "begriff": "Eigenverantwortung",
+    "punkt": "Obst und Getränke am Arbeitsplatz",
+    "passend": false,
+    "wert": 0.793403
+  },
+  {
+    "begriff": "Projektleitung",
+    "punkt": "Buchungen in der Finanzbuchhaltung erfassen",
+    "passend": false,
+    "wert": 0.789688
+  }
+]
