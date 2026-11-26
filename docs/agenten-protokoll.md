@@ -16,6 +16,14 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-26 – Claude – 6b von Codex übernommen und fortgesetzt
+- Auftrag des Nutzers: Phase 6b (CV-Abgleich im Browser) nach Codex' Zwischenstand weiterbauen (Plan `docs/plans/2026-11-26-6b-fortsetzung.md`, Entscheidungen Q355–Q361, dazu Wunsch nach Nano-Anwendungsfällen in der Rückfrage).
+- Commits: aeb3ff6 Codex-Zwischenstand, 94f1a1f und 043b116 Nachtlauf/Datenbank (Scan-Marker, Q356–Q358, Admin-Grenzfall wie Schätzung), 85efbcb Abgleich beim Öffnen/Merken/Upload (Worker), f4277be und a9b4943 Chrome-KI-Grenzfälle, 67362d8 Q361 (Doku), fbebc05 Rückfrage vor Download, c4f6e8d, b76731a und d5e0510 wichtige Punkte und Worker-Zeitlimits, c2adf56 Nano-Anwendungsfälle; dazu der Doku-/Klicktest-Commit dieses Eintrags.
+- Geänderte Dateien: Worker/Auslöser/Chrome-KI unter `web/app` und `web/lib`, `scraper/cv_abgleich.py` und Datenbank-Adapter, Next-Konfiguration (resolveAlias), Datenschutzerklärung (ein Satz), `tests/klick/cv_browser.py` neu, STATUS, ENTSCHEIDUNGEN, Warteschlange.
+- Tests: zuletzt `py -m pytest` 1306 (Stand nach Aufgabe 2), `npm test` 588, `npx tsc --noEmit` und `npm run build` grün (Endstand dieser Aufgabe siehe Bericht); je Aufgabe unabhängige Prüfung, Task 2/4/5 mit Korrekturrunden. Klicktest-Skript nur mit `py -m py_compile` geprüft.
+- Nicht geprüft / offene Fragen: Klicktest nie ausgeführt (🛑 Freigabe nötig), Admin-Farben, Speicherkette mit Anmeldung, `/modell/` hinter Anmeldeweiche, echtes Gemini Nano, Modell-Download im Zielbrowser, mehrere zurückgestellte Kleinbefunde: STATUS P28–P32. Nichts hochgeladen, keine Migration nötig.
+- Abweichungen von Plan oder Regeln (mit Begründung): Chrome-KI prüft bei Status „bereit“ ohne Klick (Spezifikation vor Planzeile); Rückfrage vor Download (Q361); zusätzlicher Knopf für Anwendungsfälle (Nutzerwunsch); siehe ENTSCHEIDUNGEN 2026-11-26.
+
 ## 2026-11-26 – Codex – Phase6b, Textauslesen und lokale Modellgrundlage
 - Auftrag: Nutzer „Go“ (Q-Codex-6b-Start), Warteschlange11 bis zum Haltepunkt. Lokaler Commit „6b: CV-Text im Browser auslesen“; genaue Commit-IDs werden im abschließenden Übergabeeintrag ergänzt.
 - Dateien: Unterlagen-Actions/Upload, neue CV-Text-Helfer und Tests, Python-CV-Auslesung und Datenbankadapter samt Regressionstests; Paketdateien, lokales Asset-Buildskript/Lizenzen, Modellkonfiguration, Offline-Buildvorbereitung; STATUS/Fragen/Entscheidungen/Warteschlange.
