@@ -420,13 +420,16 @@ def test_leerer_scan_geht_je_cv_version_nur_einmal_an_claude(monkeypatch):
 
 
 def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
-    db = FakeDB(stellen=0, cvs=('cv1', 'cv2'))
+    db = FakeDB(cvs=('cv1', 'cv2'))
+    db.docs[0]['profil'] = {'text_hash': 'h-cv1', 'aussagen': _profil_antwort()}
     db.docs[1]['cv_text'] = None
     db.docs[1]['storage_pfad'] = 'geheim/privat-name.pdf'
     def lade(_pfad):
         raise datenbank.DatenbankFehler('GET', 'storage', 404)
     db.lade_datei = lade
-    assert _lauf(db, Claude()) == 0
+    claude = Claude()
+    assert _lauf(db, claude) == 0
+    assert claude.aufrufe == 0 and db.ergebnisse == []  # keine Claude-Zeile ohne vollständige CV-Hashes
     assert db.schaetz_hashes == {'cv1': 'h-cv1'}  # Schätzung läuft mit dem ladbaren CV weiter
     log = capsys.readouterr().out
     assert 'CV-Datei' in log and 'privat-name' not in log and 'cv2' not in log

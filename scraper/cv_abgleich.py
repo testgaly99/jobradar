@@ -102,6 +102,10 @@ def _hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+class _CvFehlt(Exception):
+    pass
+
+
 SCAN_LEER = _hash('scan-leer')
 
 
@@ -218,9 +222,9 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
             for d in docs:
                 try:
                     cvs[d['id']] = _cv_text(d, owner, db, frage)
-                except DatenbankFehler:  # Datei fehlt im Speicher: dieses CV auslassen, Lauf und Schätzung gehen weiter
-                    z['hinweise'].append('CV-Datei nicht ladbar (DatenbankFehler)')
-            docs = [d for d in docs if d['id'] in cvs]
+                except DatenbankFehler:  # Claude-Zeilen ohne dieses CV wären nie gültig und nie erneut geprüft
+                    z['hinweise'].append('CV-Datei nicht ladbar (DatenbankFehler): Claude-Teil übersprungen')
+                    raise _CvFehlt
             docs = [d for d in docs if cvs[d['id']] is not None]
             if not docs:
                 z['hinweise'].append('übersprungen: kein CV')
@@ -256,6 +260,8 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
                                              {cv: cvs[cv]['text'] for cv in grenz})
                     _speichere(db, owner, s, bewertungen, empfohlen, claude, docs, cvs)
                     z['stellen'] += 1
+        except _CvFehlt:
+            cvs = None  # nur Schätzung mit den CVs, die gespeicherten Text und Profil haben
         except (claude_cli.AboLimit, claude_cli.ClaudeFehler) as e:
             fehler = e  # Schätzung (ohne Claude) läuft trotzdem; Ausnahme wird danach erneut geworfen
     if cvs is None or profile is None:  # Claude-Teil übersprungen oder früh gescheitert: nur CVs mit gespeichertem Text und passendem Profil

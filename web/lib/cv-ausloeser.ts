@@ -35,8 +35,10 @@ export function ergebnisAusStufe1(anforderungen: Anforderung[], anforderungsHash
       let e: Eintrag;
       if (b?.stufe === "sicher" && b.beleg && texte.get(cv)!.includes(b.beleg)) {
         e = { farbe: "gruen", grund: "belegt", beleg: b.beleg, begruendung: "" };
-      } else if (b?.stufe === "nicht_belegt" || istAdmin) {  // Admin wie _schaetzen: Grenzfall = gelb, nie rot (Q357)
+      } else if (b?.stufe === "nicht_belegt") {
         e = { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: "noch nicht belegt" };
+      } else if (istAdmin) {  // wie _farbe/_schaetzen: Grenzfall = gelb nicht_pruefbar, nie rot (Q357)
+        e = { farbe: "gelb", grund: "nicht_pruefbar", beleg: null, begruendung: "konnte nicht geprüft werden" };
       } else {
         e = { farbe: "gelb", grund: "nicht_automatisch",
           beleg: b?.beleg && texte.get(cv)!.includes(b.beleg) ? b.beleg : null, begruendung: "nicht automatisch prüfbar" };

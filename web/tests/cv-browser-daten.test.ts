@@ -77,3 +77,9 @@ test("falsche Dimensionen, fremde Texte und unzulässige Rollenformate werden ve
   assert.equal(pruefe({ ...rot("SQL", "Widerspruch"), weg: "browser-vorlaeufig" }, true), null);
   assert.equal(pruefe(daten, true), null);
 });
+test("Admin-Ergebnis darf Grenzfälle als gelb nicht_pruefbar tragen", () => {
+  const gelb = { weg: "browser-vorlaeufig", anforderungs_hash: "anf", cv_hashes: { cv1: "h" }, geprueft: ["cv1"], empfohlen: ["cv1"],
+    anforderungen: [{ id: "a01", je_cv: { cv1: { farbe: "gelb", grund: "nicht_pruefbar", beleg: null, begruendung: "konnte nicht geprüft werden" } } }] };
+  assert.ok(pruefeBrowserErgebnis(gelb, anf, "anf", cvs, true));
+  assert.equal(pruefeBrowserErgebnis({ ...gelb, weg: "browser" }, anf, "anf", cvs, false) !== null, true);
+});

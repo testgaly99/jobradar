@@ -30,8 +30,8 @@ test("Stufe1 markiert nur versionsreine Belege grün und niemals rot", () => {
   assert.equal(e.anforderungen[0].je_cv.cv1.farbe, "gruen");
   assert.equal(e.anforderungen[1].je_cv.cv1.grund, "nicht_automatisch");
   const admin = ergebnisAusStufe1(anf, "h1", cvs, bewertungen, ["cv1"], true).anforderungen[1].je_cv.cv1;
-  assert.deepEqual([admin.farbe, admin.grund, admin.beleg], ["gelb", "nicht_belegt", null]);
-  assert.ok(!admin.begruendung.includes("Nacht"));
+  assert.deepEqual([admin.farbe, admin.grund, admin.beleg], ["gelb", "nicht_pruefbar", null]);
+  assert.equal(admin.begruendung, "konnte nicht geprüft werden");
   assert.equal(ergebnisAusStufe1(anf, "h1", [{ ...cvs[0], text: "Fremde Version." }], bewertungen, ["cv1"], false).anforderungen[0].je_cv.cv1.farbe, "gelb");
 });
 test("Sortwert folgt Nachtlauf: Muss-Rot vor Gelb, beste Version und gerade Rundung", () => {
