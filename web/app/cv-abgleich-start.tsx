@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Ziel } from "@/lib/cv-ausloeser";
 import { abgleichen } from "@/lib/cv-worker-start";
-import { abgleichSpeichern, abgleichVorbereiten, gemerkteZiele } from "./cv-abgleich-actions";
+import { chromeLaden } from "@/lib/cv-chrome";
+import { chromeAngebot, genauerPruefen, type GrenzDaten } from "@/lib/cv-genauer";
+import { abgleichGrenzfaelle, abgleichSpeichern, abgleichVerbessern, abgleichVorbereiten, gemerkteZiele } from "./cv-abgleich-actions";
 
-type Anzeige = { art: "ruhe" | "laeuft" | "fehler" } | { art: "text_fehlt"; name: string };
+type Anzeige = { art: "ruhe" | "laeuft" | "fehler" | "angebot" | "genau" } | { art: "laedt"; anteil: number } | { art: "text_fehlt"; name: string };
+const CHROME_GB = "2–3"; // Chrome nennt keine feste Größe (Doku: chrome://on-device-internals); nur ein Richtwert
 const GRENZE = 20; // höchstens 20 Rechnungen je Seitenbesuch
 
 // Mit ziel: rechnet beim Öffnen dieses Ziels. Ohne ziel: hört auf Merken und CV-Änderungen (eine Instanz je Seite).
@@ -35,8 +38,35 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
     });
   }, [router]);
 
+  const grenz = useRef<GrenzDaten | null>(null);
+  const genauer = async () => {
+    const d = grenz.current;
+    if (!d || !ziel) return;
+    setAnzeige({ art: "genau" });
+    const r = await genauerPruefen(d, (daten) => abgleichVerbessern(ziel, daten));
+    grenz.current = null;
+    setAnzeige(r === "fehler" ? { art: "fehler" } : { art: "ruhe" });
+    if (r === "fertig") { router.refresh(); nachherRef.current?.(); }
+  };
+  // chromeLaden steht bewusst als Erstes im Klick (Nutzeraktion nötig); danach werden die Grenzfälle geprüft.
+  const laden = async () => {
+    setAnzeige({ art: "laedt", anteil: 0 });
+    if (await chromeLaden((anteil) => setAnzeige({ art: "laedt", anteil }))) await genauer();
+    else setAnzeige({ art: "fehler" });
+  };
+
   const schluessel = ziel ? JSON.stringify(ziel) : "";
   useEffect(() => { if (schluessel) rechne([JSON.parse(schluessel) as Ziel]); }, [schluessel, rechne]);
+
+  // Nach dem Rechnen: Freunde mit ladbarer Chrome-KI und offenen Grenzfällen sehen den Knopf (Admin: Server liefert nichts).
+  useEffect(() => {
+    if (!schluessel) return;
+    kette.current = kette.current.then(async () => {
+      const d = await chromeAngebot(() => abgleichGrenzfaelle(JSON.parse(schluessel))).catch(() => null);
+      grenz.current = d;
+      if (d) setAnzeige({ art: "angebot" });
+    });
+  }, [schluessel]);
 
   useEffect(() => {
     if (schluessel) return;
@@ -50,6 +80,11 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
     };
   }, [schluessel, rechne]);
 
+  if (anzeige.art === "angebot") {
+    return <p className="gedaempft"><button type="button" onClick={laden}>Genauer prüfen: Chrome-KI einmalig laden (ca. {CHROME_GB} GB)</button></p>;
+  }
+  if (anzeige.art === "laedt") return <p className="gedaempft" role="status">Chrome-KI wird geladen … {Math.round(anzeige.anteil * 100)} %</p>;
+  if (anzeige.art === "genau") return <p className="gedaempft" role="status">Wird genauer geprüft …</p>;
   if (anzeige.art === "laeuft") return <p className="gedaempft" role="status">Wird abgeglichen …</p>;
   if (anzeige.art === "fehler") return <p className="meldung hinweis" role="status">Abgleich nicht möglich.</p>;
   if (anzeige.art === "text_fehlt") {

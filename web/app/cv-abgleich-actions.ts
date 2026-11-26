@@ -6,7 +6,8 @@ import { istUuid } from "@/lib/bewerbung";
 import { spaltenFehlen } from "@/lib/tracker-karte";
 import { gueltig } from "@/lib/cv-ergebnis";
 import { browserSpeichernMit, merkAuftraege, sollRechnen, type MerkZeile, type RechenCv, type Ziel } from "@/lib/cv-ausloeser";
-import { ladeBrowserStand, pruefeBrowserErgebnis, schreibeBrowserZeile } from "@/lib/cv-browser-daten";
+import { gleicheOderGenauereZellen, kannGenauer, ladeBrowserStand, pruefeBrowserErgebnis, schreibeBrowserZeile } from "@/lib/cv-browser-daten";
+import { grenzDatenAus, type GrenzDaten } from "@/lib/cv-genauer";
 import type { Vorbereitung } from "@/lib/cv-worker-start";
 
 // Das Ziel kommt vom Browser: nur genau eine der beiden bekannten Formen zulassen.
@@ -59,6 +60,31 @@ export async function abgleichSpeichern(zielRoh: unknown, daten: unknown): Promi
     ersetzen: async (d, alt) => n.admin ? "gespeichert" : schreibeBrowserZeile(sb, n.id, ziel, d, alt),
   });
   return { art: r.art }; // gespeicherte Zeile nicht zurückschicken
+}
+
+// Chrome-KI-Angebot: nur Freunde (nie Admin) und nur wenn ein eigenes Browser-Ergebnis offene Grenzfälle hat.
+export async function abgleichGrenzfaelle(zielRoh: unknown): Promise<GrenzDaten | null> {
+  const x = await stand(zielRoh);
+  return x ? grenzDatenAus(x.n.admin, x.s) : null;
+}
+
+// Gleicher Speicherweg wie abgleichSpeichern, aber mit verbessern=true; ersetzt nur, wenn alle schon geprüften Zellen gleich bleiben.
+export async function abgleichVerbessern(zielRoh: unknown, daten: unknown): Promise<{ art: "gespeichert" | "vorhanden" | "veraltet" | "fehler" }> {
+  const x = await stand(zielRoh);
+  if (!x || x.s.art !== "bereit" || x.n.admin) return { art: x ? "veraltet" : "fehler" };
+  const { ziel, n, sb, s } = x;
+  const geprueft = pruefeBrowserErgebnis(daten, s.anforderungen, s.anforderungsHash, s.cvs, false);
+  if (!geprueft) return { art: "fehler" };
+  if (!kannGenauer(s.vorhanden) || !gleicheOderGenauereZellen(s.vorhanden!, geprueft)) return { art: "vorhanden" };
+  const r = await browserSpeichernMit(geprueft, {
+    laden: async () => {
+      const t = await ladeBrowserStand(sb, n, ziel);
+      return t.art === "bereit" ? { anforderungsHash: t.anforderungsHash, cvHashes: hashes(t.cvs), vorhanden: t.vorhanden } : null;
+    },
+    einfuegen: (d) => schreibeBrowserZeile(sb, n.id, ziel, d),
+    ersetzen: (d, alt) => schreibeBrowserZeile(sb, n.id, ziel, d, alt),
+  }, true);
+  return { art: r.art };
 }
 
 // Nach CV-Upload/-Korrektur: gemerkte Stellen und Bewerbungen ohne Stelle, höchstens 20, in fester Reihenfolge.
