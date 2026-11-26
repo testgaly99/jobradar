@@ -2,6 +2,12 @@
 
 Stand: 2026-11-17. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
 
+## Q-Codex-Naechstes26 – Nächstes mögliches Paket (2026-11-26)
+
+Nutzer: „Was kannst du als nächstes abarbeiten?“
+
+Aktueller Abgleich mit984f83b/Q354: Aufräumpaket P25 inzwischen fertig und laut Protokoll übernommen, kleine Reste P27. Empfehlung als nächstes größeres Paket:6b Browser-CV-Abgleich; vorher vorgezogene Sofortfarben gegen Plan abgleichen. Lokal mit künstlichen Daten umsetzbar; echte Konto-/Browser-Modell-Abnahme bleibt bei Nutzer/Claude. P6/P7/P26 bleiben wie ausdrücklich vereinbart bis27.11. zurückgestellt. Empfehlung, kein neuer Bauauftrag aus der Statusfrage abgeleitet.
+
 ## Q-Codex-Abschluss26 – Restumfang und Termin (2026-11-26)
 
 Nutzer: „Prüfe die offenen Punkte, die noch abgearbeitet werden müssen. Wann sind wir endgültig durch mit dem gesamten Projekt?“

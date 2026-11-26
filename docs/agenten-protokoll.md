@@ -16,6 +16,11 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-26 16:25 UTC – Codex – Nächstes mögliches Paket geprüft
+- Auftrag: „Was kannst du als nächstes abarbeiten?“ Warteschlange, jüngste Commits und Q354/P27 abgeglichen. P25 inzwischen fertig/laut Protokoll veröffentlicht; vorherige Momentaufnahme korrigiert. Empfehlung6b nach Bestandsabgleich vorgezogener Teile, kein Bau gestartet. P6/P7/P26 nicht vorgezogen.
+- Dateien: STATUS, Fragenprotokoll, Agentenprotokoll. Lokaler Commit „Nächsten Bauvorschlag an aktuellen Stand anpassen“, Schlusszeile Agent: Codex.
+- Prüfung: Dokumentationsdiff und Geheimnismusterprüfung; keine Anwendungstests bei reiner Statusauskunft. Keine Live-Daten, Geheimnisse oder externen Aktionen. Keine Abweichung.
+
 ## 2026-11-26 11:07 – Codex – Restumfang und Abschluss geschätzt
 - Auftrag: offene Punkte und endgültigen Projektabschluss prüfen. HEAD c066dca, sauberer Arbeitsstand, aktuelle Commits/STATUS/Warteschlange und relevante Pläne gelesen; keine Liveprüfung.
 - Befund: 6a/Passung inzwischen gebaut, Warteschlange teils historisch; sieben größere Baupakete plus Aufräumrest, Firmenbasis und echte Abnahmen. Planmigrationen kollidieren teilweise mit inzwischen belegten Nummern. Empfehlung Bestands-/Planabgleich vor weiterem Bau.
