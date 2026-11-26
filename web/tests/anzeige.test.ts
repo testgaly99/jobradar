@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markiere, zaehleTreffer, leseAbschnitte } from "../lib/anzeige.ts";
+import { markiere, zaehleTreffer, leseAbschnitte, anzeigePunkte } from "../lib/anzeige.ts";
 
 const treffer = (t: string, b: string[]) => markiere(t, b).filter((s) => s.treffer).map((s) => s.text);
 
@@ -120,4 +120,10 @@ test("Trefferzählung und Markierung verändern schreibgeschützte Begriffsliste
   assert.equal(zaehleTreffer(text, begriffe), 2);
   assert.equal(markiere(text, begriffe).map((s) => s.text).join(""), text);
   assert.deepEqual(begriffe, [" SQL ", "Python", "", "SQL"]);
+});
+
+test("anzeigePunkte: Abschnittspunkte, sonst Absätze", () => {
+  assert.deepEqual(anzeigePunkte([{ titel: "T", punkte: ["a", "b"] }], "x"), ["a", "b"]);
+  assert.deepEqual(anzeigePunkte(null, "eins\n\n zwei \n"), ["eins", "zwei"]);
+  assert.deepEqual(anzeigePunkte(null, null), []);
 });

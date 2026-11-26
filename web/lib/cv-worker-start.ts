@@ -1,6 +1,7 @@
 import { ergebnisAusStufe1, type BrowserErgebnis, type RechenCv, type Weg, type Ziel } from "./cv-ausloeser.ts";
 import type { Anforderung } from "./cv-ergebnis.ts";
-import type { AbgleichAnfrage, AbgleichAntwort } from "./cv-worker.ts";
+import type { AbgleichAnfrage, AbgleichAntwort, WichtigAnfrage, WichtigAntwort } from "./cv-worker.ts";
+import type { WichtigTreffer } from "./wichtig-bedeutung.ts";
 
 type WorkerArtig = Pick<Worker, "postMessage" | "terminate" | "addEventListener" | "removeEventListener">;
 const FEHLER = { art: "fehler", grund: "Abgleich nicht möglich." } as const;
@@ -11,12 +12,14 @@ let naechsteId = 0;
 const starte = (): WorkerArtig => new Worker(new URL("../app/cv-abgleich.worker.ts", import.meta.url), { type: "module" });
 
 // Liefert immer eine Antwort: fertig, oder fehler bei Absturz, Zeitlimit oder fehlendem Worker (nie eine Ausnahme).
-export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, zeitlimit = 180_000, erzeuge = starte): Promise<AbgleichAntwort> {
+export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<AbgleichAntwort>;
+export function imWorkerAbgleichen(anfrage: Omit<WichtigAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<WichtigAntwort>;
+export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> | Omit<WichtigAnfrage, "anfrageId">, zeitlimit = 180_000, erzeuge = starte): Promise<AbgleichAntwort | WichtigAntwort> {
   const anfrageId = ++naechsteId;
   return new Promise((fertig) => {
     let w: WorkerArtig;
     try { w = worker ??= erzeuge(); } catch { return fertig(FEHLER); }
-    const ende = (antwort: AbgleichAntwort, kaputt = false) => {
+    const ende = (antwort: AbgleichAntwort | WichtigAntwort, kaputt = false) => {
       clearTimeout(uhr);
       w.removeEventListener("message", nachricht as EventListener);
       w.removeEventListener("error", absturz);
@@ -24,7 +27,7 @@ export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, 
       if (kaputt) { w.terminate(); if (worker === w) worker = null; }
       fertig(antwort);
     };
-    const nachricht = ({ data }: MessageEvent<AbgleichAntwort>) => { if (data?.anfrageId === anfrageId) ende(data); };
+    const nachricht = ({ data }: MessageEvent<AbgleichAntwort | WichtigAntwort>) => { if (data?.anfrageId === anfrageId) ende(data); };
     const absturz = () => ende(FEHLER, true);
     const uhr = setTimeout(() => ende(FEHLER, true), zeitlimit);
     w.addEventListener("message", nachricht as EventListener);
@@ -56,4 +59,18 @@ export async function abgleichen(ziel: Ziel, { vorbereiten, speichern, rechnen =
   } catch {
     return { art: "fehler" };
   }
+}
+
+// Bedeutungstreffer der wichtigen Punkte: leere Liste ohne Nachricht, Fehler und Absturz ergeben still [] (nur Wortanfang-Treffer bleiben).
+// Je Anzeige einmal gerechnet; mehrere Aufrufer teilen sich die Antwort.
+const gemerkt = new Map<string, Promise<WichtigTreffer[]>>();
+export function wichtigNachBedeutung(begriffe: string[], punkte: string[], rechnen: (a: Omit<WichtigAnfrage, "anfrageId">) => Promise<WichtigAntwort> = imWorkerAbgleichen): Promise<WichtigTreffer[]> {
+  if (!begriffe.length || !punkte.length) return Promise.resolve([]);
+  const schluessel = JSON.stringify([begriffe, punkte]);
+  let p = gemerkt.get(schluessel);
+  if (!p) {
+    p = rechnen({ art: "wichtig", begriffe, punkte }).then((r) => (r.art === "wichtig-fertig" ? r.treffer : []), () => []);
+    gemerkt.set(schluessel, p);
+  }
+  return p;
 }

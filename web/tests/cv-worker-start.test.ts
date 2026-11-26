@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abgleichen, imWorkerAbgleichen } from "../lib/cv-worker-start.ts";
+import { abgleichen, imWorkerAbgleichen, wichtigNachBedeutung } from "../lib/cv-worker-start.ts";
 
 const anfrage = { art: "abgleich" as const, anforderungen: [{ id: "a1", text: "SQL", muss: true }], cvs: [{ id: "cv1", text: "SQL täglich eingesetzt.", hash: "c1", standard: true }] };
 
@@ -67,4 +67,18 @@ test("abgleichen: Ergebnis aus Stufe 1 geht an den Server; Admin speichert brows
   assert.deepEqual(gesendet.map((d) => [d.weg, d.empfohlen]), [["browser", ["cv1"]], ["browser-vorlaeufig", ["cv1"]]]);
   // Server lehnt ab: wie ein Fehler anzeigen.
   assert.deepEqual(await abgleichen({ job_id: "x:1" }, { vorbereiten: async () => bereit, rechnen, speichern: async () => ({ art: "fehler" }) }), { art: "fehler" });
+});
+
+test("Wichtige Punkte nach Bedeutung: leere Liste ohne Nachricht, Fehler still leer, je Anzeige einmal gerechnet", async () => {
+  let aufrufe = 0;
+  const treffer = [{ punkt: "Projekte leiten", begriff: "Projektleitung" }];
+  const gut = async () => { aufrufe++; return { art: "wichtig-fertig" as const, treffer }; };
+  assert.deepEqual(await wichtigNachBedeutung([], ["x"], gut), []);
+  assert.deepEqual(await wichtigNachBedeutung(["a"], [], gut), []);
+  assert.equal(aufrufe, 0);
+  assert.deepEqual(await wichtigNachBedeutung(["Projektleitung"], ["Projekte leiten"], gut), treffer);
+  assert.deepEqual(await wichtigNachBedeutung(["Projektleitung"], ["Projekte leiten"], gut), treffer);
+  assert.equal(aufrufe, 1);
+  assert.deepEqual(await wichtigNachBedeutung(["b"], ["y"], async () => ({ art: "fehler" as const, grund: "x" })), []);
+  assert.deepEqual(await wichtigNachBedeutung(["c"], ["z"], async () => { throw new Error("x"); }), []);
 });

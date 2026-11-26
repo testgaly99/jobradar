@@ -16,7 +16,7 @@ import { merken, beworben, entmerken, wunschfirmaUmschalten } from "../actions";
 import FirmendatenForm from '../firmendaten-form';
 import { SendeKnopf, TrotzdemForm } from "../../bewerbungen/knoepfe";
 import { offlineSeit } from "@/lib/offline";
-import Abschnitte from "../../abschnitte";
+import { AbschnitteMitBedeutung, WichtigZaehler } from "../../wichtig-bedeutung";
 import Ranglisten from "../../ranglisten";
 import { ladeRankingZuordnungen } from "@/lib/rankings";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
@@ -153,14 +153,14 @@ export default async function Seite({ params, searchParams }: { params: Promise<
           offline ? <TrotzdemForm action={beworben.bind(null, j.id, true)} /> : <form action={beworben.bind(null, j.id, false)}><SendeKnopf text="Ich habe mich beworben" klasse="knopf knopf-schmal" /></form>
         )}
       </div>
-      {begriffe.length > 0 && <p className="meldung hinweis">{n} deiner wichtigen Punkte kommen vor</p>}
+      {begriffe.length > 0 && <WichtigZaehler begriffe={begriffe} abschnitte={abschnitte} text={text} anfang={n} />}
       {nutzer ? (
         <div className="cv-abgleich">
           {cv?.zustand === "offen" && <CvAbgleichStart ziel={{ job_id: id }} />}
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>
-            <Abschnitte abschnitte={abschnitte} text={text} begriffe={begriffe} ebene={2} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
+            <AbschnitteMitBedeutung abschnitte={abschnitte} text={text} begriffe={begriffe} ebene={2} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
           </details>
         </div>
       ) : (

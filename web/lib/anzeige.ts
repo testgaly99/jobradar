@@ -35,3 +35,7 @@ export function leseAbschnitte(x: unknown): Anzeigenteil[] | null {
   });
   return teile.length ? teile : null;
 }
+
+// Die Texte, die als einzelne Punkte angezeigt werden (Abschnittspunkte, sonst Absätze des Fließtexts); Grundlage für die Bedeutungssuche.
+export const anzeigePunkte = (abschnitte: Anzeigenteil[] | null, text: string | null): string[] =>
+  abschnitte?.length ? abschnitte.flatMap((a) => a.punkte) : (text ?? "").split(/\n\s*\n|\n/).map((s) => s.trim()).filter(Boolean);
