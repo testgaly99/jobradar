@@ -10,21 +10,25 @@ const FEHLER = { art: "fehler", grund: "Abgleich nicht möglich." } as const;
 let worker: WorkerArtig | null = null;
 let naechsteId = 0;
 export const workerVergessen = () => { worker = null; }; // nur für Tests
+// Obergrenze ab dem Senden, auch ohne start-Meldung (Worker lädt nie, hängt vor dem Start oder eine frühere Anfrage hängt).
+const GESAMTDECKEL = 600_000;
 const offene = new Map<number, { w: WorkerArtig; ende: () => void }>();
 const starte = (): WorkerArtig => new Worker(new URL("../app/cv-abgleich.worker.ts", import.meta.url), { type: "module" });
 
 // Liefert immer eine Antwort: fertig, oder fehler bei Absturz, Zeitlimit oder fehlendem Worker (nie eine Ausnahme).
-// Nur eine hängende Abgleich-Anfrage beendet den Worker; ein Zeitlimit der Wichtig-Anfrage endet still, ohne den Worker zu beenden.
-export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<AbgleichAntwort>;
-export function imWorkerAbgleichen(anfrage: Omit<WichtigAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<WichtigAntwort>;
-export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> | Omit<WichtigAnfrage, "anfrageId">, zeitlimit = 180_000, erzeuge = starte): Promise<AbgleichAntwort | WichtigAntwort> {
+// Eine gestartete Anfrage, die ihr Zeitlimit überschreitet, beendet den Worker (sie ist die laufende, nichts anderes geht verloren) und erledigt alle wartenden sofort;
+// eine noch nicht gestartete wartet nur, begrenzt durch den Gesamtdeckel.
+export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig, deckel?: number): Promise<AbgleichAntwort>;
+export function imWorkerAbgleichen(anfrage: Omit<WichtigAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig, deckel?: number): Promise<WichtigAntwort>;
+export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> | Omit<WichtigAnfrage, "anfrageId">, zeitlimit = 180_000, erzeuge = starte, deckel = GESAMTDECKEL): Promise<AbgleichAntwort | WichtigAntwort> {
   const anfrageId = ++naechsteId;
   return new Promise((fertig) => {
     let w: WorkerArtig;
     try { w = worker ??= erzeuge(); } catch { return fertig(FEHLER); }
     let uhr: ReturnType<typeof setTimeout> | undefined;
+    const gesamt = setTimeout(() => ende(FEHLER, true), deckel);
     const ende = (antwort: AbgleichAntwort | WichtigAntwort, kaputt = false) => {
-      clearTimeout(uhr);
+      clearTimeout(uhr); clearTimeout(gesamt);
       offene.delete(anfrageId);
       w.removeEventListener("message", nachricht as EventListener);
       w.removeEventListener("error", absturz);
@@ -38,7 +42,7 @@ export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> |
     const nachricht = ({ data }: MessageEvent<AbgleichAntwort | WichtigAntwort | { art: "start"; anfrageId?: number }>) => {
       if (data?.anfrageId !== anfrageId) return;
       // Das Zeitlimit zählt erst ab Beginn der Berechnung, nicht ab der Wartezeit in der Warteschlange.
-      if (data.art === "start") { clearTimeout(uhr); uhr = setTimeout(() => ende(FEHLER, anfrage.art === "abgleich"), zeitlimit); return; }
+      if (data.art === "start") { clearTimeout(uhr); uhr = setTimeout(() => ende(FEHLER, true), zeitlimit); return; }
       ende(data);
     };
     const absturz = () => ende(FEHLER, true);

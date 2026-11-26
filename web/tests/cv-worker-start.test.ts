@@ -100,7 +100,7 @@ function handWorker() {
 const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const wichtigAnfrage = { art: "wichtig" as const, begriffe: ["a"], punkte: ["b"] };
 
-test("Zeitlimit: Wartezeit in der Warteschlange zählt nicht; wartende Wichtig-Anfrage beendet den Worker nie", async () => {
+test("Zeitlimit: Wartezeit in der Warteschlange zählt nicht; Wichtig-Anfrage beendet den Worker nie, solange sie nur wartet", async () => {
   workerVergessen();
   const w = handWorker();
   const abgleich = imWorkerAbgleichen(anfrage, 30, () => w as never);
@@ -112,9 +112,9 @@ test("Zeitlimit: Wartezeit in der Warteschlange zählt nicht; wartende Wichtig-A
   w.sende({ art: "fertig", bewertungen: {}, empfohlen: [], anfrageId: a });
   assert.equal((await abgleich).art, "fertig");
   w.sende({ art: "start", anfrageId: b });
-  assert.equal((await wichtig).art, "fehler"); // läuft nach Start ab, still
+  w.sende({ art: "wichtig-fertig", treffer: [], anfrageId: b });
+  assert.equal((await wichtig).art, "wichtig-fertig");
   assert.equal(w.beendet, false);
-  w.sende({ art: "wichtig-fertig", treffer: [], anfrageId: b }); // späte Antwort wird ignoriert
 });
 
 test("Zeitlimit: hängender Abgleich beendet den Worker und erledigt alle wartenden Anfragen sofort", async () => {
@@ -126,5 +126,22 @@ test("Zeitlimit: hängender Abgleich beendet den Worker und erledigt alle warten
   w.sende({ art: "start", anfrageId: w.gesendet[0].anfrageId });
   const ergebnis = await Promise.all([abgleich, wichtig, zweiter]);
   assert.deepEqual(ergebnis.map((r) => r.art), ["fehler", "fehler", "fehler"]);
+  assert.equal(w.beendet, true);
+});
+
+test("Gesamtdeckel: Worker ohne start-Meldung ergibt fehler", async () => {
+  workerVergessen();
+  const w = handWorker();
+  assert.equal((await imWorkerAbgleichen(anfrage, 1000, () => w as never, 20)).art, "fehler");
+  assert.equal(w.beendet, true);
+});
+
+test("Gestartete, hängende Wichtig-Anfrage gibt die Warteschlange frei: wartender Abgleich endet sofort mit fehler", async () => {
+  workerVergessen();
+  const w = handWorker();
+  const wichtig = imWorkerAbgleichen(wichtigAnfrage, 20, () => w as never);
+  const abgleich = imWorkerAbgleichen(anfrage, 100_000, () => w as never, 100_000);
+  w.sende({ art: "start", anfrageId: w.gesendet[0].anfrageId });
+  assert.deepEqual([(await wichtig).art, (await abgleich).art], ["fehler", "fehler"]);
   assert.equal(w.beendet, true);
 });
