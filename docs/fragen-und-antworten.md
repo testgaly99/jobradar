@@ -511,6 +511,11 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q352 | Klicktest „Trotzdem eintragen“ mit Wegwerf-Konto und künstlicher Offline-Bewerbung (Live-Schreiben) einmal ausführen? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Lokal gegen die eigene Datenbank, danach Aufräumen |
 | Q353 | Erster Klicktest-Lauf brach ab (Firma für künstliche Stelle über Generalschlüssel gewählt, für das Wegwerf-Konto unsichtbar), zweiter Lauf von der Sicherheitsprüfung blockiert: korrigierten Test noch einmal ausführen? | Nutzer: „Ja, noch einmal (Empfohlen)“ | Firma jetzt aus Gastsicht gewählt; 12/12 bestanden, aufgeräumt (keine Reste-Stellen, keine Reste-Konten) |
 | Q354 | Aufräumpaket To-do 49 hochladen und in main übernehmen? | Nutzer: „Hochladen und in main (Empfohlen)“ | entwurf-ui hochgeladen, in main übernommen, main hochgeladen; keine Migration |
+| Q355 | Nutzer: „Prüfe die Arbeit von Codex und führe sie fort“ – ist Codex mit 6b beendet (ungespeicherte Änderungen bis 18:55)? | Nutzer: „Ja, Codex ist beendet“ | Claude übernimmt den Stand: Sicherung des ungespeicherten Stands im Scratchpad, Prüfung (Opus), danach Weiterbau |
+| Q356 | 6b: Wann rechnet der Browser für den Admin (neben Nachtschätzung und Claude)? | Nutzer: „Nur wenn noch keine da (Empfohlen)“ | Admin-Browserabgleich nur, wenn für die Stelle noch gar kein Ergebnis existiert; nie über Schätzung oder Claude |
+| Q357 | 6b: Aussehen der Sofortfarben des Admins bis zur Claude-Prüfung? | Nutzer: „Wie die Schätzung (Empfohlen)“ | `browser-vorlaeufig` blass mit „geschätzt“ wie `schaetzung`; kein Grau, kein Hinweis „vorläufig“ |
+| Q358 | 6b: Aussehen der Freunde-Ergebnisse (nur Browser, ohne Claude)? | Nutzer: „Volle Farben (Empfohlen)“ | `browser` in voller Farbe; Rot nur mit Chrome-KI und Beleg; unsichere Punkte „nicht automatisch prüfbar“ |
+| Q359 | 6b: Sortierung „Empfohlen“ auch für Freunde? | Nutzer: „Nur für dich (Empfohlen)“ | Bleibt Admin-only (`passungVerfuegbar` unverändert) |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -755,6 +760,11 @@ Fragetexte Q351 (Claude, 2026-11-26, Auswahl): Aus Verlauf entfernen (Empfohlen)
 Fragetexte Q352 (Claude, 2026-11-26, Auswahl): Ja, einmal ausführen (Empfohlen) / Nein, später selbst.
 Fragetexte Q353 (Claude, 2026-11-26, Auswahl): Ja, noch einmal (Empfohlen) / Nein, offen lassen.
 Fragetexte Q354 (Claude, 2026-11-26, Auswahl): Hochladen und in main (Empfohlen) / Nur hochladen / Noch nicht.
+Fragetexte Q355 (Claude, 2026-11-26, Auswahl): Ja, Codex ist beendet / Nein, Codex läuft noch / Weiß ich nicht.
+Fragetexte Q356 (Claude, 2026-11-26, Auswahl): Nur wenn noch keine da (Empfohlen) / Nie, die Nacht reicht / Immer beim Merken.
+Fragetexte Q357 (Claude, 2026-11-26, Auswahl): Wie die Schätzung (Empfohlen) / Grau mit „vorläufig“.
+Fragetexte Q358 (Claude, 2026-11-26, Auswahl): Volle Farben (Empfohlen) / Blass wie Schätzung.
+Fragetexte Q359 (Claude, 2026-11-26, Auswahl): Nur für dich (Empfohlen) / Auch für Freunde.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
