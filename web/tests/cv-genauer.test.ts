@@ -1,6 +1,6 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { nachRueckfrage, RUECKFRAGE_TEXT, grenzDatenAus, chromeAngebot, genauerPruefen, type GrenzDaten } from "../lib/cv-genauer.ts";
+import { NANO_MEHR, nachRueckfrage, RUECKFRAGE_TEXT, grenzDatenAus, chromeAngebot, genauerPruefen, type GrenzDaten } from "../lib/cv-genauer.ts";
 
 const global = globalThis as typeof globalThis & { LanguageModel?: unknown };
 afterEach(() => { delete global.LanguageModel; });
@@ -80,4 +80,13 @@ test("Rückfrage: Text nennt Modell und Speicher; Abbrechen ruft nichts auf; Jet
   assert.equal(creates, 0);
   assert.equal(await nachRueckfrage("laden", () => {}), true);
   assert.equal(creates, 1);
+});
+
+test("Nano-Erklärung nennt die vier Anwendungsfälle und die Testphase; reiner Text startet nie einen Download", () => {
+  let creates = 0;
+  global.LanguageModel = { availability: async () => "downloadable", create: async () => { creates++; return { destroy() {} }; } };
+  const alles = [NANO_MEHR.einleitung, ...NANO_MEHR.punkte, NANO_MEHR.schluss].join(" ");
+  for (const w of ["zusammenfassen", "umformulieren", "Korrekturlesen", "Freie Fragen", "Testphase"]) assert.match(alles, new RegExp(w));
+  assert.equal(NANO_MEHR.punkte.length, 4);
+  assert.equal(creates, 0); // Der Umschalter im Kasten ruft nichts aus cv-chrome auf, nur setMehr.
 });

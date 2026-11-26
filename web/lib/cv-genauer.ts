@@ -52,3 +52,15 @@ export const RUECKFRAGE_TEXT = "Chrome lädt dafür einmalig Gemini Nano herunte
 export async function nachRueckfrage(entscheidung: "laden" | "abbrechen", fortschritt: (anteil: number) => void): Promise<boolean | null> {
   return entscheidung === "laden" ? chromeLaden(fortschritt) : null;
 }
+
+export const NANO_MEHR = {
+  titel: "Was Gemini Nano sonst kann",
+  einleitung: "Gemini Nano gehört zu Chrome, nicht zu jobradar. Hast du es einmal geladen, können auch andere Websites und Erweiterungen es nutzen – direkt auf deinem Computer, ohne deine Texte an einen Server zu schicken:",
+  punkte: [
+    "Texte zusammenfassen – zum Beispiel lange Artikel, Gesprächsverläufe oder Bewertungen in Stichpunkten.",
+    "Texte schreiben und umformulieren – etwa eine Mail höflicher oder kürzer machen (noch in der Testphase).",
+    "Korrekturlesen – Rechtschreibung, Grammatik und Zeichensetzung prüfen (noch in der Testphase).",
+    "Freie Fragen an die KI – so nutzt jobradar sie für die unsicheren Punkte deines Abgleichs.",
+  ],
+  schluss: "Ob du außerhalb von jobradar etwas davon hast, hängt davon ab, ob andere Websites diese Funktionen anbieten – bisher tun das noch wenige. Das Modell hat je nach Computer etwa 2 bis 4 Milliarden Parameter und belegt rund 1,5 bis 4 GB. Fällt der freie Speicher unter 10 GB, löscht Chrome es automatisch wieder.",
+};

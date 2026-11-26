@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Ziel } from "@/lib/cv-ausloeser";
 import { abgleichen } from "@/lib/cv-worker-start";
-import { RUECKFRAGE_TEXT, chromeAngebot, genauerPruefen, nachRueckfrage, type GrenzDaten } from "@/lib/cv-genauer";
+import { NANO_MEHR, RUECKFRAGE_TEXT, chromeAngebot, genauerPruefen, nachRueckfrage, type GrenzDaten } from "@/lib/cv-genauer";
 import { abgleichGrenzfaelle, abgleichSpeichern, abgleichVerbessern, abgleichVorbereiten, gemerkteZiele } from "./cv-abgleich-actions";
 
 type Anzeige = { art: "ruhe" | "laeuft" | "fehler" | "angebot" | "rueckfrage" | "genau" } | { art: "laedt"; anteil: number } | { art: "text_fehlt"; name: string };
@@ -50,7 +50,8 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
   const [fokusZurueck, setFokusZurueck] = useState(false);
   useEffect(() => { if (anzeige.art === "rueckfrage") ja.current?.focus(); }, [anzeige.art]);
   useEffect(() => { if (fokusZurueck && anzeige.art === "angebot") { knopf.current?.focus(); setFokusZurueck(false); } }, [fokusZurueck, anzeige.art]);
-  const abbrechen = () => { setAnzeige({ art: "angebot" }); setFokusZurueck(true); };
+  const [mehr, setMehr] = useState(false);
+  const abbrechen = () => { setMehr(false); setAnzeige({ art: "angebot" }); setFokusZurueck(true); };
   // "Jetzt laden" ist die Nutzergeste: nachRueckfrage/chromeLaden steht bewusst als Erstes im Klick; danach werden die Grenzfälle geprüft.
   const laden = async () => {
     setAnzeige({ art: "laedt", anteil: 0 });
@@ -92,7 +93,16 @@ export default function CvAbgleichStart({ ziel, nachher }: { ziel?: Ziel; nachhe
       <div role="group" aria-labelledby="chrome-ki-rueckfrage" className="meldung hinweis" onKeyDown={(e) => { if (e.key === "Escape") abbrechen(); }}>
         <p id="chrome-ki-rueckfrage">{RUECKFRAGE_TEXT}</p>
         <button type="button" ref={ja} onClick={laden}>Jetzt laden</button>{" "}
-        <button type="button" onClick={abbrechen}>Abbrechen</button>
+        <button type="button" onClick={abbrechen}>Abbrechen</button>{" "}
+        <button type="button" aria-expanded={mehr} aria-controls="chrome-ki-mehr" onClick={() => setMehr(!mehr)}>Wofür ist Gemini Nano noch gut?</button>
+        {mehr && (
+          <div id="chrome-ki-mehr">
+            <h4>{NANO_MEHR.titel}</h4>
+            <p>{NANO_MEHR.einleitung}</p>
+            <ul>{NANO_MEHR.punkte.map((p) => <li key={p}>{p}</li>)}</ul>
+            <p>{NANO_MEHR.schluss}</p>
+          </div>
+        )}
       </div>
     );
   }
