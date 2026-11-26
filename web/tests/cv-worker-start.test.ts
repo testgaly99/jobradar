@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abgleichen, imWorkerAbgleichen, wichtigNachBedeutung } from "../lib/cv-worker-start.ts";
+import { abgleichen, imWorkerAbgleichen, wichtigNachBedeutung, workerVergessen } from "../lib/cv-worker-start.ts";
 
 const anfrage = { art: "abgleich" as const, anforderungen: [{ id: "a1", text: "SQL", muss: true }], cvs: [{ id: "cv1", text: "SQL täglich eingesetzt.", hash: "c1", standard: true }] };
 
@@ -16,6 +16,7 @@ function attrappe(modus: "antwort" | "absturz" | "still") {
       queueMicrotask(() => {
         if (modus === "antwort") hoerer.message.forEach((f) => f({ data: { art: "fertig", bewertungen: {}, empfohlen: ["cv1"], anfrageId: m.anfrageId } }));
         if (modus === "absturz") hoerer.error.forEach((f) => f({}));
+        if (modus === "still") hoerer.message.forEach((f) => f({ data: { art: "start", anfrageId: m.anfrageId } })); // beginnt, antwortet nie
       });
     },
   };
@@ -81,4 +82,49 @@ test("Wichtige Punkte nach Bedeutung: leere Liste ohne Nachricht, Fehler still l
   assert.equal(aufrufe, 1);
   assert.deepEqual(await wichtigNachBedeutung(["b"], ["y"], async () => ({ art: "fehler" as const, grund: "x" })), []);
   assert.deepEqual(await wichtigNachBedeutung(["c"], ["z"], async () => { throw new Error("x"); }), []);
+});
+
+// Steuerbarer Worker: antwortet erst auf Aufruf, damit Warteschlange und Zeitlimits geprüft werden können.
+function handWorker() {
+  const hoerer: ((e: unknown) => void)[] = [];
+  const w = {
+    beendet: false, gesendet: [] as { art: string; anfrageId: number }[],
+    addEventListener: (t: string, f: (e: unknown) => void) => { if (t === "message") hoerer.push(f); },
+    removeEventListener: (t: string, f: (e: unknown) => void) => { const i = hoerer.indexOf(f); if (t === "message" && i >= 0) hoerer.splice(i, 1); },
+    terminate() { this.beendet = true; },
+    postMessage(m: { art: string; anfrageId: number }) { this.gesendet.push(m); },
+    sende(data: unknown) { [...hoerer].forEach((f) => f({ data })); },
+  };
+  return w;
+}
+const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const wichtigAnfrage = { art: "wichtig" as const, begriffe: ["a"], punkte: ["b"] };
+
+test("Zeitlimit: Wartezeit in der Warteschlange zählt nicht; wartende Wichtig-Anfrage beendet den Worker nie", async () => {
+  workerVergessen();
+  const w = handWorker();
+  const abgleich = imWorkerAbgleichen(anfrage, 30, () => w as never);
+  const wichtig = imWorkerAbgleichen(wichtigAnfrage, 30, () => w as never);
+  const [a, b] = w.gesendet.map((m) => m.anfrageId);
+  await warte(80); // länger als das Zeitlimit, aber noch kein start: nichts läuft ab
+  w.sende({ art: "start", anfrageId: a });
+  await warte(10);
+  w.sende({ art: "fertig", bewertungen: {}, empfohlen: [], anfrageId: a });
+  assert.equal((await abgleich).art, "fertig");
+  w.sende({ art: "start", anfrageId: b });
+  assert.equal((await wichtig).art, "fehler"); // läuft nach Start ab, still
+  assert.equal(w.beendet, false);
+  w.sende({ art: "wichtig-fertig", treffer: [], anfrageId: b }); // späte Antwort wird ignoriert
+});
+
+test("Zeitlimit: hängender Abgleich beendet den Worker und erledigt alle wartenden Anfragen sofort", async () => {
+  workerVergessen();
+  const w = handWorker();
+  const abgleich = imWorkerAbgleichen(anfrage, 20, () => w as never);
+  const wichtig = imWorkerAbgleichen(wichtigAnfrage, 100_000, () => w as never);
+  const zweiter = imWorkerAbgleichen(anfrage, 100_000, () => w as never);
+  w.sende({ art: "start", anfrageId: w.gesendet[0].anfrageId });
+  const ergebnis = await Promise.all([abgleich, wichtig, zweiter]);
+  assert.deepEqual(ergebnis.map((r) => r.art), ["fehler", "fehler", "fehler"]);
+  assert.equal(w.beendet, true);
 });

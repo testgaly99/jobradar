@@ -9,9 +9,12 @@ const FEHLER = { art: "fehler", grund: "Abgleich nicht möglich." } as const;
 // Ein Worker je Seite: das Modell bleibt nach dem ersten Laden im Speicher.
 let worker: WorkerArtig | null = null;
 let naechsteId = 0;
+export const workerVergessen = () => { worker = null; }; // nur für Tests
+const offene = new Map<number, { w: WorkerArtig; ende: () => void }>();
 const starte = (): WorkerArtig => new Worker(new URL("../app/cv-abgleich.worker.ts", import.meta.url), { type: "module" });
 
 // Liefert immer eine Antwort: fertig, oder fehler bei Absturz, Zeitlimit oder fehlendem Worker (nie eine Ausnahme).
+// Nur eine hängende Abgleich-Anfrage beendet den Worker; ein Zeitlimit der Wichtig-Anfrage endet still, ohne den Worker zu beenden.
 export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<AbgleichAntwort>;
 export function imWorkerAbgleichen(anfrage: Omit<WichtigAnfrage, "anfrageId">, zeitlimit?: number, erzeuge?: () => WorkerArtig): Promise<WichtigAntwort>;
 export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> | Omit<WichtigAnfrage, "anfrageId">, zeitlimit = 180_000, erzeuge = starte): Promise<AbgleichAntwort | WichtigAntwort> {
@@ -19,17 +22,27 @@ export function imWorkerAbgleichen(anfrage: Omit<AbgleichAnfrage, "anfrageId"> |
   return new Promise((fertig) => {
     let w: WorkerArtig;
     try { w = worker ??= erzeuge(); } catch { return fertig(FEHLER); }
+    let uhr: ReturnType<typeof setTimeout> | undefined;
     const ende = (antwort: AbgleichAntwort | WichtigAntwort, kaputt = false) => {
       clearTimeout(uhr);
+      offene.delete(anfrageId);
       w.removeEventListener("message", nachricht as EventListener);
       w.removeEventListener("error", absturz);
-      // Abgestürzter oder hängender Worker wird verworfen; die nächste Anfrage startet neu.
-      if (kaputt) { w.terminate(); if (worker === w) worker = null; }
       fertig(antwort);
+      // Abgestürzter oder hängender Worker wird verworfen; die nächste Anfrage startet neu. Alle anderen wartenden Anfragen enden sofort.
+      if (kaputt) {
+        w.terminate(); if (worker === w) worker = null;
+        for (const [id, f] of [...offene]) if (id !== anfrageId && f.w === w) f.ende();
+      }
     };
-    const nachricht = ({ data }: MessageEvent<AbgleichAntwort | WichtigAntwort>) => { if (data?.anfrageId === anfrageId) ende(data); };
+    const nachricht = ({ data }: MessageEvent<AbgleichAntwort | WichtigAntwort | { art: "start"; anfrageId?: number }>) => {
+      if (data?.anfrageId !== anfrageId) return;
+      // Das Zeitlimit zählt erst ab Beginn der Berechnung, nicht ab der Wartezeit in der Warteschlange.
+      if (data.art === "start") { clearTimeout(uhr); uhr = setTimeout(() => ende(FEHLER, anfrage.art === "abgleich"), zeitlimit); return; }
+      ende(data);
+    };
     const absturz = () => ende(FEHLER, true);
-    const uhr = setTimeout(() => ende(FEHLER, true), zeitlimit);
+    offene.set(anfrageId, { w, ende: () => ende(FEHLER) });
     w.addEventListener("message", nachricht as EventListener);
     w.addEventListener("error", absturz);
     try { w.postMessage({ ...anfrage, anfrageId }); } catch { ende(FEHLER, true); }
