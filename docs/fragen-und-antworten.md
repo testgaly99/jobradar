@@ -516,6 +516,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q357 | 6b: Aussehen der Sofortfarben des Admins bis zur Claude-Prüfung? | Nutzer: „Wie die Schätzung (Empfohlen)“ | `browser-vorlaeufig` blass mit „geschätzt“ wie `schaetzung`; kein Grau, kein Hinweis „vorläufig“ |
 | Q358 | 6b: Aussehen der Freunde-Ergebnisse (nur Browser, ohne Claude)? | Nutzer: „Volle Farben (Empfohlen)“ | `browser` in voller Farbe; Rot nur mit Chrome-KI und Beleg; unsichere Punkte „nicht automatisch prüfbar“ |
 | Q359 | 6b: Sortierung „Empfohlen“ auch für Freunde? | Nutzer: „Nur für dich (Empfohlen)“ | Bleibt Admin-only (`passungVerfuegbar` unverändert) |
+| Q360 | Bauplan 6b fortsetzen (`docs/plans/2026-11-26-6b-fortsetzung.md`, 6 Schritte) freigeben? | Nutzer: „Freigeben (Empfohlen)“ | Bau mit Helfern je Schritt bis zum Haltepunkt; Live-Klicktest und Upload gesondert |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -765,6 +766,7 @@ Fragetexte Q356 (Claude, 2026-11-26, Auswahl): Nur wenn noch keine da (Empfohlen
 Fragetexte Q357 (Claude, 2026-11-26, Auswahl): Wie die Schätzung (Empfohlen) / Grau mit „vorläufig“.
 Fragetexte Q358 (Claude, 2026-11-26, Auswahl): Volle Farben (Empfohlen) / Blass wie Schätzung.
 Fragetexte Q359 (Claude, 2026-11-26, Auswahl): Nur für dich (Empfohlen) / Auch für Freunde.
+Fragetexte Q360 (Claude, 2026-11-26, Auswahl): Freigeben (Empfohlen) / Erst ändern.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
