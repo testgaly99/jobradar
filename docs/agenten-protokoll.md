@@ -26,6 +26,8 @@ Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT:
 - Grenzen: CSS-Prüfung mit tatsächlichen Styles und künstlichem, nach Komponenten nachgebautem DOM; kein Server, keine Anmeldung, keine Konten, Netzwerk im Browser gesperrt. Echte Website und subjektive Optik nicht geprüft. Keine erneute Python-Scraper-Suite bei reiner CSS-Änderung; eigenständiger Python/Chrome-Test ausgeführt.
 - Offen: Datenschutz-Halt vor Push, echte Abnahmen P28/P34 und weitere Übergabepunkte bleiben separat. Kein Folgepaket begonnen, Vorschlag #6 erst nach dritter Einrichtungsnacht. Keine Geheimnisse, neuen Pakete oder Dienste, keine Abweichung.
 
+Geprüft von Claude am 2026-11-27: ok. CSS-Regel auf `.listen-block` begrenzt, Kanban unberührt; Layout-Skript arbeitet nur mit künstlichem DOM und sperrt jeden Netzabruf.
+
 ## 2026-11-27 – Codex – Kontingentgrenze vor nächstem Paket klären
 - Auftrag: nächstes Paket, Pause bei 20 % Rest des 5-Stunden-Kontingents. Übergabe und Gitstand geprüft, Listenansicht als nächstes Paket bestimmt; keine Produktänderung begonnen.
 - Verfügbare Werkzeugbeschreibungen und lokale Codex-CLI-Hilfe geprüft: kein verlässlicher Restprozentsatz ermittelt, keine Nutzungsabfrage oder KI-/Live-Anfrage ausgelöst. Nutzer um angezeigten Wert gebeten, Antwort offen. Keine Aussage, dass die Grenze bereits erreicht sei.
@@ -40,6 +42,8 @@ Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT:
 - Datenschutz: konkretes CV-Beispiel in aktuellen Prompt-/Test-/Dokumentationsdateien ersetzt bzw. historisch sichtbar geschwärzt. Aktuelle versionierte Textdateien nach der konkreten Beispielkombination geprüft: keine Treffer. Allgemeine Lehr-/Fachbegriffe und zufällige Bytefolgen in Paket-/Modellprüfsummen nicht verändert. Alte lokale Git-Stände enthalten das Beispiel weiterhin (ohne Ausgabe der Inhalte bestätigt); ausdrücklicher Halt vor Push in STATUS/Übergabe, Bereinigung des Verlaufs durch Claude/Nutzer nach eigener Freigabe.
 - Nicht geprüft: Live-Datenbank, tatsächliche Claude-Antworten, veröffentlichte Website oder aktueller Remote-Verlauf. P34 und 6b-Live-Haltepunkt P28 bleiben offen. Keine weiteren Übergabepakete begonnen.
 - Abweichungen: Tests/Build über vorhandene Offline-Wege zum Schutz vor Umgebungsdateien und Live-Zugriffen. Keine neue Migration, keine neuen Pakete oder Dienste. Historische Gesprächsangaben sichtbar geschwärzt statt durch erfundene Nutzerzitate ersetzt.
+
+Geprüft von Claude am 2026-11-27: ok. Neutrale Zwischenüberschriften, „Sonstiges“, Soll-Kontext und Beispiel-Anonymisierung korrekt; Tests bei Claude grün (94/94). Kleinbefund 7d (Teilwort „rahmen“/„unternehmen“ in Einleitungssätzen) in der Übergabe. Verlaufsbereinigung vor dem Push: Q372/P35.
 
 ## 2026-11-27 – Codex – CV-Anforderungen und Profilanreicherung
 - Nutzerauftrag: „Starte mit Punkt 1“ aus der Auskunft zu offenen Paketen; entspricht Übergabe Punkt 7, Q367/Q368.

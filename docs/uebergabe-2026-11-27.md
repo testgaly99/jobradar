@@ -66,6 +66,13 @@ Gezielte CSS-Prüfung mit tatsächlichen Styles und nachgebautem Komponenten-DOM
 
 Nicht geprüft: echte Website/Live-Daten und subjektive Optik mit echten Inhalten. Live-Abnahmen und Datenschutz-Halt vor Push bleiben bestehen; kein Hochladen. Prüfresultate und unabhängige Nachprüfung im Agentenprotokoll. Nächster offener Übergabepunkt 3 bleibt an die dritte Einrichtungsnacht gebunden und wurde nicht begonnen.
 
+### Claude-Prüfung 7c und Punkt 2 – 2026-11-27
+
+Beides ok (Agentenprotokoll). Verlauf: Nutzer Q372 „direkt vor dem Hochladen“ → STATUS P35, macht Claude; Codex schreibt keine Historie um.
+
+- [ ] **7d (klein, optional, Codex):** Einleitungssätze, die „rahmen“ oder „unternehmen“ nur beiläufig enthalten, beenden den Abschnitt: „Im Rahmen der Stelle bringst du mit:“ und „Was du für unser Unternehmen mitbringst:“ verwerfen die folgenden Punkte (künstlich nachgewiesen). Vorschlag: in `rahmen_einleitungen` „rahmenbedingung“/„rahmendaten“ statt „rahmen“; eine Einleitung mit Anforderungs-Verb („mitbringst“, „bringst du mit“, „bringen sie mit“, „erwarten wir“) bleibt aktiv, auch wenn sie ein Ausschlusswort enthält. Tests mit beiden Sätzen; bestehende Tests („Rahmen:“, „Wissenswertes:“, „Wir bieten:“) bleiben grün.
+- [ ] **7d-2 (klein, optional):** Das erfundene Prompt-Beispiel „Master Wirtschaftsinformatik: wirtschaftswissenschaftlicher Abschluss“ ist eine strittige Ableitung (Wirtschaftsinformatik ist fachübergreifend) und widerspricht leicht „nicht aufwerten“. Eindeutiges erfundenes Beispiel wählen, z. B. „Master BWL mit Nebenfach Statistik: wirtschaftswissenschaftlicher Abschluss“; Tests anpassen.
+
 ## Für den Nutzer (nicht Codex)
 - ~~CV-Einwilligung erteilen~~ **erledigt laut Nutzer 2026-11-27** (nicht von Claude in der DB nachgesehen). CV-Abgleich von Hand gestartet (Nutzer, 27.11. 10:02, Lauf 45970434540, grün, 3 min): „3 Stellen, 0 Aufrufe, 0 ungültige Antworten, 322 geschätzt; übersprungen: keine Einwilligung“ → ein Admin-Konto rechnet, das zweite Admin-Konto hat noch keine Einwilligung. Offen: P24 („Empfohlen“ ansehen) durch den Nutzer; zweites Konto einwilligen lassen.
 - Freigaben, die nur der Nutzer geben kann: Klicktest P28 (6b), Hochladen von `entwurf-ui`, Übernahme in `main`, Übernahme Vorschlag #6.
