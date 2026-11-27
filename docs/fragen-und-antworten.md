@@ -903,3 +903,7 @@ Nutzerantwort im Wortlaut: „37 % vom 5 Stunden Kontingent sind gerade übrig�
 - Nutzer im Wortlaut: „26% übrig“. Momentaufnahme, keine laufende Messung; letztes Paket bereits abgeschlossen.
 - Nutzer im Wortlaut: „Fahre fort. Das Limit wurde wieder zurückgesetzt“. Fortsetzung mit dem aktuellen Korrekturpaket 7d/7d-2 aus Claudes Übergabe; 20-%-Pausengrenze bleibt erhalten. Kein aktueller Prozentwert oder automatischer Zugriff darauf angenommen.
 - Codex: 7c und Listenansicht von Claude bestätigt; 7d/7d-2 lokal umgesetzt. Firmenvorschlag #6 wartet noch auf die dritte Einrichtungsnacht; P35 bleibt wie Q372 entschieden bei Claude direkt vor dem Push.
+
+### Q-Codex-Kontingentgrenze – Aufhebung
+
+Nutzer im Wortlaut: „Vergiss das wenn du sie nicht selbst auslesen kannst: Die Pausengrenze bei 20 % bleibt bestehen“. Gemeint ist die bisherige Zusage der 20-%-Pausengrenze; mangels zuverlässiger eigener Messung entfällt sie. Codex bestätigt die Streichung aus den Arbeitsvorgaben. Keine weitere Kontingentauskunft angefordert. Frühere Meldungen bleiben historisch, nicht als fortgeltende Arbeitsgrenze.

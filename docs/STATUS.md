@@ -2,6 +2,10 @@
 
 Stand: 2026-11-27. Fragen und Antworten: [fragen-und-antworten.md](fragen-und-antworten.md). Abgeschlossene Codex-Pakete: [plans/2026-11-16-codex-pakete.md](plans/2026-11-16-codex-pakete.md). Spätere Phasen: [phasen-vorarbeit.md](phasen-vorarbeit.md). Testzahlen: nur im [Agentenprotokoll](agenten-protokoll.md).
 
+## Kontingentvorgabe aufgehoben – 2026-11-27
+
+Der Nutzer hebt die 20-%-Pausengrenze auf, weil Codex den Verbrauch nicht selbst zuverlässig auslesen kann. Keine weiteren Restkontingent-Abfragen oder Pausen aus dieser bisherigen Vorgabe ableiten. Frühere Prozentmeldungen und Grenzvermerke unten bleiben historisch erhalten; dieser Nachtrag hat Vorrang.
+
 ## Nachkorrektur 7d – 2026-11-27
 
 Claude hat 7c und die Listenansicht bestätigt (56352e2); die dort ergänzten Nachkorrekturen 7d/7d-2 sind lokal gebaut. Einleitungen mit klaren Anforderungsverben bleiben aktiv, auch wenn darin „Unternehmen“ oder „Rahmen“ vorkommt. Rahmenbedingungen/Rahmendaten und die ausdrückliche Überschrift „Rahmen:“ beenden den Abschnitt weiterhin. Das erfundene Abschlussbeispiel in Prompt und Profiltests ist nun eindeutig fachbezogen. Keine Ranglistenlogik und keine Datenbankstruktur verändert. Prüfresultate im Agentenprotokoll.

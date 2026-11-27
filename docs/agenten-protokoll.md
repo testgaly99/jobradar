@@ -16,6 +16,10 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-27 – Codex – Kontingentvorgabe aufgehoben
+- Nutzer nimmt die 20-%-Pausengrenze wegen fehlender eigener Verbrauchsmessung zurück. In STATUS, Entscheidungen und Fragenprotokoll als aktuelle Vorgabe festgehalten; historische Meldungen bleiben erhalten. Kein neues Baupaket begonnen.
+- Lokaler Dokumentationscommit „Nicht messbare Kontingentgrenze aufheben“, Agent: Codex. Nur Dokumentationsdiff geprüft, keine Anwendungstests bei unverändertem Code. Keine Live-Zugriffe, Geheimnisse oder Veröffentlichung. Keine Abweichung.
+
 ## 2026-11-27 – Codex – Claudes Nachkorrekturen 7d/7d-2
 - Nutzerauftrag: „Fahre fort. Das Limit wurde wieder zurückgesetzt“. Vorherige Meldung „26% übrig“ im Fragenprotokoll nachgetragen. 20-%-Pausengrenze bleibt erhalten, automatische Restmessung nicht verfügbar. Ausgang 56352e2 sauber, Claudes Bestätigung 7c/Listenansicht und neue Nachkorrekturen gelesen. Firmenvorschlag #6 noch vor dritter Einrichtungsnacht, daher nicht begonnen.
 - Commit: lokaler Commit „Anforderungseinleitungen präzisieren und Abschlussbeispiel klären“, Agent: Codex. Keine Veröffentlichung, keine Historie umgeschrieben. Q372/P35 bleibt bei Claude unmittelbar vor dem Push.

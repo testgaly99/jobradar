@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-11-27 | Bisherige 20-%-Pausengrenze aufgehoben; keine weiteren manuellen Restkontingent-Abfragen aus dieser Vorgabe. | Nutzer nimmt die Vorgabe zurück, weil Codex den Stand nicht selbst zuverlässig auslesen kann. |
 | 2026-11-27 | Nachkorrektur 7d: explizite Anforderungsverben haben bei Einleitungen Vorrang, beiläufiges „Rahmen“ ist kein Ausschlussgrund; echte Rahmenüberschriften bleiben gesperrt. 7d-2: fachlich eindeutiges erfundenes Abschlussbeispiel. | Claudes Nachprüfung 56352e2: keine echten Anforderungen durch unspezifische Wörter verlieren, keine strittige Ableitung im Prompt vormachen. |
 | 2026-11-27 | Geöffnete Listen-Anzeigen erhalten eine rechts stehende Zusammenfassung bei voller Textbreite; Regel ausschließlich innerhalb `.listen-block`. | Der Bedienknopf darf beim Öffnen nicht nach links springen, andere Kartenraster bleiben unberührt. |
 | 2026-11-27 | Q370/Q371: Neutrale Einleitungen erhalten den aktiven Anforderungsabschnitt; ausdrückliche Rahmen-/Firmen-Einleitungen beenden ihn, Wunsch-Kontext aus Abschnitt und Einleitung getrennt. „Sonstiges“ nicht pauschal filtern. | Echte Anforderungen dürfen durch Zwischenüberschriften oder allgemeine Schlüssel nicht verschwinden. |
