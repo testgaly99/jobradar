@@ -25,7 +25,7 @@ Laufende Details (nicht im Repo, lokal lesbar): `.superpowers/sdd/2026-11-26-6b-
 5. **Kleinbefunde** (P29–P33 in STATUS, Ledger „minor (deferred)“): nur nach „okay“ und gesammelt.
 
 ## Für den Nutzer (nicht Codex)
-- **CV-Einwilligung erteilen**: Website → Unterlagen → Häkchen beim Einwilligungstext → „Einwilligen“ (beide Admin-Konten). Der CV-Abgleich lief am 26. und 27.11. mit „übersprungen: keine Einwilligung“ – ohne Einwilligung keine Schätzung, kein Claude-Abgleich, kein „Empfohlen“.
+- ~~CV-Einwilligung erteilen~~ **erledigt laut Nutzer 2026-11-27** (nicht von Claude in der DB nachgesehen). Prüfen: Log des CV-Abgleichs am 28.11. (08:00) zeigt „… N geschätzt“ statt „übersprungen: keine Einwilligung“; danach P24 („Empfohlen“ ansehen).
 - Freigaben, die nur der Nutzer geben kann: Klicktest P28 (6b), Hochladen von `entwurf-ui`, Übernahme in `main`, Übernahme Vorschlag #6.
 - Whitelist-Liste kurz ansehen (Konto): sind die engen Zeilen gut klickbar?
 
