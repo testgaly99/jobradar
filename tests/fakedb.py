@@ -58,6 +58,9 @@ class FakeDB:
             return len(treffer)
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
+        elif method == "GET" and pfad == "laeufe":  # wie db.letzte_laeufe: neuester zuerst
+            rows = sorted(reversed(self.t["laeufe"]), key=lambda z: z["datum"], reverse=True)
+            return rows[:params["limit"]]
         elif method == "POST":
             assert "merge-duplicates" in headers["Prefer"]
             key = params["on_conflict"]

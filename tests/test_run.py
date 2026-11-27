@@ -360,3 +360,118 @@ def test_vertagt_schliesst_verschwundene_unvollstaendig_nicht(aufbau, marke, off
     bericht = run.lauf("2026-11-07", d)["firmen"][0]
     assert bericht["fehler"] == ""
     assert (t["jobs"]["A:1"]["status"] == "offen") is offen
+
+
+# Q366: Zeitbudget für die Firmenphase mit Rotation. Falsche Uhr statt Warten.
+class Uhr:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def _zeitadapter(uhr, abrufe, minuten=61):
+    def adapter(kennung, **k):
+        abrufe.append(kennung)
+        uhr.t += minuten * 60
+        return [stelle("1")]
+    return adapter
+
+
+@pytest.fixture
+def budget(aufbau, monkeypatch):
+    monkeypatch.delenv("FIRMEN_BUDGET_MIN", raising=False)
+    return aufbau
+
+
+def test_zeitbudget_ueberspringt_rest_gemeinsame_schritte_laufen(budget):
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma(n) for n in "ABCD"], {"fake": _zeitadapter(uhr, abrufe)})
+    b = run.lauf("2026-11-07", d, uhr=uhr)
+    assert abrufe == ["A", "B"]  # nach B sind 122 von 120 min verbraucht
+    assert [f["name"] for f in b["firmen"]] == ["A", "B"]
+    assert b["zeitbudget"] == {"naechster": 2, "uebersprungen": 2, "uebersprungen_privat": 0}
+    assert db._req.nachgeruestet == 1 and "ki" in b and "anforderungen" in b and "nachruesten" in b
+    text = (d / "bericht.md").read_text(encoding="utf-8")
+    assert "2 Firmen übersprungen (Zeitbudget), beim nächsten Lauf zuerst" in text and "| C |" not in text
+    assert t["laeufe"][-1]["bericht"] is b
+
+
+def test_rotation_uebersprungene_zuerst_am_naechsten_tag(budget):
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma(n) for n in "ABCD"], {"fake": _zeitadapter(uhr, abrufe)})
+    run.lauf("2026-11-07", d, uhr=uhr)
+    abrufe.clear(); uhr.t = 0
+    b = run.lauf("2026-11-08", d, uhr=uhr)
+    assert abrufe == ["C", "D"] and [f["name"] for f in b["firmen"]] == ["C", "D"]
+    assert b["zeitbudget"]["naechster"] == 0
+    abrufe.clear(); uhr.t = 0
+    run.lauf("2026-11-09", d, uhr=uhr)
+    assert abrufe == ["A", "B"]
+
+
+def test_ohne_budgetgrenze_alle_in_bisheriger_reihenfolge(budget):
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma(n) for n in "ABC"], {"fake": _zeitadapter(uhr, abrufe, minuten=1)})
+    b = run.lauf("2026-11-07", d, uhr=uhr)
+    assert abrufe == ["A", "B", "C"] and b["zeitbudget"]["uebersprungen"] == 0
+    assert "Zeitbudget" not in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_uebersprungene_firma_nicht_geschlossen_und_nicht_defekt(budget):
+    from scraper import einrichtung, gesundheit
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma("A"), firma("B")], {"fake": _zeitadapter(uhr, abrufe, minuten=1)})
+    vorher = run.lauf("2026-11-06", d, uhr=uhr)
+    gesehen = t["jobs"]["B:1"]["zuletzt_gesehen"]
+    run.ADAPTER["fake"] = _zeitadapter(uhr, abrufe, minuten=121)
+    abrufe.clear(); uhr.t = 0
+    b = run.lauf("2026-11-07", d, uhr=uhr)
+    assert abrufe == ["A"]
+    assert t["jobs"]["B:1"]["status"] == "offen" and t["jobs"]["B:1"]["zuletzt_gesehen"] == gesehen
+    assert "B" not in {f["name"] for f in b["firmen"]}
+    assert not [p for p in gesundheit.pruefe(b, [vorher]) if p["firma"] == "B"]  # kein „0 Stellen“-Alarm
+    kaputt_sonst = [{"stand": f"2026-11-0{i}", "firmen": [{"name": "B", "gefunden": 0, "fehler": "Abruf: X"}]}
+                    for i in range(1, 7)]
+    assert "B" not in einrichtung.defekte_quellen([b] + kaputt_sonst)
+
+
+def test_private_firma_im_selben_budget_ohne_namen(budget, monkeypatch, capsys):
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma("Datei")], {"fake": _zeitadapter(uhr, abrufe, minuten=121)})
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [
+        dict(firma("Vertraulich"), status="aktiv", herkunft="nutzer", fuer_alle=False, nutzer=1)])
+    gesundheit_zeilen = []
+    monkeypatch.setattr(db, "speichere_firmen_gesundheit", lambda datum, rows: gesundheit_zeilen.append(list(rows)))
+    b = run.lauf("2026-11-07", d, uhr=uhr)
+    assert abrufe == ["Datei"] and gesundheit_zeilen == [[]]  # übersprungen: keine Gesundheitszeile
+    assert b["private_firmen"] == {"abgerufen": 0, "fehler": 0}
+    assert b["zeitbudget"] == {"naechster": 1, "uebersprungen": 1, "uebersprungen_privat": 1}
+    for text in [str(b), str(t["laeufe"]), (d / "bericht.md").read_text(encoding="utf-8"), capsys.readouterr().out]:
+        assert "Vertraulich" not in text
+    abrufe.clear(); uhr.t = 0
+    b = run.lauf("2026-11-08", d, uhr=uhr)
+    assert abrufe == ["Vertraulich"]  # am nächsten Tag zuerst
+    assert [z["name"] for z in gesundheit_zeilen[-1]] == ["Vertraulich"]
+    assert b["private_firmen"] == {"abgerufen": 1, "fehler": 0} and "Vertraulich" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("wert,minuten", [(None, 120), ("30", 30), ("999", 140), ("-5", 0), ("x", 120)])
+def test_budget_aus_umgebung_mit_obergrenze(monkeypatch, wert, minuten):
+    if wert is None:
+        monkeypatch.delenv("FIRMEN_BUDGET_MIN", raising=False)
+    else:
+        monkeypatch.setenv("FIRMEN_BUDGET_MIN", wert)
+    assert run._budget_min() == minuten
+
+
+def test_ki_frist_passt_sich_der_restzeit_an(budget, monkeypatch):
+    uhr, abrufe = Uhr(), []
+    d, t = budget([firma("A")], {"fake": _zeitadapter(uhr, abrufe, minuten=155)})  # eine Firma überzieht
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    fristen = []
+    monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: fristen.append(k["frist_s"]) or {})
+    monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: fristen.append(k["frist_s"]) or 0)
+    run.lauf("2026-11-07", d, uhr=uhr)
+    assert fristen == [300, 300]  # nie mehr als die Restzeit bis zum Laufziel, mindestens 5 min

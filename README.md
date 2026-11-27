@@ -45,6 +45,8 @@ Ins Feld „Anzeigentext (optional)“ kannst du den Text der Anzeige einfügen,
 
 Jeden Tag um 04:00 UTC (5 Uhr im Winter, 6 Uhr im Sommer) startet in GitHub Actions „Täglicher Lauf“. Er ruft die Stellen ab, schreibt sie in Supabase und legt `data/bericht.md` ab (pro Firma: gefunden, gefiltert, neu, geschlossen, Fehler). Dieser tägliche Bericht-Commit hält das Repo aktiv, sonst schaltet GitHub nach 60 Tagen den Zeitplan ab.
 
+Zeitbudget: Nach 120 Minuten startet der Lauf keine weitere Firma mehr, damit die gemeinsamen Schritte (KI, Nachrüsten, Bericht) sicher vor der 180-Minuten-Grenze laufen. Übersprungene Firmen stehen nur als Anzahl im Bericht („übersprungen (Zeitbudget)“), werden nicht geschlossen und nicht als defekt gezählt; beim nächsten Lauf sind sie zuerst dran.
+
 Von Hand starten: GitHub → Reiter „Actions“ → „Täglicher Lauf“ → „Run workflow“. Erfolg: nach ein paar Minuten steht ein grüner Haken da.
 
 Stellen, die nicht mehr online sind, werden „geschlossen“. Gibt es dazu keine Bewerbung, wird der Text gelöscht und die Stelle ausgeblendet (es bleibt eine Mini-Notiz mit dem Erstdatum).
