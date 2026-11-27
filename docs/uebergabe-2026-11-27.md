@@ -25,7 +25,7 @@ Laufende Details (nicht im Repo, lokal lesbar): `.superpowers/sdd/2026-11-26-6b-
 5. **Kleinbefunde** (P29–P33 in STATUS, Ledger „minor (deferred)“): nur nach „okay“ und gesammelt.
 
 ## Für den Nutzer (nicht Codex)
-- ~~CV-Einwilligung erteilen~~ **erledigt laut Nutzer 2026-11-27** (nicht von Claude in der DB nachgesehen). Prüfen: Log des CV-Abgleichs am 28.11. (08:00) zeigt „… N geschätzt“ statt „übersprungen: keine Einwilligung“; danach P24 („Empfohlen“ ansehen).
+- ~~CV-Einwilligung erteilen~~ **erledigt laut Nutzer 2026-11-27** (nicht von Claude in der DB nachgesehen). CV-Abgleich von Hand gestartet (Nutzer, 27.11. 10:02, Lauf 45970434540, grün, 3 min): „3 Stellen, 0 Aufrufe, 0 ungültige Antworten, 322 geschätzt; übersprungen: keine Einwilligung“ → ein Admin-Konto rechnet, das zweite Admin-Konto hat noch keine Einwilligung. Offen: P24 („Empfohlen“ ansehen) durch den Nutzer; zweites Konto einwilligen lassen.
 - Freigaben, die nur der Nutzer geben kann: Klicktest P28 (6b), Hochladen von `entwurf-ui`, Übernahme in `main`, Übernahme Vorschlag #6.
 - Whitelist-Liste kurz ansehen (Konto): sind die engen Zeilen gut klickbar?
 
