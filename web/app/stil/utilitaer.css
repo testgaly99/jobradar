@@ -133,8 +133,10 @@
 }
 
 .ausgeblendet { padding-left: 1.25em; overflow-wrap: anywhere; }
-.whitelist { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.25rem; }
-.whitelist .knopf { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
+.whitelist-suche { max-width: 24rem; }
+.whitelist { list-style: none; margin: 0; padding: 0; max-height: 24rem; overflow-y: auto; }
+.whitelist [hidden] { display: none; }
+.whitelist .knopf { width: 100%; min-height: 0; padding-block: var(--space-2xs); justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
 .ranglisten { margin-block: var(--space-xs); padding-left: 1.25em; overflow-wrap: anywhere; }
 
 /* CV-Abgleich (Phase 6a): Farbe immer mit Label; Token leiten sich aus den Meldungsfarben ab, dunkel inklusive */
