@@ -6,6 +6,7 @@ from pathlib import Path
 
 REGELN = json.loads((Path(__file__).resolve().parents[1] / 'web/lib/cv-regeln.json').read_text(encoding='utf-8'))
 _SOLL = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(w) for w in REGELN['soll_woerter']) + r')(?!\w)', re.I)
+_ANFORDERUNGS_VERB = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(w) for w in REGELN['anforderungs_verben']) + r')(?!\w)', re.I)
 
 
 def _anforderungstitel(titel):
@@ -33,12 +34,13 @@ def zerlege(abschnitte):
                 continue
             text = punkt.strip()
             if text.endswith(':'):
-                ausgeschlossen = any(w in text.lower() for w in
-                                     REGELN['anforderungs_ausschluss'] + REGELN['rahmen_einleitungen'])
+                anforderung = bool(_ANFORDERUNGS_VERB.search(text))
+                ausgeschlossen = not anforderung and (text[:-1].strip().lower() == 'rahmen' or any(
+                    w in text.lower() for w in REGELN['anforderungs_ausschluss'] + REGELN['rahmen_einleitungen']))
                 einleitung_soll = bool(_SOLL.search(text))
                 if ausgeschlossen:
                     aktiv = False
-                elif _anforderungstitel(text) or einleitung_soll:
+                elif anforderung or _anforderungstitel(text) or einleitung_soll:
                     aktiv = True
                 continue
             schluessel, trenner, _ = text.partition(':')

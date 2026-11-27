@@ -897,3 +897,9 @@ Die weitere im Chat enthaltene Nutzerfrage zur Ein-Klick-Übernahme („Das kön
 ### Q-Codex-Kontingentgrenze – Antwort und Paketstart
 
 Nutzerantwort im Wortlaut: „37 % vom 5 Stunden Kontingent sind gerade übrig“. Lokale Prüfung der Listenansicht (Übergabe Punkt 2) gestartet. Automatische Prozentabfrage weiterhin nicht möglich; Nutzer wurde gebeten, das Erreichen von 20 % zu melden. 37 % ist die letzte gemeldete Momentaufnahme, keine laufende Messung.
+
+### Q-Codex-Kontingentgrenze – spätere Meldungen und Fortsetzung
+
+- Nutzer im Wortlaut: „26% übrig“. Momentaufnahme, keine laufende Messung; letztes Paket bereits abgeschlossen.
+- Nutzer im Wortlaut: „Fahre fort. Das Limit wurde wieder zurückgesetzt“. Fortsetzung mit dem aktuellen Korrekturpaket 7d/7d-2 aus Claudes Übergabe; 20-%-Pausengrenze bleibt erhalten. Kein aktueller Prozentwert oder automatischer Zugriff darauf angenommen.
+- Codex: 7c und Listenansicht von Claude bestätigt; 7d/7d-2 lokal umgesetzt. Firmenvorschlag #6 wartet noch auf die dritte Einrichtungsnacht; P35 bleibt wie Q372 entschieden bei Claude direkt vor dem Push.

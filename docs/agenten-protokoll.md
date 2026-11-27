@@ -16,6 +16,16 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-27 – Codex – Claudes Nachkorrekturen 7d/7d-2
+- Nutzerauftrag: „Fahre fort. Das Limit wurde wieder zurückgesetzt“. Vorherige Meldung „26% übrig“ im Fragenprotokoll nachgetragen. 20-%-Pausengrenze bleibt erhalten, automatische Restmessung nicht verfügbar. Ausgang 56352e2 sauber, Claudes Bestätigung 7c/Listenansicht und neue Nachkorrekturen gelesen. Firmenvorschlag #6 noch vor dritter Einrichtungsnacht, daher nicht begonnen.
+- Commit: lokaler Commit „Anforderungseinleitungen präzisieren und Abschlussbeispiel klären“, Agent: Codex. Keine Veröffentlichung, keine Historie umgeschrieben. Q372/P35 bleibt bei Claude unmittelbar vor dem Push.
+- Dateien: scraper/anforderungen.py, web/lib/cv-regeln.json, scraper/cv_prompt.md, tests/test_anforderungen.py, tests/test_cv_profil_fassung.py; STATUS/Entscheidungen/Fragen/Warteschlange/Übergabe und dieses Protokoll.
+- Tests zuerst: sechs neue Fehlerfälle mit beiläufigen Firmen-/Rahmenwörtern und expliziter Wiederaufnahme rot reproduziert; danach 67 gezielte Parser-/Profiltests grün (neun neue Parserfälle einschließlich echter Rahmenblocker). Vollständiger Offline-Pythonlauf 1379/1379; npm test 596/596; TypeScript --noEmit --incremental false grün. Isolierter Produktionsbuild mit Netzsperre grün; separat nach den Webtests ausgeführt, damit keine konkurrierende Asset-Erzeugung stattfindet.
+- Unabhängige Nachprüfung review_profil nach Ponytail-review: keine bestätigten neuen Fehler; explizite Anforderungsverben gewinnen auf Einleitungsebene, echte Rahmenüberschriften bleiben gesperrt, Abschnitts-Soll und Muss-Vorrang unverändert. Nur gezielte Codeprüfung, keine doppelte breite Testsuite.
+- Belegprüfung: Prompt und Tests verwenden dasselbe eindeutig erfundene fachliche Abschlussbeispiel; echte lokale e5-Inferenz im vorhandenen Profiltest grün. Keine persönlichen CVs oder externen KI-Aufrufe.
+- Grenzen: keine Live-Datenbank, keine tatsächliche Claude-Profilantwort, keine veröffentlichte Website. Kein neuer Browser-Klicklauf bei unveränderter Oberfläche; Browser konsumiert gespeicherte Anforderungsliste, keine zweite Zerlegung. P34 bleibt bei Claude/Nutzer nach Veröffentlichung und Neuberechnung.
+- Abweichungen: keine. Offline-Wrapper/isolierter Build statt lokaler Umgebungsdateien; keine neuen Dienste/Pakete/Migrationen. Weitere Übergabepakete nicht begonnen.
+
 ## 2026-11-27 – Codex – Listenansicht prüfen (Übergabe Punkt 2)
 - Nutzerauftrag: „Nächstes Arbeitspaket. Mach aber eine Pause sobald nur 20% vom 5 Stunden Kontingent verfügbar sind“, anschließend „37 % vom 5 Stunden Kontingent sind gerade übrig“. Letzter Stand 37 % als Momentaufnahme dokumentiert; kein automatischer Prozentsatz verfügbar, Nutzer um Meldung der 20-%-Grenze gebeten. Genau ein Paket umgesetzt.
 - Commit: lokaler Commit „Leseknopf in geöffneter Listenanzeige rechts halten“, Agent: Codex. Keine Veröffentlichung.

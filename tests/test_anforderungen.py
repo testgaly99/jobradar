@@ -110,6 +110,29 @@ def test_sonstiges_kann_echte_anforderung_sein():
         'Sonstiges: Führerschein Klasse B']}])] == ['Sonstiges: Führerschein Klasse B']
 
 
+@pytest.mark.parametrize('einleitung', [
+    'Im Rahmen der Stelle bringst du mit:', 'Was du für unser Unternehmen mitbringst:',
+    'Für unser Unternehmen bringen Sie mit:', 'Für unser Unternehmen erwarten wir:',
+    'Im Rahmen des Projekts:',
+])
+def test_beilaeufige_rahmen_und_firmenwoerter_verwerfen_keine_anforderungen(einleitung):
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [einleitung, 'Teamfähigkeit']}])
+    assert [(a['text'], a['muss']) for a in liste] == [('Teamfähigkeit', True)]
+
+
+@pytest.mark.parametrize('einleitung', ['Rahmenbedingungen:', 'Rahmendaten:', 'Rahmen :'])
+def test_echte_rahmeneinleitungen_sperren_weiterhin(einleitung):
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [
+        'Teamfähigkeit', einleitung, 'Kostenloses Obst']}])
+    assert [a['text'] for a in liste] == ['Teamfähigkeit']
+
+
+def test_anforderungsverb_oeffnet_nach_rahmen_wieder_ohne_abschnitts_soll_zu_verlieren():
+    liste = zerlege([{'titel': 'Nice to have', 'punkte': [
+        'Wir bieten:', 'Kostenloses Obst', 'Was du für unser Unternehmen mitbringst:', 'SQL']}])
+    assert [(a['text'], a['muss']) for a in liste] == [('SQL', False)]
+
+
 @pytest.mark.parametrize('titel', [('Nice to have', 'Dein Profil'), ('Dein Profil', 'Nice to have')])
 def test_doppelte_anforderung_behaelt_muss_aus_jedem_abschnitt(titel):
     liste = zerlege([{'titel': t, 'punkte': ['SQL']} for t in titel])
