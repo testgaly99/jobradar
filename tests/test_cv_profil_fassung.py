@@ -4,7 +4,7 @@ import pytest
 
 
 def test_profil_cache_wechselt_mit_fassung_und_behaelt_nur_echte_belege():
-    text = 'Master BWL mit Nebenfach Statistik.'
+    text = 'Master Wirtschaftsinformatik.'
     alt = {'aussage': 'alter Stand', 'beleg': text}
     doc = {'id': 'cv1', 'profil': {'text_hash': 'raw', 'aussagen': [alt]}}
     gespeichert = []
@@ -13,7 +13,7 @@ def test_profil_cache_wechselt_mit_fassung_und_behaelt_nur_echte_belege():
             gespeichert.append(args)
     neu = {'aussage': 'Wirtschaftswissenschaftlicher Abschluss', 'beleg': text}
     def frage(prompt):
-        assert 'Nebenfach' in prompt and 'Sprachniveaus' in prompt
+        assert 'Wirtschaftsinformatik' in prompt and 'Sprachniveaus' in prompt
         return [neu, {'aussage': 'Englisch C2', 'beleg': 'Erfundener Satz'}]
     assert cv._profil(doc, {'text': text, 'hash': 'raw'}, 'o', DB(), frage) == [neu]
     assert gespeichert[0][2] != 'raw'
@@ -22,7 +22,7 @@ def test_profil_cache_wechselt_mit_fassung_und_behaelt_nur_echte_belege():
 
 
 def test_stufe1_vergleicht_abgeleitete_aussage_und_behaelt_originalbeleg():
-    beleg = 'Master BWL mit Nebenfach Statistik.'
+    beleg = 'Master Wirtschaftsinformatik.'
     profil = [{'aussage': 'Wirtschaftswissenschaftlicher Abschluss', 'beleg': beleg}]
     gesehen = []
     def einbetten(texte, art):
@@ -53,7 +53,7 @@ def test_schaetzungen_werden_bei_profilwechsel_neu_berechnet(monkeypatch):
 def test_angereichertes_profil_mit_echtem_lokalem_modell():
     pytest.importorskip('onnxruntime')
     profil = [
-        {'aussage': 'Abgeschlossenes wirtschaftswissenschaftliches Studium', 'beleg': 'Master BWL mit Nebenfach Statistik.'},
+        {'aussage': 'Abgeschlossenes wirtschaftswissenschaftliches Studium', 'beleg': 'Master Wirtschaftsinformatik.'},
         {'aussage': 'Sehr gute Englischkenntnisse', 'beleg': 'Englisch: sehr gut (C1).'},
         {'aussage': 'Analyse und Darstellung von Ergebnissen', 'beleg': 'Finanzdaten analysiert und Ergebnisse im Team präsentiert.'},
     ]

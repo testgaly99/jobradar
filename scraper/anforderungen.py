@@ -23,23 +23,28 @@ def zerlege(abschnitte):
     for a in abschnitte or []:
         titel = str(a.get('titel', '')).lower()
         ausgeschlossen = any(w in titel for w in REGELN['anforderungs_ausschluss'])
-        soll = bool(_SOLL.search(titel))
-        if ausgeschlossen or not (_anforderungstitel(titel) or soll):
+        abschnitt_soll = bool(_SOLL.search(titel))
+        if ausgeschlossen or not (_anforderungstitel(titel) or abschnitt_soll):
             continue
         aktiv = True
+        einleitung_soll = False
         for punkt in a.get('punkte') or []:
             if not isinstance(punkt, str) or not punkt.strip():
                 continue
             text = punkt.strip()
             if text.endswith(':'):
-                ausgeschlossen = any(w in text.lower() for w in REGELN['anforderungs_ausschluss'])
-                soll = bool(_SOLL.search(text))
-                aktiv = not ausgeschlossen and (_anforderungstitel(text) or soll)
+                ausgeschlossen = any(w in text.lower() for w in
+                                     REGELN['anforderungs_ausschluss'] + REGELN['rahmen_einleitungen'])
+                einleitung_soll = bool(_SOLL.search(text))
+                if ausgeschlossen:
+                    aktiv = False
+                elif _anforderungstitel(text) or einleitung_soll:
+                    aktiv = True
                 continue
             schluessel, trenner, _ = text.partition(':')
             if not aktiv or (trenner and schluessel.strip().lower() in REGELN['rahmen_schluessel']):
                 continue
-            muss = not (soll or _SOLL.search(punkt))
+            muss = not (abschnitt_soll or einleitung_soll or _SOLL.search(punkt))
             if punkt in gesehen:
                 gesehen[punkt]['muss'] |= muss
                 continue

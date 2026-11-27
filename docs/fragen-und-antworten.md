@@ -523,7 +523,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q364 | Sechs falsche bzw. nur Tochter-Karriereseiten in #6 (Dr. Oetker → Hotels, Dürr → BBS Automation, Otto → Witt, Dussmann → Kursana, Knauf Gips → Deckensysteme, E.ON → Schweden)? | Nutzer: „Vorerst abschalten (Empfohlen)“ | Bei der Übernahme `aktiv=nein` per Korrektur; Firmen kommen in die ChatGPT-CSV |
 | Q365 | Dubletten in #6 (Abbott, NXP, Procter & Gamble, Merck je zweimal)? | Nutzer: „Je einen abschalten (Empfohlen)“ | Je ein Eintrag (schlechterer Name) per Korrektur abgeschaltet, Ranglisten-Zuordnung bleibt |
 | Q366 | Laufzeit-Schutz für den Täglichen Lauf (nach Erklärung paralleler Läufe)? | Nutzer: „Budget jetzt, parallel bei Bedarf (Empfohlen)“ | Zeitbudget mit Rotation vor Übernahme von #6; nach einigen Läufen messen, ab ca. 150 min Alltagslaufzeit parallele Läufe (Plan Firmensuche Task 4) |
-| Q367 | Schätzung zu vorsichtig („viel zu viel gelb“: Master BWL/Statistik, Englisch, Analyse, Stakeholder, Teamfähigkeit): wie verbessern? | Nutzer: „CV-Profil anreichern (Empfohlen)“ | Claude-Profil je CV-Version zusätzlich mit ableitbaren Fähigkeiten/Abschluss-Fachrichtungen/Sprachniveaus, jedes mit wörtlichem CV-Satz als Beleg; Schätzungen danach neu rechnen |
+| Q367 | Schätzung zu vorsichtig („viel zu viel gelb“; persönliche Studienangabe entfernt) | Nutzer: „CV-Profil anreichern (Empfohlen)“ | Claude-Profil je CV-Version zusätzlich mit ableitbaren Fähigkeiten/Abschluss-Fachrichtungen/Sprachniveaus, jedes mit wörtlichem CV-Satz als Beleg; Schätzungen danach neu rechnen |
 | Q368 | Wer baut Einleitungszeilen-Fix, Rahmenbedingungen-Filter und CV-Profil-Anreicherung (Claude-Limit fast erreicht)? | Nutzer: „Codex (Empfohlen)“ | Codex arbeitet Übergabe Punkt 7 (7a, 7a-2, 7b) nach „okay“ ab; Claude prüft danach |
 | Q369 | Nach Unterbrechung (nichts halb fertig): weitermachen? | Nutzer: „Nein, Codex übernimmt (Empfohlen)“ | Keine weitere Arbeit durch Claude; Codex arbeitet die Übergabe nach „okay“ ab, Claude prüft danach |
 | Q370 | Prüfung ffaa86b, Befund 1 (neutrale Zwischenüberschriften verwerfen Anforderungen): wer korrigiert? | Nutzer: „Codex korrigiert (Empfohlen)“ | Übergabe Punkt 7c, Claude prüft danach |
@@ -878,3 +878,9 @@ Die weitere im Chat enthaltene Nutzerfrage zur Ein-Klick-Übernahme („Das kön
 - Codex-Antwort: Als Punkt 1 die CV-Anforderungs-/Profilkorrekturen aus Übergabe Punkt 7 empfohlen; weitere Aufgaben Oberflächenprüfung, Firmenkorrekturen, Recherche-CSV, Kleinbefunde und sechs spätere Baupakete genannt. Die vollständige Antwort steht im Gespräch; hier zusammengefasst.
 - Nutzerauftrag im Wortlaut: „Starte mit Punkt 1“. Status: lokale Umsetzung freigegeben, bis zur Abnahme fertiggestellt; keine Live-/Uploadfreigabe.
 - Umsetzung und Grenzen: Abschluss in `uebergabe-2026-11-27.md`, Prüfungen im Agentenprotokoll. Echte CV-/Claude-/Datenbankabnahme bleibt offen; keine neue fachliche Entscheidung angefragt.
+
+## 2026-11-27 – Q-Codex-7c-Fortsetzung
+
+- Nutzerauftrag im Wortlaut: „Arbeite weiter. Claude hat dir paar Arbeitspakete gegeben mit irgendwelchen Korrekturen, die du einarbeiten sollst.“
+- Zuordnung: Claudes aktuelle Nachprüfung von ffaa86b, Übergabe 7c, Q370/Q371; lokale Korrektur umgesetzt. Keine neue Bau-, Live- oder Uploadfrage gestellt.
+- Codex-Antwort: Neutrale Zwischenüberschriften erhalten Anforderungen, „Sonstiges“ wird nicht pauschal gefiltert; persönliches Beispiel in aktuellen Dateien ersetzt bzw. sichtbar geschwärzt. Git-Verlauf weiterhin vor Veröffentlichung separat mit Claude/Nutzer zu bereinigen. Tests und Übergabe im Agentenprotokoll.

@@ -5,7 +5,8 @@
   "wichtig_schwelle": 0.835,
   "profil_fassung": "2",
   "anforderungs_ausschluss": ["unternehmen", "über uns", "about us", "wir sind", "wir bieten", "benefits", "company profile"],
-  "rahmen_schluessel": ["beginn", "start", "arbeitszeit", "urlaub", "arbeitsverhältnis", "vertrag", "befristung", "bereich", "standort", "einsatzort", "gehalt", "vergütung", "home-office", "sonstiges"],
+  "rahmen_einleitungen": ["wissenswert", "rahmen", "eckdaten"],
+  "rahmen_schluessel": ["beginn", "start", "arbeitszeit", "urlaub", "arbeitsverhältnis", "vertrag", "befristung", "bereich", "standort", "einsatzort", "gehalt", "vergütung", "home-office"],
   "fachbegriff": "\\b(?:[A-Z][A-Za-z0-9]*[0-9+#/][A-Za-z0-9+#/.-]*|[A-Z]{2,}[A-Za-z0-9]*)|\\b[A-Za-z]+\\+\\+|\\bC#|\\.NET\\b",
   "soll_woerter": [
     "wünschenswert",

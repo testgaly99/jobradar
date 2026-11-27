@@ -4,7 +4,7 @@ Ausbildung, Erfahrung, Kenntnisse, Sprachen und Nachweise. Zu jeder Aussage geh�
 buchstabengetreu (Zeichen für Zeichen) aus dem Lebenslauf kopiert ist. Nichts erfinden, im Beleg nichts
 zusammenfassen, keine Wertungen. Auch ausdrücklich verneinte Angaben aufnehmen (z. B. „nicht vorhanden“).
 Ergänze außerdem vorsichtig ableitbare Aussagen, damit gleichbedeutende Anforderungen erkannt werden:
-- Fachrichtung von Abschlüssen einschließlich Nebenfach (z. B. Master BWL mit Nebenfach Statistik:
+- Fachrichtung von Abschlüssen einschließlich Nebenfach (z. B. Master Wirtschaftsinformatik:
   wirtschaftswissenschaftlicher Abschluss); Abschlussgrad und Nebenfach dabei nicht aufwerten.
 - Fähigkeiten aus konkret beschriebenen Tätigkeiten, etwa Analyse und Darstellung von Ergebnissen,
   Stakeholder-Koordination, Teamarbeit oder interkulturelle Zusammenarbeit. Nur ableiten, wenn die Tätigkeit

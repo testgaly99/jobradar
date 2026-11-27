@@ -62,7 +62,7 @@ def test_rahmen_zwischenueberschrift_beendet_anforderungsteil(ueberschrift):
 
 
 @pytest.mark.parametrize('schluessel', ['Beginn', 'Start', 'Arbeitszeit', 'Urlaub', 'Arbeitsverhältnis',
-    'Vertrag', 'Befristung', 'Bereich', 'Standort', 'Einsatzort', 'Gehalt', 'Vergütung', 'Home-Office', 'Sonstiges'])
+    'Vertrag', 'Befristung', 'Bereich', 'Standort', 'Einsatzort', 'Gehalt', 'Vergütung', 'Home-Office'])
 def test_rahmen_schluessel_werden_uebersprungen_ohne_sprachanforderung_zu_verlieren(schluessel):
     liste = zerlege([{'titel': 'Qualifikationen', 'punkte': [
         f'{schluessel}: beliebiger Rahmenwert', 'Sprache: Deutsch und Englisch (C1)',
@@ -74,6 +74,40 @@ def test_eigener_wunsch_abschnitt_und_neuer_muss_abschnitt():
     liste = zerlege([{'titel': 'Nice to have', 'punkte': ['SQL']},
                      {'titel': 'Dein Profil', 'punkte': ['Englisch']}])
     assert [(a['text'], a['muss']) for a in liste] == [('SQL', False), ('Englisch', True)]
+
+
+@pytest.mark.parametrize('einleitung,anforderung', [
+    ('Fachliche Kompetenzen:', 'Studium BWL'), ('Persönliche Kompetenzen:', 'Teamfähigkeit'),
+    ('Zusätzlich bringst du mit:', 'Sehr gute Englischkenntnisse'), ('Außerdem:', 'SAP-Kenntnisse'),
+    ('Technische Kenntnisse:', 'Python'), ('Soft Skills:', 'Teamfähigkeit')])
+def test_neutrale_einleitungen_erhalten_nachfolgende_anforderungen(einleitung, anforderung):
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [einleitung, anforderung]}])
+    assert [(a['text'], a['muss']) for a in liste] == [(anforderung, True)]
+
+
+def test_fachliche_und_persoenliche_kompetenzen_bleiben_beide_erhalten():
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [
+        'Fachliche Kompetenzen:', 'Studium BWL', 'Persönliche Kompetenzen:', 'Teamfähigkeit']}])
+    assert [a['text'] for a in liste] == ['Studium BWL', 'Teamfähigkeit']
+
+
+@pytest.mark.parametrize('titel,erwartet', [('Dein Profil', [False, True]), ('Nice to have', [False, False])])
+def test_soll_gilt_bis_naechster_einleitung_aber_abschnitts_soll_bleibt(titel, erwartet):
+    liste = zerlege([{'titel': titel, 'punkte': [
+        'Nice to have:', 'SQL', 'Technische Kenntnisse:', 'Python']}])
+    assert [a['muss'] for a in liste] == erwartet
+
+
+def test_neutrale_einleitung_oeffnet_beendeten_rahmen_nicht_wieder():
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [
+        'SQL', 'Wissenswertes:', 'Kostenloses Obst', 'Außerdem:', 'Flexible Arbeitszeit',
+        'Unsere Anforderungen:', 'Python']}])
+    assert [a['text'] for a in liste] == ['SQL', 'Python']
+
+
+def test_sonstiges_kann_echte_anforderung_sein():
+    assert [a['text'] for a in zerlege([{'titel': 'Dein Profil', 'punkte': [
+        'Sonstiges: Führerschein Klasse B']}])] == ['Sonstiges: Führerschein Klasse B']
 
 
 @pytest.mark.parametrize('titel', [('Nice to have', 'Dein Profil'), ('Dein Profil', 'Nice to have')])

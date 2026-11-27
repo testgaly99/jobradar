@@ -16,6 +16,16 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-27 – Codex – Claudes Korrekturauftrag 7c (Q370/Q371)
+- Nutzerauftrag: „Arbeite weiter. Claude hat dir paar Arbeitspakete gegeben mit irgendwelchen Korrekturen, die du einarbeiten sollst.“ Ausgang 68dd4f3, sauberer Arbeitsstand, Zweig entwurf-ui. Claudes Nachprüfung von ffaa86b gelesen; genau Korrektur 7c umgesetzt.
+- Commit: lokaler Commit „CV-Zwischenüberschriften erhalten und Beispiel anonymisieren“, Schlusszeile Agent: Codex; keine Veröffentlichung und keine Historie umgeschrieben.
+- Dateien: scraper/anforderungen.py, web/lib/cv-regeln.json, scraper/cv_prompt.md, tests/test_anforderungen.py, tests/test_cv_profil_fassung.py; STATUS/Entscheidungen/Fragen/Warteschlange/Übergabe und dieses Protokoll.
+- Tests zuerst: zehn neue Fehlerfälle rot reproduziert; danach 53 Parserfälle grün, abschließend mit konkreten Übergabebeispielen und Profilfällen 58/58. Vollständiger Pythonlauf über pruefe_offline: 1370/1370 grün; kein Netz, keine Umgebungsdateien, keine Live-Module. npm test 596/596, TypeScript --noEmit --incremental false und isolierter Produktionsbuild mit Netzsperre grün. Echtes lokales Modell mit erfundenem Abschlussbeispiel geprüft. Kein neuer Browser-Klicklauf: Oberfläche unverändert, Browser nimmt gespeicherte Listen; vollständiger Desktop-/Handylauf im vorherigen Paket dokumentiert.
+- Unabhängige Nachprüfung review_profil nach Ponytail-review: 58 gezielte Tests selbst nachgestellt, keine bestätigten neuen Fehler. Root setzt Kontext getrennt aus Abschnitt/Einleitung; neutrale Einleitungen öffnen einen bereits beendeten Rahmenblock nicht wieder, explizite Anforderungsüberschriften schon. Muss-Vorrang bei Dubletten bleibt erhalten.
+- Datenschutz: konkretes CV-Beispiel in aktuellen Prompt-/Test-/Dokumentationsdateien ersetzt bzw. historisch sichtbar geschwärzt. Aktuelle versionierte Textdateien nach der konkreten Beispielkombination geprüft: keine Treffer. Allgemeine Lehr-/Fachbegriffe und zufällige Bytefolgen in Paket-/Modellprüfsummen nicht verändert. Alte lokale Git-Stände enthalten das Beispiel weiterhin (ohne Ausgabe der Inhalte bestätigt); ausdrücklicher Halt vor Push in STATUS/Übergabe, Bereinigung des Verlaufs durch Claude/Nutzer nach eigener Freigabe.
+- Nicht geprüft: Live-Datenbank, tatsächliche Claude-Antworten, veröffentlichte Website oder aktueller Remote-Verlauf. P34 und 6b-Live-Haltepunkt P28 bleiben offen. Keine weiteren Übergabepakete begonnen.
+- Abweichungen: Tests/Build über vorhandene Offline-Wege zum Schutz vor Umgebungsdateien und Live-Zugriffen. Keine neue Migration, keine neuen Pakete oder Dienste. Historische Gesprächsangaben sichtbar geschwärzt statt durch erfundene Nutzerzitate ersetzt.
+
 ## 2026-11-27 – Codex – CV-Anforderungen und Profilanreicherung
 - Nutzerauftrag: „Starte mit Punkt 1“ aus der Auskunft zu offenen Paketen; entspricht Übergabe Punkt 7, Q367/Q368.
 - Commit: lokaler Commit „CV-Anforderungen und belegte Profilableitungen korrigieren“, Schlusszeile Agent: Codex; keine Veröffentlichung.
