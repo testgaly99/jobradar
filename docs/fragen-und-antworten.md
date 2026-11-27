@@ -907,3 +907,11 @@ Nutzerantwort im Wortlaut: „37 % vom 5 Stunden Kontingent sind gerade übrig�
 ### Q-Codex-Kontingentgrenze – Aufhebung
 
 Nutzer im Wortlaut: „Vergiss das wenn du sie nicht selbst auslesen kannst: Die Pausengrenze bei 20 % bleibt bestehen“. Gemeint ist die bisherige Zusage der 20-%-Pausengrenze; mangels zuverlässiger eigener Messung entfällt sie. Codex bestätigt die Streichung aus den Arbeitsvorgaben. Keine weitere Kontingentauskunft angefordert. Frühere Meldungen bleiben historisch, nicht als fortgeltende Arbeitsgrenze.
+
+## 2026-11-27 – Q-Codex-Recherche-CSV
+
+- Nutzerauftrag im Wortlaut: „Nächses Arbeitspaket“.
+- Codex ordnet Übergabe Punkt 4 zu, weil Punkt 3 ausdrücklich erst nach der dritten Einrichtungsnacht 27./28.11. bearbeitet werden soll. Öffentliche Recherche-CSV samt Anweisung und Korrektur der Wartezeit werden unabhängig vorbereitet.
+- Codex-Frage im Wortlaut: „Soll die Recherche-CSV nur die Firmen aus den Projektdateien enthalten, oder sollen deine eigenen Datenbank-Firmen später ebenfalls hinein? Die Live-Datenbank darf Codex laut Projektregeln nicht lesen; diese Ergänzung müsste Claude übernehmen.“ Optionen: Nur Firmen aus den Projektdateien / Eigene Firmen später durch Claude ergänzen. Empfehlung: öffentliche Dateifirmen jetzt, private Daten nur durch Claude.
+- Antwort noch offen. Schweigen ist keine Zustimmung zum Zugriff auf eigene Firmen. Die öffentliche Auswahl wird unabhängig erstellt; 408 Zeilen im Quellstand nach zweiter Nacht, Aktualisierung nach dritter Nacht offen. Keine Datenbankdaten durch Codex gelesen.
+- Codeprüfung deckte zusätzlich Quellenvorrang und das Anwenden manueller Portalkorrekturen erst nach statt vor der Probe auf. Beide Fälle mit Tests vor Korrektur reproduziert; Nachprüfung und Ergebnisse im Agentenprotokoll. Keine zusätzliche fachliche Freigabefrage für diese nötigen Korrekturen.

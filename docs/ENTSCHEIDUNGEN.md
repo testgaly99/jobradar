@@ -2,6 +2,8 @@
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-11-27 | Recherche-CSV auf unveränderlichen öffentlichen Stand von Vorschlag #6 pinnen, sämtliche nicht aktiven Firmen plus sechs Q364-Fälle; ignorierte lokale Ablage zur direkten Übergabe. Eigene Datenbankfirmen bleiben bis zur Antwort ausgeschlossen und würden nur durch Claude privat ergänzt. | Lokale Firmendatei veraltet; vollständige Momentaufnahme ohne Listenherkunft, keine Veröffentlichung oder unbefugte Datenbankabfrage. |
+| 2026-11-27 | Neue Quellenkorrekturen über Inhalte je Firma erkennen, vor Auswahl anwenden und bei einem Versuch als Fingerabdruck speichern; manuelle Portalwerte vor ihrer tatsächlichen Probe übernehmen. | Dateizeiten sind nach Git-Checkouts unzuverlässig; geänderte Quellen sofort prüfen, gleiche Korrekturen nicht jede Nacht erneut abrufen, niemals ein ungeprüftes Portal aktivieren. |
 | 2026-11-27 | Bisherige 20-%-Pausengrenze aufgehoben; keine weiteren manuellen Restkontingent-Abfragen aus dieser Vorgabe. | Nutzer nimmt die Vorgabe zurück, weil Codex den Stand nicht selbst zuverlässig auslesen kann. |
 | 2026-11-27 | Nachkorrektur 7d: explizite Anforderungsverben haben bei Einleitungen Vorrang, beiläufiges „Rahmen“ ist kein Ausschlussgrund; echte Rahmenüberschriften bleiben gesperrt. 7d-2: fachlich eindeutiges erfundenes Abschlussbeispiel. | Claudes Nachprüfung 56352e2: keine echten Anforderungen durch unspezifische Wörter verlieren, keine strittige Ableitung im Prompt vormachen. |
 | 2026-11-27 | Geöffnete Listen-Anzeigen erhalten eine rechts stehende Zusammenfassung bei voller Textbreite; Regel ausschließlich innerhalb `.listen-block`. | Der Bedienknopf darf beim Öffnen nicht nach links springen, andere Kartenraster bleiben unberührt. |
