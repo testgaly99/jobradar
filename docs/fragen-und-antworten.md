@@ -526,6 +526,8 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q367 | Schätzung zu vorsichtig („viel zu viel gelb“: Master BWL/Statistik, Englisch, Analyse, Stakeholder, Teamfähigkeit): wie verbessern? | Nutzer: „CV-Profil anreichern (Empfohlen)“ | Claude-Profil je CV-Version zusätzlich mit ableitbaren Fähigkeiten/Abschluss-Fachrichtungen/Sprachniveaus, jedes mit wörtlichem CV-Satz als Beleg; Schätzungen danach neu rechnen |
 | Q368 | Wer baut Einleitungszeilen-Fix, Rahmenbedingungen-Filter und CV-Profil-Anreicherung (Claude-Limit fast erreicht)? | Nutzer: „Codex (Empfohlen)“ | Codex arbeitet Übergabe Punkt 7 (7a, 7a-2, 7b) nach „okay“ ab; Claude prüft danach |
 | Q369 | Nach Unterbrechung (nichts halb fertig): weitermachen? | Nutzer: „Nein, Codex übernimmt (Empfohlen)“ | Keine weitere Arbeit durch Claude; Codex arbeitet die Übergabe nach „okay“ ab, Claude prüft danach |
+| Q370 | Prüfung ffaa86b, Befund 1 (neutrale Zwischenüberschriften verwerfen Anforderungen): wer korrigiert? | Nutzer: „Codex korrigiert (Empfohlen)“ | Übergabe Punkt 7c, Claude prüft danach |
+| Q371 | Befund 2: „Sonstiges“ aus den Rahmenangaben streichen? | Nutzer: „Ja, streichen (Empfohlen)“ | Teil von Übergabe 7c |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -785,6 +787,8 @@ Fragetexte Q366 (Claude, 2026-11-27, Auswahl): Budget jetzt, parallel bei Bedarf
 Fragetexte Q367 (Claude, 2026-11-27, Auswahl): CV-Profil anreichern (Empfohlen) / Claude prüft Top-Empfehlungen / Grenze lockern / So lassen, ich merke.
 Fragetexte Q368 (Claude, 2026-11-27, Auswahl): Codex (Empfohlen) / Claude jetzt / Claude morgen.
 Fragetexte Q369 (Claude, 2026-11-27, Auswahl): Nein, Codex übernimmt (Empfohlen) / Ja, weitere Fälle sammeln.
+Fragetexte Q370 (Claude, 2026-11-27, Auswahl): Codex korrigiert (Empfohlen) / Claude korrigiert jetzt.
+Fragetexte Q371 (Claude, 2026-11-27, Auswahl): Ja, streichen (Empfohlen) / Nein, so lassen.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
