@@ -891,3 +891,7 @@ Die weitere im Chat enthaltene Nutzerfrage zur Ein-Klick-Übernahme („Das kön
 - Nächstes Paket: Übergabe Punkt 2, Listenansicht prüfen. Noch kein Bau begonnen.
 - Codex-Rückfrage: „Wie viel Prozent sind bei deinem 5‑Stunden-Kontingent aktuell noch verfügbar? Meine Werkzeuge zeigen mir den Prozentstand nicht zuverlässig an. Damit ich deine 20‑%-Grenze einhalte, brauche ich den angezeigten Wert.“ Antwortoptionen: Mehr als 20 % verfügbar / 20 % oder weniger verfügbar. Empfehlung: erst den angezeigten Stand klären. Antwort offen; keine Annahme über verbleibendes Kontingent.
 - Grenze: Kein verlässliches Kontingentwerkzeug verfügbar; daher kein automatischer Prozent-Stopp zugesagt. Vor Paketbeginn wartet Codex auf Nutzerauskunft; für weitere Überwachung wären aktualisierte Nutzerangaben erforderlich.
+
+### Q-Codex-Kontingentgrenze – Antwort und Paketstart
+
+Nutzerantwort im Wortlaut: „37 % vom 5 Stunden Kontingent sind gerade übrig“. Lokale Prüfung der Listenansicht (Übergabe Punkt 2) gestartet. Automatische Prozentabfrage weiterhin nicht möglich; Nutzer wurde gebeten, das Erreichen von 20 % zu melden. 37 % ist die letzte gemeldete Momentaufnahme, keine laufende Messung.

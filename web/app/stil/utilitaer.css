@@ -221,3 +221,4 @@
 .listen-block .kachel-stellen li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--color-rule); }
 .listen-block .kachel-stellen li .stelle-anzeige { margin: 0 0 0 auto; }
 .listen-block .kachel-stellen li .stelle-anzeige[open] { flex-basis: 100%; margin-top: 0.5rem; }
+.listen-block .kachel-stellen li .stelle-anzeige[open] > summary { width: fit-content; margin-left: auto; }

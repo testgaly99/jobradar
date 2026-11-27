@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-11-27 | Geöffnete Listen-Anzeigen erhalten eine rechts stehende Zusammenfassung bei voller Textbreite; Regel ausschließlich innerhalb `.listen-block`. | Der Bedienknopf darf beim Öffnen nicht nach links springen, andere Kartenraster bleiben unberührt. |
 | 2026-11-27 | Q370/Q371: Neutrale Einleitungen erhalten den aktiven Anforderungsabschnitt; ausdrückliche Rahmen-/Firmen-Einleitungen beenden ihn, Wunsch-Kontext aus Abschnitt und Einleitung getrennt. „Sonstiges“ nicht pauschal filtern. | Echte Anforderungen dürfen durch Zwischenüberschriften oder allgemeine Schlüssel nicht verschwinden. |
 | 2026-11-27 | Konkretes CV-Beispiel in aktuellen Dateien ersetzt bzw. sichtbar geschwärzt; vor Push separate Bereinigung der alten lokalen Git-Stände mit Nutzerfreigabe erforderlich. | Öffentliches Repository; keine eigenmächtige Änderung der Historie. |
 | 2026-11-27 | Q367/Q368 lokal umgesetzt: CV-Profil mit vorsichtigen Ableitungen und wortgetreuen Belegen; Ähnlichkeit nutzt Aussagen, Schutz für Fachbegriffe/Verneinung weiterhin Originalzitate. Profilfassung im Profilhash und als Metadatum der Nacht-Ergebnisse; Original-CV-Hashes unverändert. | Alte Profile und Farben dürfen nach der Qualitätskorrektur nicht als aktuell gelten; bestehende SQL-Trigger reichen aus, keine neue Migration. |

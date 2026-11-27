@@ -16,6 +16,16 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-27 – Codex – Listenansicht prüfen (Übergabe Punkt 2)
+- Nutzerauftrag: „Nächstes Arbeitspaket. Mach aber eine Pause sobald nur 20% vom 5 Stunden Kontingent verfügbar sind“, anschließend „37 % vom 5 Stunden Kontingent sind gerade übrig“. Letzter Stand 37 % als Momentaufnahme dokumentiert; kein automatischer Prozentsatz verfügbar, Nutzer um Meldung der 20-%-Grenze gebeten. Genau ein Paket umgesetzt.
+- Commit: lokaler Commit „Leseknopf in geöffneter Listenanzeige rechts halten“, Agent: Codex. Keine Veröffentlichung.
+- Dateien: web/app/stil/utilitaer.css (eine eng begrenzte Regel), neuer Offline-CSS-Browsertest web/scripts/offline/listen_layout.py; STATUS/Entscheidungen/Fragen/Warteschlange/Übergabe und dieses Protokoll.
+- Tests zuerst: Chrome-Prüfung reproduzierte Sprung des Leseknopfs beim Öffnen als roten Test; nach CSS-Fix 1280 px und 390 px grün, einschließlich Firmen über volle Breite, anderes mehrspaltiges Raster, Öffnen/Schließen, lange Namen/Text, kein sichtbarer Inhaltsüberlauf. Neuer Test überspringt unsichtbare Inhalte geschlossener Anzeigen bei der Geometrieprüfung; Review-Hinweis, ursprünglicher Test lief auch unter Chrome grün.
+- Validierung: npm test 596/596, TypeScript --noEmit --incremental false grün. Isolierter Produktionsbuild zunächst Dateikopierfehler (ENOENT bei PDF-CMap durch gleichzeitige Testvorbereitung); separater Wiederholungslauf nach Ende von npm test grün (Produktionsbuild mit Netzsperre). Keine Anwendungskorrektur wegen dieses Vorbereitungsfehlers nötig.
+- Unabhängige Prüfung review_profil nach Ponytail-review: CSS-Regel korrekt begrenzt; keine Ranglisten-/Produktlogik verändert. Nur zwei beauftragte Dateien geprüft, keine breite zweite Testsuite.
+- Grenzen: CSS-Prüfung mit tatsächlichen Styles und künstlichem, nach Komponenten nachgebautem DOM; kein Server, keine Anmeldung, keine Konten, Netzwerk im Browser gesperrt. Echte Website und subjektive Optik nicht geprüft. Keine erneute Python-Scraper-Suite bei reiner CSS-Änderung; eigenständiger Python/Chrome-Test ausgeführt.
+- Offen: Datenschutz-Halt vor Push, echte Abnahmen P28/P34 und weitere Übergabepunkte bleiben separat. Kein Folgepaket begonnen, Vorschlag #6 erst nach dritter Einrichtungsnacht. Keine Geheimnisse, neuen Pakete oder Dienste, keine Abweichung.
+
 ## 2026-11-27 – Codex – Kontingentgrenze vor nächstem Paket klären
 - Auftrag: nächstes Paket, Pause bei 20 % Rest des 5-Stunden-Kontingents. Übergabe und Gitstand geprüft, Listenansicht als nächstes Paket bestimmt; keine Produktänderung begonnen.
 - Verfügbare Werkzeugbeschreibungen und lokale Codex-CLI-Hilfe geprüft: kein verlässlicher Restprozentsatz ermittelt, keine Nutzungsabfrage oder KI-/Live-Anfrage ausgelöst. Nutzer um angezeigten Wert gebeten, Antwort offen. Keine Aussage, dass die Grenze bereits erreicht sei.

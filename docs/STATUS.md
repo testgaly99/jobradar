@@ -2,6 +2,12 @@
 
 Stand: 2026-11-27. Fragen und Antworten: [fragen-und-antworten.md](fragen-und-antworten.md). Abgeschlossene Codex-Pakete: [plans/2026-11-16-codex-pakete.md](plans/2026-11-16-codex-pakete.md). Spätere Phasen: [phasen-vorarbeit.md](phasen-vorarbeit.md). Testzahlen: nur im [Agentenprotokoll](agenten-protokoll.md).
 
+## Listenansicht geprüft – 2026-11-27
+
+Übergabe Punkt 2 lokal erledigt: pro Firma eine volle Zeile; „Anzeige lesen“ bleibt beim Öffnen rechts, Text darunter in voller Breite. Eng begrenzte CSS-Korrektur, keine Ranglisten-/Produktlogik verändert. Offline-Chrome mit künstlichem Komponenten-DOM und echten Styles bei 1280/390 px: Öffnen/Schließen, lange Inhalte, kein seitlicher Überlauf; andere Kartenraster bleiben erhalten. Echter Website-Klicktest und subjektive Abnahme bleiben bei Nutzer/Claude. Datenschutz-Halt vor Push unverändert.
+
+Kontingent: zuletzt vom Nutzer 37 % des 5-Stunden-Kontingents gemeldet; Grenze 20 % gewünscht, aktuelle automatische Messung nicht verfügbar. Nutzer um Meldung bei Erreichen der Grenze gebeten; keine Behauptung, dass der aktuelle Stand noch 37 % beträgt. Paket bleibt auf die Listenansicht beschränkt. Nächstes: Vorschlag #6 erst nach der dritten Einrichtungsnacht und getrenntem Auftrag.
+
 ## Nachprüfung 7c – 2026-11-27
 
 Claudes Korrekturauftrag Q370/Q371 lokal umgesetzt: Neutrale Zwischenüberschriften erhalten folgende Anforderungen; nur ausdrückliche Firmen-/Rahmen-Einleitungen beenden den Abschnitt. Abschnitts-Soll bleibt bestehen, Einleitungs-Soll gilt bis zur nächsten Einleitung. „Sonstiges:“ bleibt als mögliche Anforderung erhalten. Das konkrete CV-Beispiel in Prompt, Tests und Dokumentation durch ein erfundenes Beispiel ersetzt bzw. in historischen Frage-/Rückmeldetexten sichtbar geschwärzt. Testnachweise und unabhängige Prüfung im Agentenprotokoll.
