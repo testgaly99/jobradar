@@ -8,7 +8,7 @@ import {
   abschnittSpeichern, bewerbungLoeschen, eintragLoeschen, interviewAnlegen, notizAnlegen, personAnlegen, personSpeichern,
 } from "@/app/bewerbungen/detail-actions";
 import Abschnitte from "../../abschnitte";
-import { leseAbschnitte } from "@/lib/anzeige";
+import { leseAbschnitte, waehleAnzeige } from "@/lib/anzeige";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
 import CvAbgleichStart from "../../cv-abgleich-start";
 import { hatAbgleich } from "@/lib/cv-ergebnis";
@@ -27,6 +27,7 @@ import { kurzzeile, leseSteckbrief } from "@/lib/steckbrief";
 import { leseKi } from "@/lib/zusammenfassung";
 import { firmaBereitsBekannt, originalPortal } from "@/lib/original-daten";
 import OriginalKnopf from "./original-knopf";
+import AnzeigeKnopf from "./anzeige-knopf";
 
 type Row = Record<string, string | number | string[] | null>;
 type Dok = { id: string; name: string | null; version_datum: string | null };
@@ -87,14 +88,18 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
     sb.from("briefkopf").select("name,strasse,plz_ort,telefon,email,linkedin").maybeSingle(),
     sb.from("bewerbung_anlagen").select("document_id").eq("application_id", id),
     // Verknüpfte Stelle: geschlossen = Anzeige offline (ohne Stelle nie offline).
-    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen").eq("id", a.job_id as string).maybeSingle() : null,
+    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
   ]);
   const row = a as Row;
   const offline = offlineSeit(jb?.data);
   const gesperrt = offline !== null && row.status === "gemerkt"; // Bewerben nur über „Trotzdem eintragen“
-  // CV-Abgleich nur für Bewerbungen ohne Stelle (Q111); mit Stelle steht er auf der Stellenseite.
-  const anf = a as { job_id?: string | null; anforderungsliste?: unknown; anforderungs_hash?: unknown };
-  const cv = !anf.job_id && "anforderungsliste" in anf ? await ladeAbgleich(sb, { application_id: id }, anf.anforderungsliste, anf.anforderungs_hash) : null;
+  // CV-Abgleich: mit Stelle der der Stelle (wie auf der Stellenseite), ohne Stelle der eigene der Bewerbung (Q111).
+  const anf = a as { job_id?: string | null; anforderungsliste?: unknown; anforderungs_hash?: unknown; snapshot_text?: unknown; snapshot_abschnitte?: unknown };
+  const jobZeile = jb?.data as { text?: unknown; abschnitte?: unknown; anforderungsliste?: unknown; anforderungs_hash?: unknown } | null | undefined;
+  const cv = anf.job_id
+    ? (jobZeile ? await ladeAbgleich(sb, { job_id: anf.job_id }, jobZeile.anforderungsliste, jobZeile.anforderungs_hash) : null)
+    : "anforderungsliste" in anf ? await ladeAbgleich(sb, { application_id: id }, anf.anforderungsliste, anf.anforderungs_hash) : null;
+  const anzeige = waehleAnzeige(jobZeile, { text: anf.snapshot_text, abschnitte: anf.snapshot_abschnitte });
   const events = (ev.data ?? []) as Ereignis[];
   const personen = (pe.data ?? []) as Person[];
   const interviews = (iv.data ?? []) as Interview[];
@@ -149,7 +154,8 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
         <span className="chip" data-status={v(row.status)}>{STATUS_LABEL[row.status as Status]}</span>
         {offline && <span className="chip chip-offline">Offline seit {datumDe(offline)}</span>}
         {row.ergebnis && <span className="chip">{ERGEBNIS_LABEL[row.ergebnis as string]}</span>}
-        {link && <a href={link} target="_blank" rel="noopener noreferrer">Anzeige öffnen</a>}
+        <AnzeigeKnopf ziel="anzeige" />
+        {link && <a href={link} target="_blank" rel="noopener noreferrer">Original-Anzeige öffnen</a>}
       </p>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {a.original_suche === "offen" && <p className="meldung hinweis kein-druck">Original wird heute Nacht auf der Karriereseite der Firma gesucht.</p>}
@@ -391,13 +397,13 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
       {nach.nachruesten && <p className="meldung hinweis">Die Anzeige wird gerade gelesen. Das dauert meist 2–5 Minuten, spätestens bis zum nächsten Morgen. Danach die Seite neu laden.</p>}
       {kiSnap && <Ueberblick ki={kiSnap} ohne="" />}
       <SteckbriefKarte eintraege={steckSnap} />
-      {hatAbgleich(cv) && <CvAbgleichStart ziel={{ application_id: id }} />}
-      <details className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
-        <summary><h2>Snapshot der Anzeige</h2></summary>
+      {hatAbgleich(cv) && <CvAbgleichStart ziel={anf.job_id ? { job_id: anf.job_id } : { application_id: id }} />}
+      <details id="anzeige" className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
+        <summary><h2>{anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
         <div className="kopfzeile"><DruckKnopf /></div>
         {cv && <AbgleichKopf a={cv} />}
-        {row.snapshot_text || (a as { snapshot_abschnitte?: unknown }).snapshot_abschnitte
-          ? <Abschnitte abschnitte={abschnitte} text={v(row.snapshot_text)} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
+        {anzeige.quelle !== "leer"
+          ? <Abschnitte abschnitte={anzeige.abschnitte} text={anzeige.text} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
           : <p className="gedaempft">Kein Snapshot gespeichert.</p>}
       </details>
 

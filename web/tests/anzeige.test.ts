@@ -127,3 +127,12 @@ test("anzeigePunkte: Abschnittspunkte, sonst Absätze", () => {
   assert.deepEqual(anzeigePunkte(null, "eins\n\n zwei \n"), ["eins", "zwei"]);
   assert.deepEqual(anzeigePunkte(null, null), []);
 });
+
+import { waehleAnzeige } from "../lib/anzeige.ts";
+test("waehleAnzeige: Stelle vor Snapshot, sonst Rückfall, sonst leer", () => {
+  const ab = [{ titel: "A", punkte: ["x"] }];
+  assert.equal(waehleAnzeige({ text: "Job", abschnitte: null }, { text: "Snap" }).quelle, "stelle");
+  assert.equal(waehleAnzeige({ text: "  ", abschnitte: [] }, { text: "Snap" }).text, "Snap");
+  assert.deepEqual(waehleAnzeige(null, { abschnitte: ab }).abschnitte, ab);
+  assert.equal(waehleAnzeige(null, {}).quelle, "leer");
+});
