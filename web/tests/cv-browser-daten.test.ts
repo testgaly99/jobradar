@@ -91,3 +91,10 @@ test("Admin-Ergebnis darf Grenzfälle als gelb nicht_pruefbar tragen", () => {
   assert.ok(pruefeBrowserErgebnis(gelb, anf, "anf", cvs, true));
   assert.equal(pruefeBrowserErgebnis({ ...gelb, weg: "browser" }, anf, "anf", cvs, false) !== null, true);
 });
+
+test("Admin-Ergebnis browser-vorlaeufig speichert keine Belegtexte (wie die Schätzung), Freunde schon", () => {
+  const admin = pruefeBrowserErgebnis({ ...daten, weg: "browser-vorlaeufig" }, anf, "anf", cvs, true);
+  assert.equal(admin?.anforderungen[0].je_cv.cv1.farbe, "gruen");
+  assert.equal(admin?.anforderungen[0].je_cv.cv1.beleg, null);
+  assert.equal(pruefeBrowserErgebnis(daten, anf, "anf", cvs, false)?.anforderungen[0].je_cv.cv1.beleg, cvs[0].text);
+});

@@ -116,22 +116,43 @@ try:
             pruefe("Ohne Chrome-Modell: kein Chrome-KI-Knopf", pg.get_by_role("button", name=re.compile("Chrome-KI einmalig laden")).count() == 0)
         br.close()
 finally:
-    # Aufräumen: Bewerbungen, Stelle, Dokumente samt Dateien, CV-Texte/-Ergebnisse, Konto
-    http("DELETE", f"/rest/v1/applications?owner_id=eq.{uid}")
-    http("DELETE", f"/rest/v1/cv_ergebnisse?owner_id=eq.{uid}")
-    http("DELETE", f"/rest/v1/jobs?id=eq.{q(job_id)}")
-    s, dateien = http("POST", "/storage/v1/object/list/dokumente", {"prefix": uid, "limit": 100})
-    namen = [f"{uid}/{d['name']}" for d in dateien] if s == 200 and isinstance(dateien, list) else []
-    if namen: http("DELETE", "/storage/v1/object/dokumente", {"prefixes": namen})
-    http("DELETE", f"/rest/v1/cv_texte?owner_id=eq.{uid}")
-    http("DELETE", f"/rest/v1/cv_einwilligung?owner_id=eq.{uid}")
-    http("DELETE", f"/rest/v1/documents?owner_id=eq.{uid}")
-    http("DELETE", f"/auth/v1/admin/users/{uid}")
-    s2, rest_dateien = http("POST", "/storage/v1/object/list/dokumente", {"prefix": uid, "limit": 100})
-    reste = [http("GET", f"/rest/v1/{t}?select=*&{c}=eq.{q(w)}")[1] for t, c, w in
-             [("jobs", "id", job_id), ("documents", "owner_id", uid), ("cv_texte", "owner_id", uid), ("cv_ergebnisse", "owner_id", uid), ("applications", "owner_id", uid)]]
-    user_weg = http("GET", f"/auth/v1/admin/users/{uid}")[0] == 404
-    sauber = all(r == [] for r in reste) and rest_dateien == [] and user_weg
-    print("Aufgeräumt:", "ja" if sauber else f"PRÜFEN {reste} {rest_dateien} {user_weg}")
-    tmp.cleanup()
+    # Aufräumen: jeder Schritt einzeln abgesichert (http() fängt nur HTTPError; URLError/Zeitüberschreitung dürfen die übrigen Schritte nicht überspringen).
+    # Das Löschen des Kontos kommt zuletzt, wird aber immer versucht. Gemeldet werden nur Schrittnamen, keine Daten oder Schlüssel.
+    probleme = []
+
+    def schritt(name, f):
+        try:
+            r = f()
+        except Exception:
+            probleme.append(name); return None
+        if isinstance(r, tuple) and r[0] not in (200, 201, 204, 404):
+            probleme.append(name)
+        return r
+
+    for tabelle in ("applications", "cv_ergebnisse"):
+        schritt(tabelle, lambda t=tabelle: http("DELETE", f"/rest/v1/{t}?owner_id=eq.{uid}"))
+    schritt("jobs", lambda: http("DELETE", f"/rest/v1/jobs?id=eq.{q(job_id)}"))  # Die künstliche Stelle ist bis hier kurz auch für Gäste der Live-Seite sichtbar (Firma echt, example.com-Link).
+
+    def dateien_loeschen():
+        s, dateien = http("POST", "/storage/v1/object/list/dokumente", {"prefix": uid, "limit": 100})
+        namen = [f"{uid}/{d['name']}" for d in dateien] if s == 200 and isinstance(dateien, list) else []
+        return http("DELETE", "/storage/v1/object/dokumente", {"prefixes": namen}) if namen else (200, None)
+    schritt("dateien", dateien_loeschen)
+    for tabelle in ("cv_profile", "cv_texte", "cv_einwilligung", "documents"):
+        schritt(tabelle, lambda t=tabelle: http("DELETE", f"/rest/v1/{t}?owner_id=eq.{uid}"))
+    schritt("konto", lambda: http("DELETE", f"/auth/v1/admin/users/{uid}"))
+
+    def pruefen():  # nach dem Löschen: nichts darf übrig sein
+        s2, rest_dateien = http("POST", "/storage/v1/object/list/dokumente", {"prefix": uid, "limit": 100})
+        if rest_dateien != []: probleme.append("rest_dateien")
+        for t, c, w in [("jobs", "id", job_id), ("documents", "owner_id", uid), ("cv_texte", "owner_id", uid), ("cv_profile", "owner_id", uid),
+                        ("cv_ergebnisse", "owner_id", uid), ("applications", "owner_id", uid)]:
+            if http("GET", f"/rest/v1/{t}?select=*&{c}=eq.{q(w)}")[1] != []: probleme.append("rest_" + t)
+        if http("GET", f"/auth/v1/admin/users/{uid}")[0] != 404: probleme.append("rest_konto")
+    schritt("pruefung", pruefen)
+    print("Aufgeräumt:", "ja" if not probleme else "PRÜFEN " + ", ".join(sorted(set(probleme))))
+    try:
+        tmp.cleanup()
+    except Exception:
+        pass
 print(f"{sum(ok)}/{len(ok)}")

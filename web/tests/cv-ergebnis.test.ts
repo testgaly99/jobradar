@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abgleich, cvTextBereinigen, gueltig, istGeschaetzt, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
+import { abgleich, cvTextBereinigen, gueltig, hatAbgleich, istGeschaetzt, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
 
 const liste = [{ id: "a1", text: "Erfahrung mit SQL", muss: true }, { id: "a2", text: "Englisch C1", muss: true },
   { id: "a3", text: "Power BI", muss: false }, { id: "a4", text: "Führerschein", muss: true }, { id: "a5", text: "Ungeprüft", muss: true }];
@@ -78,4 +78,11 @@ test("geschätzt gilt für Nachtschätzung und vorläufiges Admin-Ergebnis, nich
   assert.equal(istGeschaetzt("browser"), false);
   assert.equal(istGeschaetzt("claude"), false);
   assert.equal(istGeschaetzt(undefined), false);
+});
+
+test("hatAbgleich: Chrome-Angebot und Nachprüfung auch bei fertigem Ergebnis (zweiter Besuch), nur nicht ohne CV oder Abschnitt", () => {
+  assert.equal(hatAbgleich({ zustand: "offen" }), true);
+  assert.equal(hatAbgleich({ zustand: "fertig", spalten: [] }), true);
+  assert.equal(hatAbgleich({ zustand: "kein_abschnitt" }), false);
+  assert.equal(hatAbgleich(null), false);
 });

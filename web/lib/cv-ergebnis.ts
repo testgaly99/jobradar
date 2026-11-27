@@ -52,6 +52,10 @@ export type Cv = { id: string; name: string; standard: boolean; hash: string | n
 export type Spalte = { cv: Cv; markierungen: Record<string, Markierung> };
 export type Abgleich = { zustand: "kein_abschnitt" } | { zustand: "offen" } | { zustand: "fertig"; spalten: Spalte[]; geschaetzt?: boolean };
 
+// Die Browser-Komponente (Rechnen, Chrome-Angebot, Nachprüfung) gehört zu jedem Block mit CV und Anforderungsabschnitt, auch bei fertigem Ergebnis;
+// ob gerechnet wird, entscheidet allein der Server.
+export const hatAbgleich = (a: Abgleich | null | undefined) => !!a && a.zustand !== "kein_abschnitt";
+
 // Was Stellen- und Bewerbungsseite zeigen; null = keine CV, dann kein Abgleich-Block.
 // Je empfohlener CV eine vollständige Spalte (A7), Standard-CV zuerst.
 export function abgleich(liste: Anforderung[] | null | undefined, anforderungsHash: string | null | undefined,

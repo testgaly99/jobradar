@@ -94,6 +94,8 @@ export function pruefeBrowserErgebnis(x: unknown, anf: Anforderung[], hash: stri
     }
     daten.anforderungen.push({ id: a.id, je_cv });
   }
+  // Schätzungen speichern keine Belegtexte (To-do 49): geprüft wurde der Beleg oben, gespeichert wird er für Admin nicht.
+  if (admin) for (const z of daten.anforderungen) for (const e of Object.values(z.je_cv)) e.beleg = null;
   daten.passung_sortwert = passungSortwert(anf, daten);
   return daten;
 }

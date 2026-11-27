@@ -433,3 +433,25 @@ def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
     assert db.schaetz_hashes == {'cv1': 'h-cv1'}  # Schätzung läuft mit dem ladbaren CV weiter
     log = capsys.readouterr().out
     assert 'CV-Datei' in log and 'privat-name' not in log and 'cv2' not in log
+
+
+def test_unerwarteter_fehler_eines_kontos_bricht_die_anderen_nicht_ab(capsys):
+    class ZweiAdmins(FakeDB):
+        def admin_ids(self):
+            return [{'user_id': 'admin-1'}, {'user_id': 'admin-2'}]
+
+        def cv_dokumente(self, owner):
+            if owner == 'admin-1':
+                raise RuntimeError('geheimer-name.pdf')
+            return super().cv_dokumente(owner)
+
+        def speichere_ergebnis(self, owner, ziel, **daten):
+            self.ergebnisse.append((owner, daten))
+
+    db = ZweiAdmins(stellen=1)
+    _mit_profil(db, 'cv1')
+    db.schaetz = _schaetz_stellen(1)
+    assert cv_abgleich.main(db=db, frage=_limit, einbetten=_einbetten, heute='2026-11-24') == 0
+    assert [o for o, _ in db.ergebnisse] == ['admin-2']
+    log = capsys.readouterr().out
+    assert 'Konto übersprungen (RuntimeError)' in log and 'geheimer-name' not in log

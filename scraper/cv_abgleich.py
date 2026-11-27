@@ -318,6 +318,8 @@ def main(db=None, frage=None, einbetten=None, heute=None):
             if not nur_schaetzen:
                 z['hinweise'].append('Abbruch: Limit' if isinstance(e, claude_cli.AboLimit) else 'Abbruch: Fehler')
             nur_schaetzen = True
+        except Exception as e:  # ein Konto darf den Lauf für die übrigen nicht beenden; nur der Fehlertyp wird protokolliert
+            z['hinweise'].append(f'Konto übersprungen ({type(e).__name__})')
     print(f"CV-Abgleich: {z['stellen']} Stellen, {z['aufrufe']} Aufrufe, {z['ungueltig']} ungültige Antworten, {z['geschaetzt']} geschätzt"
           + ''.join('; ' + h for h in z['hinweise']))
     return 0

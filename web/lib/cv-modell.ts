@@ -9,6 +9,8 @@ async function ladeModell(): Promise<FeatureExtractionPipeline> {
   env.localModelPath = "/modell/";
   env.logLevel = LogLevel.NONE;
   env.useWasmCache = false;
+  // Kein Cache API: sonst bliebe eine Login- oder Captive-Portal-Antwort (HTML, Status 200) dauerhaft als "Modell" gespeichert. Der normale HTTP-Cache gilt weiter.
+  env.useBrowserCache = false;
 
   const wasm = env.backends.onnx.wasm;
   if (!wasm) throw new Error("WebAssembly-Modelllaufzeit fehlt");
