@@ -884,3 +884,10 @@ Die weitere im Chat enthaltene Nutzerfrage zur Ein-Klick-Übernahme („Das kön
 - Nutzerauftrag im Wortlaut: „Arbeite weiter. Claude hat dir paar Arbeitspakete gegeben mit irgendwelchen Korrekturen, die du einarbeiten sollst.“
 - Zuordnung: Claudes aktuelle Nachprüfung von ffaa86b, Übergabe 7c, Q370/Q371; lokale Korrektur umgesetzt. Keine neue Bau-, Live- oder Uploadfrage gestellt.
 - Codex-Antwort: Neutrale Zwischenüberschriften erhalten Anforderungen, „Sonstiges“ wird nicht pauschal gefiltert; persönliches Beispiel in aktuellen Dateien ersetzt bzw. sichtbar geschwärzt. Git-Verlauf weiterhin vor Veröffentlichung separat mit Claude/Nutzer zu bereinigen. Tests und Übergabe im Agentenprotokoll.
+
+## 2026-11-27 – Q-Codex-Kontingentgrenze
+
+- Nutzerauftrag im Wortlaut: „Nächstes Arbeitspaket. Mach aber eine Pause sobald nur 20% vom 5 Stunden Kontingent verfügbar sind“.
+- Nächstes Paket: Übergabe Punkt 2, Listenansicht prüfen. Noch kein Bau begonnen.
+- Codex-Rückfrage: „Wie viel Prozent sind bei deinem 5‑Stunden-Kontingent aktuell noch verfügbar? Meine Werkzeuge zeigen mir den Prozentstand nicht zuverlässig an. Damit ich deine 20‑%-Grenze einhalte, brauche ich den angezeigten Wert.“ Antwortoptionen: Mehr als 20 % verfügbar / 20 % oder weniger verfügbar. Empfehlung: erst den angezeigten Stand klären. Antwort offen; keine Annahme über verbleibendes Kontingent.
+- Grenze: Kein verlässliches Kontingentwerkzeug verfügbar; daher kein automatischer Prozent-Stopp zugesagt. Vor Paketbeginn wartet Codex auf Nutzerauskunft; für weitere Überwachung wären aktualisierte Nutzerangaben erforderlich.

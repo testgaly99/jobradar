@@ -16,6 +16,11 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-27 – Codex – Kontingentgrenze vor nächstem Paket klären
+- Auftrag: nächstes Paket, Pause bei 20 % Rest des 5-Stunden-Kontingents. Übergabe und Gitstand geprüft, Listenansicht als nächstes Paket bestimmt; keine Produktänderung begonnen.
+- Verfügbare Werkzeugbeschreibungen und lokale Codex-CLI-Hilfe geprüft: kein verlässlicher Restprozentsatz ermittelt, keine Nutzungsabfrage oder KI-/Live-Anfrage ausgelöst. Nutzer um angezeigten Wert gebeten, Antwort offen. Keine Aussage, dass die Grenze bereits erreicht sei.
+- Dateien: Fragenprotokoll und Agentenprotokoll; lokaler Dokumentationscommit „Kontingentgrenze vor nächstem Paket festhalten“, Agent: Codex. Nur Diffprüfung, keine Anwendungstests für reine Dokumentation. Keine Geheimnisse gelesen, keine Veröffentlichung, keine Abweichung.
+
 ## 2026-11-27 – Codex – Claudes Korrekturauftrag 7c (Q370/Q371)
 - Nutzerauftrag: „Arbeite weiter. Claude hat dir paar Arbeitspakete gegeben mit irgendwelchen Korrekturen, die du einarbeiten sollst.“ Ausgang 68dd4f3, sauberer Arbeitsstand, Zweig entwurf-ui. Claudes Nachprüfung von ffaa86b gelesen; genau Korrektur 7c umgesetzt.
 - Commit: lokaler Commit „CV-Zwischenüberschriften erhalten und Beispiel anonymisieren“, Schlusszeile Agent: Codex; keine Veröffentlichung und keine Historie umgeschrieben.
