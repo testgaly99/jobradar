@@ -151,7 +151,7 @@ def test_gueltige_antwort_wird_gespeichert(capsys):
     (ziel, d), = db.ergebnisse
     assert ziel == {'job_id': 'J:0'} and d['weg'] == 'claude' and d['empfohlen'] == ['cv1']
     a1 = next(a for a in d['anforderungen'] if a['id'] == 'a1')
-    assert a1['je_cv']['cv1']['farbe'] == 'gruen' and d['anforderungs_hash'] == 'a0' and d['cv_hashes'] == {'cv1': 'h-cv1'}
+    assert a1['je_cv']['cv1']['farbe'] == 'gruen' and d['anforderungs_hash'] == 'a0' and d['cv_hashes'] == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
     log = capsys.readouterr().out
     for geheim in ('Geheimstadt', 'Geheimfirma', 'Datenbankabfragen'):
         assert geheim not in log
@@ -310,7 +310,7 @@ def test_schaetzung_nur_gruen_gelb_und_ohne_claude():
 def test_schaetzen_gibt_cv_hashes_weiter():
     db = FakeDB(stellen=0, cvs=('cv1', 'cv2'))
     _lauf(db, Claude())
-    assert db.schaetz_hashes == {'cv1': 'h-cv1', 'cv2': 'h-cv2'}
+    assert db.schaetz_hashes == {'cv1': 'h-cv1', 'cv2': 'h-cv2', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
 
 
 def test_schaetzung_haelt_zeitbudget(monkeypatch):
@@ -361,7 +361,7 @@ def _limit(prompt, bilder=()):
 
 def _mit_profil(db, cv):
     d = next(x for x in db.docs if x['id'] == cv)
-    d['profil'] = {'text_hash': d['cv_text']['hash'], 'aussagen': _profil_antwort()}
+    d['profil'] = {'text_hash': cv_abgleich._profil_hash(d['cv_text']['hash']), 'aussagen': _profil_antwort()}
 
 
 def test_schaetzung_ohne_profil_wird_uebersprungen(capsys):
@@ -377,7 +377,7 @@ def test_schaetzung_gemischt_nutzt_nur_cv_mit_profil():
     db.schaetz = _schaetz_stellen(1)
     cv_abgleich.main(db=db, frage=_limit, einbetten=_einbetten, heute='2026-11-24')
     (_, d), = db.ergebnisse
-    assert d['empfohlen'] == ['cv1'] and d['geprueft'] == ['cv1'] and list(d['cv_hashes']) == ['cv1']
+    assert d['empfohlen'] == ['cv1'] and d['geprueft'] == ['cv1'] and d['cv_hashes'] == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
 
 
 def test_schaetzung_speichert_keine_belegtexte():
@@ -421,7 +421,7 @@ def test_leerer_scan_geht_je_cv_version_nur_einmal_an_claude(monkeypatch):
 
 def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
     db = FakeDB(cvs=('cv1', 'cv2'))
-    db.docs[0]['profil'] = {'text_hash': 'h-cv1', 'aussagen': _profil_antwort()}
+    db.docs[0]['profil'] = {'text_hash': cv_abgleich._profil_hash('h-cv1'), 'aussagen': _profil_antwort()}
     db.docs[1]['cv_text'] = None
     db.docs[1]['storage_pfad'] = 'geheim/privat-name.pdf'
     def lade(_pfad):
@@ -430,7 +430,7 @@ def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
     claude = Claude()
     assert _lauf(db, claude) == 0
     assert claude.aufrufe == 0 and db.ergebnisse == []  # keine Claude-Zeile ohne vollständige CV-Hashes
-    assert db.schaetz_hashes == {'cv1': 'h-cv1'}  # Schätzung läuft mit dem ladbaren CV weiter
+    assert db.schaetz_hashes == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}  # Schätzung läuft mit dem ladbaren CV weiter
     log = capsys.readouterr().out
     assert 'CV-Datei' in log and 'privat-name' not in log and 'cv2' not in log
 

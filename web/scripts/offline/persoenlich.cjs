@@ -75,6 +75,15 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
   const s = STAENDE.get(mode);
   loggen({ mode, ereignis: 'persoenlich', pfad: url.pathname, methode, query: url.search, admin });
   const p = url.pathname;
+  if (p === '/rest/v1/cv_einwilligung') {
+    const owner = url.searchParams.get('owner_id');
+    if (methode === 'POST') {
+      if (body.owner_id !== s.uid) throw new Error('Fremde CV-Einwilligung in der Browserprobe');
+      s.einwilligung = { ...body };
+      return antwort(null, 201);
+    }
+    return antwort(s.einwilligung && (!owner || owner === `eq.${s.uid}`) ? [s.einwilligung] : []);
+  }
   if (p === '/auth/v1/user') return antwort({ id: s.uid, aud: 'authenticated', role: 'authenticated',
     email: mode.startsWith('konto-admin-') ? 'offline-admin@example.invalid' : 'offline@example.invalid',
     app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });

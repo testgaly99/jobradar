@@ -65,7 +65,7 @@ test("Claude gewinnt auch zwischen erneutem Lesen und Schreiben", async () => {
   const alt: Gespeichert = { ...daten(), id: 1, erstellt: "alt", anforderungs_hash: "veraltet" };
   const db = port(alt);
   const original = db.p.ersetzen;
-  db.p.ersetzen = async (e, a) => { db.setzen({ ...daten(), weg: "claude", id: 2, erstellt: "claude" }); return original(e, a); };
+  db.p.ersetzen = async (e, a) => { db.setzen({ ...daten(), weg: "claude", cv_hashes: { cv1: "c1", __profil_fassung: "2" }, id: 2, erstellt: "claude" }); return original(e, a); };
   const r = await browserSpeichernMit(daten(), db.p);
   assert.equal(r.art, "vorhanden"); assert.equal(db.lesen()?.weg, "claude");
 });

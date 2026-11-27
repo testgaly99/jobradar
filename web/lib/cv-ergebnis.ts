@@ -1,8 +1,10 @@
 // Plan 6a, Task 5: gespeichertes CV-Abgleich-Ergebnis prüfen und je Anzeigenpunkt eine Markierung bilden.
 // Reine Funktionen ohne Datenbank; die Stellen- und Bewerbungsseite reichen nur eigene Ergebnisse herein.
+import regeln from "./cv-regeln.json" with { type: "json" };
 
 export type Eintrag = { farbe: "gruen" | "gelb" | "rot"; grund: string; beleg: string | null; begruendung: string };
 export type Ergebnis = {
+  weg?: string;
   empfohlen: string[];
   anforderungs_hash: string;
   cv_hashes: Record<string, string>;
@@ -25,7 +27,9 @@ export const LABEL = {
 export function gueltig(ergebnis: Ergebnis | null | undefined, anforderungsHash: string | null | undefined,
   cvHashes: Record<string, string>): boolean {
   if (!ergebnis || !anforderungsHash || ergebnis.anforderungs_hash !== anforderungsHash) return false;
-  const a = Object.keys(ergebnis.cv_hashes ?? {}), b = Object.keys(cvHashes);
+  const nacht = ergebnis.weg === "claude" || ergebnis.weg === "schaetzung";
+  if (nacht && ergebnis.cv_hashes?.__profil_fassung !== regeln.profil_fassung) return false;
+  const a = Object.keys(ergebnis.cv_hashes ?? {}).filter((id) => !nacht || id !== "__profil_fassung"), b = Object.keys(cvHashes);
   return a.length === b.length && b.every((id) => ergebnis.cv_hashes[id] === cvHashes[id]);
 }
 

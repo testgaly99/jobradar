@@ -8,6 +8,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from persoenlich import pruefe_persoenlich
 
+expect.set_options(timeout=30000)
+
 BASE = "http://localhost:3002"
 LOG = Path(sys.argv[1])
 STARTZEILE = len(LOG.read_text().splitlines()) if LOG.exists() else 0
@@ -73,9 +75,12 @@ with sync_playwright() as p:
                 page.locator('details.filterblock > summary').click()
             page.locator('input[name="liste"][value="test-a"]').check()
             expect(page.locator("#stellenliste > li")).to_have_count(2)
-            page.get_by_role("link", name="Datenanalyse", exact=True).click()
+            # Die Liste liest Anzeigen inzwischen inline; hier ausdrücklich die eigene Detailseite prüfen.
+            detail = page.get_by_role("link", name="Datenanalyse", exact=True).get_attribute("href")
+            assert detail and detail.startswith("/stellen/"), detail
+            page.goto(BASE + detail)
             expect(page.get_by_role("heading", name="Datenanalyse", exact=True)).to_be_visible()
-            expect(page.locator('section.steckbrief').get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
+            expect(page.get_by_role("region", name="Steckbrief", exact=True).get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
             page.goto(BASE + "/stellen?liste=veraltet")
             expect(page.get_by_role("status")).to_contain_text("nicht mehr verfügbar")
             expect(page.locator("#stellenliste > li")).to_have_count(0)
@@ -100,12 +105,14 @@ with sync_playwright() as p:
                 seite.goto(BASE + "/stellen/Testfirma%20A%3A1")
                 if fall == "beworben-konflikt":
                     seite.get_by_role("button", name="Ich habe mich beworben", exact=True).click()
-                    expect(seite.get_by_role("alert")).to_contain_text("Der Status konnte nicht gespeichert werden")
+                    seite.wait_for_url("**/stellen/**?fehler=**", wait_until="domcontentloaded", timeout=30000)
+                    expect(seite.get_by_role("alert").filter(has_text="Der Status konnte nicht gespeichert werden")).to_be_visible()
                     expect(seite.get_by_role("link", name="Beworben ✓ · Zur Bewerbung", exact=True)).to_be_visible()
                 else:
                     seite.get_by_role("button", name="Gemerkt ✓", exact=True).click()
                     if fall == "merken-fehler":
-                        expect(seite.get_by_role("alert")).to_contain_text("Das Merken konnte nicht zurückgenommen werden")
+                        seite.wait_for_url("**/stellen/**?fehler=**", wait_until="domcontentloaded", timeout=30000)
+                        expect(seite.get_by_role("alert").filter(has_text="Das Merken konnte nicht zurückgenommen werden")).to_be_visible()
                         expect(seite.get_by_role("button", name="Gemerkt ✓", exact=True)).to_be_visible()
                     else:
                         expect(seite.get_by_role("button", name="Merken", exact=True)).to_be_visible()

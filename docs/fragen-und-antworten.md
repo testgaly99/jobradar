@@ -865,3 +865,10 @@ Die weitere im Chat enthaltene Nutzerfrage zur Ein-Klick-Übernahme („Das kön
 2. **Bei der Antwort:** Antwortenden und Antwortwortlaut ergänzen. Auch freie Antworten erfassen, nicht auf die nächstliegende Auswahloption reduzieren. Agentenantworten auf Nutzerfragen ebenso festhalten.
 3. **Status und Folge:** beantwortet, offen, teilweise beantwortet oder zurückgestellt angeben; die daraus abgeleitete Anforderung getrennt notieren. Änderungen/Präzisierungen anhängen, frühere Fassungen erhalten. Wesentliche Entscheidungen in [ENTSCHEIDUNGEN](ENTSCHEIDUNGEN.md), offene Punkte/Übergabe in [STATUS](STATUS.md) nachführen.
 4. **Grenzen erhalten:** Eine vorausgewählte Option, Schweigen oder eine Empfehlung ist keine Antwort/Freigabe. Vorbereitete Fragethemen nicht als bereits gestellte Fragen führen. Keine Geheimnisse oder persönlichen Daten ins öffentliche Repo übernehmen; nötige Schwärzungen sichtbar kennzeichnen, ohne einen unfreigegebenen privaten Ablageort anzulegen.
+
+## 2026-11-27 – Q-Codex-CV-Korrektur
+
+- Nutzerfrage: „Was für offene Arbeitspakete liegen für dich bereit?“
+- Codex-Antwort: Als Punkt 1 die CV-Anforderungs-/Profilkorrekturen aus Übergabe Punkt 7 empfohlen; weitere Aufgaben Oberflächenprüfung, Firmenkorrekturen, Recherche-CSV, Kleinbefunde und sechs spätere Baupakete genannt. Die vollständige Antwort steht im Gespräch; hier zusammengefasst.
+- Nutzerauftrag im Wortlaut: „Starte mit Punkt 1“. Status: lokale Umsetzung freigegeben, bis zur Abnahme fertiggestellt; keine Live-/Uploadfreigabe.
+- Umsetzung und Grenzen: Abschluss in `uebergabe-2026-11-27.md`, Prüfungen im Agentenprotokoll. Echte CV-/Claude-/Datenbankabnahme bleibt offen; keine neue fachliche Entscheidung angefragt.

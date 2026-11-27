@@ -22,6 +22,7 @@ MAX_STELLEN = 50   # Stellen je Nacht und Konto (Plan, Q30); am Haltepunkt best�
 BUENDEL = 5        # Stellen je Claude-Aufruf
 SCHAETZ_BUDGET_S = 900  # Sekunden je Konto für die Schätzung ohne Claude
 PROMPT = Path(__file__).with_name('cv_prompt.md').read_text(encoding='utf-8')
+PROFIL_FASSUNG = cv_stufe1.REGELN['profil_fassung']
 
 FARBEN = {'gruen': {'belegt'}, 'gelb': {'teilweise', 'nicht_belegt', 'nicht_pruefbar'}, 'rot': {'nicht_erfuellt'}}
 GELB_NICHT_PRUEFBAR = {'farbe': 'gelb', 'grund': 'nicht_pruefbar', 'beleg': None, 'begruendung': 'konnte nicht geprüft werden'}
@@ -102,6 +103,14 @@ def _hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+def _profil_hash(text_hash):
+    return _hash(PROFIL_FASSUNG + ':' + text_hash)
+
+
+def _cv_hashes(docs, cvs):
+    return {**{d['id']: cvs[d['id']]['hash'] for d in docs}, '__profil_fassung': PROFIL_FASSUNG}
+
+
 class _CvFehlt(Exception):
     pass
 
@@ -137,13 +146,14 @@ def _cv_text(doc, owner, db, frage):
 def _profil(doc, cv, owner, db, frage):
     if not cv['text'].strip():
         return []
-    if doc.get('profil') and doc['profil'].get('text_hash') == cv['hash']:
-        return doc['profil']['aussagen']
+    schluessel = _profil_hash(cv['hash'])
+    if doc.get('profil') and doc['profil'].get('text_hash') == schluessel:
+        return profil_pruefen(doc['profil']['aussagen'], cv['text'])
     try:
         aussagen = profil_pruefen(frage(_abschnitt('Profil') + '\n<cv>\n' + cv['text'] + '\n</cv>'), cv['text'])
     except UngueltigeAntwort:
         aussagen = []
-    db.speichere_profil(doc['id'], owner, cv['hash'], aussagen)
+    db.speichere_profil(doc['id'], owner, schluessel, aussagen)
     return aussagen
 
 
@@ -162,7 +172,7 @@ def _stufe1(stelle, profile, docs, einbetten, cache):
     for d in docs:
         profil = profile[d['id']]
         if d['id'] not in cache:
-            cache[d['id']] = einbetten([p['beleg'] for p in profil], 'passage') if profil else []
+            cache[d['id']] = einbetten([p['aussage'] for p in profil], 'passage') if profil else []
         aehnlich = [[sum(x * y for x, y in zip(qa, pb)) for pb in cache[d['id']]] for qa in q]
         bewertungen[d['id']] = cv_stufe1.bewerte(anf, profil, aehnlich)
     standard = next((d['id'] for d in docs if d.get('standard')), None)
@@ -202,7 +212,7 @@ def _speichere(db, owner, stelle, bewertungen, empfohlen, claude, docs, cvs, weg
     sortwert = passung_sortwert(stelle['anforderungen'], {a['id']: a['je_cv'] for a in anforderungen}, empfohlen)
     db.speichere_ergebnis(owner, ziel, weg=weg, passung_sortwert=sortwert, empfohlen=empfohlen, geprueft=[d['id'] for d in docs],
                           anforderungen=anforderungen, anforderungs_hash=stelle['anforderungs_hash'],
-                          cv_hashes={d['id']: cvs[d['id']]['hash'] for d in docs})
+                          cv_hashes=_cv_hashes(docs, cvs))
 
 
 def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
@@ -266,9 +276,10 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
             fehler = e  # Schätzung (ohne Claude) läuft trotzdem; Ausnahme wird danach erneut geworfen
     if cvs is None or profile is None:  # Claude-Teil übersprungen oder früh gescheitert: nur CVs mit gespeichertem Text und passendem Profil
         cache = {}
-        docs = [d for d in docs if d.get('cv_text') and d.get('profil') and d['profil'].get('text_hash') == d['cv_text']['hash']]
+        docs = [d for d in docs if d.get('cv_text') and d.get('profil')
+                and d['profil'].get('text_hash') == _profil_hash(d['cv_text']['hash'])]
         cvs = {d['id']: d['cv_text'] for d in docs}
-        profile = {d['id']: d['profil']['aussagen'] for d in docs}
+        profile = {d['id']: profil_pruefen(d['profil']['aussagen'], d['cv_text']['text']) for d in docs}
     if docs:
         try:  # Schätzung darf den Lauf nie abbrechen; im Log nur der Fehlertyp
             _schaetzen(owner, db, einbetten, docs, profile, cvs, cache, z)
@@ -284,7 +295,7 @@ def _schaetzen(owner, db, einbetten, docs, profile, cvs, cache, z, uhr=None):
     """Stufe 1 allein (sicher -> grün, sonst gelb, nie rot) für alle übrigen sichtbaren Stellen, im Zeitbudget."""
     uhr = uhr or time.monotonic
     start = uhr()
-    for s in db.stellen_fuer_schaetzung(owner, {d['id']: cvs[d['id']]['hash'] for d in docs}):
+    for s in db.stellen_fuer_schaetzung(owner, _cv_hashes(docs, cvs)):
         if uhr() - start >= SCHAETZ_BUDGET_S:
             break
         bewertungen, empfohlen = _stufe1(s, profile, docs, einbetten, cache)

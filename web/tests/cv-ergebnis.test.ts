@@ -23,6 +23,26 @@ test("gueltig nur bei gleichen Prüfsummen", () => {
   assert.equal(gueltig(null, "h1", { cv1: "c1" }), false);
 });
 
+test("Nachtergebnisse brauchen die aktuelle Profilfassung und unveränderte CV-Hashes", () => {
+  for (const weg of ["claude", "schaetzung"]) {
+    const alt = { ...ergebnis, weg };
+    assert.equal(gueltig(alt, "h1", { cv1: "c1" }), false);
+    assert.equal(gueltig({ ...alt, cv_hashes: { cv1: "c1", __profil_fassung: "1" } }, "h1", { cv1: "c1" }), false);
+    const aktuell = { ...alt, cv_hashes: { cv1: "c1", __profil_fassung: "2" } };
+    assert.equal(gueltig(aktuell, "h1", { cv1: "c1" }), true);
+    assert.equal(gueltig(aktuell, "h1", { cv1: "neu" }), false);
+    assert.equal(gueltig(aktuell, "h1", { cv1: "c1", cv2: "c2" }), false);
+    assert.equal(gueltig({ ...aktuell, cv_hashes: { ...aktuell.cv_hashes, cv2: "c2" } }, "h1", { cv1: "c1" }), false);
+  }
+});
+
+test("Browserergebnisse bleiben ohne Profilfassung gültig und erlauben keine zusätzlichen Hash-Schlüssel", () => {
+  for (const weg of ["browser", "browser-vorlaeufig"]) {
+    assert.equal(gueltig({ ...ergebnis, weg }, "h1", { cv1: "c1" }), true);
+    assert.equal(gueltig({ ...ergebnis, weg, cv_hashes: { cv1: "c1", __profil_fassung: "2" } }, "h1", { cv1: "c1" }), false);
+  }
+});
+
 test("markierung liefert für jede Farbe und jeden Grund das Label", () => {
   const erwartet: Record<string, [string, string]> = {
     "Erfahrung mit SQL": ["gruen", LABEL.gruen], "Englisch C1": ["gelb", LABEL.teilweise], "Power BI": ["gelb", LABEL.nicht_belegt],

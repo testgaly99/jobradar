@@ -1,6 +1,12 @@
 # STATUS
 
-Stand: 2026-11-22. Fragen und Antworten: [fragen-und-antworten.md](fragen-und-antworten.md). Abgeschlossene Codex-Pakete: [plans/2026-11-16-codex-pakete.md](plans/2026-11-16-codex-pakete.md). Spätere Phasen: [phasen-vorarbeit.md](phasen-vorarbeit.md). Testzahlen: nur im [Agentenprotokoll](agenten-protokoll.md).
+Stand: 2026-11-27. Fragen und Antworten: [fragen-und-antworten.md](fragen-und-antworten.md). Abgeschlossene Codex-Pakete: [plans/2026-11-16-codex-pakete.md](plans/2026-11-16-codex-pakete.md). Spätere Phasen: [phasen-vorarbeit.md](phasen-vorarbeit.md). Testzahlen: nur im [Agentenprotokoll](agenten-protokoll.md).
+
+## Aktuelle Ergänzung – 2026-11-27, CV-Korrekturen
+
+Übergabe Punkt 7 (Q367/Q368), vom Nutzer als „Punkt 1“ beauftragt, lokal gebaut: Anforderungszerlegung ohne Einleitungen, Rahmendaten und Unternehmensprofil; Wunsch-Kontext bleibt Soll, Muss gewinnt bei Duplikaten. Profilanreicherung mit Originalbeleg; Bedeutungsvergleich nutzt die daraus abgeleitete Aussage, Schutz für Fachbegriffe und Verneinungen bleibt am Originalbeleg. Profilfassung 2 erzwingt neue Profile und Schätzungen, Website erkennt alte Nacht-Ergebnisse als veraltet. Keine neue Migration.
+
+Nächster Schritt: Claude prüft nach gesondert freigegebener Veröffentlichung den Tageslauf (Anforderungen) und den anschließenden CV-Lauf (Profile/Schätzungen) sowie die gemeldeten echten Beispiele. Einmalig ein Profil-Aufruf je eingewilligtem Admin-CV; vorhandene Zeit-/Kontingentgrenzen bleiben. Nicht geprüft: echte CVs, Live-Datenbank, tatsächlicher Claude-Profilaufruf. Nichts veröffentlicht; 6b-Klicktest P28 bleibt offen. Prüfungen mit künstlichen Daten und Codeprüfung: Agentenprotokoll. Übrige Übergabepunkte bleiben offen.
 
 ## Bestandsaufnahme und Restaufwand – 2026-11-26
 
