@@ -562,6 +562,16 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q388 | Anzeige bei der Firma (Admin)? | Nutzer: „Kategorie + bester Platz (Empfohlen)“ | z. B. „Kategorie · Platz 3“, ohne Listennamen |
 | Q389 | Admin-Seite Ranglisten: Reihenfolge der Links je Kategorie? | Nutzer: „Noch einzufügende zuerst (Empfohlen)“ | Überschrift je Kategorie, offene Links oben, graue darunter |
 | Q390 | Firma in mehreren Kategorien? | Nutzer: „Alle Kategorien mit Platz (Empfohlen)“ | höchstens zwei, dann „+N weitere“; gefilterte Kategorie vorne |
+| Q391 | Zusammenfassung Q379–Q390 (bester Platz, Gleichstand nach Anzahl Listen) so an Codex? | Nutzer: „Ja, so an Codex geben (Empfohlen)“ | **überholt** durch die Nutzernachricht zu Stufen (Q392–Q400), nicht an Codex gegeben |
+| Q392 | Welche Stufen statt genauer Plätze? (Anlass, Nutzer 2026-11-28: „Ich habe nochmal nachgedacht und ich habe eine bessere Lösung. Eigentlich ist mir ja egal, ob eine Firma auf Platz 1 oder 3 ist, es geht mir darum, dass sie krass ist. Wie wäre es, wenn wir statt den genauen Platz sowas wie Top 3, Top 10, Top 20, etc. haben? Dann wird das sortieren auch einfacher weil wir einfach am Anfang die, die in mehreren Listen oben vorkommen, und dann alle die in einer liste oben kommen, dann rest z.b. Dazu nochmal ne Fragerunde“) | Nutzer: „Top 3 · 10 · 20 · 50 · 100 · 200 (Empfohlen)“ | Stufen wie gewählt |
+| Q393 | Stufen nach Platz oder nach Anteil der Liste? | Nutzer: „Nach Platz (Empfohlen)“ | Top 10 = Platz 1–10 |
+| Q394 | Sortierung: feste Grenze „oben“ (mehrere Listen oben / eine / Rest) oder Stufe für Stufe? | Nutzer: „Feste Grenze „oben“, wie dein Vorschlag (Empfohlen)“ | vier Gruppen inkl. „ohne Liste“; innerhalb bessere Stufe, dann Anzahl |
+| Q395 | Anzeige bei der Firma? | Nutzer: „Stufe + Anzahl Listen (Empfohlen)“ | „Kategorie · Top 3 (2 Listen)“, Klammer ab 2 Listen (Vorschlag in Q400 bestätigt) |
+| Q396 | Ab welcher Stufe gilt „oben“? | Nutzer: „Top 10“ (Empfehlung war Top 20) | oben = Top 10 |
+| Q397 | Listen, deren Reihenfolge kein Ranking ist (alphabetisch)? | Nutzer: „Automatisch erkennen, dann ohne Stufe (Empfohlen)“ | alphabetisch erkannt → `rang = null`, zählt wie Top 200; ergänzt Q376 |
+| Q398 | Was zählt „(N Listen)“? | Nutzer: „Listen, in denen sie oben ist (Empfohlen)“ | nur Listen mit Top 10 |
+| Q399 | Einzelne Liste im Zusatzfilter: Stufe oder genauer Platz? | Nutzer: „Dort genauer Platz“ (Empfehlung war „Auch dort nur Stufen“) | „Platz N“, Sortierung nach Platz |
+| Q400 | Neue Zusammenfassung (Stufen, Gruppen-Sortierung, Anzeige, Einzelliste exakt) so an Codex? | Nutzer: „Ja, so an Codex geben (Empfohlen)“ | Plan Nr. 14 um Task 4 ergänzt, CLAUDE.md 4.8 angepasst |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -831,6 +841,7 @@ Fragetexte Q376 (Claude, 2026-11-28, Auswahl): Reihenfolge auf der Seite (Empfoh
 Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Hand-Listen streichen (Empfohlen) / Nein, Hinweis behalten.
 Fragetexte Q378 (Claude, 2026-11-28, Auswahl): Codex baut, Claude prüft (Empfohlen) / Claude baut jetzt.
 Fragetexte Q379–Q390 (Claude, 2026-11-28, Auswahl): Optionen mit Listennamen nur im privaten Repo (`docs-privat/rankings-privat.md`, Abschnitt „Fragerunde 2026-11-28“); Antworten oben im Wortlaut.
+Fragetexte Q391–Q400 (Claude, 2026-11-28, Auswahl): Q391/Q400 Ja, so an Codex geben (Empfohlen) / Nein, etwas stimmt nicht · Q392 Top 3·10·20·50·100·200 (Empfohlen) / Top 10·50·200 / Top 3·10·25·100 · Q393 Nach Platz (Empfohlen) / Nach Anteil · Q394 Feste Grenze „oben“ (Empfohlen) / Stufe für Stufe · Q395 Stufe + Anzahl Listen (Empfohlen) / Nur die Stufe · Q396 Top 20 (Empfohlen) / Top 10 / Top 50 · Q397 Automatisch erkennen, dann ohne Stufe (Empfohlen) / Immer Reihenfolge = Platz · Q398 Listen, in denen sie oben ist (Empfohlen) / Alle Listen, in denen sie steht · Q399 Auch dort nur Stufen (Empfohlen) / Dort genauer Platz.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
