@@ -550,6 +550,18 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q376 | Liste ohne Platznummern: Rang? | Nutzer: „Reihenfolge auf der Seite (Empfohlen)“ | erste Firma = Platz 1 |
 | Q377 | Lizenzangabe und Hinweis „geklärte Nutzungserlaubnis“ für Hand-Listen streichen (CLAUDE.md 4.8)? | Nutzer: „Ja, für Hand-Listen streichen (Empfohlen)“ | CLAUDE.md 4.8 angepasst; intern fester Vermerk „Hand-Liste, nur Admin“; offene Quellen unverändert |
 | Q378 | Wer baut den Formular-Umbau? | Nutzer: „Codex baut, Claude prüft (Empfohlen)“ | Plan `docs/plans/2026-11-28-handliste-nur-text.md`, Warteschlange Nr. 14 |
+| Q379 | Was zählt nach dem Zusammenlegen mehrerer Ranglisten einer Kategorie? (Fragerunde Ranglisten nach Kategorien, Nutzer 2026-11-28: „Die Listen auf der Website sollen außerdem thematisch sortiert sein nach Kategorien. Dazu brauchen wir außerdem nochmal eine Fragerunde. Mir persönlich ist eigentlich egal um welches Ranking es genau geht. Vielleicht können wir hier doch mehrere Rankings zusammenlegen. Dabei ergeben sich aber einige Fragen, die wir gemeinsam klären müssen“ und „Dabei stellt sich natürlich noch die Frage, wie das beim Sortieren gehanddhabt wird. Das müssen wir auch noch besprechen“; Wortlaut mit Listennamen nur im privaten Repo) | Nutzer: „Bester Platz je Thema“ (Empfehlung war „Anzahl Rankings je Thema“) | Je Kategorie zählt der beste Platz einer Firma über alle Listen der Kategorie |
+| Q380 | Themen = die 7 bestehenden Kategorien? | Nutzer: „Feiner aufteilen“ | durch Q381/Q382 („Zusammen lassen“) faktisch: es bleiben die 7 Kategorien |
+| Q381 | Kategorie Wachstum/Startups aufteilen? | Nutzer: „Zusammen lassen“ | keine Aufteilung |
+| Q382 | Kategorie Top-Arbeitgeber aufteilen? | Nutzer: „Zusammen lassen“ | keine Aufteilung |
+| Q383 | Mehrere Quellen einer Kategorie mit überwiegend gleichen Firmen auf zwei reduzieren? | Nutzer: „Alle sechs behalten“ | alle 20 Links bleiben |
+| Q384 | Übrige fünf Kategorien unverändert? | Nutzer: „Ja, so lassen (Empfohlen)“ | – |
+| Q385 | Gleichstand beim besten Platz innerhalb einer Kategorie? | Nutzer: „Mehr Rankings zuerst (Empfohlen)“ | Gleichstand: mehr Listen der Kategorie zuerst, dann alphabetisch |
+| Q386 | Sortieren nach Rang ohne Kategoriefilter? | Nutzer: „Bester Platz über alle Kategorien (Empfohlen)“ | bester Platz aus irgendeiner Liste; ohne Liste ans Ende; Gleichstand wie Q385 |
+| Q387 | Admin-Filter nach einzelner Liste behalten? | Nutzer: „Ja, als Zusatz behalten“ | eingeklappt unter der Kategorie; bei gewählter Liste sortiert deren Rang wie bisher |
+| Q388 | Anzeige bei der Firma (Admin)? | Nutzer: „Kategorie + bester Platz (Empfohlen)“ | z. B. „Kategorie · Platz 3“, ohne Listennamen |
+| Q389 | Admin-Seite Ranglisten: Reihenfolge der Links je Kategorie? | Nutzer: „Noch einzufügende zuerst (Empfohlen)“ | Überschrift je Kategorie, offene Links oben, graue darunter |
+| Q390 | Firma in mehreren Kategorien? | Nutzer: „Alle Kategorien mit Platz (Empfohlen)“ | höchstens zwei, dann „+N weitere“; gefilterte Kategorie vorne |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -818,6 +830,7 @@ Fragetexte Q375 (Claude, 2026-11-28, Auswahl): Einmalig je Link hinterlegen (Emp
 Fragetexte Q376 (Claude, 2026-11-28, Auswahl): Reihenfolge auf der Seite (Empfohlen) / Ohne Rang speichern.
 Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Hand-Listen streichen (Empfohlen) / Nein, Hinweis behalten.
 Fragetexte Q378 (Claude, 2026-11-28, Auswahl): Codex baut, Claude prüft (Empfohlen) / Claude baut jetzt.
+Fragetexte Q379–Q390 (Claude, 2026-11-28, Auswahl): Optionen mit Listennamen nur im privaten Repo (`docs-privat/rankings-privat.md`, Abschnitt „Fragerunde 2026-11-28“); Antworten oben im Wortlaut.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
