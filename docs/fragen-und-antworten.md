@@ -531,6 +531,10 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q372 | Echter Studiengang in drei älteren, nicht hochgeladenen Commits (187317e, f5d91df, ffaa86b): Verlauf bereinigen? | Nutzer: „Ja, direkt vor dem Hochladen (Empfohlen)“ | STATUS P35: Claude schreibt den unveröffentlichten Verlauf unmittelbar vor dem nächsten Push um (nur wenn Codex nicht arbeitet), sucht danach den ganzen zu veröffentlichenden Verlauf erneut ab; der Push selbst braucht weiterhin ein eigenes OK |
 | Q373 | Geprüfte Ranglisten-Links zum Einfügen von Hand jetzt einmalig in die Datenbank schreiben? | Nutzer: „Ja, jetzt einmalig eintragen (Empfohlen)“ | Erledigt 2026-11-28: 20 Links, vorher leer, nur Admin sichtbar; Details nur im privaten Repo |
 | Q374 | Wann baut Claude den monatlichen Linksammlungs-Ablauf? | Nutzer: „Wenn mein Claude-Limit wieder voll ist (Empfohlen)“ | STATUS P36; dazu Nutzerwunsch 2026-11-28: Telegram-Hinweis bei neuer Ausgabe und farbliche Markierung auf der Website, bis eingetragen |
+| Q375 | Hand-Liste nur mit Text: Kategorie je Link einmalig hinterlegen oder Auswahlfeld? (Anlass, Nutzer 2026-11-28: „Es sollen nicht so viele Felder Pflicht sein. Die Nutzungserlaubnis z.b. ist unnötig. Wir haben bereits festegestellt, dass wir hier in einer Grauzone arbeiten. Das selbe gilt für Herausgeber etc. Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“) | Nutzer: „Einmalig je Link hinterlegen (Empfohlen)“ | Migration 029 (Spalten `kategorie`, `herausgeber` in `stoebern_links`), Claude trägt die Werte ein |
+| Q376 | Liste ohne Platznummern: Rang? | Nutzer: „Reihenfolge auf der Seite (Empfohlen)“ | erste Firma = Platz 1 |
+| Q377 | Lizenzangabe und Hinweis „geklärte Nutzungserlaubnis“ für Hand-Listen streichen (CLAUDE.md 4.8)? | Nutzer: „Ja, für Hand-Listen streichen (Empfohlen)“ | CLAUDE.md 4.8 angepasst; intern fester Vermerk „Hand-Liste, nur Admin“; offene Quellen unverändert |
+| Q378 | Wer baut den Formular-Umbau? | Nutzer: „Codex baut, Claude prüft (Empfohlen)“ | Plan `docs/plans/2026-11-28-handliste-nur-text.md`, Warteschlange Nr. 14 |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -795,6 +799,10 @@ Fragetexte Q371 (Claude, 2026-11-27, Auswahl): Ja, streichen (Empfohlen) / Nein,
 Fragetexte Q372 (Claude, 2026-11-27, Auswahl): Ja, direkt vor dem Hochladen (Empfohlen) / Ja, jetzt sofort / Nein, so hochladen.
 Fragetexte Q373 (Claude, 2026-11-28, Auswahl): Ja, jetzt einmalig eintragen (Empfohlen) / Nein, erst mit dem Monatsablauf.
 Fragetexte Q374 (Claude, 2026-11-28, Auswahl): Wenn mein Claude-Limit wieder voll ist (Empfohlen) / Jetzt sofort / Gar nicht, ich pflege von Hand.
+Fragetexte Q375 (Claude, 2026-11-28, Auswahl): Einmalig je Link hinterlegen (Empfohlen) / Auswahlfeld, schon vorausgewählt.
+Fragetexte Q376 (Claude, 2026-11-28, Auswahl): Reihenfolge auf der Seite (Empfohlen) / Ohne Rang speichern.
+Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Hand-Listen streichen (Empfohlen) / Nein, Hinweis behalten.
+Fragetexte Q378 (Claude, 2026-11-28, Auswahl): Codex baut, Claude prüft (Empfohlen) / Claude baut jetzt.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
