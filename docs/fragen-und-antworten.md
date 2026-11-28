@@ -580,6 +580,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q398 | Was zählt „(N Listen)“? | Nutzer: „Listen, in denen sie oben ist (Empfohlen)“ | nur Listen mit Top 10 |
 | Q399 | Einzelne Liste im Zusatzfilter: Stufe oder genauer Platz? | Nutzer: „Dort genauer Platz“ (Empfehlung war „Auch dort nur Stufen“) | „Platz N“, Sortierung nach Platz |
 | Q400 | Neue Zusammenfassung (Stufen, Gruppen-Sortierung, Anzeige, Einzelliste exakt) so an Codex? | Nutzer: „Ja, so an Codex geben (Empfohlen)“ | Plan Nr. 14 um Task 4 ergänzt, CLAUDE.md 4.8 angepasst |
+| Q401 | Welche großen Pakete gehören in Version 1.0? (Anlass, Nutzer 2026-11-28: „Bedenke unseren Fortschritt und alle offenen Arbeitspakete. Wann ist das Projekt komplett fertig?“; Block 1 Stabilisieren/Hochladen/Nr. 14 immer dabei) | Nutzer (Mehrfachauswahl): „Bewerben + Erinnerungen, Filter Phase 5“ | Version 1.0 = Block 1 + Nr. 11a/11b/11c + Nr. 12 (Phase 5); Pendelzeit (12a) und Gmail/Kalender (13) = Version 2 |
 | Q342 | Klicktest der Listen-Ansicht mit einem Wegwerf-Konto (ohne Admin, ohne künstliche Daten), danach gelöscht? | Nutzer: „Ja, einmal ausführen (Empfohlen)“ | Ein Lauf vor der Upload-Frage zu Paket 5. | entschieden |
 | Q341 | Paket 4 live (main 89081ea). Mit Paket 5 (Listen-Ansicht) und Schlussrunde weitermachen? | Nutzer: „Ja, Paket 5 jetzt (Empfohlen)“ | Task 11–12, Gesamtprüfung, Kleinigkeiten; vor dem Hochladen neue Frage. | entschieden |
 | Q275 | 6a Einwilligung: speichern, welcher Fassung des Textes zugestimmt wurde (Nachweis nach DSGVO; bei Textänderung neu zustimmen)? | Nutzer: „Fassung speichern (Empfohlen)“ | Spalte `fassung` in `cv_einwilligung` (Migration 024); Website und Nachtlauf gelten nur bei aktueller Fassung. | entschieden |
@@ -850,6 +851,7 @@ Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Hand-Listen streichen (E
 Fragetexte Q378 (Claude, 2026-11-28, Auswahl): Codex baut, Claude prüft (Empfohlen) / Claude baut jetzt.
 Fragetexte Q379–Q390 (Claude, 2026-11-28, Auswahl): Optionen mit Listennamen nur im privaten Repo (`docs-privat/rankings-privat.md`, Abschnitt „Fragerunde 2026-11-28“); Antworten oben im Wortlaut.
 Fragetexte Q391–Q400 (Claude, 2026-11-28, Auswahl): Q391/Q400 Ja, so an Codex geben (Empfohlen) / Nein, etwas stimmt nicht · Q392 Top 3·10·20·50·100·200 (Empfohlen) / Top 10·50·200 / Top 3·10·25·100 · Q393 Nach Platz (Empfohlen) / Nach Anteil · Q394 Feste Grenze „oben“ (Empfohlen) / Stufe für Stufe · Q395 Stufe + Anzahl Listen (Empfohlen) / Nur die Stufe · Q396 Top 20 (Empfohlen) / Top 10 / Top 50 · Q397 Automatisch erkennen, dann ohne Stufe (Empfohlen) / Immer Reihenfolge = Platz · Q398 Listen, in denen sie oben ist (Empfohlen) / Alle Listen, in denen sie steht · Q399 Auch dort nur Stufen (Empfohlen) / Dort genauer Platz.
+Fragetexte Q401 (Claude, 2026-11-28, Mehrfachauswahl): Bewerben + Erinnerungen / Filter Phase 5 / Pendelzeit / Gmail + Kalender.
 
 Fragetext Q103 (Claude, 2026-11-19, Auswahl): Ja, sofort + nachts genauer (Empfohlen) / Nein, nur nachts.
 
