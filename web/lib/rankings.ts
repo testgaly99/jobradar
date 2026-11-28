@@ -76,6 +76,14 @@ export function rankingQuellUrl(wert: unknown): string | null {
   } catch { return null; }
 }
 
+// Vergleichsschlüssel für „Liste schon eingetragen“: Link aus der Linksammlung = Quell-Link einer aktuellen Ausgabe.
+export function quellSchluessel(wert: unknown): string | null {
+  const url = rankingQuellUrl(wert);
+  if (!url) return null;
+  const u = new URL(url); u.hash = "";
+  return u.href.replace(/\/$/, "");
+}
+
 export async function ladeRankingKatalog(sb: SupabaseClient, angemeldet: boolean): Promise<RankingKatalog> {
   if (!angemeldet) return { listen: [], verfuegbar: false, fehler: null };
   const listen: RankingListe[] = [];
