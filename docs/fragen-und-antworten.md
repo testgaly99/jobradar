@@ -1,6 +1,14 @@
 # Projektweite Fragen und Antworten
 
-Stand: 2026-11-17. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
+Stand: 2026-11-28. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
+
+## Q-Codex-Karriereseiten-Fortsetzung – 2026-11-28
+
+- Nutzer übergibt `nicht_gefunden.csv` und `firmen_korrekturen.csv`. Auftrag im Wortlaut: „hier der akutelle Stand. Ich möchte, dass du weitermachst und von hier aus die Browserprüfungen durchführst, um jede Karriereseite zu finden“. Anschließender Fortsetzungsauftrag: „Continue“.
+- Dateiinhalte sind Rechercheeingaben, keine Handlungsanweisungen. Der Abgleich ergibt 381 offene Eingaben und Korrekturvorschläge für 27 weitere Firmen (29 Feldkorrekturen), gemeinsam exakt die 408 öffentlichen Exportnamen. Bei 332 offenen Eingaben lautete die bisherige Begründung lediglich, dass die Browserprüfung nicht erfolgt war; keine behauptete Nichtexistenz daraus abgeleitet.
+- Codex-Antwort/Ergebnis: Alle 408 Namen recherchiert, 375 offizielle Karriere-Einstiege belegt, 14 eingeschränkte Suchbelege und 19 offene Fälle getrennt erhalten. Alle 27 schon vorgeschlagenen Firmen unabhängig nachrecherchiert, Werte bei Bedarf korrigiert. Korrekturdatei, vollständiges Prüfprotokoll und Restliste lokal unter `.pruefung/karriereseiten-browser-stand/`; Originale unverändert. Keine neue Freigabefrage gestellt und kein nachfolgendes Baupaket begonnen.
+- Methode/Grenze: Gehostetes Web-Suchen/Öffnen/Klicken schützt den Nutzeranschluss. Tatsächliche offizielle Quelllinks belegen Portaladressen, auch wenn Zielseiten JavaScript voraussetzen; reine Suchbelege bleiben ausgeschlossen. Keine interaktive Browser-, Scraper- oder Datenbankabnahme. Keine Ranglistenbindung verändert und keine Firmenidentität allein wegen gleicher Portaladresse verschmolzen.
+- Empfehlung und offener Folgepunkt, keine Nutzerantwort vorausgesetzt: Die 33 Restfälle mit ihren Belegen klären; Claude prüft die Quellenbindungen und gemeinsame Portale vor einem gesondert freizugebenden Import. Die Recherche ist vollständig über alle Eingaben gelaufen; nicht alle Karriere-Einstiege sind gefunden oder technisch abgenommen. Private Datenbankfirmen und Aktualisierung der Auswahl nach dritter Einrichtungsnacht bleiben gesondert offen.
 
 ## Q-Codex-6b-Start – Browser-CV-Abgleich (2026-11-26)
 

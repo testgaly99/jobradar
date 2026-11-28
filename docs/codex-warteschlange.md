@@ -6,6 +6,8 @@ Claude pflegt diese Liste; Codex arbeitet sie von oben nach unten ab (Regel in `
 
 Status: `offen` (wartet auf „okay“) · `in Arbeit` · `🛑 wartet auf Nutzer/Claude` · `erledigt`.
 
+**Fortsetzung 2026-11-28, Nutzerauftrag zu Nr. 12/Punkt 4:** Alle 408 übergebenen öffentlichen Namen recherchiert: 375 Karriere-Einstiege belegt, 33 Restfälle mit Quellen/Einschränkungen dokumentiert. Lokale Korrekturdatei und vollständiges Prüfprotokoll außerhalb Git; kein Produktimport. Restrecherche, Prüfung gemeinsamer Portale/Quellenbindungen mit Claude, spätere Auswahlaktualisierung und Live-Abnahme bleiben offen. Kein weiteres Baupaket durch diese Fortsetzung freigegeben; Einzelheiten in [Übergabe](uebergabe-2026-11-27.md#recherchefortsetzung-punkt-4--codex-2026-11-28).
+
 | Nr | Auftrag | Plan | Status | Halt danach |
 |---|---|---|---|---|
 | 0 | Runde 1: Bewerbungsunterlagen (Reiter „Unterlagen“, Anschreiben aus Vorlage als PDF/Word, Claude-Knopf, Endfassung, Anlagen) | `docs/superpowers/plans/2026-11-19-runde1-bewerbungsunterlagen.md` (Task 0 erledigt 2026-11-19) | **gebaut von Claude 2026-11-19** (Nutzer: „Codex wird erst morgen loslegen. Du kannst schonmal seine erste Aufgabe bauen“; Tasks 1–7 committet, 316 Tests, Build und Offline-Klicktest grün) – **erledigt 2026-11-19**: Migration 023 live, RLS mit zwei Wegwerf-Konten 14/14, Live-Klicktest 15/15 | 🛑 nach Task 7: Nutzer spielt Migration 023 ein; Claude prüft mit zwei Wegwerf-Konten und klickt durch |
