@@ -16,6 +16,12 @@ Vorlage für einen Eintrag:
 
 Prüfvermerk von Claude unter jedem Eintrag: `Geprüft von Claude am JJJJ-MM-TT: ok` bzw. die gefundenen Punkte.
 
+## 2026-11-28 – Codex – Auskunft zum Nachtlaufabgleich
+- Nutzerfrage: „Hast du auch schon die neuen Firmen vom heutigen Nachtlauf abgeglichen?“ Antwort: nein; nur die übergebenen 408 Firmen, entsprechend gespeichertem Quellstand vom 27.11.2026, recherchiert. Ein späterer Nachtlauf wurde nicht zusätzlich abgeglichen.
+- Nachweise: Lokale Recherchemanifeste/STATUS lesend geprüft; kein GitHub-/Datenbankzugriff und keine neue Firmenzahl behauptet.
+- Dateien: docs/fragen-und-antworten.md, docs/STATUS.md, dieses Protokoll. Lokaler Dokumentationscommit „Nachtlaufabgleich als offen festhalten“, Agent: Codex; keine Veröffentlichung.
+- Prüfung: git diff --check; keine Programmänderung und kein App-Test erforderlich. Nachtlaufabgleich bleibt offen; keine neue Entscheidung oder Freigabefrage.
+
 ## 2026-11-28 00:44 UTC – Codex – Karriereseiten-Recherche für alle Eingaben
 - Nutzerauftrag: Fortsetzung anhand der beiden übergebenen Recherche-CSVs; anschließend „Continue“. Ausgang 321eee0, sauberer Zweig entwurf-ui. Kein neues Baupaket, keine erneute Freigabefrage.
 - Lokaler Abschlusscommit: „Karriereseiten-Recherche vollständig dokumentieren“, Agent: Codex. Nur die sechs unten genannten Dokumentationen; keine Veröffentlichung, keine Historienänderung, kein Produktimport.

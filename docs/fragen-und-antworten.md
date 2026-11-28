@@ -2,6 +2,13 @@
 
 Stand: 2026-11-28. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
 
+## Q-Codex-Nachtlaufabgleich – 2026-11-28
+
+- Nutzerfrage im Wortlaut: „Hast du auch schon die neuen Firmen vom heutigen Nachtlauf abgeglichen?“
+- Codex-Antwort im Wortlaut: „Nein. Geprüft wurden die 408 Firmen aus deinen beiden CSVs. Sie entsprechen dem gespeicherten Stand vom 27.11.2026. Der Abgleich mit dem heutigen Nachtlauf fehlt noch – einschließlich neuer, geänderter und inzwischen erfolgreich angebundener Firmen.“
+- Nachweis: Lokale Recherchemanifeste und STATUS geprüft; Ausgangsstand Vorschlag #6, Commit b073cc08a174657be6b269e08e1086d8a27cdf43, aktualisiert 27.11.2026 um 02:32:28 UTC. Abschlussmanifest schließt eine neue Auswahl nach dritter Nacht ausdrücklich aus. Kein aktueller GitHub-Lauf oder Datenbankstand abgefragt, keine neue Firmenzahl behauptet.
+- Status: Frage beantwortet, Nachtlaufabgleich weiterhin offen. Keine neue fachliche Entscheidung oder Freigabefrage gestellt.
+
 ## Q-Codex-Karriereseiten-Fortsetzung – 2026-11-28
 
 - Nutzer übergibt `nicht_gefunden.csv` und `firmen_korrekturen.csv`. Auftrag im Wortlaut: „hier der akutelle Stand. Ich möchte, dass du weitermachst und von hier aus die Browserprüfungen durchführst, um jede Karriereseite zu finden“. Anschließender Fortsetzungsauftrag: „Continue“.

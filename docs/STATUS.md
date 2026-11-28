@@ -4,6 +4,8 @@ Stand: 2026-11-28. Fragen und Antworten: [fragen-und-antworten.md](fragen-und-an
 
 ## Karriereseiten recherchiert – 2026-11-28
 
+Nutzerfrage zum heutigen Nachtlauf ausdrücklich beantwortet: Dieser ist noch nicht abgeglichen. Die 408 Rechercheeingaben entsprechen weiterhin der gespeicherten öffentlichen Auswahl vom 27.11.2026, 02:32:28 UTC. Neue, geänderte oder inzwischen erfolgreich angebundene Firmen aus einem späteren Lauf sind nicht zusätzlich berücksichtigt; keinen aktuellen Laufstand aus der Recherche ableiten.
+
 Nutzer beauftragt die Fortsetzung anhand seiner beiden Recherche-CSVs. Alle 408 öffentlichen Eingabenamen bearbeitet, einschließlich unabhängiger Prüfung der 27 bereits vorgeschlagenen Firmen. Ergebnis: 375 belegte Karriere-Einstiege, 14 eingeschränkte Suchbelege, 19 weiterhin offene Fälle. Die 33 Restfälle sind ausdrücklich keine pauschal nicht existierenden Karriereseiten. Darunter ungeklärte Namensidentitäten, historische Unternehmen, Holdings ohne belegten gemeinsamen Einstieg und technische Abrufgrenzen.
 
 Abgabe lokal und von Git ignoriert unter `.pruefung/karriereseiten-browser-stand/`: `firmen_korrekturen.csv` mit 491 Korrekturzeilen (375 Karriere-URLs und 116 Website-Korrekturen), `noch_zu_pruefen.csv` mit allen 33 Restfällen, `karriereseiten_pruefung.csv` mit allen Originalnamen, Quellen und Einschränkungen; `LESEN.txt` und `abschluss.json`. Originale im Downloadordner unverändert. Keine automatische Übernahme in `data/`, keine Firmennamen verschmolzen. 30 identische Portal-URLs kommen bei mehreren Eingaben vor; diese Zuordnungen vor einem Import gesondert prüfen.
