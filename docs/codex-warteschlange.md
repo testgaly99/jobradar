@@ -6,6 +6,8 @@ Claude pflegt diese Liste; Codex arbeitet sie von oben nach unten ab (Regel in `
 
 Status: `offen` (wartet auf „okay“) · `in Arbeit` · `🛑 wartet auf Nutzer/Claude` · `erledigt`.
 
+**Nachtlaufabgleich 2026-11-28, „Dann los“:** Letzten erfolgreichen Lauf gegen die Recherche abgeglichen. Keine neuen Namen; 14 neue Aktivmarken, davon 13 Firmen-/Portalzuordnungen belegt, Tata-Gruppe als falscher Tochterumfang zurückbehalten. Aktuelle ignorierte Arbeitsliste 395 mit weiterhin 33 Restfällen; vor Import sieben aktive Quellen und Roche-Kennung prüfen. Vergleich und aktualisierte Feldkorrekturen lokal, kein Produktimport/Push/Merge. Damit Auswahlaktualisierung nach der dritten Nacht erfolgt; übrige Arbeiten aus Nr. 12/Punkt 3, private Firmen und Live-Abnahmen bleiben offen. Details in [STATUS](STATUS.md#nachtlauf-abgeglichen--2026-11-28).
+
 **Fortsetzung 2026-11-28, Nutzerauftrag zu Nr. 12/Punkt 4:** Alle 408 übergebenen öffentlichen Namen recherchiert: 375 Karriere-Einstiege belegt, 33 Restfälle mit Quellen/Einschränkungen dokumentiert. Lokale Korrekturdatei und vollständiges Prüfprotokoll außerhalb Git; kein Produktimport. Restrecherche, Prüfung gemeinsamer Portale/Quellenbindungen mit Claude, spätere Auswahlaktualisierung und Live-Abnahme bleiben offen. Kein weiteres Baupaket durch diese Fortsetzung freigegeben; Einzelheiten in [Übergabe](uebergabe-2026-11-27.md#recherchefortsetzung-punkt-4--codex-2026-11-28).
 
 | Nr | Auftrag | Plan | Status | Halt danach |

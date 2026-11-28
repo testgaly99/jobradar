@@ -2,6 +2,14 @@
 
 Stand: 2026-11-28. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
 
+## Q-Codex-Nachtlaufabgleich-Fortsetzung – 2026-11-28
+
+- Nutzerauftrag im Wortlaut: „Dann los“. Beauftragt ist der Abgleich des letzten Nachtlaufs mit der Recherche, keine Veröffentlichung oder Live-Datenbankänderung.
+- Weitere Nutzermitteilung im Wortlaut: „Ich habe eine Mail bekommen, wo stand 80 Firmen geprüft, eine offen“. Keine Mail geöffnet; öffentlichen Kommentar und gespeicherten Fortschritt gegengeprüft. Der Kommentar lautet „Diese Nacht 80 Firmen versucht, noch 1 offen.“ Die eine noch fällige Firma ist K+S wegen Ratenbegrenzung; fehlende Websites und bereits versuchte Fehlschläge werden in diesem Zähler nicht als weiterer offener Recherchebedarf gezählt. Gespeicherter Stand passt zu 31 neuen Prüftag-Einträgen plus 48 fehlenden Websites plus K+S; keine Behauptung eines vollständigen Einzelereignisprotokolls.
+- Antwort/Ergebnis: 589 Namen unverändert, 14 neue Aktivmarken; 13 Portalzuordnungen unabhängig belegt, Tata-Gruppe nur auf Tochterportal begrenzt. Aktualisierte Arbeitsliste 395, davon 362 belegte Karriere-Einstiege und 33 weiterhin offene Recherchefälle. Sieben aktive Quellenzuordnungen und eine entfernte Roche-Kennung als Prüfbedarf vor Import festgehalten. Alte Abgabe nicht überschrieben; keine Ranglisten-/Produktdaten geändert.
+- Tatsächlich gestellte Rückfrage wegen zweier zwischenzeitlicher fremder Commits: „Arbeitet Claude gerade ebenfalls in ‚jobradar-entwurf‘? Während des Abgleichs kamen zwei weitere Commits hinzu. Laut AGENTS.md darf ich dort nicht gleichzeitig mit Claude arbeiten; die Abgleichdateien sind bereits fertig, den Dokumentations-Commit stelle ich deshalb zunächst zurück.“ Optionen: „Claude ist fertig – Dokumentation sichern“ / „Claude arbeitet noch – Änderungen zurückstellen“. Die erste Option war vorausgewählt, dies wurde nicht als Antwort behandelt. Nutzerantwort im Wortlaut: „Claude ist fertig – Dokumentation sichern“. Daraufhin Dokumentation auf dem vorhandenen Projektstand ergänzt; fremde Commits erhalten.
+- Status: Nachtlaufabgleich erledigt, Daten-/Zuordnungsprüfung vor Übernahme und technische Live-Abnahmen weiterhin offen. Keine neue Freigabe für Import/Push/Merge abgeleitet.
+
 ## Q-Codex-Nachtlaufabgleich – 2026-11-28
 
 - Nutzerfrage im Wortlaut: „Hast du auch schon die neuen Firmen vom heutigen Nachtlauf abgeglichen?“
