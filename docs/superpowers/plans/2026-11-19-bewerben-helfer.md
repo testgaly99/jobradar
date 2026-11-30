@@ -1,5 +1,11 @@
 # Bewerben-Helfer Implementation Plan
 
+## Fortsetzung auf Nutzerauftrag – 2026-11-30
+
+„Arbeite weiter“: Tasks 3–5 unabhängig von den noch fehlenden konkreten Adapterfreigaben fortsetzen. Bestehende Status-/Datei-/Abgleich-Bausteine verwenden; ohne neue Pakete und ohne Änderung von Erweiterungsrechten. Task 0 bleibt für den eigentlichen Formularadapterbau verbindlich. Lokale Prüfungen ausschließlich mit künstlichen Daten und Netzsperre. Migration 030 nicht erneut anfordern.
+
+Website-Teil Tasks 3–5 inzwischen lokal gebaut. Vollständige Webtests, Typprüfung und isolierter Produktionsbau grün; neue Klickfälle für Desktop/Handy vorhanden, Abnahmeverlauf im Agentenprotokoll. Task 0 und Tasks 6–8 weiter offen; die ältere Grundlagen-Teilabgabe darunter ist historisch.
+
 ## Nutzermeldung Migration 030 – 2026-11-30
 
 „030 ist drin“: Migration laut Nutzer eingespielt; kein erneuter Einspielauftrag. Ältere Hinweise zum noch ausstehenden Einspielen sind damit überholt. Tatsächliche SQL-/RLS-/Wiederholbarkeitsabnahme bleibt unbestätigt; keine Live-Abfrage durch Codex. Task 0 und Tasks 3–8 bleiben offen, keine Erweiterungs-Neuladung jetzt erforderlich.
@@ -16,7 +22,7 @@ Nummernkorrektur: Die unten historisch genannte Migration 024 ist durch `024_cv_
 
 **Goal:** „Bewerbung anlegen“ → „Bewerbung vorbereiten“ (CV, Anlagen, Anschreiben, Eckdaten) → „Bewerben“ öffnet die Karriereseite, die Chrome-Erweiterung füllt sie aus, der Nutzer prüft und schickt selbst ab, jobradar erfährt davon auf vier Wegen.
 
-**Architecture:** Migration 024 (Profilwerte, Konto-Merker, `helfer_geoeffnet_am`, `abgeschickt_quelle`). Die jobradar-Seite holt das Paket über `GET /api/bewerben/<id>` und reicht es per `window.postMessage` an das Inhalts-Skript der Erweiterung auf der jobradar-Origin; der Hintergrund öffnet den Tab, merkt sich Tab → Bewerbung, lädt die Dateien (signierte Links) und gibt Paket + Dateien an das Inhalts-Skript im Ziel-Tab. Dort füllen Adapter (5 Systeme) oder die allgemeine Erkennung; Rückmeldungen gehen über einen jobradar-Tab wie beim heutigen Import (`uebertrageImAppTab`).
+**Architecture:** Migration **030** (Profilwerte, Konto-Merker, `helfer_geoeffnet_am`, `abgeschickt_quelle`; laut Nutzer eingespielt). Die jobradar-Seite holt das Paket über `GET /api/bewerben/<id>` und reicht es per `window.postMessage` an das Inhalts-Skript der Erweiterung auf der jobradar-Origin; der Hintergrund öffnet den Tab, merkt sich Tab → Bewerbung, lädt die Dateien (signierte Links) und gibt Paket + Dateien an das Inhalts-Skript im Ziel-Tab. Dort füllen Adapter (5 Systeme) oder die allgemeine Erkennung; Rückmeldungen gehen über einen jobradar-Tab wie beim heutigen Import (`uebertrageImAppTab`).
 
 **Tech Stack:** Next.js 16, Supabase, Chrome-Erweiterung MV3 (`browser-erweiterung/chrome/`), `node --test`, neu als Test-Abhängigkeit `jsdom@30.1.3` (MIT, Oktober 2026; nur `web/` devDependencies).
 
@@ -91,6 +97,8 @@ istDankeSeite("https://x.example/apply", "Bitte füllen Sie alle Pflichtfelder a
 
 ### Task 3: Schnittstellen
 
+**Lokaler Stand 30.11.:** gebaut. Zusätzlich `POST /api/bewerben/<id>/nachfrage-nein`, weil „Nein“ den Zeitstempel löschen muss. GET aus der eigenen App mit `X-Jobradar: bewerben` und Browser-Header `Sec-Fetch-Site: same-origin` (oder passender Origin); private Antworten `no-store`. Nur HTTPS-Ziele außerhalb von `PORTALE`, eigene Speicherpfade/Arten, 600-Sekunden-Links. Bestehende Datenbank-/Statusfehler geschlossen behandeln. Automatisch erkannte Bestätigung mit bereits vorhandenem Bewerbungsdatum liefert 409; Nutzer bestätigt dann bewusst von Hand. Quelle und Status in einem bedingten Schreibbefehl über `aufBeworben`, statt nachträglicher Quellenänderung. Manuelle Status-/Datumseingaben als `hand` markieren. Tatsächliche RLS-/SQL-Ausführung bleibt offen.
+
 **Files:** Create `web/app/api/bewerben/[id]/route.ts` (GET), `web/app/api/bewerben/[id]/abgeschickt/route.ts` (POST), `web/app/api/bewerben/[id]/rueckgaengig/route.ts` (POST), `web/app/api/bewerberkonten/route.ts` (POST, DELETE), `web/lib/bewerben-api.ts`; Test `web/tests/bewerben-api.test.ts`
 
 **Interfaces — Produces:**
@@ -99,22 +107,26 @@ istDankeSeite("https://x.example/apply", "Bitte füllen Sie alle Pflichtfelder a
 - POST rueckgaengig → nur wenn `darfRueckgaengig`; setzt `status='gemerkt'`, `beworben_am=null`, `abgeschickt_quelle=null` mit Bedingung auf unveränderten Status.
 - POST bewerberkonten `{host, email, quelle}`; DELETE `?host=`.
 - Alle: Anmeldung wie `/api/stellen-import` (gleiche Origin-/Sitzungsprüfung), fremde ID → 404.
-- [ ] Step 1: Failing tests mit Fetch-Attrappen-Muster aus `tests/stellen-import.test.ts`: GET fremde Bewerbung → 404; GET setzt `helfer_geoeffnet_am`; Dateien mit Art und `expiresIn 600`; abgeschickt bei `gemerkt` → `abgeschickt_quelle` gesetzt; bei `im_gespraech` → unverändert, `ok`; rueckgaengig bei `im_gespraech` → 409, nichts geschrieben (Review Focus 5); fremde Origin → 403.
-- [ ] Step 2: FAIL → Step 3 → Step 4: PASS → Step 5: Commit `Bewerben: Schnittstellen für Paket, Abgeschickt, Rückgängig, Konto-Merker`.
+- [x] Step 1: Failing tests mit Fetch-Attrappen-Muster aus `tests/stellen-import.test.ts`: GET fremde Bewerbung → 404; GET setzt `helfer_geoeffnet_am`; Dateien mit Art und `expiresIn 600`; abgeschickt bei `gemerkt` → `abgeschickt_quelle` gesetzt; bei `im_gespraech` → unverändert, `ok`; rueckgaengig bei `im_gespraech` → 409, nichts geschrieben (Review Focus 5); fremde Origin → 403.
+- [x] Step 2: FAIL → Step 3 → Step 4: PASS; gemeinsamer lokaler Website-Commit mit Tasks 4–5, da Oberfläche und Schnittstellen zusammengehören.
 
 ### Task 4: „Unterlagen“: Profilwerte und Konto-Merker
 
+**Lokaler Stand 30.11.:** gebaut; bestehendes Briefkopf-Format um optionale Profilwerte ergänzt, alte Aufrufer ohne Zusatzfelder bleiben kompatibel. Konto-Host/E-Mail vor dem Schreiben geprüft, Besitzer ausschließlich aus Sitzung; bestehende Merker werden nicht still überschrieben. Formulare bewahren Eingaben bei Fehlern.
+
 **Files:** Modify `web/app/unterlagen/briefkopf.tsx`, `web/lib/unterlagen.ts` (`pruefeBriefkopf` um die neuen Felder), Create `web/app/unterlagen/konten.tsx`; Test `web/tests/unterlagen.test.ts`
-- [ ] Step 1: Failing tests: `gehalt_wunsch` „85.000“ → 85000; negativ → fehler; `kuendigung_menge` 25 → fehler; `kuendigung_termin` „irgendwann“ → fehler.
-- [ ] Step 2–4: Felder Gehaltswunsch (€/Jahr), Kündigungsfrist (Zahl + Wochen/Monate + Endtermin), darunter „Frühester Start heute gerechnet: {Datum}“ (`fruehesterStart`); Liste „Konten auf Karriereseiten“ (Host, E-Mail, seit, Löschen) und „Konto hinzufügen“.
-- [ ] Step 5: Commit `Unterlagen: Gehaltswunsch, Kündigungsfrist, Konten auf Karriereseiten`.
+- [x] Step 1: Failing tests: `gehalt_wunsch` „85.000“ → 85000; negativ → fehler; `kuendigung_menge` 25 → fehler; `kuendigung_termin` „irgendwann“ → fehler.
+- [x] Step 2–4: Felder Gehaltswunsch (€/Jahr), Kündigungsfrist (Zahl + Wochen/Monate + Endtermin), darunter „Frühester Start heute gerechnet: {Datum}“ (`fruehesterStart`); Liste „Konten auf Karriereseiten“ (Host, E-Mail, seit, Löschen) und „Konto hinzufügen“.
+- [x] Step 5: Gemeinsamer lokaler Website-Commit mit Tasks 3/5.
 
 ### Task 5: „Bewerbung anlegen“ und „Bewerbung vorbereiten“
 
+**Lokaler Stand 30.11.:** gebaut; Direktseite und abgefangenes Seitenfenster angebunden. Bei fehlender Empfehlung läuft der bestehende Abgleich an; ausdrückliche eigene CV-Wahl ist möglich. Nach einer früheren Vorbereitung bleiben gespeicherte Anlagen-Haken erhalten. „Ohne“ löst nur die Anschreiben-Verknüpfung, das Dokument bleibt in Unterlagen. „Vorlage übernehmen“ nutzt denselben PDF-/Speicherbaustein wie Runde 1. Übergabe nur nach erfolgreichem Speichern; Antwort binnen 1 s als `{jobradar: "bewerben-ok", id: bewerbungId}`. Das Inhalts-Skript muss in Task 6 diese Bestätigung sofort geben, bevor Dateien geladen werden. Kein ACK → normaler Link + Anleitung, auch wenn der Browser den neuen Tab blockiert. Keine neue Erweiterung oder Berechtigung aktiviert. Mehrteilige Auswahl-Speicherung ist als `shortcut:` mit Wiederholung bei Fehler dokumentiert; Fehler verhindern die Übergabe.
+
 **Files:** Create `web/app/bewerbung/[id]/vorbereiten.tsx`; Modify `web/app/stellen/page.tsx`, `web/app/stellen/[id]/page.tsx` (Knopf „Bewerbung anlegen“ unter „Merken“), `web/app/stellen/actions.ts` (`bewerbungAnlegen(jobId)` = `anlegenAusJob` + Weiterleitung `?vorbereiten=1`), `web/app/bewerbung/[id]/inhalt.tsx` (Knopf bei `gemerkt`, Nachfrage-Leiste); Test `web/tests/bewerben-ui.test.ts`
-- [ ] Step 1: Failing tests (reine Teile): Nachfrage-Leiste erscheint genau bei `nachfrageNoetig`; Knopf „Bewerben“ deaktiviert, solange `mussAbgleichen` läuft; Link ist Portal → Hinweis „Auf Jobportalen füllt Jobradar nicht aus.“ statt Weitergabe an die Erweiterung.
-- [ ] Step 2–4: Fenster in der Reihenfolge des Designs; CV aus `vorauswahl`, bei `mussAbgleichen` startet der 6b-Abgleich (vorhandene Funktion aus 6b) mit „Wird abgeglichen …“; Anschreiben-Bausteine aus Runde 1; Eckdaten einklappbar. „Bewerben“: speichert Auswahl (CV, Anschreiben, Anlagen-Haken, `gehalt_wunsch`, `kuendigungsfrist`), holt `GET /api/bewerben/<id>`, sendet `window.postMessage({jobradar: "bewerben", paket}, location.origin)` und öffnet **nicht** selbst; antwortet die Erweiterung binnen 1 s nicht (`{jobradar: "bewerben-ok"}`), öffnet die Seite `link` selbst mit Hinweis „Jobradar-Erweiterung nicht gefunden – Anleitung“. Kanban-Animationen unverändert.
-- [ ] Step 5: Commit `Bewerbung anlegen und vorbereiten`.
+- [x] Step 1: Failing tests (reine Teile): Nachfrage-Leiste erscheint genau bei `nachfrageNoetig`; Knopf „Bewerben“ wartet auf CV-Wahl/Empfehlung; Link ist Portal → Hinweis „Auf Jobportalen füllt Jobradar nicht aus.“ statt Weitergabe an die Erweiterung.
+- [x] Step 2–4: Fenster in der Reihenfolge des Designs; CV aus `vorauswahl`, bei `mussAbgleichen` startet der 6b-Abgleich (vorhandene Funktion aus 6b) mit „Wird abgeglichen …“; Anschreiben-Bausteine aus Runde 1; Eckdaten einklappbar. „Bewerben“: speichert Auswahl (CV, Anschreiben, Anlagen-Haken, `gehalt_wunsch`, `kuendigungsfrist`), holt `GET /api/bewerben/<id>`, sendet `window.postMessage({jobradar: "bewerben", paket}, location.origin)` und öffnet **nicht** selbst; antwortet die Erweiterung binnen 1 s nicht mit passender Bewerbungs-ID, öffnet die Seite `link` selbst mit Hinweis und sichtbarem Ersatzlink. Kanban-Animationen unverändert.
+- [x] Step 5: Gemeinsamer lokaler Website-Commit mit Tasks 3/4.
 
 ### Task 6: Erweiterung: Übergabe und Tab-Bindung
 

@@ -50,7 +50,7 @@ export async function zugAusfuehren(
   if (ohne006) delete patch.runde;
   const zeitpunkt = new Date().toISOString();
   const seit = kurzVorher();
-  const { data, error } = await sb.from("applications").update(patch).eq("id", id).eq("status", vonStatus).select("id");
+  const { data, error } = await sb.from("applications").update({...patch,abgeschickt_quelle:'hand'}).eq("id", id).eq("status", vonStatus).select("id");
   if (error) return nein(DB_FEHLER);
   if (!data?.length) return nein(GEAENDERT);
   // Verlaufseinträge dieses Zugs (vom Trigger log_status_wechsel), damit Rückgängig sie löschen kann.
@@ -77,8 +77,8 @@ export async function zugRueckgaengig(
   const seit = kurzVorher();
   const setze = (werte: Record<string, unknown>) =>
     sb.from("applications").update(werte).eq("id", id).eq("status", aktuell).select("id");
-  let { data, error } = await setze({ status, runde, ergebnis, beworben_am });
-  if (spaltenFehlen(error)) ({ data, error } = await setze({ status, ergebnis, beworben_am }));
+  let { data, error } = await setze({ status, runde, ergebnis, beworben_am, abgeschickt_quelle:'hand' });
+  if (spaltenFehlen(error)) ({ data, error } = await setze({ status, ergebnis, beworben_am, abgeschickt_quelle:'hand' }));
   if (error) return nein(DB_FEHLER);
   if (!data?.length) return nein(ZU_SPAET);
   // Löschen serverseitig begrenzt: nur Statuseinträge der letzten 10 Minuten; eventIds engen nur weiter ein.

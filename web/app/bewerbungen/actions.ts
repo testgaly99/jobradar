@@ -33,7 +33,7 @@ export async function bewerbungAusLink(url: string, firma?: string, titel?: stri
   const uid = claims.claims.sub;
   const heute = heuteLokal();
   const anlegen = async (zeile: Record<string, unknown>) =>
-    (await sb.from("applications").insert({ ...zeile, status: "beworben", beworben_am: heute }).select("id").single()).data?.id as string | undefined;
+    (await sb.from("applications").insert({ ...zeile, status: "beworben", beworben_am: heute, abgeschickt_quelle:'hand' }).select("id").single()).data?.id as string | undefined;
 
   if (!url.trim()) {
     const f = firma?.trim() ?? "", t = titel?.trim() ?? "";
@@ -75,7 +75,7 @@ export async function bewerbungAusLink(url: string, firma?: string, titel?: stri
   const grund = { firma: f0 ?? null, titel: t0 ?? null, link, quelle: a.quelle, snapshot_text: text || null };
   if (portal) {
     const neu = await sb.from("applications")
-      .insert({ ...grund, status: "beworben", beworben_am: heute, portal_link: link, original_suche: "offen" }).select("id").single();
+      .insert({ ...grund, status: "beworben", beworben_am: heute, abgeschickt_quelle:'hand', portal_link: link, original_suche: "offen" }).select("id").single();
     const id = originalSpalteFehlt(neu.error) ? await anlegen(grund) : neu.data?.id as string | undefined;
     if (!id) {
       const r = neu.error?.code === "23505" ? await finde() : null;

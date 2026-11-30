@@ -28,6 +28,7 @@ import { leseKi } from "@/lib/zusammenfassung";
 import { firmaBereitsBekannt, originalPortal } from "@/lib/original-daten";
 import OriginalKnopf from "./original-knopf";
 import AnzeigeKnopf from "./anzeige-knopf";
+import Vorbereiten from './vorbereiten';
 
 type Row = Record<string, string | number | string[] | null>;
 type Dok = { id: string; name: string | null; version_datum: string | null };
@@ -73,7 +74,7 @@ function PersonFelder({ p }: { p?: Person }) {
 }
 
 // Gemeinsamer Inhalt der ganzen Seite ([id]/page.tsx) und des Seitenfensters (@fenster/(.)[id]).
-export default async function BewerbungInhalt({ id, fehler }: { id: string; fehler?: string }) {
+export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }: { id: string; fehler?: string; vorbereiten?:boolean }) {
   if (!istUuid(id)) notFound();
   const sb = await createClient();
   const { data: a } = await sb.from("applications").select("*").eq("id", id).maybeSingle();
@@ -85,7 +86,7 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
     sb.from("documents").select("*").order("version_datum", { ascending: false }),
     bewerbungenBei(sb, a.firma as string | null, id),
     sb.from("anschreiben_vorlagen").select("id,name,betreff,text").order("name"),
-    sb.from("briefkopf").select("name,strasse,plz_ort,telefon,email,linkedin").maybeSingle(),
+    sb.from("briefkopf").select("*").maybeSingle(),
     sb.from("bewerbung_anlagen").select("document_id").eq("application_id", id),
     // Verknüpfte Stelle: geschlossen = Anzeige offline (ohne Stelle nie offline).
     a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
@@ -148,6 +149,9 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
   return (
     <div className="bewerbung-seite" id="bewerbung-formulare">
       <Ungespeichert bereich="bewerbung-formulare" />
+      <Vorbereiten id={id} sofort={vorbereiten&&row.status==='gemerkt'} offline={gesperrt}
+        app={{firma:a.firma,titel:a.titel,quelle:a.quelle,link:a.link,job_id:a.job_id,status:a.status,helfer_geoeffnet_am:a.helfer_geoeffnet_am,abgeschickt_quelle:a.abgeschickt_quelle,cv_dokument_id:a.cv_dokument_id,anschreiben_dokument_id:a.anschreiben_dokument_id,gehalt_wunsch:a.gehalt_wunsch,kuendigungsfrist:a.kuendigungsfrist,starttermin:a.starttermin}}
+        docs={docs} angehakt={(ba.data??[]).map(x=>x.document_id)} kopf={kopf} vorlagen={vorlagen} kontakt={ansprechpartner?{name:ansprechpartner.name,anrede:ansprechpartner.anrede??null}:null} anzeige={anzeigeText(abschnitte,a.anforderungen,a.link)} empfohlen={cv?.zustand==='fertig'?cv.spalten.map(s=>s.cv.id):null} />
       <p className="kein-druck"><Link href="/bewerbungen">Alle Bewerbungen</Link></p>
       <h1 id="bewerbung-titel">{v(row.firma) || "(ohne Firma)"}: {v(row.titel)}</h1>
       <p className="chips kein-druck">
@@ -213,7 +217,7 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
           <summary><h2>Ablauf</h2></summary>
           <form action={speichern("ablauf")} className="formular">
           <label>Status
-            <select name="status" defaultValue={v(row.status)} aria-describedby={gesperrt ? "status-gesperrt" : undefined}>
+            <select key={v(row.status)} name="status" defaultValue={v(row.status)} aria-describedby={gesperrt ? "status-gesperrt" : undefined}>
               {STATUS.map((s) => <option key={s} value={s} disabled={zurueckZuGemerkt(row.status as Status, s) || (gesperrt && STATUS_RANG[s] >= STATUS_RANG.beworben)}>{STATUS_LABEL[s]}</option>)}
             </select>
           </label>

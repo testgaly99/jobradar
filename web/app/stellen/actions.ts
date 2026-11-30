@@ -71,6 +71,18 @@ export async function merken(jobId: string) {
   revalidatePath("/stellen");
 }
 
+export async function bewerbungAnlegen(jobId:string){
+  if(typeof jobId!=='string'||!ID_FORM.test(jobId))redirect('/stellen');
+  const sb=await createClient(),{data,error}=await sb.auth.getClaims();
+  if(error||!data?.claims)redirect('/login');
+  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text').eq('id',jobId).maybeSingle();
+  if(!job)redirect('/stellen');
+  const r=await anlegenAusJob(sb,job,data.claims.sub);
+  if('fehler'in r)redirect('/stellen?fehler='+encodeURIComponent(fehlerText({})));
+  revalidatePath('/stellen');
+  redirect(`/bewerbung/${r.id}?vorbereiten=1`);
+}
+
 // "Ich habe mich beworben": Bewerbung anlegen oder finden, Status beworben und Datum setzen (der Trigger schreibt den Verlauf).
 export async function beworben(jobId: string, trotzdem = false) {
   const sb = await createClient();
@@ -86,7 +98,7 @@ export async function beworben(jobId: string, trotzdem = false) {
     if (z.fehler || !z.alt) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(fehlerText({}))}`);
     if (bewerbenGesperrt(z.alt.status, z.offline, trotzdem === true)) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(OFFLINE_GESPERRT)}`);
   }
-  if (!r.manuelleBewerbung && !(await aufBeworben(sb, r.id, heuteLokal()))) {
+  if (!r.manuelleBewerbung && !(await aufBeworben(sb, r.id, heuteLokal(),{quelle:'hand',start:null}))) {
     redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent("Der Status konnte nicht gespeichert werden. Bitte erneut versuchen.")}`);
   }
   revalidatePath("/stellen");

@@ -9,7 +9,7 @@ import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbr
 import { PRO_SEITE, stellenAbfrage } from "@/lib/stellen";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
-import { merken, entmerken } from "./actions";
+import { merken, entmerken, bewerbungAnlegen } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
 import CvAbgleichStart, { MerkenForm } from "../cv-abgleich-start";
 import FilterBlock from "./filterblock";
@@ -292,7 +292,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                     {deHinweis && <p className="gedaempft klein">{deHinweis}</p>}
                     {nutzer && <AnzeigeAufklappen jobId={j.id} />}
                   </div>
-                  {!nutzer ? (
+                  <div className="stellen-aktionen">{!nutzer ? (
                     <Link className="knopf knopf-rand knopf-schmal" href="/login">Anmelden zum Merken</Link>
                   ) : st === "gemerkt" ? (
                     <form action={entmerken.bind(null, j.id)}>
@@ -306,6 +306,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                       <SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" />
                     </MerkenForm>
                   )}
+                  {nutzer&&(!app||st==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
+                  </div>
                 </li>
               );
             })}

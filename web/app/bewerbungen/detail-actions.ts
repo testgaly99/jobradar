@@ -47,6 +47,7 @@ export async function abschnittSpeichern(id: string, abschnitt: Abschnitt, f: Fo
       vonStatus = alt.status;
     }
   }
+  if (abschnitt === 'bewerbung' || vonStatus) daten = {...daten, abgeschickt_quelle:'hand'};
   let q = sb.from("applications").update(daten).eq("id", id);
   if (vonStatus) q = q.eq("status", vonStatus);
   const { data, error } = await q.select("id");

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from persoenlich import pruefe_persoenlich
+from bewerben import pruefe_bewerben
 
 expect.set_options(timeout=30000)
 
@@ -19,7 +20,7 @@ def b64(value):
 
 def session(context, mode="normal"):
     now = int(time.time())
-    uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-")) else "00000000-0000-4000-8000-000000000001"
+    uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-", "bewerben-")) else "00000000-0000-4000-8000-000000000001"
     email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
@@ -38,7 +39,7 @@ def context(browser, width):
         claims = getattr(ctx, "offline_claims", {})
         if url == "https://offline.example.invalid/auth/v1/user" and claims:
             return r.fulfill(status=200, json={"id": claims["sub"], "email": claims["email"], "aud": "authenticated", "role": "authenticated"})
-        if url.startswith("https://offline.example.invalid/storage/v1/object/") and claims.get("mode", "").startswith("dokument-"):
+        if url.startswith("https://offline.example.invalid/storage/v1/object/") and claims.get("mode", "").startswith(("dokument-", "bewerben-")):
             method = r.request.method
             with LOG.open("a", encoding="utf-8") as log:
                 log.write(json.dumps({"mode": claims["mode"], "ereignis": "browser-speicher", "methode": method, "pfad": url.split("offline.example.invalid", 1)[1]}) + "\n")
@@ -120,6 +121,7 @@ with sync_playwright() as p:
                 probe.close()
             print(f"OK {width}px: Entmerken-Fehler, erfolgreiches Entmerken, paralleler Statusfortschritt")
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
+            pruefe_bewerben(browser, width, context, session, BASE, LOG)
             hand = context(browser, width)
             session(hand, "handliste-" + str(width))
             hp = hand.new_page()

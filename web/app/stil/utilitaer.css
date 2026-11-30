@@ -224,3 +224,5 @@
 .listen-block .kachel-stellen li .stelle-anzeige { margin: 0 0 0 auto; }
 .listen-block .kachel-stellen li .stelle-anzeige[open] { flex-basis: 100%; margin-top: 0.5rem; }
 .listen-block .kachel-stellen li .stelle-anzeige[open] > summary { width: fit-content; margin-left: auto; }
+.vorbereiten-dialog { border: var(--karte-rand); color: var(--color-ink); background: var(--color-paper); }
+.vorbereiten-dialog::backdrop { background: var(--dialog-hintergrund); }

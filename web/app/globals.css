@@ -269,6 +269,7 @@ fieldset.gruppe legend { padding: 0 var(--space-xs) 0 0; font-weight: var(--weig
 .stellenliste { list-style: none; padding: 0; background: var(--karte-flaeche); border: var(--karte-rand); border-radius: var(--radius-card); }
 .stelle { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm) var(--space-md); padding: var(--space-md) var(--karte-innen); }
 .stelle > :last-child { grid-column: 2; } /* Merken-Knopf unter dem Text, bündig mit ihm */
+.stellen-aktionen { display: grid; justify-items: start; gap: var(--space-sm); }
 .stelle + .stelle { border-top: var(--rule-hair) solid var(--color-rule); }
 @media (min-width: 40rem) { .stelle { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; } .stelle > :last-child { grid-column: auto; } }
 .stelle-text { display: grid; gap: var(--space-2xs); min-width: 0; }
@@ -374,6 +375,8 @@ main.seite:has(> .kanban-bereich) { max-width: none; }
 .toast { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); box-shadow: var(--karte-schatten-hover); animation: karte-ankunft var(--dur-short) ease-out; }
 .archiv-dialog { max-width: 24rem; border: var(--karte-rand); color: var(--color-ink); }
 .archiv-dialog::backdrop { background: var(--dialog-hintergrund); }
+.vorbereiten-dialog { width: min(42rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: var(--space-md); }
+.vorbereiten-dialog > * + * { margin-top: var(--space-md); }
 .archiv-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); }
 .statusform { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-xs); }
 .statusform .knopf { width: auto; }

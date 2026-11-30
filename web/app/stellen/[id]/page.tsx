@@ -12,7 +12,7 @@ import { leseAbschnitte, zaehleTreffer } from "@/lib/anzeige";
 import { leseKi } from "@/lib/zusammenfassung";
 import { SteckbriefKarte, Ueberblick } from "../../anzeige-bloecke";
 import { sprachenZeigen, sprachzeilen } from "@/lib/sprachniveau";
-import { merken, beworben, entmerken, wunschfirmaUmschalten } from "../actions";
+import { merken, beworben, entmerken, wunschfirmaUmschalten, bewerbungAnlegen } from "../actions";
 import FirmendatenForm from '../firmendaten-form';
 import { SendeKnopf, TrotzdemForm } from "../../bewerbungen/knoepfe";
 import { offlineSeit } from "@/lib/offline";
@@ -150,6 +150,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
         ) : (
           <form action={merken.bind(null, j.id)}><SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" /></form>
         )}
+        {nutzer&&(!app.data||app.data.status==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
         {link && <a className="knopf knopf-rand knopf-schmal" href={link} target="_blank" rel="noopener noreferrer">Original-Anzeige öffnen</a>}
         {nutzer && (!app.data || app.data.status === "gemerkt") && (
           offline ? <TrotzdemForm action={beworben.bind(null, j.id, true)} /> : <form action={beworben.bind(null, j.id, false)}><SendeKnopf text="Ich habe mich beworben" klasse="knopf knopf-schmal" /></form>

@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-11a-weiter – 2026-11-30
+
+- Nutzerauftrag im Wortlaut: „Arbeite weiter“.
+- Nr. 11a innerhalb der erteilten Paketfreigabe fortsetzen: eigene Website-Schnittstellen, Profilwerte/Konto-Merker und Bewerbungsvorbereitung (Tasks 3–5). Keine erneute Startfrage; Migration 030 ist laut Nutzer eingespielt.
+- Claudes Task 0 bleibt Voraussetzung der systemspezifischen Adapter, nicht der unabhängig prüfbaren Website-Bausteine. Keine Freigabe echter Formulartests, neuer Pakete, Erweiterungsrechte oder Veröffentlichung daraus ableiten. Bestehende Firmen-CSV-Änderungen erhalten.
+
 ## Q-Codex-030-eingespielt – 2026-11-30
 
 - Nutzermeldung im Wortlaut: „030 ist drin“.

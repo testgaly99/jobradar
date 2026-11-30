@@ -1,3 +1,5 @@
+import {istUuid} from './bewerbung.ts';
+import {istPortal} from './jobportale.ts';
 export type FristEinheit='wochen'|'monate';
 export type FristTermin='beliebig'|'monatsende'|'quartalsende'|'sofort';
 
@@ -32,4 +34,33 @@ export function nachfrageNoetig(a:{status:string;helfer_geoeffnet_am:string|null
 
 export function darfRueckgaengig(a:{status:string;abgeschickt_quelle:string|null}):boolean {
   return a.status==='beworben'&&a.abgeschickt_quelle==='erkannt';
+}
+
+const datum=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+export function helferLink(wert:unknown):string|null {
+  if(typeof wert!=='string'||wert.length>4096)return null;
+  try {const u=new URL(wert);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
+}
+export function kontoHost(wert:unknown):string|null {
+  if(typeof wert!=='string')return null;
+  const host=wert.trim().toLowerCase();
+  return host.length<=253&&host.split('.').length>=2&&host.split('.').every(t=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(t))?host:null;
+}
+export function profilFuerHelfer(kopf:Record<string,unknown>,app:Record<string,unknown>,heute=new Date()) {
+  const text=(k:string)=>typeof kopf[k]==='string'?kopf[k] as string:'';
+  const namen=text('name').trim().split(/\s+/),plzOrt=text('plz_ort').match(/^(\d{4,5})\s+(.+)$/);
+  let start:string|null=null,frist='';
+  const menge=kopf.kuendigung_menge,einheit=kopf.kuendigung_einheit,termin=kopf.kuendigung_termin;
+  if(typeof menge==='number'&&['wochen','monate'].includes(String(einheit))&&['beliebig','monatsende','quartalsende','sofort'].includes(String(termin))){
+    start=datum(fruehesterStart(heute,menge,einheit as FristEinheit,termin as FristTermin));
+    frist=termin==='sofort'?'Sofort':`${menge} ${einheit==='wochen'?'Wochen':'Monate'}${termin==='monatsende'?' zum Monatsende':termin==='quartalsende'?' zum Quartalsende':''}`;
+  }
+  return {vorname:namen.length>1?namen.slice(0,-1).join(' '):'',nachname:namen.at(-1)??'',strasse:text('strasse'),plz:plzOrt?.[1]??'',ort:plzOrt?.[2]??text('plz_ort'),telefon:text('telefon'),email:text('email'),linkedin:text('linkedin'),
+    gehalt_wunsch:app.gehalt_wunsch??kopf.gehalt_wunsch??null,kuendigungsfrist_text:app.kuendigungsfrist??frist,fruehester_start:app.starttermin??start};
+}
+
+export function vorbereitungBereit(cv:string|null,wartet:boolean,link:unknown):boolean {
+  const url=helferLink(link);
+  return !!cv&&istUuid(cv)&&!wartet&&!!url&&!istPortal(new URL(url).hostname);
 }

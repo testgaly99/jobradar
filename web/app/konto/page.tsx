@@ -199,7 +199,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         </section>
       )}
       <section className="abschnitt">
-        <h2>Browser-Erweiterung</h2>
+        <h2 id="browser-erweiterung">Browser-Erweiterung</h2>
         <p>Mit dem Knopf „Anzeige merken“ übernimmst du eine geöffnete Stellenanzeige mit einem Klick in deine Bewerbungen.</p>
         {browser === "mobil" ? <p className="gedaempft">{anleitung("mobil")[0]}</p> : (
           <>
