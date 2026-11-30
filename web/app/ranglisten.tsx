@@ -1,20 +1,12 @@
-import { rankingQuellUrl, type RankingZuordnung } from "@/lib/rankings";
+import { rankingStufenText, type RankingZuordnung } from "@/lib/rankings";
 
 // Nur mit den bereits für angemeldete Nutzer geladenen Zuordnungen aufrufen.
-export default function Ranglisten({ zuordnungen }: { zuordnungen: RankingZuordnung[] }) {
+export default function Ranglisten({ zuordnungen,kategorien=new Map(),bereich=[],einzelliste,admin=false }: { zuordnungen: RankingZuordnung[];kategorien?:Map<string,string>;bereich?:string[];einzelliste?:string;admin?:boolean }) {
+  if(!admin) return null;
   if (!zuordnungen.length) return null;
   return (
     <ul className="ranglisten klein" aria-label="Ranglisten">
-      {zuordnungen.map((z) => {
-        const url = rankingQuellUrl(z.quelle_url);
-        const text = `${z.name} ${z.jahr}${z.rang === null ? "" : `: Platz ${z.rang}`}`;
-        return (
-          <li key={z.liste_id}>
-            {url ? <a href={url} target="_blank" rel="noopener noreferrer">{text}</a> : text}
-            <span className="gedaempft"> · {z.lizenz}</span>
-          </li>
-        );
-      })}
+      {rankingStufenText(zuordnungen,kategorien,bereich,einzelliste).map(text=><li key={text}>{text}</li>)}
     </ul>
   );
 }

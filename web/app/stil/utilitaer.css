@@ -217,7 +217,9 @@
 .listen-block .kachel { border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; background: transparent; padding: 0.6rem 0.25rem; }
 .listen-block .kachel-kopf { display: inline-grid; grid-template-columns: auto minmax(0, 1fr) auto; width: calc(100% - 1.5rem); column-gap: 0.75rem; }
 .listen-block .kachel-kopf > :last-child { grid-column: 3; white-space: nowrap; }
+.listen-block .kachel-kopf > .kachel-stufen { white-space: normal; max-width: min(30vw, 28rem); text-align: right; }
 @media (max-width: 40rem) { .listen-block .kachel-kopf > :last-child { grid-column: 2; grid-row: 2; white-space: normal; } }
+@media (max-width: 40rem) { .listen-block .kachel-kopf > .kachel-stufen { max-width: none; text-align: left; } }
 .listen-block .kachel-stellen li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--color-rule); }
 .listen-block .kachel-stellen li .stelle-anzeige { margin: 0 0 0 auto; }
 .listen-block .kachel-stellen li .stelle-anzeige[open] { flex-basis: 100%; margin-top: 0.5rem; }

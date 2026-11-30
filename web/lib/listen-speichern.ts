@@ -4,6 +4,19 @@ import { rankingQuellUrl } from './rankings.ts';
 import type { Eintrag } from './listen-import.ts';
 import { KATEGORIEN } from './listen-kategorien.ts';
 export type Eingabe={name:string;herausgeber:string;jahr:number;quelle_url:string;lizenz:string;sichtbarkeit:string;kategorie:string};
+export type HandLink={id:number;titel:string;url:string;kategorie:string|null;herausgeber:string|null};
+export function ergaenzeReihenfolge(eintraege:Eintrag[],bestand:{unternehmen:string;rang:number|null}[]):Eintrag[] {
+  const alt=new Map(bestand.map(z=>[z.unternehmen,z.rang]));
+  let rang=Math.max(0,...bestand.map(z=>z.rang??0));
+  return eintraege.map(z=>({...z,rang:alt.has(z.firma)?alt.get(z.firma)!:++rang}));
+}
+export function eingabeAusLink(link:HandLink,heute:string):Eingabe {
+  if(!link.kategorie || !KATEGORIEN.includes(link.kategorie)) throw new Error('Kategorie fehlt für diesen Link – bitte Claude Bescheid geben');
+  const url=rankingQuellUrl(link.url); if(!url) throw new Error('Ungültiger Listen-Link.');
+  return {name:link.titel,herausgeber:link.herausgeber?.trim()||new URL(url).hostname,
+    jahr:Number(link.titel.match(/\b20\d{2}\b/)?.[0]??heute.slice(0,4)),quelle_url:url,
+    kategorie:link.kategorie,sichtbarkeit:'admin',lizenz:'Hand-Liste, nur Admin'};
+}
 function text(w:unknown,max:number):string {
   if(typeof w!=='string'||!w.trim()||w.length>max||/[\u0000-\u001f\u007f]/.test(w)) throw new Error('Bitte alle Angaben vollständig und gültig ausfüllen.');
   return w.trim();

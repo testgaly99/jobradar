@@ -20,7 +20,7 @@ def b64(value):
 def session(context, mode="normal"):
     now = int(time.time())
     uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-")) else "00000000-0000-4000-8000-000000000001"
-    email = "offline-admin@example.invalid" if mode.startswith("konto-admin-") else "offline@example.invalid"
+    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
     context.offline_claims = claims
@@ -73,6 +73,7 @@ with sync_playwright() as p:
             expect(page.locator("#stellenliste > li")).to_have_count(3)
             if width < 900:
                 page.locator('details.filterblock > summary').click()
+            page.get_by_text("Einzelne Liste", exact=True).click()
             page.locator('input[name="liste"][value="test-a"]').check()
             expect(page.locator("#stellenliste > li")).to_have_count(2)
             # Die Liste liest Anzeigen inzwischen inline; hier ausdrücklich die eigene Detailseite prüfen.
@@ -119,6 +120,30 @@ with sync_playwright() as p:
                 probe.close()
             print(f"OK {width}px: Entmerken-Fehler, erfolgreiches Entmerken, paralleler Statusfortschritt")
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
+            hand = context(browser, width)
+            session(hand, "handliste-" + str(width))
+            hp = hand.new_page()
+            hp.goto(BASE + "/admin/ranglisten")
+            expect(hp.get_by_role("heading", name="Innovation", exact=True)).to_be_visible()
+            expect(hp.locator('a[href="?link=9#listentext"]').locator("..")).to_have_class("gedaempft")
+            hp.locator('a[href="?link=7#listentext"]').click()
+            expect(hp.locator('form input:not([type="hidden"])')).to_have_count(0)
+            hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG\n2. Alpha AG")
+            hp.get_by_role("button", name="Vorschau", exact=True).click()
+            expect(hp.locator("table tbody tr")).to_have_count(2)
+            hp.get_by_role("button", name="Speichern", exact=True).click()
+            expect(hp.get_by_role("status")).to_contain_text("Liste gespeichert")
+            hp.goto(BASE + "/admin/ranglisten?link=8")
+            hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG")
+            hp.get_by_role("button", name="Vorschau", exact=True).click()
+            expect(hp.get_by_role("status")).to_contain_text("Kategorie fehlt")
+            hp.goto(BASE + "/stellen?sort=rangliste")
+            expect(hp.locator(".listen-block")).to_have_count(1)
+            expect(hp.locator(".kachel-stufen").first).to_contain_text("Innovation · Top 3")
+            expect(hp.locator(".kachel-name").first).to_have_text("Testfirma A")
+            assert hp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Kacheln erzeugen horizontalen Überlauf"
+            hand.close()
+            print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)
         assert not any(r["mode"].startswith("merken-fehler-") and r.get("methode") == "DELETE" for r in records)

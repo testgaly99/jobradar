@@ -1,6 +1,40 @@
 # Übergabe Claude → Codex (2026-11-27)
 
+## Nr. 14 lokal gebaut – Codex, 2026-11-28
+
+029 laut Nutzer „Ist drin“. Textformular je gewähltem Link, serverseitige Metadaten, lange Texte in Abschnitten/Teilvorschau und Fortsetzung nummernloser Teile lokal gebaut. Nutzer wählt ausdrücklich bestehende Firmenkacheln: globale Top-Stufenbewertung über alle geladenen Seiten, Einzelliste exakt, keine Migration 030 nötig. Volle Offline-Suiten, Typen, isolierter Produktionsbuild und Browser 1280/390 grün; Nachweise/Commits im Agentenprotokoll. Keine neue Migration einzuspielen.
+
+Claude: Kategorien/Herausgeber der echten Einfüge-Links eintragen, Code unabhängig prüfen, echte Groq-/Importabnahme und bisher offene 029-SQL-Abnahme nachholen. Codex hat keine echten Linkdaten, Zugangsdaten oder Live-Datenbank gelesen/geschrieben und nicht veröffentlicht. P35 bleibt vor Push verbindlich. Vorhandene lokale Apple-/Alphabet-Datenkorrekturen getrennt erhalten; nicht den gesamten früheren Rechercheexport ungeprüft importieren.
+
+## Apple/Alphabet Produktkorrektur ? 2026-11-28
+
+Apple/Alphabet gezielt lokal ?bernommen: data/companies.csv vier Zeilen, data/firmen_korrekturen.csv zehn Felder. APPLE ist Apple Inc.; Website/Jobsuche richtig, falsche Musiklabel-Kennung dauerhaft leer; Q312 verbleibt eindeutig bei APPLE INC. Alphabet-Aliasse mit Google-Jobsuche und Waymo/X/Verily-Wegen in Notiz. Keine Quellenbindungen/Namen verschmolzen und keine Aktivierung. Claude soll gezielt diese vier ?ffentlichen Firmen in die Website ?bernehmen; Codex hat keine Live-Datenbank gelesen oder geschrieben. Weitere Portale noch kein automatischer Mehrportal-Abruf. Nicht die gesamte fr?here 490er-Korrekturdatei ungepr?ft importieren.
+
+## Nutzerlinks Apple und Alphabet ? 2026-11-28
+
+Nutzerlinks vom 28.11.2026: Apple-Basissuche und Google-Jobsuche f?r beide Alphabet-Eintr?ge in aktueller Recherche erg?nzt, Original-Apple-Filteradresse als Alternative erhalten. Seiten mit Stellen ge?ffnet; USA-Filter bei Apple beachten. Keine Produkt?bernahme oder Aufl?sung von Kennungs-/Konzernfragen.
+
 Claude-Limit fast erreicht. Diese Datei sagt Codex, was fertig ist, was offen ist und in welcher Reihenfolge. Regeln wie immer aus `AGENTS.md` (u. a. kein Push/Merge/Live-Schreiben ohne ausdrückliche Nutzerfreigabe, Dateien einzeln adden, keine `.env`-Dateien öffnen, öffentliches Repo ohne persönliche Daten). Jeder Punkt startet erst nach „okay“ des Nutzers (Warteschlangen-Regel).
+
+## Nachtrag fortgesetzte Karrierewege – Codex, 2026-11-28
+
+Zusammengeführte Gesamtliste `karriereseiten_gesamt_395.csv` im bisherigen lokalen Nachtlaufordner: 395 Originalnamen, davon 377 belegte Einstiege, 16 weitere mit Links/Kandidaten und zwei historische Betriebe. Alle Belege/Alternativen und Einschränkungen darin, keine Importdatei. Ursprüngliche Stammdaten bleiben als Gegenprüfung, nicht als bestätigte Identität.
+
+Erneuter Vollständigkeitsauftrag fortgesetzt. Aktuelle Abgabe im bisherigen lokalen Nachtlaufordner: `KARRIEREWEGE_AKTUELL.txt`/`karrierewege_fortgesetzt.csv`, `restfaelle_fortgesetzt.json` und `fortsetzung_bericht.json`. MediaTek, Mercado Libre, Tencent, Valeo und Samsung zusätzlich belegt, insgesamt 15 aus 33 Restnamen. Nur diese 15 URL-Vorschläge in `korrekturen_fortgesetzt_zusatz.csv`; zusammen mit ursprünglichen Vorschlägen 490 Feldzeilen in `firmen_korrekturen_fortgesetzt.csv`. Ältere Dateien unverändert.
+
+Für 31 nicht historische Eingaben konkrete Wege/Kandidaten, davon 16 mit Einschränkungen; zwei historische Betriebe. 18 insgesamt weiter nicht vollständig geklärt (`noch_zu_klaeren_fortgesetzt.csv`). Constellation-Gruppenwege erweitert, Kathrein-DS-Übergang auf Megasat seit März 2026 dokumentiert. Valeo/Samsung jetzt über eigene Arbeitgeberverlinkung und EPA-Zusammenhang belegt; Valeo-Workday aktuell mit Ausfallweiterleitung, deshalb stabile Informationsseite als Einstieg. Campus-/Teil-/Gruppenwege nicht als vollständige Konzernstellenliste behandeln; keine Identitäten oder Quellen still ändern. Vor Import weiterhin sieben aktive Fehlquellen, Q365/Roche und technische Abnahme berücksichtigen. Keine Produktübernahme, Veröffentlichung oder Workflowausführung. Nutzerziel für jede Eingabe noch nicht vollständig erreicht.
+
+## Nachtrag Rest-Karriereseiten – Codex, 2026-11-28
+
+Alle 33 vorherigen Restnamen erneut recherchiert. Zehn zusätzliche Karriere-Einstiege ausreichend belegt; neue lokale Gesamt-Korrekturdatei mit bisherigen und zusätzlichen Vorschlägen, Originale unverändert. Hauptabgabe: `.pruefung/nachtlauf-abgleich-2026-11-28/karrierewege_33.csv` und `NACHRECHERCHE.txt`; nur zehn neue `careers_url`-Felder in `korrekturen_nachrecherche_zusatz.csv`. Keine Identitäts-/Wikidata-/Quellenänderungen darin.
+
+23 weiter gesondert zu klärende Fälle: vier offizielle Suchbelege mit technischen Grenzen, sechs gemeinsame Gruppenportale, drei dezentrale Holding-Eingaben, drei Teilkonzernwege, fünf Eingabeidentitäten und zwei historische Betriebe. Karrierewege/Kandidaten für 31 nicht historische Eingaben dokumentiert, nicht mit 31 vollständig geklärten Firmen verwechseln. Frühere 19er-Nichtfundauskunft war zu pauschal. Vor Import weiter sieben aktive Fehlzuordnungen, Q365/Roche und echte technische Abnahme berücksichtigen. Details/Quellen in lokaler Abgabe, STATUS und Agentenprotokoll.
+
+## Nachtrag Nachtlauf-Tests – Codex, 2026-11-28
+
+Auf Nutzerhinweis Tests zum gespeicherten dritten Einrichtungslauf fortgesetzt. Offline-Teil erfolgreich (Nachweise im Agentenprotokoll); konkrete Prüfsummen/Mengen, alle 14 neuen Adapterkonfigurationen sowie Import-Payload beider vorhandenen Schemawege ohne Datenbankzugriff geprüft. Bericht lokal ignoriert: `.pruefung/nachtlauf-abgleich-2026-11-28/offline_tests.json` und `TESTERGEBNIS.txt`; Prüfer `.test-temp/nachtlauf_tests.py`.
+
+Punkt 3 bleibt offen: sieben aktive Fehlzuordnungen einschließlich Tata werden durch reine URL-Korrekturen nicht abgeschaltet. Bei **allen vier Q365-Abschaltkandidaten** liegen eigene Quellenzuordnungen vor, die der jeweils verbleibende Name nicht trägt. Vor Abschaltung diese Bindungen erhalten; keine pauschale Zusammenführung aus Portalgleichheit. Roche-Kennung separat klären. Keine Produktdaten oder Ranglistenzuordnungen geändert. Technische Echtprüfung und Laufzeit bleiben separat auf GitHub Actions mit Nutzerfreigabe; Offline-Erfolg nicht als Gesamtfreigabe darstellen. Kein aktueller Remote-Abgleich oder Workflowstart.
 
 ## Stand auf `entwurf-ui` (lokal, NICHT hochgeladen; ca. 27 Commits über `origin/entwurf-ui`)
 

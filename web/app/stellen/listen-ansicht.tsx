@@ -16,7 +16,7 @@ export default function ListenAnsicht({ bloecke, query }: { bloecke: ListeBlock[
                 <span className="kachel-kopf">
                   <FirmenLogo firma={k.firma} url={k.logo ?? undefined} />
                   <span className="kachel-name">{k.firma}</span>
-                  <span className="gedaempft klein">{k.rang !== null && `Platz ${k.rang} · `}{k.stellen} {k.stellen === 1 ? "Stelle" : "Stellen"}</span>
+                  <span className={'gedaempft klein'+(k.hinweis?' kachel-stufen':'')}>{k.hinweis&&`${k.hinweis} · `}{k.rang !== null && `Platz ${k.rang} · `}{k.stellen} {k.stellen === 1 ? "Stelle" : "Stellen"}</span>
                 </span>
               } />
             ))}

@@ -1,6 +1,61 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Nr14-Darstellung – 2026-11-28
+
+- Frage: „Bei ‚Nach Rangliste‘ zeigt die Website derzeit aufklappbare Firmenkacheln, während der neue Bauplan eine sortierte Stellenliste beschreibt. Welche Darstellung soll bleiben?“ Optionen: Firmenkacheln mit neuen Top-Stufen/Reihenfolge (empfohlen), normale Stellenliste mit Top-Stufen/Reihenfolge.
+- Nutzerantwort im Wortlaut: „Firmenkacheln mit den neuen Top-Stufen und der neuen Reihenfolge (empfohlen)“.
+- Umsetzung: vorhandene aufklappbare Kacheln behalten, Gesamtbewertung je Firma statt wiederholter Kacheln pro Liste; einzelne Liste weiterhin exakter Platz. Alle Ergebnis-/Zuordnungsseiten werden vor dem Sortieren vollständig geladen. Deshalb keine Migration 030 für eine seitenweise Stellenliste erforderlich; SQL-Verträge und RLS unverändert. Neue Stufen nur Admin, Freunde erhalten Kategorien ohne Stufen. Keine Kanban-Animation geändert.
+
+## Q-Codex-029-eingespielt – 2026-11-28
+
+- Nutzer bestätigt im Wortlaut: „Ist drin“ – im unmittelbaren Zusammenhang mit Migration 029. Als Einspielmeldung festgehalten, keine selbst durchgeführte SQL-/RLS-Abnahme daraus ableiten.
+- Nr. 14 wird ab Task 2 fortgesetzt; Kategorien/Herausgeber der echten Links bleiben Aufgabe von Claude. Fehlende Link-Kategorie muss die Oberfläche verständlich melden, kein Livezugriff durch Codex. Nächster Haltepunkt gegebenenfalls Migration 030 nach Task 4; kein Push/Merge.
+
+## Q-Codex-Nr14-Start – 2026-11-28
+
+- Nutzerfreigabe im Wortlaut, nach Unterbrechung wiederholt: „okay, Warteschlange Nr. 14“.
+- Gilt für den Bauplan `docs/plans/2026-11-28-handliste-nur-text.md` bis zum ersten Haltepunkt nach Task 1: Migration 029 vorbereiten und offline prüfen. Anschließend spielt der Nutzer sie ein, Claude ergänzt Kategorien/Herausgeber. Kein Start eines anderen Pakets, kein Livezugriff, kein Push.
+
+## Apple/Alphabet Produktkorrektur ? 2026-11-28
+
+Nutzerauftrag im Wortlaut: ??ndere das: Offen bleiben Apples falsche Musiklabel-Kennung im Ausgangsdatensatz und die Abdeckung weiterer Alphabet-Firmen. Noch kein Import in die Website.? Umsetzung: vier ?ffentliche Produktzeilen und zehn dauerhafte Feldkorrekturen lokal ge?ndert; Apple-Identit?t berichtigt, zus?tzliche Alphabet-Wege dokumentiert, Quellenbindungen erhalten. Live-Website-?bernahme noch ausstehend: AGENTS.md Abschnitt 2 untersagt Codex Live-Datenbankzugriff wegen pers?nlicher Daten; als konkreter gezielter Import an Claude ?bergeben. Keine pauschale Freigabe anderer Recherchekorrekturen abgeleitet.
+
+## Apple/Alphabet ?bernehmen ? 2026-11-28
+
+Nutzerauftrag 28.11.2026: Apple-Zuordnung, weitere Alphabet-Karrierewege und Website-?bernahme konkret ?ndern. Lokale Produktdateien und dauerhafte Korrekturen vorbereiten; Namen/Quellenbindungen erhalten. Live-Datenbankzugriff bleibt gem?? AGENTS.md Abschnitt 2 dem Claude-Weg vorbehalten, keine Geheimnisse lesen.
+
+## Nutzerlinks Apple und Alphabet ? 2026-11-28
+
+Nutzer liefert am 28.11.2026 Apple: https://jobs.apple.com/en-us/search?search=enigneer&sort=relevance&location=united-states-USA und Alphabet: https://www.google.com/about/careers/applications/jobs/results . Als gew?nschte Karriere-Einstiege in Recherche gespeichert; Apples Originalsuche erhalten, Hauptlink ohne Suchwortvorgabe. Beide Suchseiten mit Stellen ge?ffnet. Keine neue R?ckfrage. Identit?tsbereinigung/gesamte Alphabet-Abdeckung bleiben getrennt.
+
 Stand: 2026-11-28. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
+
+## Q-Codex-Restfirmen-Auskunft – 2026-11-28
+
+- Nutzerfrage im Wortlaut: „Welche Firmen sind noch nicht bestätigt?“
+- Antwort anhand `noch_zu_klaeren_fortgesetzt.csv`: 16 nicht historische Einträge (Alphabet zweimal geführt), davon drei Identitätsfälle, sechs Gruppenportale, drei dezentrale Holding-Einträge, drei Teilkonzernwege und ein eingeschränkter Suchbeleg; zusätzlich zwei historische Betriebe. Namen und Gründe im Gespräch aufgeführt, keine neue Recherche-/Funktionsbestätigung oder Datenübernahme daraus abgeleitet.
+
+## Q-Codex-Restseiten-Fortsetzung – 2026-11-28
+
+- Nutzerauftrag im Wortlaut: „Vollende deine Recherche, damit für alle Unternehmen die Karriereseiten verfügbar sidn“.
+- Ohne weitere Startfrage fortgesetzt. Fünf zusätzliche Arbeitgeber-Einstiege belegt (MediaTek, Mercado Libre, Tencent, Valeo, Samsung), dezentrale Constellation-Wege erweitert und aktuelle Kathrein-Eigentumsverhältnisse in den Einschränkungen ergänzt. Alle 33 ursprünglichen Namen in aktueller Abgabe erhalten. Valeo/Samsung über ursprüngliche EPA-Quelle und konkrete eigene Arbeitgeberverlinkung geklärt, keine Produktnamen oder Kennungen geändert.
+- Ergebnis: 15 belegte Einstiege, 16 weitere Eingaben mit Karrierewegen/Kandidaten und offenen Einschränkungen, zwei historische Betriebe. Keine vollständige Erfüllung für jede Eingabe behauptet. Gefundene Karriereadresse ist weder sichere Auflösung falscher Ausgangskennungen noch vollständiger Stellen-/Konzernnachweis. Einzelbelege in `KARRIEREWEGE_AKTUELL.txt` und `karrierewege_fortgesetzt.csv` im lokalen Nachtlaufordner.
+- Produktimport, Workflowstart, Live-Datenbank und Veröffentlichung nicht Bestandteil der Recherche. Keine zusätzliche Freigabe erbeten; unabhängige Recherche und lokale Abgabe vollständig durchgeführt, verbleibende Grenzen ausdrücklich dokumentiert.
+
+## Q-Codex-Restseiten-Suche – 2026-11-28
+
+- Nutzerfrage im Wortlaut: „Wie vielen Firmen hast du keine Karriereseite gefunden?“ Codex antwortete: „Bei 19 Firmen habe ich noch keine Karriereseite gefunden. Bei weiteren 14 Firmen gibt es Hinweise, die ich nicht ausreichend bestätigen konnte. Damit bleiben 33 Firmen offen. Das bedeutet nicht, dass sie keine Karriereseite haben.“
+- Anschließender Nutzerauftrag im Wortlaut: „Such die jeweiligen Karriereseiten. Sei dabei kreativ. Egal wie, aber du solltest die finden. Das ist mir wichtig“.
+- Umsetzung: alle 33 bisherigen Originalnamen erneut recherchiert, ohne erneute Startfrage. Gehostete mehrsprachige Websuche, offizielle Navigation/Seitenfuß, Bewerberunterlagen und Hochschulveröffentlichungen sowie Holdingwege. Zehn zusätzliche Eingaben mit nachvollziehbar zugeordneten Karriereadressen; 21 weitere mit Kandidaten oder operativen Alternativen und ausdrücklich verbleibender Einschränkung; zwei historische Betriebe. Keine Behauptung, alle 31 heutigen Eingaben vollständig gelöst zu haben.
+- Präzisierung der vorigen Antwort: „19 keine Karriereseite gefunden“ war zu pauschal; darunter Namens-/Identitätsvorbehalte und Holdings mit bekannten Teilwegen. Gefundene Adresse, vollständige Konzernabdeckung und technische Auslesbarkeit sind verschiedene Nachweise. Ausführliche Einzelfälle lokal in `karrierewege_33.csv`/`NACHRECHERCHE.txt`, Mengen und offene Gruppen in STATUS.
+- Keine Zustimmung zu Änderungen an Produktfirmen, Quellenbindungen, Datenbank oder Veröffentlichungen daraus abgeleitet. Keine lokalen echten Firmenabrufe und keine CAPTCHA-/Kontoumgehung; keine neuen Dienste oder Pakete.
+
+## Q-Codex-Nachtlauf-Tests-Fortsetzung – 2026-11-28
+
+- Nutzerhinweis/Auftrag im Wortlaut: „Du hast noch nicht die tests rund um die neuen Firmen des letzten Nachtlaufs abgeschlossen weil das Limit ausgelaufen ist“.
+- Umsetzung: am gespeicherten Nachtlaufstand fortgesetzt; Offline-Tests und Prüfung der konkreten Importdaten erfolgreich. Keine erneute Startfrage und kein anderes Baupaket begonnen. Keine neue Entscheidung über Veröffentlichungen oder Datenänderungen getroffen.
+- Ergebnis: Die 14 neu aktivierten Datensätze sind formal konfiguriert, darunter weiterhin Tata-Gruppe mit zu engem Tochterportal. Sieben falsche aktive Quellen bleiben durch die bisherigen URL-Korrekturen aktiv. Alle vier Q365-Abschaltkandidaten haben eigene Quellenbindungen, die vor Abschaltung erhalten werden müssen. Frühere Zuordnungsrecherche nicht als technische Echtprüfung ausgegeben.
+- Status: Offline-Teil abgeschlossen; tatsächliche Firmenabrufe, Datenbank-/Ranglistenwirkung und Laufzeit weiter offen. AGENTS.md Abschnitt 2 verlangt echte Abrufe auf GitHub Actions mit gesonderter Zustimmung; kein Workflow gestartet, kein Push/Merge und keine Live-Datenbank. Testnachweise im Agentenprotokoll und lokal unter `.pruefung/nachtlauf-abgleich-2026-11-28/`.
 
 ## Q-Codex-Nachtlaufabgleich-Fortsetzung – 2026-11-28
 

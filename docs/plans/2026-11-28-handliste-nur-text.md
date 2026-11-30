@@ -4,6 +4,14 @@
 
 **Ziel:** Auf `/admin/ranglisten` fügt der Admin nur noch den kopierten Text einer Website ein. Alles andere (Listenname, Herausgeber, Jahr, Quell-Link, Kategorie, Sichtbarkeit, Lizenzvermerk) kommt automatisch aus dem gewählten Link der Linksammlung (`stoebern_links`, `art='einfuegen'`).
 
+## Fortsetzung und Präzisierung – 2026-11-28
+
+Nutzer bestätigt 029 mit „Ist drin“. Fortsetzung ab Task 2; eigene echte SQL-Abnahme von 029 dadurch nicht nachgewiesen. Kategorien/Herausgeber der echten Links trägt weiterhin Claude ein.
+
+Auf Rückfrage zur tatsächlichen bestehenden Darstellung wählt der Nutzer ausdrücklich „Firmenkacheln mit den neuen Top-Stufen und der neuen Reihenfolge (empfohlen)“. Das geht der Annahme einer seitenweise sortierten Stellenliste in Task 4 vor. Die Firmenkacheln laden bereits alle Stellen-/Zuordnungsseiten vor der Gruppierung (`ladeListenAnsicht`); die neue Gesamtwertung wird deshalb über den vollständigen Firmenbestand gebildet, nicht auf einer einzelnen Trefferseite. Keine Migration 030 und keine neue SQL-Sortierung nötig; bestehende SQL-/RLS-Regeln bleiben unverändert. Einzelne Listen behalten genaue Plätze. Ohne Einzelliste eine Kachel je Firma mit höchstens zwei Kategorien und „+N weitere“ statt Wiederholungen je Liste; vorhandenes Aufklappen bleibt.
+
+Tasks 2–4 lokal umgesetzt; vollständige Offline-Tests, Typprüfung, isolierter Produktionsbuild und Browserprüfung 1280/390 grün (Zahlen/Befehle im Agentenprotokoll). Zusätzlich zu Task 2 wird bei weiteren nummernlosen Textteilen die bestehende Ausgabe gelesen, damit neue Firmen hinter dem bisherigen höchsten Rang anschließen und bestehende Ränge erhalten bleiben. Exakte, bereits validierte Firmennamen verwenden, keine Gleichsetzung unterschiedlicher Rechtsformen. Kein Push; Claude ergänzt echte Link-Metadaten und prüft unabhängig. Echte Groq-/SQL-/Importabnahme nicht als durchgeführt markieren.
+
 **Anlass (Nutzer 2026-11-28, Wortlaut):** „Es sollen nicht so viele Felder Pflicht sein. Die Nutzungserlaubnis z.b. ist unnötig. Wir haben bereits festegestellt, dass wir hier in einer Grauzone arbeiten. Das selbe gilt für Herausgeber etc. Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“. Entscheidungen Q375–Q378; Anzeige/Sortierung nach Fragerunde Q379–Q399 (Nutzer 2026-11-28: „Eigentlich ist mir ja egal, ob eine Firma auf Platz 1 oder 3 ist, es geht mir darum, dass sie krass ist. Wie wäre es, wenn wir statt den genauen Platz sowas wie Top 3, Top 10, Top 20, etc. haben? Dann wird das sortieren auch einfacher weil wir einfach am Anfang die, die in mehreren Listen oben vorkommen, und dann alle die in einer liste oben kommen, dann rest z.b.“).
 
 ## Global Constraints
@@ -17,6 +25,8 @@
 - Kanban-Animationen unverändert. Keine neuen Pakete.
 
 ## Task 1: Migration 029 – Kategorie und Herausgeber je Link
+
+Stand Codex 2026-11-28: Migration und synthetische SQL-Probe `tests/sql/link_kategorie.sql` vorbereitet; Offline-Vertragsprüfungen grün. Lokale echte PostgreSQL-Ausführung noch offen: psql/postgres/initdb sowie Docker/WSL nicht gefunden, keine Installation oder echte Datenbankverbindung vorgenommen. Task 1 deshalb noch nicht vollständig abgenommen. Vor produktivem Einspielen zuerst mit Claude auf einem leeren lokalen Wegwerf-Postgres 001–029, 029 zweimal und SQL-Probe prüfen. Anschließend untenstehenden Haltepunkt erfüllen; Tasks 2–4 nicht begonnen.
 
 - `supabase/migrations/029_link_kategorie.sql`: `alter table public.stoebern_links add column if not exists kategorie text, add column if not exists herausgeber text;` mit Checks wie bestehende Spalten (`kategorie` nur Werte aus `web/lib/listen-kategorien.ts` oder `null`; `herausgeber` 1–200 Zeichen oder `null`). Wiederholbar (`if not exists`, Checks per `drop constraint if exists`). Keine Grant-/Policy-Änderung.
 - Offline-Test mit lokalem Postgres wie bei den bisherigen Migrationen (001–029, 029 zweimal).

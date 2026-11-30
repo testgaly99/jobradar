@@ -18,7 +18,7 @@ import { SendeKnopf, TrotzdemForm } from "../../bewerbungen/knoepfe";
 import { offlineSeit } from "@/lib/offline";
 import { AbschnitteMitBedeutung, WichtigZaehler } from "../../wichtig-bedeutung";
 import Ranglisten from "../../ranglisten";
-import { ladeRankingZuordnungen } from "@/lib/rankings";
+import { ladeRankingZuordnungen,ladeListenKategorien } from "@/lib/rankings";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
 import CvAbgleichStart from "../../cv-abgleich-start";
 import { hatAbgleich } from "@/lib/cv-ergebnis";
@@ -43,7 +43,8 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const firma = j.unternehmen ?? "";
   const firmaMeta=nutzer?await sb.from('companies').select('name,herkunft').eq('name',firma).maybeSingle():{data:null,error:null};
   const wunsch=nutzer?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',nutzer.id).eq('unternehmen',firma).maybeSingle():{data:null,error:null};
-  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer, [firma]);
+  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer?.admin, [firma]);
+  const listenKategorien=await ladeListenKategorien(sb,!!nutzer?.admin);
   const leer = { data: null, error: null };
   const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg] = await Promise.all([
     nutzer ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,
@@ -89,7 +90,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
       <h1>{j.titel}</h1>
       <p className="firma" style={{ "--firma-h": firmenFarbe(j.unternehmen) } as React.CSSProperties}>{j.unternehmen}</p>
       {offline && <p><span className="chip chip-offline">Offline seit {datumDe(offline)}</span></p>}
-      <Ranglisten zuordnungen={ranglisten.zuordnungen} />
+      <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} zuordnungen={ranglisten.zuordnungen} />
       {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}
       {nutzer && (
         <Ueberblick ki={ki} ohne={kr.data?.ki_modell === "fehler" ? "Für diese Anzeige gibt es keine Zusammenfassung." : "Zusammenfassung folgt."} sprachen={sprachen} />

@@ -8,13 +8,48 @@ import { readFileSync } from 'node:fs';
 test('fünf Rangformate bleiben exakt erhalten', () => {
   assert.deepEqual(leseRangZeilen('1. Beispiel A\n2) Beispiel B\n3 Beispiel C\nPlatz 4: Beispiel D\n#5 Beispiel E').map(z=>z.rang), [1,2,3,4,5]);
 });
-test('80 Prozent, Teilegrenze und doppelte Firmen', async () => {
+test('80 Prozent, lange Texte und doppelte Firmen', async () => {
   assert.equal(leseRangZeilen('1. A\n2. B\nÜberschrift').length, 0);
   let calls=0;
   const groq=async()=>{ calls++; return [{rang:4,firma:'Beispiel AG'},{rang:2,firma:'Beispiel AG'}]; };
   assert.equal((await leseListe('Fließtext',groq)).eintraege[0].rang,2);
-  assert.equal((await leseListe('x'.repeat(12001),groq)).eintraege.length,0);
-  assert.equal(calls,1);
+  assert.equal((await leseListe('x'.repeat(12001),groq)).eintraege.length,1);
+  assert.equal(calls,4);
+});
+
+test('Ballast entfernen, namenlose Ränge aus Reihenfolge oder Alphabet ableiten',async()=>{
+  let roh='';
+  const groq=async(text:string)=>{roh=text; return text.split('\n').map(firma=>({firma,rang:null}));};
+  const a=await leseListe('Zeta AG\nZeta logo\n2026\n$396M\n€1,2 Mrd.\n15%\nTechnology 42\nAlpha AG',groq);
+  assert.equal(roh,'Zeta AG\nAlpha AG');
+  assert.deepEqual(a.eintraege.map(z=>z.rang),[1,2]);
+  const b=await leseListe('alpha AG\nBeta AG',groq);
+  assert.deepEqual(b.eintraege.map(z=>z.rang),[null,null]);
+});
+
+test('Stücke bleiben klein, 429 wird einmal wiederholt und danach Teilvorschau geliefert',async()=>{
+  let calls=0,wartet=0;
+  const groq=async(text:string)=>{
+    assert.ok(text.length<=6000); calls++;
+    if(calls>1) throw Object.assign(new Error('Limit'),{status:429,warteMs:10});
+    return [{firma:'Zeta AG',rang:null}];
+  };
+  const a=await leseListe(('Zeile '.repeat(500)+'\n').repeat(3),groq,async()=>{wartet++;});
+  assert.equal(calls,3); assert.equal(wartet,1);
+  assert.equal(a.eintraege.length,1); assert.match(a.hinweis!,/Nur ein Teil erkannt \(1 Firmen\)/);
+});
+
+test('Höchstens 200 eindeutige Firmen; keine weiteren Groq-Aufrufe',async()=>{
+  let calls=0;
+  const a=await leseListe(('Text '.repeat(1000)+'\n').repeat(3),async()=>{
+    calls++; return Array.from({length:200},(_,i)=>({firma:'Firma '+i,rang:null}));
+  });
+  assert.equal(calls,1); assert.equal(a.eintraege.length,200);
+});
+
+test('Groq reicht 429 mit begrenzter Wartezeit an den Import weiter',async()=>{
+  await assert.rejects(()=>erkenneListe('Beispiel AG',async()=>new Response('',{status:429,headers:{'retry-after':'3600'}}),'synthetisch'),
+    (e:unknown)=>!!e&&typeof e==='object'&&'warteMs' in e&&e.warteMs===30000);
 });
 const eingabe={name:'Beispiel Liste',herausgeber:'Beispiel',jahr:2026,quelle_url:'https://example.org/list',lizenz:'Eigene Freigabe',sichtbarkeit:'admin',kategorie:'Innovation'};
 test('Zuordnung ist eindeutig; Jahr und Kategorie werden validiert',()=>{

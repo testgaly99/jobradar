@@ -1,5 +1,9 @@
 # Vorbereitete Datenbankabnahme – noch nicht ausgeführt
 
+## Migration 029 – Link-Kategorie und Herausgeber (2026-11-28)
+
+Nur für das neue künstliche lokale Wegwerf-System wie unten beschrieben: Migrationen 001–029 in Reihenfolge, 029 anschließend ein zweites Mal anwenden. `tests/sql/link_kategorie.sql` prüft danach optionale Werte, gültige Kategorien, Herausgebergrenzen und Ablehnung ungültiger Werte; Testdaten werden zurückgerollt. Die Datei verlangt den festen Datenbanknamen, persistente Testkennung und Sitzungskennung. Keine echte Supabase-Verbindung verwenden. PostgreSQL ist in der aktuellen Codex-Umgebung nicht verfügbar; diese Abnahme ist vorbereitet, noch nicht ausgeführt. Die statischen Python-Prüfungen ersetzen sie nicht. Vor produktivem Einspielen mit Claude nachholen.
+
 Entwickleranleitung für Paket 12/13. Der Nutzer startet keine regelmäßigen Prüfungen von Hand. Die folgenden Verbindungs-/Einrichtungsschritte sind **nicht freigegeben oder ausgeführt**. Kein Werkzeug wurde installiert. Echte Supabase-Verbindung, lokale Zugangsdaten und Sicherungen echter Nutzerdaten bleiben ausgeschlossen.
 
 Korrektur vom 2026-11-16: Start-/Rechte-/Ergebnisprüfungen bleiben auch unter Python `-O`/`-OO` aktiv. Die vorbereitete HTTP-Fixture mischt jetzt alle fünf Größenklassen zyklisch über die IDs und verteilt die Stellen auf drei Erstdaten. Je Klasse entstehen 201, je Größen-/Datumsgruppe 67 Treffer. Der Prüfer erwartet diese Reihenfolge unabhängig durch feste Startgruppen; reine ID-/Datumssortierung reicht nicht mehr. Die vorhandenen 1005 Treffer, zwei Listen und 502 Senior-/Berlin-Treffer bleiben erhalten. Eine ältere künstliche Fixture nicht weiterverwenden; für die spätere Abnahme die korrigierte Datei im leeren isolierten Testschema anwenden. Noch kein SQL-/PostgREST-Lauf durchgeführt.

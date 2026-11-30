@@ -6,7 +6,45 @@ export type RankingKatalog = { listen: RankingListe[]; verfuegbar: boolean; fehl
 export type RankingZuordnung = {
   unternehmen: string; liste_id: string; name: string; jahr: number; rang: number | null; quelle_url: string; lizenz: string;
 };
+
+export function rangStufe(rang:number|null):3|10|20|50|100|200 {
+  return ([3,10,20,50,100,200] as const).find(s=>rang!==null&&rang<=s)??200;
+}
+export function rankingWerte(zu:RankingZuordnung[],kategorien:Map<string,string>,bereich:string[]=[]) {
+  const listen=new Map(zu.filter(z=>!bereich.length||bereich.includes(kategorien.get(z.liste_id)??'')).map(z=>[z.liste_id,z]));
+  const werte=[...listen.values()];
+  const oben=werte.filter(z=>z.rang!==null&&z.rang<=10).length;
+  return {gruppe:oben>=2?1:oben===1?2:werte.length?3:4,
+    stufe:Math.min(200,...werte.map(z=>rangStufe(z.rang))),oben,gesamt:werte.length};
+}
+export function vergleicheRanking(a:ReturnType<typeof rankingWerte>&{firma:string},b:ReturnType<typeof rankingWerte>&{firma:string}) {
+  return a.gruppe-b.gruppe||a.stufe-b.stufe||b.oben-a.oben||b.gesamt-a.gesamt||a.firma.localeCompare(b.firma,'de');
+}
+export function rankingStufenText(zu:RankingZuordnung[],kategorien:Map<string,string>,bereich:string[]=[],einzelliste?:string):string[] {
+  if(einzelliste) {
+    const z=zu.find(z=>z.liste_id===einzelliste);
+    return z?[z.rang===null?'Top 200':`Platz ${z.rang}`]:[];
+  }
+  const kats=[...new Set(zu.map(z=>kategorien.get(z.liste_id)).filter((k):k is string=>!!k))];
+  kats.sort((a,b)=>Number(bereich.includes(b))-Number(bereich.includes(a))||RANKING_KATEGORIEN.indexOf(a as typeof RANKING_KATEGORIEN[number])-RANKING_KATEGORIEN.indexOf(b as typeof RANKING_KATEGORIEN[number]));
+  const text=kats.slice(0,2).map(k=>{
+    const w=rankingWerte(zu,kategorien,[k]);
+    return `${k} · Top ${w.stufe}${w.oben>=2?` (${w.oben} Listen)`:''}`;
+  });
+  if(kats.length>2) text.push(`+${kats.length-2} weitere`);
+  return text;
+}
 const SEITE = 500;
+export async function ladeListenKategorien(sb:SupabaseClient,admin:boolean):Promise<Map<string,string>> {
+  const result=new Map<string,string>();
+  if(!admin) return result;
+  for(let von=0;;von+=SEITE) {
+    const {data,error}=await sb.from('ranking_listen').select('id,kategorie').order('id').range(von,von+SEITE-1);
+    if(error) return new Map();
+    for(const z of data??[]) if(z.kategorie) result.set(z.id,z.kategorie);
+    if((data??[]).length<SEITE) return result;
+  }
+}
 const fehlt = (code?: string) => ["PGRST202", "42883", "42P01"].includes(code ?? "");
 
 // Die Anmeldung entscheidet vor jeder Abfrage. Gäste können Listenparameter auch per Hand in die Adresse schreiben.

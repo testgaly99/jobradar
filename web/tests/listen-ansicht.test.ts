@@ -26,22 +26,39 @@ test("Liste ohne Rang: größte Firma zuerst, unbekannte Größe zuletzt, dann N
 
 test("Firma ohne passende Stelle und leere Liste fehlen", () => {
   const b = gruppiere([z("A", "dax", 1), z("B", "dax", 2), z("C", "mdax", 1)], stellen(["A", 1]), new Map(), leer, "alle", kat);
-  assert.deepEqual(b.map((x) => x.id), ["dax"]);
+  assert.deepEqual(b.map((x) => x.id), ["alle"]);
   assert.deepEqual(b[0].kacheln.map((k) => k.firma), ["A"]);
 });
 
-test("alle: DAX vor MDAX vor SDAX vor TecDAX, Firma in DAX und TecDAX in beiden", () => {
+test("alle: gemeinsame Firmenkacheln, mehrere Top-10-Listen zuerst", () => {
   const zu = [z("X", "tecdax", 5), z("X", "dax", 3), z("Y", "sdax", 1), z("Z", "mdax", 1)];
   const b = gruppiere(zu, stellen(["X", 2], ["Y", 1], ["Z", 1]), new Map(), leer, "alle", kat);
-  assert.deepEqual(b.map((x) => x.id), ["dax", "mdax", "sdax", "tecdax"]);
-  assert.equal(b[0].kacheln[0].firma, "X");
-  assert.equal(b[3].kacheln[0].firma, "X");
+  assert.deepEqual(b.map((x) => x.id), ["alle"]);
+  assert.deepEqual(b[0].kacheln.map(k=>k.firma),["X","Y","Z"]);
+  assert.match(b[0].kacheln[0].hinweis!,/Top 3 \(2 Listen\)/);
 });
 
-test("alle: Kategorien in Katalogreihenfolge, unbekannte Liste nach den bekannten, dann Name", () => {
+test("alle: maximal zwei Kategorien plus weitere, keine Listennamen", () => {
   const zu = [z("A", "index", null), z("A", "neu-boerse", 1, "Neu"), z("A", "dax", 1), z("A", "top", 1)];
   const b = gruppiere(zu, stellen(["A", 1]), new Map(), leer, "alle", kat);
-  assert.deepEqual(b.map((x) => x.id), ["top", "dax", "neu-boerse", "index"]);
+  assert.equal(b[0].kacheln.length,1);
+  assert.equal(b[0].kacheln[0].hinweis,'Top-Arbeitgeber · Top 3 · Börsennotiert · Top 3 (2 Listen) · +1 weitere');
+});
+
+test('Freunde erhalten keine Stufen oder genauen Plätze',()=>{
+  const b=gruppiere([z('A','top',1)],stellen(['A',1]),new Map(),leer,'alle',kat,'ab',[],false);
+  assert.equal(b[0].kacheln[0].hinweis,'Top-Arbeitgeber');assert.equal(b[0].kacheln[0].rang,null);
+  assert.equal(gruppiere([z('A','top',1)],stellen(['A',1]),new Map(),leer,'top',kat,'ab',[],false)[0].kacheln[0].rang,null);
+});
+
+test('Kategoriefilter bewertet Kacheln global nur anhand passender Listen',()=>{
+  const kategorien=new Map([['a','Innovation'],['b','Innovation'],['c','Top-Arbeitgeber']]);
+  const zu=[z('A','a',5),z('A','c',3),z('B','a',4),z('B','b',5)];
+  const alle=gruppiere(zu,stellen(['A',1],['B',1]),new Map(),leer,'alle',kategorien);
+  const gefiltert=gruppiere(zu,stellen(['A',1],['B',1]),new Map(),leer,'alle',kategorien,'ab',['Innovation']);
+  assert.deepEqual(alle[0].kacheln.map(k=>k.firma),['A','B']);
+  assert.deepEqual(gefiltert[0].kacheln.map(k=>k.firma),['B','A']);
+  assert.match(gefiltert[0].kacheln[0].hinweis!,/^Innovation/);
 });
 
 test("einzelne Liste zeigt nur diese", () => {

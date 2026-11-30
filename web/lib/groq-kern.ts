@@ -23,6 +23,11 @@ export async function erkenneListe(text: string, holen: typeof fetch = fetch, ke
     const r=await holen('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${key}`},
       body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:PROMPT_LISTE},{role:'user',content:text}],response_format:{type:'json_object'},reasoning_effort:'low',temperature:0}),signal:AbortSignal.timeout(20000)});
+    if(r.status===429) {
+      const retry=r.headers.get('retry-after');
+      const sek=retry && /^\d+(?:\.\d+)?$/.test(retry)?Number(retry):retry?(Date.parse(retry)-Date.now())/1000:1;
+      throw Object.assign(new Error('Groq-Minutengrenze'),{status:429,warteMs:Math.max(1000,Math.min(30000,Number.isFinite(sek)?sek*1000:1000))});
+    }
     if(!r.ok) return null;
     const j=JSON.parse((await r.json()).choices[0].message.content);
     if(!Array.isArray(j.eintraege)||j.eintraege.length>1000) return null;
@@ -36,7 +41,10 @@ export async function erkenneListe(text: string, holen: typeof fetch = fetch, ke
       if(!belegt.test(original)) return null;
     }
     return j.eintraege;
-  } catch { return null; }
+  } catch(e) {
+    if(e && typeof e==='object' && 'status' in e && e.status===429) throw e;
+    return null;
+  }
 }
 
 export async function erkenneFirmaTitel(
