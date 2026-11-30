@@ -1,5 +1,9 @@
 # STATUS
 
+## Offenes Claude-To-do: Workday und SmartRecruiters erneut verifizieren – 2026-11-30
+
+- [ ] **Claude prüft Workday und SmartRecruiters erneut und unabhängig.** Je System zwei aktuelle Arbeitgeberformulare und die dort verlinkten Bedingungen prüfen, insbesondere die tatsächliche Geltung von Workday-Bedingungen. Feld-/Datei-Zuordnung und zugängliche Bestätigungsmerkmale nachvollziehbar belegen; keine echte Bewerbung absenden. Je System ein eigenes Ergebnis mit Datum, Quellen und Begründung „Ausfüllhilfe freigeben / gesperrt lassen / weiter ungeklärt“ dokumentieren. Codex' Vorprüfung ist Ausgangsmaterial, kein Ersatz für diese erneute Prüfung. Fehlende Zugänglichkeit ausdrücklich als ungeklärt festhalten. **Bis zum dokumentierten Ergebnis bleiben beide Systeme gesperrt.** Nutzerauftrag ausdrücklich erfasst; noch nicht erledigt.
+
 ## Nr. 11a – Erweiterung 0.2.0 lokal gebaut – 2026-11-30
 
 Auf „Weiter mit rweiterung zum Ausfüllen und Claudes Formularprüfung.“ und „Continue“ Tasks 6–8 lokal umgesetzt. Tab-gebundene Übergabe, ausgewählte Dokumente, vorsichtiges Befüllen eindeutiger Felder, Konto-Merker, manuelle Bestätigung und Rückgängig sind verbunden. Automatische Bestätigung nur nach tatsächlichem Nutzer-Absenden und innerhalb von 60 Sekunden; Passwort, Einwilligungen und bereits ausgefüllte Felder bleiben unangetastet. Keine fremden Weiter-/Absenden-Knöpfe werden betätigt. Profil und Konto-Merker sind zusätzlich als eigene JSON-Datei exportierbar.
@@ -235,6 +239,7 @@ Jeder Punkt bekommt vor dem Bau eine eigene Klärung. In den Backlog: Einstiegs-
 
 | Paket / Bezug | Noch mit Claude zu erledigen | Voraussetzung / Nachweis |
 |---|---|---|
+| Bewerben-Helfer, Nr. 11a / Workday und SmartRecruiters | **Offen: beide Systeme erneut und unabhängig verifizieren**, einschließlich aktueller Arbeitgeberformulare, dort geltender Bedingungen und technischer Merkmale. Codex' Vorprüfung nicht ungeprüft übernehmen. | Nutzerauftrag 30.11.; je System zwei aktuelle Formulare, datierte Quellen und begründetes Freigabe-/Sperr-/Ungeklärt-Ergebnis im Rechercheprotokoll. Kein echtes Absenden; bis dahin beide gesperrt. |
 | Erweiterung verteilen, Nr.0a / To-do45 | Download auf der veröffentlichten Website prüfen; neue Erweiterung0.1.1 laden und Kurzlink-Sperre im echten Browser bestätigen. | Genehmigtes Hochladen und fertiger Vercel-Build; tatsächliche Installation durch Nutzer. |
 | Link-Schnellstart, Nr.1 / To-do36 | Echte Karriereseiten-Links prüfen, Anstoß von „Anzeigen lesen“, spätere Ergänzung und Datenschutz der öffentlichen Logs kontrollieren. | Aktuelle Nutzerlinks, gegebenenfalls Q246; Morgenprüfung des Nachrüstens. |
 | Sprachniveau, Nr.4 | Erkennung an neuen echten Anzeigen messen und Morgenlauf prüfen. | Migration013 bereits geprüft; keine erneute Migration als offen führen. |

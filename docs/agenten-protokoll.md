@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30, 19:50 MEZ – Codex – Erneute Claude-Prüfung ausdrücklich offen erfasst
+
+- Auftrag: „Halte die unabhängige Prüfung von Workday und Smartrecruiters als offenes To Do für Claude fest. Ich möchte, dass er das erneut verifiziert“.
+- Geändert: `docs/STATUS.md` (prominentes offenes To-do und Claude-Tabelle), `docs/ENTSCHEIDUNGEN.md`, `docs/fragen-und-antworten.md`, `docs/codex-warteschlange.md`, `docs/superpowers/plans/2026-11-19-bewerben-helfer.md`, `docs/bewerben-formularpruefung-2026-11-30.md` und dieses Protokoll. Workday und SmartRecruiters jeweils erneut unabhängig durch Claude anhand aktueller Arbeitgeberformulare/Bedingungen prüfen lassen; datierte Quellen und getrennte begründete Ergebnisse verlangen. Keine Erledigung oder Freigabe vorweggenommen, Sperren bleiben bestehen.
+- Prüfung: reiner Dokumentationsabgleich und `git diff --cached --check`; keine neuen Programmtests erforderlich, kein Laufzeitcode geändert. Keine erneute Webrecherche, Live-Abfrage oder Nachricht an Claude; keine Veröffentlichung. Vorbestehende Firmen-CSV-Änderungen ungestaged erhalten. Keine Abweichung vom Auftrag. Lokaler Dokumentationscommit „Doku: Erneute Claude-Prüfung beider Bewerbungssysteme vormerken“ (Agent: Codex).
+
 ## 2026-11-30, 19:45 MEZ – Codex – Nr. 11a Erweiterung und öffentliche Formularvorprüfung
 
 - Auftrag im Wortlaut: „Weiter mit rweiterung zum Ausfüllen und Claudes Formularprüfung.“; Fortsetzung „Continue“. Tasks 0/6–8 innerhalb dieser Freigabe lokal bearbeitet. Öffentliche Vorprüfung durch Codex, keine unabhängige Claude-Abnahme behauptet. Keine neue Start-/Migrationseinspielfrage, kein Wechsel zu Nr. 11b.

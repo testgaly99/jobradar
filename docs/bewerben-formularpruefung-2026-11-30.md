@@ -1,5 +1,7 @@
 # Öffentliche Formularvorprüfung – 30.11.2026
 
+**Ausdrücklich offen für Claude (Nutzerauftrag 30.11.2026):** Workday und SmartRecruiters erneut und unabhängig verifizieren. Je System zwei aktuelle Arbeitgeberformulare, dort geltende/verlinkte Bedingungen und technische Merkmale prüfen; datierte Quellen und eigenes begründetes Ergebnis „freigeben / gesperrt lassen / ungeklärt“ nachtragen. Insbesondere Workday-Verweis/Geltungsbereich und tatsächlich aktive SmartRecruiters-Formulare erneut untersuchen. Nicht zugängliche Nachweise offen lassen, keine echte Bewerbung absenden. Bis zum dokumentierten Ergebnis beide Systeme gesperrt; die folgende Codex-Vorprüfung ist keine abschließende Claude-Abnahme.
+
 Auf Nutzerauftrag durch Codex, nicht durch Claude. Nur bereitgestellte Websuche, keine Nutzer-IP, Anmeldung, Eingabe oder Bewerbung. Dies ist eine dokumentierte technische Bauentscheidung, keine pauschale rechtliche Zusage und keine unabhängige Live-Abnahme. Arbeitgeberbedingungen können zusätzlich gelten. Fixtures werden frei nachgebaut, kein fremdes HTML übernommen.
 
 | System | Öffentliche Proben | Ergebnis für die lokale Ausfüllhilfe |

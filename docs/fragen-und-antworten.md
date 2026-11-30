@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-11a-Claude-Nachprüfung – 2026-11-30
+
+- Nutzerauftrag im Wortlaut: „Halte die unabhängige Prüfung von Workday und Smartrecruiters als offenes To Do für Claude fest. Ich möchte, dass er das erneut verifiziert“.
+- Verbindlich offen festhalten: Claude soll beide Systeme erneut und unabhängig anhand aktueller Arbeitgeberformulare und dort geltender Bedingungen prüfen und je System ein belegtes Ergebnis dokumentieren. Codex' Vorprüfung bleibt Vorarbeit; die erneute Prüfung ist nicht erledigt. Bis zum Ergebnis beide Systeme gesperrt lassen. Keine eigene erneute Recherche oder Freigabe durch diesen Dokumentationsauftrag.
+
 ## Q-Codex-11a-Erweiterung – 2026-11-30
 
 - Nutzerauftrag im Wortlaut: „Weiter mit rweiterung zum Ausfüllen und Claudes Formularprüfung.“

@@ -1,5 +1,12 @@
 # Bewerben-Helfer Implementation Plan
 
+## Ausdrücklich offenes Claude-To-do – 2026-11-30
+
+- [ ] **Workday erneut unabhängig verifizieren:** zwei aktuelle Arbeitgeberformulare, tatsächlich verlinkte/geltende Bedingungen und deren Reichweite sowie Feld-/Datei- und zugängliche Bestätigungsmerkmale prüfen. Datum, Quellen und begründetes Ergebnis „freigeben / gesperrt lassen / ungeklärt“ im Rechercheprotokoll nachtragen. Kein echtes Absenden; bis dahin gesperrt.
+- [ ] **SmartRecruiters erneut unabhängig verifizieren:** zwei aktuelle aktive Arbeitgeberformulare, dort geltende Bedingungen sowie Feld-/Datei- und zugängliche Bestätigungsmerkmale prüfen. Datum, Quellen und begründetes Ergebnis wie oben dokumentieren. Abgelaufene/unzugängliche Formulare ersetzen keinen Nachweis; kein echtes Absenden, bis dahin gesperrt.
+
+Ausdrücklicher Nutzerauftrag: „Ich möchte, dass er das erneut verifiziert“. Codex' bisherige Vorprüfung dient nur als Ausgangspunkt; beide Aufgaben bleiben bis zu Claudes dokumentierter unabhängiger Prüfung offen.
+
 ## Erweiterungsauftrag – 2026-11-30
 
 Nutzer beauftragt ausdrücklich Erweiterung und bisher Claude zugeordnete Formularprüfung. Öffentliche Vorprüfung nun durch Codex per bereitgestellter Websuche, keine unabhängige Claude-Abnahme behaupten. Tasks 6–8 lokal fortsetzen, bekannte Sperren nicht durch den allgemeinen Adapter umgehen. Tests mit vorhandenem Chrome und künstlichen Formularen statt neuer jsdom-Abhängigkeit; kein neuer Dienst oder Live-Abruf von der Nutzer-IP. Freigabestand/Belege gesondert dokumentieren; unzugängliche Formularmerkmale nicht erfinden.
