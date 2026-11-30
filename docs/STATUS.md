@@ -1,5 +1,11 @@
 # STATUS
 
+## Verbindliche gemeinsame Sitzungsübergabe eingeführt – 2026-11-30
+
+Auf ausdrücklichen Nutzerauftrag neue [`HANDOFF.md`](../HANDOFF.md) im Projektstamm angelegt und dauerhafte Regeln in `AGENTS.md` und `CLAUDE.md` ergänzt. Beide Agenten müssen dieselbe Datei zu Beginn/nach Reset vollständig lesen, mit Code/Git abgleichen und nach jedem wesentlichen Schritt sowie vor jeder finalen Antwort pflegen. Sechs feste Abschnitte enthalten Ziel/Anforderungen, Stand, genaue Dateien, Änderungen/Gründe, Fehlversuche und nächste Schritte. Bestehende Regeln unverändert erhalten; Detaildokumente, Haltepunkte, Datenschutz und Freigabegrenzen gelten zusätzlich. Kein neuer Hook, Dienst oder Werkzeug erforderlich.
+
+Aktuelle 11a-/Nr.-14-Stände, Prüfgrenzen, Workday-/SmartRecruiters-Nachprüfung, vorbestehende CSV-Änderungen und P35 in die Übergabe übernommen. Originalregeln gegen Git-Vorstand sowie Struktur, gemeinsame Verweise und dokumentierte Dateipfade geprüft. Reiner Dokumentationsauftrag, kein weiterer Funktionsbau und keine Veröffentlichung. Ausführliche Prüfung im Agentenprotokoll.
+
 ## Zeitschätzung nach aktuellem Baufortschritt – 2026-11-30
 
 Auf Nutzerfrage zum bisherigen Tempo: grobe Planung für den konkret beschriebenen Umfang einschließlich Version 2, keine gemessene Arbeitszeit oder Terminzusage. Nr. 14 und Bewerben-Helfer sind inzwischen lokal gebaut, unabhängige Abnahmen/Veröffentlichung aber noch offen. Verbleibend ungefähr **35–60 produktive Agentenstunden plus 5–10 Stunden Nutzermitwirkung**: Stabilisierung/Firmen-/Veröffentlichungsabnahmen grob 10–18, Bewerbungsformular/Erinnerungen 4–7, Phase-5-Filter 6–10, Pendelzeit 4–8, Gmail/Kalender 7–12, Linksammlung B 3–5; gerundete Gesamtspanne, überlappende Abnahmen nicht doppelt zählen.
@@ -304,6 +310,8 @@ Regel (Nutzer 2026-11-25: „Do I have to remind you to check these things? I fe
 Allgemeine Nutzer-Klicktests4/14 bleiben in ihrer bisherigen Liste. Keine der zurückgestellten Prüfungen gilt durch das Aufschieben als bestanden. Neue Codebefunde werden später beim jeweiligen Paket ergänzt. Keine Live-Aktion oder Veröffentlichung aus dieser Entscheidung abgeleitet.
 
 ## Nächster Schritt
+
+**Sitzungsstart ab 2026-11-30:** Zuerst [`HANDOFF.md`](../HANDOFF.md) vollständig lesen, anschließend vorgeschriebene Detaildokumente; Zweig/Arbeitsbaum und dokumentierte nächste autorisierte Aktion abgleichen. Die neue Übergabepflicht ändert keine Paketfreigabe. Aktueller Funktionsstand bleibt am nachstehenden Claude-Abnahmehalt, kein selbsttätiger Start von Nr. 11b.
 
 **Stand 2026-11-30 (Nr. 11a, Erweiterung):** Website und Erweiterung 0.2.0 aus Tasks 1–8 lokal gebaut und künstlich geprüft; unabhängige Endabnahme fehlt. Claude prüft zuerst die [öffentliche Formularvorprüfung](bewerben-formularpruefung-2026-11-30.md), Änderungen und isolierte SQL-/RLS-Probe aus dem [Bauplan](superpowers/plans/2026-11-19-bewerben-helfer.md). Anschließend vollständiger Ablauf mit Wegwerf-Konto/lokaler Testseite, echte freigegebene Arbeitgeberformulare nur bis zum Ausfüllen ohne Absenden. Workday/SmartRecruiters bis belastbarer Freigabe gesperrt lassen, tatsächliche Bestätigungsmerkmale noch offen. Migration **030** laut Nutzer eingespielt, nicht erneut anfordern. Nach separat freigegebener Veröffentlichung Erweiterung neu laden, neue HTTPS-Berechtigung bestätigen und App-Seite neu laden. Nr. 14/P35 bleiben wie übergeben; vor jedem Push P35, keine Veröffentlichung durch Codex. Nr. 11b nicht automatisch beginnen.
 

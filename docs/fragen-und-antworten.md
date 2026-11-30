@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Persistente-Übergabe – 2026-11-30
+
+- Nutzer übergibt einen vollständigen englischen Ausführungsauftrag als Textanhang, beginnend im Wortlaut: „Establish a mandatory, persistent, and tool-independent session handoff protocol for this project.“ Abschließende Aufforderung im Wortlaut: „Do not merely acknowledge or summarize these instructions. Implement them in the project files.“ Diese Zitate sind Auszüge, keine behauptete vollständige Wiedergabe.
+- Beauftragt: bestehende `AGENTS.md`/`CLAUDE.md` ohne Verlust alter Regeln ergänzen und gemeinsame `HANDOFF.md` mit den sechs fest benannten Abschnitten erstellen. Gilt ab sofort für aktuelle/zukünftige Sitzungen und beide Agenten. Vollständige Startlektüre nach Reset/Wechsel, Abgleich mit Code/Git, Fortsetzung der autorisierten nächsten Aktion, unmittelbare Aktualisierung nach jedem wesentlichen Schritt einschließlich Fehlern/Tests/Anforderungsänderungen, Kontrolle vor jeder finalen Antwort. Keine Abhängigkeit von Gesprächshistorie/Automatik, keine erneute Nachfrage nach schon dokumentierten Informationen. Kompakte konsolidierte Fakten mit Zeit/Zweig/Agent, genauen Dateien, Entscheidungen/Gründen, Fehlversuchen und nächsten Schritten; Geheimnisse ausgeschlossen, neueste explizite Nutzeranweisung und tatsächlicher Stand maßgeblich.
+- `CLAUDE.md`-Änderung ist hier ausdrücklich verlangt und damit autorisiert; keine zusätzliche Bestätigung erforderlich. Umsetzung im Projektstamm des allein erlaubten Checkouts `jobradar-entwurf`. Bestehende Freigaben/Haltepunkte bleiben, keine Autorisierung für neue Funktionspakete, Live-Aktionen oder Veröffentlichung.
+
 ## Q-Codex-Zeitprognose – 2026-11-30
 
 - Nutzerfrage im Wortlaut: „Wenn wir in dem Tempo weiter arbeiten wie zuvor, wann ist alles geplante umgesetzt?“
