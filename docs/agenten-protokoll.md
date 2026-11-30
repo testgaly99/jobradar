@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30, 15:00 MEZ – Codex – Einspielen von 030 erfasst
+
+- Nutzermeldung „030 ist drin“ in STATUS, Entscheidungen, Fragenprotokoll, Warteschlange und Bewerben-Helfer-Plan aufgenommen; alte operative Einspielaufforderung korrigiert. Diese Dokumentation mit diesem Protokoll bildet den lokalen Commit „Doku: Migration 030 laut Nutzer eingespielt“ (`Agent: Codex`).
+- Keine Programmänderung und deshalb keine erneuten Programmtests. Dokumentationsdiff und Pfade geprüft; bestehende zwei Firmen-CSV-Änderungen bleiben unberührt. Keine Live-Datenbankprüfung, kein erneutes SQL-Ausführen, keine Veröffentlichung und keine Erweiterungsänderung.
+- Offen bleiben echte isolierte SQL-/RLS-/Wiederholbarkeitsabnahme sowie Claudes konkrete Freigaben und Formularmerkmale aus Task 0; Tasks 3–8 nicht erledigt. Nutzermeldung nicht als technische Abnahme oder neue Außenfreigabe behandelt.
+
 ## 2026-11-30, 14:58 MEZ – Codex – Nr. 11a Grundlagen vorgezogen
 
 - Auftrag: „Du kannst schonmal am nächsten Arbeitspaket arbeiten. Claude macht das morgen erst“. Nächstes Baupaket 11a begonnen, ohne erneute Startfrage. Task 0 ist weiterhin offen; nur unabhängige Grundlagen aus Tasks 1–2 vorgezogen. Kein vollständiger Bewerben-Helfer, Tasks 3–8 fehlen. Nr. 14 und bestehende Firmen-CSV-Änderungen erhalten.

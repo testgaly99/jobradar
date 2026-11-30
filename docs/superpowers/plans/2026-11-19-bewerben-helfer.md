@@ -1,5 +1,9 @@
 # Bewerben-Helfer Implementation Plan
 
+## Nutzermeldung Migration 030 – 2026-11-30
+
+„030 ist drin“: Migration laut Nutzer eingespielt; kein erneuter Einspielauftrag. Ältere Hinweise zum noch ausstehenden Einspielen sind damit überholt. Tatsächliche SQL-/RLS-/Wiederholbarkeitsabnahme bleibt unbestätigt; keine Live-Abfrage durch Codex. Task 0 und Tasks 3–8 bleiben offen, keine Erweiterungs-Neuladung jetzt erforderlich.
+
 ## Lokaler Beginn – 2026-11-30
 
 Nutzer beauftragt das nächste Arbeitspaket, während Claude Nr. 14 erst später übernimmt. Unabhängige Grundlagen vorziehen: wiederholbare Schema-Erweiterung als Datei und reine Berechnungen/Auswahl-/Nachfrageregeln. Task 0 (konkrete Adapterfreigaben und echte Feld-/Danke-Merkmale) ist nicht erledigt und bleibt bei Claude; keine systemspezifischen Adapter oder echte Autofill-Abnahme vorwegnehmen. Keine Erweiterungsberechtigungen/produktiven Daten ändern und keine neue Abhängigkeit installieren. Nr. 11a dadurch noch nicht insgesamt fertig.
@@ -135,4 +139,4 @@ istDankeSeite("https://x.example/apply", "Bitte füllen Sie alle Pflichtfelder a
 **Files:** Modify `web/app/datenschutz/page.tsx` (Satz aus Design Abschnitt 5), `browser-erweiterung/chrome/README.md` (neue Berechtigung, Neu laden, Grenzen), `docs/STATUS.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md`
 - [ ] Step 1: `cd web && npm test`, `node --test browser-erweiterung/chrome/vertrag.test.mjs browser-erweiterung/chrome/helfer.test.mjs`, `npm run build`, `npm run pruefe:build` → alle grün.
 - [ ] Step 2: Commit `Bewerben-Helfer: Datenschutz und Doku`.
-- [ ] Step 3: 🛑 Halt. Erst nach vollständigem Paket und isolierter SQL-Abnahme spielt der Nutzer Migration **030** ein und lädt die Erweiterung neu (Chrome fragt nach „alle Websites“). Claude prüft mit Wegwerf-Konto `…@example.com` und einer lokalen Test-Karriereseite den ganzen Ablauf (anlegen → vorbereiten → bewerben → ausgefüllt → Absenden auf der Testseite → „automatisch erkannt“ → Rückgängig → Nachfrage), dann auf je einer echten Seite der freigegebenen Systeme **nur bis zum Ausfüllen, ohne Absenden**; Wegwerf-Konto löschen.
+- [ ] Step 3: 🛑 Halt nach vollständigem Paket und isolierter SQL-Abnahme. Migration **030** ist laut Nutzer bereits eingespielt, nicht erneut anfordern. Nutzer lädt die fertig gebaute Erweiterung neu (Chrome fragt nach „alle Websites“). Claude prüft mit Wegwerf-Konto `…@example.com` und einer lokalen Test-Karriereseite den ganzen Ablauf (anlegen → vorbereiten → bewerben → ausgefüllt → Absenden auf der Testseite → „automatisch erkannt“ → Rückgängig → Nachfrage), dann auf je einer echten Seite der freigegebenen Systeme **nur bis zum Ausfüllen, ohne Absenden**; Wegwerf-Konto löschen.

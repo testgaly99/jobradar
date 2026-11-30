@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-030-eingespielt – 2026-11-30
+
+- Nutzermeldung im Wortlaut: „030 ist drin“.
+- Migration 030 als laut Nutzer eingespielt vermerken. Keine eigene Live-Prüfung, keine bestätigte isolierte SQL-/RLS-Abnahme oder Wiederholbarkeitsprüfung daraus ableiten. Kein erneutes Einspielen verlangen.
+- Paket 11a bleibt unvollständig; konkrete Adapterfreigaben und Formularmerkmale aus Claudes Task 0 fehlen weiterhin. Meldung ersetzt weder diese Prüfung noch Freigaben für Veröffentlichung oder echte Formulartests.
+
 ## Q-Codex-Naechstes-Paket – 2026-11-30
 
 - Nutzerauftrag im Wortlaut: „Du kannst schonmal am nächsten Arbeitspaket arbeiten. Claude macht das morgen erst“.
