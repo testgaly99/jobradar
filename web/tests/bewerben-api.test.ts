@@ -107,3 +107,11 @@ test('Nein leert nur die offene Nachfrage; geschlossene Anzeigen liefern kein pr
   const offline=umgebung({job_id:'offline'});assert.equal((await offline.anfrage('paket')).status,409);
   assert.ok(!offline.calls.some(c=>c.path.includes('/storage/')));
 });
+
+test('Konto-Merker für eingebettete Formulare sind nur in der eigenen App lesbar',async()=>{
+  const u=umgebung();
+  const r=await bewerbenAnfrage(new Request(ORIGIN+'/api/bewerberkonten?host=jobs.lever.co',{headers:{origin:ORIGIN}}),async()=>u.sb,'konto');
+  assert.equal(r.status,200);assert.deepEqual(await r.json(),{konto:null});
+  const c=u.calls.find(c=>c.path.endsWith('/bewerberkonten'))!;
+  assert.equal(c.url.searchParams.get('owner_id'),'eq.'+OWNER);assert.equal(c.url.searchParams.get('host'),'eq.jobs.lever.co');
+});

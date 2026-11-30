@@ -20,7 +20,7 @@ async function json(request:Request):Promise<Record<string,unknown>|null> {
 
 // Alle Wege prüfen selbst Sitzung und Origin; GET verändert den Helferzeitpunkt und braucht ebenfalls die App-Brücke.
 export async function bewerbenAnfrage(request:Request,client:()=>Promise<SupabaseClient>,aktion:Aktion,id?:string):Promise<Response> {
-  const methode=aktion==='paket'?'GET':aktion==='konto'&&request.method==='DELETE'?'DELETE':'POST';
+  const methode=aktion==='paket'||aktion==='konto'&&request.method==='GET'?'GET':aktion==='konto'&&request.method==='DELETE'?'DELETE':'POST';
   if(request.method!==methode)return fehler('Diese Methode ist nicht möglich.',405);
   const origin=request.headers.get('origin');
   if(origin!==new URL(request.url).origin&&!(methode==='GET'&&!origin&&request.headers.get('sec-fetch-site')==='same-origin'&&request.headers.get('x-jobradar')==='bewerben'))
@@ -32,8 +32,12 @@ export async function bewerbenAnfrage(request:Request,client:()=>Promise<Supabas
     const sb=await client(),{data:auth,error:authFehler}=await sb.auth.getClaims(),owner=auth?.claims?.sub;
     if(authFehler||typeof owner!=='string'||!istUuid(owner))return fehler('Bitte melde dich an.',401);
     if(aktion==='konto'){
-      const host=kontoHost(methode==='DELETE'?new URL(request.url).searchParams.get('host'):body.host);
+      const host=kontoHost(methode==='DELETE'||methode==='GET'?new URL(request.url).searchParams.get('host'):body.host);
       if(!host)return fehler('Bitte nur den Hostnamen der Karriereseite eingeben.',400);
+      if(methode==='GET'){
+        const r=await sb.from('bewerberkonten').select('email,angelegt_am').eq('owner_id',owner).eq('host',host).maybeSingle();
+        return r.error?fehler(FEHLER):antwort({konto:r.data});
+      }
       if(methode==='DELETE'){
         const r=await sb.from('bewerberkonten').delete().eq('owner_id',owner).eq('host',host);
         return r.error?fehler(FEHLER):antwort({ok:true});

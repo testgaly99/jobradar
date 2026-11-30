@@ -39,13 +39,15 @@ export default function Vorbereiten(p:Props){
       const gespeichert=await vorbereitungSpeichern(p.id,f);if(gespeichert.fehler)throw Error(gespeichert.fehler);
       const r=await fetch(`/api/bewerben/${p.id}`,{headers:{'X-Jobradar':'bewerben'}}),paket=await r.json();
       if(!r.ok)throw Error(paket.fehler||'Vorbereitung konnte nicht geladen werden.');
-      const gefunden=await new Promise<boolean>(resolve=>{
-        const fertig=(wert:boolean)=>{clearTimeout(timer);window.removeEventListener('message',antwort);resolve(wert);};
-        const antwort=(e:MessageEvent)=>{if(e.source===window&&e.origin===location.origin&&e.data?.jobradar==='bewerben-ok'&&e.data?.id===p.id)fertig(true);};
-        const timer=setTimeout(()=>fertig(false),1000);
+      const gefunden=await new Promise<{ok:boolean;fehler?:string}>(resolve=>{
+        const fertig=(wert:{ok:boolean;fehler?:string})=>{clearTimeout(timer);window.removeEventListener('message',antwort);resolve(wert);};
+        const antwort=(e:MessageEvent)=>{if(e.source!==window||e.origin!==location.origin||e.data?.id!==p.id)return;
+          if(e.data.jobradar==='bewerben-ok')fertig({ok:true});
+          if(e.data.jobradar==='bewerben-abgelehnt')fertig({ok:false,fehler:typeof e.data.fehler==='string'?e.data.fehler:'Ausfüllhilfe hier nicht freigegeben.'});};
+        const timer=setTimeout(()=>fertig({ok:false}),1000);
         window.addEventListener('message',antwort);window.postMessage({jobradar:'bewerben',paket},location.origin);
       });
-      if(!gefunden){window.open(paket.bewerbung.link,'_blank','noopener,noreferrer');setFallback(true);setMeldung('Jobradar-Erweiterung nicht gefunden. Bitte die Karriereseite selbst ausfüllen.');}
+      if(!gefunden.ok){window.open(paket.bewerbung.link,'_blank','noopener,noreferrer');setFallback(true);setMeldung(gefunden.fehler??'Jobradar-Erweiterung nicht gefunden. Bitte die Karriereseite selbst ausfüllen.');}
       else setMeldung('Karriereseite geöffnet. Bitte prüfen und selbst absenden.');
       router.refresh();
     }catch(e){setMeldung(e instanceof Error?e.message:'Vorbereitung hat nicht geklappt.');}finally{setLaeuft(false);}

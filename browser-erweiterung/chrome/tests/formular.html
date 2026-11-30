@@ -1,0 +1,13 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Künstliche Bewerbung</title><body>
+<form id="bewerbung"><label>Vorname<input name="firstName" autocomplete="given-name" required></label>
+<label>Nachname<input name="lastName" required></label><label>E-Mail<input type="email" name="email" required></label>
+<label>Telefon<input type="tel" name="phone" value="Eigener Wert"></label>
+<label>Frühester Eintrittstermin<input type="date" name="start"></label><label>Gehaltsvorstellung<input name="salary"></label>
+<label>Weitere Dokumente<input type="file" name="other" multiple accept=".pdf"></label>
+<label>Lebenslauf<input type="file" name="resume" accept=".pdf" style="display:none"></label>
+<label>Zeugnisse<input type="file" name="references" multiple accept=".pdf"></label>
+<label>Unbekannte Frage<input name="unknown" required></label>
+<label>Einwilligung<input type="checkbox" required></label><input type="password" aria-label="Passwort">
+<input type="hidden" name="first_name" id="verborgen"><button type="submit">Bewerbung senden</button></form>
+<script>window.absenden=0;document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.absenden++;});</script>
+</body></html>

@@ -34,6 +34,10 @@ export default function Seite() {
         <li>Löschen: Löschst du einen Lebenslauf unter „Unterlagen“, sind Datei, Text und alle Abgleich-Ergebnisse dazu sofort entfernt. Das ist zugleich der Widerruf deiner Einwilligung. Lebenslauf-Daten sind nicht im täglichen Backup.</li>
         <li>Export: unter „Konto“ mit „CV-Daten exportieren“.</li>
       </ul>
+      <h2>Bewerben-Helfer</h2>
+      <p>Gehaltswunsch, Kündigungsfrist und Konto-Merker mit Hostname und E-Mail liegen in deinem Konto. Passwörter werden nicht gespeichert. Die Werte und Konto-Merker kannst du unter „Konto“ exportieren; Merker lassen sich unter „Unterlagen“ löschen und werden beim Löschen des Kontos mit entfernt.</p>
+      <p>Die Browser-Erweiterung benötigt Zugriff auf HTTPS-Websites. Sie füllt nur in von Jobradar geöffneten und höchstens zwei Stunden freigegebenen Bewerbungstabs aus, einschließlich zugelassener eingebetteter Formulare. Jobportale und nicht freigegebene Systeme bleiben ausgeschlossen. Profilwerte und Unterlagen-Links bleiben im geschützten Sitzungsspeicher der Erweiterung, Dateien nur vorübergehend im Arbeitsspeicher.</p>
+      <p>Mit „Bewerben“ startest du die Weitergabe der ausgewählten Daten und Unterlagen an die gewählte Karriereseite. Datei-Links sind zehn Minuten gültig. Ein Portal kann Dateien bereits beim Befüllen des Upload-Felds übertragen. Du prüfst die Bewerbung und sendest selbst ab; Passwörter, Einwilligungen und Weiter-Knöpfe bedient die Erweiterung nicht. Sie erkennt Bestätigungen lokal nur nach deinem Absenden und meldet an Jobradar ausschließlich den Bewerbungsstatus oder einen von dir bestätigten Konto-Merker. Seitentexte werden dafür nicht an einen KI-Dienst geschickt.</p>
       <h2>Wer es sieht</h2>
       <p>Nur du. Auch der Betreiber sieht deine Bewerbungen nicht über die Website. Technisch hat er als Datenbank-Inhaber Zugriff.</p>
       <p>Der Betreiber sieht pro Konto nur Zahlen: letzte Anmeldung und Anzahl der Bewerbungen, keine Inhalte.</p>
@@ -41,8 +45,8 @@ export default function Seite() {
       <h2>Löschen</h2>
       <p>Jederzeit unter „Konto“. Alles wird sofort entfernt. Ausgenommen ist nur das Konto des Betreibers. Aus dem Backup verschwindet es mit dem nächsten täglichen Lauf, die Git-Historie des privaten Backups behält ältere Stände.</p>
       <h2>Sonstiges</h2>
-      <p>Keine Werbung, kein Tracking, keine Weitergabe.</p>
-      <p>Stand: 2026-11-24</p>
+      <p>Keine Werbung, kein Tracking. Bewerbungsdaten werden nur mit deinem bewussten Start an die ausgewählte Karriereseite weitergegeben.</p>
+      <p>Stand: 2026-11-30</p>
     </div>
   );
 }

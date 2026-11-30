@@ -284,18 +284,20 @@ test("Unklarer Ausgang wird nicht automatisch erneut geschrieben", async () => {
   assert.equal(f.tabs.get(20).url, `${origin}/bewerbungen/import`);
 });
 
-test("Manifest gewährt keine dauerhaften Fremdseitenrechte und keine externe Nachrichtenbrücke", async () => {
+test("Manifest begrenzt Ausfüllhilfe auf HTTPS/lokale Test-App ohne externe Nachrichtenbrücke", async () => {
   const manifest = JSON.parse(await readFile(new URL("./manifest.json", import.meta.url), "utf8"));
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions.toSorted(), ["activeTab", "scripting", "storage"]);
-  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual(manifest.host_permissions,['https://*/*','http://localhost:3002/*']);
   assert.equal(manifest.externally_connectable, undefined);
-  assert.equal(manifest.content_scripts, undefined);
+  assert.equal(manifest.content_scripts[0].all_frames,true);
+  assert.ok(manifest.content_scripts[0].matches.every(x=>/greenhouse\.io|jobs\.personio|jobs(?:\.eu)?\.lever/.test(x)));
+  assert.ok(!manifest.content_scripts[0].matches.includes('https://*/*'));
 });
 
-test("Manifest bleibt für Webseiten unsichtbar", async () => {
+test("Keine öffentlich lesbaren Erweiterungsdateien oder externe Nachrichtenbrücke", async () => {
   const m = JSON.parse(await readFile(new URL("./manifest.json", import.meta.url), "utf8"));
-  for (const schluessel of ["content_scripts", "web_accessible_resources", "externally_connectable", "host_permissions"]) {
+  for (const schluessel of ["web_accessible_resources", "externally_connectable"]) {
     assert.equal(schluessel in m, false, schluessel);
   }
   assert.deepEqual(m.permissions, ["activeTab", "scripting", "storage"]);

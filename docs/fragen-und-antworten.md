@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-11a-Erweiterung – 2026-11-30
+
+- Nutzerauftrag im Wortlaut: „Weiter mit rweiterung zum Ausfüllen und Claudes Formularprüfung.“
+- Fortsetzung von Nr. 11a mit Tasks 0/6–8 freigegeben. Codex führt die öffentlich mögliche Vorprüfung selbst durch, ohne sie als bereits durch Claude erledigte unabhängige Abnahme auszugeben. Recherche über bereitgestellte Websuche, keine Firmenabrufe von der Nutzer-IP, keine Konten/Anmeldungen/Formulareingaben.
+- Spätere Nutzerbestätigung im Wortlaut: „Continue“. Laufende Erweiterungs-/Prüfarbeiten fortsetzen; kein Wechsel zum nächsten Warteschlangenpaket oder Veröffentlichung daraus ableiten.
+- Erweiterung gemäß freigegebenem Plan lokal bauen und mit künstlichen Formularen prüfen, ohne neues Paket (Chrome statt jsdom). Öffentliche Bedingungen und beobachtete Merkmale von unbelegten Punkten trennen; Systeme mit ausdrücklichem Verbot oder unzureichender Grundlage nicht als freigegeben ausgeben. Kein Push/Merge, echte Nutzerdaten oder tatsächliche Bewerbung; Migration 030 nicht erneut anfordern.
+
 ## Q-Codex-11a-weiter – 2026-11-30
 
 - Nutzerauftrag im Wortlaut: „Arbeite weiter“.

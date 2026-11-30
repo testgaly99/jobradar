@@ -218,6 +218,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <h2>Meine Daten exportieren</h2>
         <p>Wir empfehlen dir, deine Bewerbungen vorher zu exportieren. Nach dem Löschen sind sie nicht wiederherstellbar.</p>
         <p className="knopfreihe"><a className="knopf knopf-rand knopf-schmal" href="/export">Als Excel-Tabelle herunterladen</a> <a className="knopf knopf-rand knopf-schmal" href="/export/cv">CV-Daten exportieren</a></p>
+        <p><a className="knopf knopf-rand knopf-schmal" href="/export/bewerben">Profilwerte und Konto-Merker exportieren</a></p>
         {verboten ? (
           <p className="klein gedaempft">{verboten}{n?.admin && " Es endet erst, wenn die Website und die Datenbank entfernt werden."}</p>
         ) : (

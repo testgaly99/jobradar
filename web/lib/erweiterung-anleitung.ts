@@ -29,5 +29,6 @@ export function aktualisieren(b: Browser): string[] {
     "Die neue ZIP-Datei herunterladen und entpacken.",
     "Den alten Ordner „jobradar-erweiterung“ durch den neuen ersetzen (gleicher Ort).",
     `In ${b}://extensions bei „Jobradar – Anzeige merken“ auf ↻ (Neu laden) klicken.`,
+    'Die neue Berechtigung für HTTPS-Websites bestätigen. Danach den Jobradar-Tab neu laden.',
   ];
 }

@@ -106,6 +106,20 @@ def pruefe_bewerben(browser, width, context, session, base, log):
     expect(p.get_by_role("button", name="Bewerbung vorbereiten", exact=True)).not_to_be_visible()
     ctx.close()
 
+    ctx, p = beginnen("erweiterungs-event", f"/bewerbung/{aid}")
+    assert p.evaluate("""async id=>{const r=await fetch('/api/bewerben/'+id+'/abgeschickt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quelle:'knopf'})});return r.ok;}""",aid)
+    p.evaluate("window.dispatchEvent(new CustomEvent('jobradar:bewerben-geaendert'))")
+    expect(p.locator('select[name="status"]')).to_have_value('beworben')
+    ctx.close()
+
+    ctx, p = beginnen("abgelehnt", f"/bewerbung/{aid}?vorbereiten=1")
+    d = p.get_by_role('dialog',name='Bewerbung vorbereiten',exact=True)
+    p.evaluate("""()=>{window.open=()=>null;window.addEventListener('message',e=>{if(e.source===window&&e.origin===location.origin&&e.data?.jobradar==='bewerben')window.postMessage({jobradar:'bewerben-abgelehnt',id:e.data.paket.bewerbung.id,fehler:'Ausfüllhilfe hier noch nicht freigegeben.'},location.origin)});} """)
+    d.get_by_role('button',name='Bewerben',exact=True).click()
+    expect(d.get_by_text('Ausfüllhilfe hier noch nicht freigegeben.',exact=True)).to_be_visible()
+    expect(d.get_by_role('link',name='Karriereseite öffnen',exact=True)).to_be_visible()
+    ctx.close()
+
     ctx, p = beginnen("portal", f"/bewerbung/{aid}?vorbereiten=1")
     d = p.get_by_role("dialog", name="Bewerbung vorbereiten", exact=True)
     expect(d.get_by_text("Auf Jobportalen füllt Jobradar nicht aus.", exact=True)).to_be_visible()
