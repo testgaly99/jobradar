@@ -1,5 +1,18 @@
 # CLAUDE.md – Projekt „Jobsuche“
 
+## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex nutzen dieselbe lokale Codekarte für Architekturfragen,
+Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Vor größeren
+Codeänderungen den Graph gezielt abfragen, betroffene Quellen lesen und nach
+relevanten Änderungen sicher aktualisieren. Anleitung: `docs/graphify.md`;
+Claude-Skill: `.claude/skills/graphify/SKILL.md`, gemeinsame vollständige Referenz:
+`.agents/skills/graphify/SKILL.md`. Einfache Textsuchen bleiben direkt möglich.
+Fehlenden/veralteten Graph benennen und sicher neu erstellen. Ausschließlich
+den dokumentierten Code-Aktualisierungsbefehl verwenden: keine breiten Scans,
+Dokumenten-/Medien-KI, API-Schlüsselprüfung, Cloud-Verbindung oder Hooks.
+HANDOFF, Quellcode, Tests und bestehende Schutz-/Freigaberegeln bleiben maßgeblich.
+
 ## Verbindliche gemeinsame Sitzungsübergabe (Nutzerauftrag 2026-11-30)
 
 Gilt **ab sofort für die aktuelle und alle künftigen Sitzungen**, für Claude Code, Codex und andere Coding-Agenten, werkzeugunabhängig. Gemeinsame Datei: **`HANDOFF.md` im Projektstamm dieses Checkouts**. Bestehende Anweisungen bleiben erhalten; diese Ergänzung präzisiert die erste Lektüre und die fortlaufende Zustandspflege.

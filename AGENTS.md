@@ -14,6 +14,19 @@ Diese Ergänzung gilt **ab sofort**, für die laufende und alle künftigen Sitzu
 6. **Qualität:** Letzten Aktualisierungszeitpunkt mit Zeitzone, aktuellen Git-Zweig und letzten Agenten angeben. Knapp, sachlich, eigenständig verständlich und handlungsfähig schreiben; verifiziert, angenommen und geplant trennen. Wichtige ausdrückliche Nutzerentscheidungen und Begründungen bewahren, veraltete Angaben konsolidieren; kein unbegrenzt wachsendes Aktivitätslog. Genaue Pfade/Befehle/Fehlermeldungen nennen, soweit hilfreich und öffentlich unbedenklich. Nie unbewiesene Erfolge, Zugangsdaten, Passwörter, Tokens, private Angaben oder andere Geheimnisse speichern.
 7. **Einordnung:** `HANDOFF.md` ist das aktuelle gemeinsame Arbeitsgedächtnis; bestehende Regeln und Detailpflichten in `CLAUDE.md`, STATUS, Entscheidungen, Fragenprotokoll, Bauplan und Agentenprotokoll gelten zusätzlich. Details verlinken, nicht redundant kopieren; Testzahlen bleiben im Agentenprotokoll. Die Pflege ist manuelle Pflicht jedes Agenten, ohne Abhängigkeit von Plugins, Hooks, einem Modell oder Gesprächsspeicher.
 
+## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex verwenden die gemeinsame lokale Codekarte bei Architekturfragen,
+Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Anleitung:
+`docs/graphify.md`; Codex-Skill: `.agents/skills/graphify/SKILL.md`, Claude-Skill:
+`.claude/skills/graphify/SKILL.md`. Vor größeren Änderungen zuerst den vorhandenen
+Graph abfragen und die betroffenen Quellen lesen; nach relevanten Codeänderungen
+mit dem dort dokumentierten sicheren Befehl aktualisieren. Einfache Textsuchen
+bleiben direkt möglich. Fehlender/veralteter Graph wird benannt und lokal neu
+erstellt, nicht als aktueller Beweis behandelt. Kein pauschales `graphify update .`,
+kein Dokumenten-/Medien-Scan, keine externen KI-Aufrufe oder Hooks. HANDOFF,
+Quellcode, Prüfungen, Datenschutz und Freigabegrenzen gelten unverändert.
+
 ## 0. Auftrag ohne Kopieren: die Warteschlange
 Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sitzung:
 1. Lies Abschnitt 1 (unten) und dann `docs/codex-warteschlange.md`.

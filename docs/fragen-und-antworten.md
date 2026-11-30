@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Graphify – 2026-11-30
+
+- Nutzerfrage im Wortlaut: „Macht der Github Skill Graphify Sinn für mein Projekt?“ Empfehlung: begrenzter lokaler Codegraph für Navigation und Änderungsfolgen; HANDOFF und echte Prüfungen bleiben erforderlich. Keine gemessene Zeit-/Tokenersparnis behauptet.
+- Nutzerauftrag im Wortlaut: „Installieren und festhalten, dass das genutzt werden soll, sowohl für Claude als auch Codex.“ Paketinstallation und entsprechende Projektregeln ausdrücklich autorisiert; keine zusätzliche Freigabefrage erforderlich.
+- Zusatzfrage im Wortlaut: „Was brauche ich dafür noch, um das effektiv nutzen zu können? Muss ich etwas installieren, damit ich auch diese Graphischen Zusammenhänge sehe?“ Umgesetzt: erste lokale HTML-Codekarte, Browserzugang und sichere Aktualisierung dokumentiert. Keine Zusatzsoftware nötig: `graphify-out/graph.html` in vorhandenem Browser öffnen. Keine externe Dokumenten-KI oder neuen Konten beauftragt. Projektskills im nächsten Turn bzw. neuer Projektsitzung verwenden; natürliche Aufgabenstellung genügt, Befehle muss der Nutzer nicht lernen.
+
 ## Q-Codex-Übergabe-Aktualität – 2026-11-30
 
 - Nutzer fragt zur Rückversicherung im Wortlaut: „Die aktuellen Infos sind aber enthalten“.

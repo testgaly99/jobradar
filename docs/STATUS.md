@@ -1,5 +1,25 @@
 # STATUS
 
+## Graphify für Claude und Codex eingerichtet – 2026-11-30
+
+Auf ausdrücklichen Nutzerauftrag Graphify 0.9.124 in eigener lokaler Python-Umgebung
+installiert und projektbezogene Skills für beide Agenten angelegt. AGENTS/CLAUDE
+verpflichten zur gezielten Nutzung bei Architekturfragen und Änderungen über mehrere
+Dateien sowie zur Aktualisierung nach relevanten Codeänderungen. Alte Regeln bleiben
+erhalten. Anleitung und Browserbedienung: [`graphify.md`](graphify.md).
+
+Erste reine Codekarte unter `graphify-out/graph.html` erzeugt; eigenständiger
+Canvas-Export, keine Zusatzsoftware/Anmeldung und kein Internet zum Betrachten nötig.
+Gezielte Eingabegrenztests, Paketkonsistenz, CLI-Abfragen und Chrome-Klickprüfung mit
+gesperrtem Netz erfolgreich; Einzelheiten im Agentenprotokoll. Kein Quellcode ausgeführt,
+keine Umgebungsdateien/echten Unterlagen/Live-Daten gelesen, keine Dokumenten-KI.
+Aktualisierer verwendet nur erlaubte Git-erfasste Quellen auf isolierter Arbeitskopie;
+neue ungetrackte Dateien, SQL und Dokumente sind nicht erfasst. Nutzung ergänzt HANDOFF
+und echte Abnahmen, ersetzt sie nicht. Keine Produktabhängigkeiten oder Veröffentlichung.
+
+Nächster Schritt: Skills im nächsten Turn bzw. einer neuen Projektsitzung verwenden;
+Karte im Browser öffnen. Bestehende Claude-Abnahmen von 11a/Nr. 14 und P35 bleiben offen.
+
 ## Verbindliche gemeinsame Sitzungsübergabe eingeführt – 2026-11-30
 
 Auf ausdrücklichen Nutzerauftrag neue [`HANDOFF.md`](../HANDOFF.md) im Projektstamm angelegt und dauerhafte Regeln in `AGENTS.md` und `CLAUDE.md` ergänzt. Beide Agenten müssen dieselbe Datei zu Beginn/nach Reset vollständig lesen, mit Code/Git abgleichen und nach jedem wesentlichen Schritt sowie vor jeder finalen Antwort pflegen. Sechs feste Abschnitte enthalten Ziel/Anforderungen, Stand, genaue Dateien, Änderungen/Gründe, Fehlversuche und nächste Schritte. Bestehende Regeln unverändert erhalten; Detaildokumente, Haltepunkte, Datenschutz und Freigabegrenzen gelten zusätzlich. Kein neuer Hook, Dienst oder Werkzeug erforderlich.

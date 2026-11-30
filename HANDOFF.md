@@ -1,12 +1,12 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert und vollständig auf Aktualität abgeglichen: 2026-11-30, 20:22 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex.
+Zuletzt aktualisiert und vollständig abgeglichen: 2026-11-30, 20:44 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex. Graphify lokal eingerichtet und geprüft.
 
 ## 1. The Goal
 
 Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filtern, CV-Passung und persönlichem Bewerbungs-Tracker. Freunde erhalten getrennte Konten; persönliche Daten bleiben eigentümergeschützt. Öffentliche Anzeigentexte nur an das festgelegte kostenlose Groq-Modell, persönliche KI-Verarbeitung ausschließlich über den erlaubten Claude-Abo-Weg. Keine neuen Dienste, Pakete, Kosten oder Konten ohne Zustimmung.
 
-**Letzter Auftrag erledigt:** Dauerhaftes, werkzeugunabhängiges Übergabeprotokoll in `AGENTS.md`, `CLAUDE.md` und dieser Datei eingeführt, alte Regeln erhalten. Datei ab sofort nach jedem wesentlichen Schritt aktualisieren und vor jeder finalen Antwort abgleichen; keine Abhängigkeit von Chatverlauf, automatischer Verdichtung oder einem bestimmten Agenten. Regeln, Detaildokumentation und Struktur-/Pfad-/Regelerhaltprüfung fertig, lokal als `ad65214` gesichert. Git danach abgeglichen: weiterhin `entwurf-ui`, nur die vorbestehenden CSV-Änderungen außerhalb des Protokolls offen. Keine weitere Funktionsarbeit durch diesen Auftrag autorisiert.
+**Aktueller Auftrag (2026-11-30), umgesetzt:** Graphify installieren, Nutzung für Claude und Codex dauerhaft festhalten und grafische Ansicht erklären. Paket 0.9.124 isoliert unter `.pruefung/graphify-venv`; Projekt-Skills und Nutzungsregeln eingerichtet, erste sichere lokale Codekarte und eigenständige HTML erzeugt und geprüft. Nutzer autorisiert Paketinstallation und Ergänzungen in beiden Regeldateien. Keine Freigabe für Dokumenten-KI, persönliche Dateien, Cloud-Dienste oder Veröffentlichung. Gemeinsames Übergabeprotokoll bleibt maßgeblich.
 
 **Akzeptanz:** Beide Agenten werden ausdrücklich auf dieselbe Datei verwiesen; sie lesen sie beim Start/Reset vollständig, prüfen den Stand am Arbeitsbaum und pflegen alle sechs Abschnitte fortlaufend. Ziel, Anforderungen, Stand, genaue Dateien, Entscheidungen, Fehlversuche und nächster Schritt müssen ohne Chat verständlich sein. Verifizierte Fakten, Annahmen und offene Prüfungen unterscheiden; keine unbelegten Erledigtmeldungen. Alte Details konsolidieren statt endlos anhängen.
 
@@ -20,22 +20,27 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 
 ## 2. Where We Are Right Now
 
+- **Graphify:** Paket 0.9.124 isoliert in `.pruefung/graphify-venv` installiert. Erste lokale AST-Codekarte und vollständig eigenständige Canvas-HTML erzeugt, Netzwerk der Analyse gesperrt. Gezielte Eingabegrenztests nach rotem Erstlauf grün; Paketkonsistenz, CLI `query`/`explain`/`affected` und Chrome-Suche/Inspektor ohne externe Ressourcen erfolgreich. Projekt-Skills für beide Agenten, verbindliche Regeln und Anleitung `docs/graphify.md` vorhanden. Nur erlaubte Git-erfasste Quellen; ungetrackte neue Dateien, SQL/Dokumente nicht erfasst. Keine Dokumenten-KI und keine Produktabhängigkeit geändert. Automatische Skill-Erkennung in frischen Claude-/Codex-Sitzungen nicht simuliert.
+
 - **Nr. 11a:** Website und Chrome-Erweiterung 0.2.0 lokal gebaut, nicht veröffentlicht. Vorbereitung wählt eigenen CV/Anschreiben/Anlagen und Eckdaten. Erweiterung öffnet gebundenen Karrieretab, befüllt eindeutige Felder/Dateien, bietet Konto-Merker, manuelle Bestätigung und Rückgängig. Absenden immer durch Nutzer; automatische Erkennung nur nach echter Nutzeraktion und neuer positiver Bestätigung innerhalb 60 Sekunden. Passwörter, Einwilligungen und vorhandene Feldwerte geschützt.
 - **Offen für Claude, ausdrücklich erneut verifizieren:** Workday und SmartRecruiters unabhängig anhand aktueller Arbeitgeberformulare und geltender Bedingungen prüfen, je System datierte Quellen und begründetes Freigabe-/Sperr-/Ungeklärt-Ergebnis dokumentieren. Beide bleiben gesperrt, auch über allgemeinen Fallback. Codex' Vorprüfung ist keine unabhängige Claude-Abnahme. Greenhouse/Personio/Lever haben begrenzte Grundlage für Standardfelder, keine Zusage für jede Arbeitgeberanpassung.
 - **030:** laut Nutzer „030 ist drin“; nicht erneut anfordern. Echte isolierte SQL-/RLS-/Wiederholbarkeitsabnahme fehlt. Lokale PostgreSQL-/PostgREST-Werkzeuge fehlten beim Vorcheck. Migration 024 ist bereits CV-Einwilligung und darf nicht für 11a ersetzt werden.
 - **Nr. 14:** Textimport, Link-Metadaten und Firmenstufen lokal gebaut, Migration 029 laut Nutzer eingespielt. Echte Metadatenpflege, unabhängige Import-/Veröffentlichungsabnahme bei Claude offen. Kein erneuter konzeptioneller Umbau der Firmenkacheln erforderlich.
 - **Firmenrecherche:** bekannte Karrierewege und Restfälle dokumentiert; keine vollständige Konzernabdeckung/technische Funktionsprüfung behaupten. Apple-/Alphabet-Korrekturen liegen in zwei vorbestehenden CSV-Änderungen, noch nicht in die Website importiert.
 - **Validierung 11a:** vollständige Web-/Erweiterungstests, Typprüfung und isolierter Produktionsbau grün; neue Website-/Formularklickfälle bei 1280/390 sowie tatsächlich entpackte Erweiterung im frischen künstlichen Chrome-Profil grün. Exakte Zahlen, Befehle und Grenzen nur in `docs/agenten-protokoll.md`, Eintrag 30.11., 19:45 MEZ. Native Probe verwendet künstliche App/API, keine echte Supabase-Sitzung. Echte Arbeitgeberformulare/Bestätigungsseiten, Berechtigungsdialoge im bestehenden Nutzerprofil und SQL/RLS nicht abgenommen.
-- **Git-/Commitstand:** Protokoll eingeführt in `ad65214`, Abschlussstand in `ab6739c`; Rückversicherung zur Aktualität nur in Übergabe/Fragen-/Agentenprotokoll nachgeführt. `data/companies.csv` und `data/firmen_korrekturen.csv` weiterhin vorbestehend geändert, ungestaged; erhalten und aus Dokumentationscommits ausschließen. Weitere relevante lokale Commits: Erweiterung `4cd4307`, Protokoll `47ba49d`, Claude-Nachprüfung `f78b666`, Zeitprognose `4d3f066`. Älter: Website 11a `d6e75f4`, Grundlagen `a7e7457`. Kein Push/Merge.
+- **Git-/Commitstand:** Graphify lokal gesichert unter Commit-Titel „Werkzeuge: Graphify für Claude und Codex sicher einrichten“ (Agent: Codex); Hash in Git abgleichen, keine Veröffentlichung. Protokoll eingeführt in `ad65214`, Abschlussstand in `ab6739c`, Aktualitätsabgleich `8daf8eb`. `data/companies.csv` und `data/firmen_korrekturen.csv` weiterhin vorbestehend geändert, ungestaged; erhalten und aus diesem Commit ausgeschlossen. Weitere relevante lokale Commits: Erweiterung `4cd4307`, Protokoll `47ba49d`, Claude-Nachprüfung `f78b666`, Zeitprognose `4d3f066`. Älter: Website 11a `d6e75f4`, Grundlagen `a7e7457`. Kein Push/Merge.
 - **Protokollprüfung:** Beide Regelergänzungen vorhanden; ursprüngliche AGENTS-/CLAUDE-Inhalte durch Vergleich mit Git unverändert erhalten. Sechs geordnete Pflichtabschnitte und alle tabellarisch dokumentierten Dateipfade geprüft, Exit 0. Anschließender Staging-Abgleich ebenfalls grün: ausschließlich beabsichtigte Dokumente, keine ausgeschlossenen Dateien oder Geheimnismuster in neuen Zeilen, `git diff --cached --check` sauber. Keine neue Programmausführung nötig. Ein echter neuer Agentenstart nach gelöschtem Kontext wurde nicht simuliert.
 - **Planungsschätzung, keine Zusage:** Version 1 grob 7.–14.12.2026; konkret geplanter Umfang inklusive Version 2 grob 21.12.2026–11.01.2027, unter angenommener regelmäßiger Arbeit und zeitnahen Abnahmen. Neue/unausgearbeitete Backlog-Ideen und Zulässigkeit beider gesperrter Systeme nicht garantiert.
 
 ## 3. Files Being Worked On
 
-Alle Pfade relativ zu diesem Projektstamm. Aufgeführte Laufzeitdateien sind bereits gebaut; im aktuellen Auftrag nur Dokumentation ändern.
+Alle Pfade relativ zu diesem Projektstamm. Produkt-Laufzeitdateien sind bereits gebaut; aktueller Auftrag ergänzt nur lokales Graphify-Werkzeug, Skills und Dokumentation.
 
 | Genaue Pfade | Zweck / Stand |
 |---|---|
+| `docs/graphify.md`, `werkzeuge/graphify_jobradar.py`, `tests/test_graphify.py`, `.gitignore` | Installation/Bedienung, sichere Dateiauswahl und isolierte AST-/HTML-Erstellung, Grenztests, generierte Karte ignorieren. |
+| `.agents/skills/graphify/SKILL.md`, `.agents/skills/graphify/references/`, `.claude/skills/graphify/SKILL.md` | Gemeinsame Upstream-Referenz mit verbindlichem Projektvorrang und Claude-Einstieg; keine automatischen Hooks. |
+| `graphify-out/graph.json`, `graphify-out/graph.html`, `graphify-out/quellen.json`, `graphify-out/GRAPH_REPORT.md` | Lokale ignorierte Artefakte; eigene HTML direkt im Browser öffnen, vollständiger Code-Neuaufbau mit dokumentiertem Befehl. |
 | `HANDOFF.md`, `AGENTS.md`, `CLAUDE.md` | Erledigt: gemeinsame lebende Übergabe und permanente Start-/Pflegeregeln; fortlaufende Pflicht ab jetzt, bestehende Regeln erhalten. |
 | `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/fragen-und-antworten.md`, `docs/agenten-protokoll.md` | Stand/Abnahmen, Begründungen, Nutzerwortlaut/Freigaben, chronologische Nachweise/Testzahlen; bleiben maßgebliche Detaildokumente. |
 | `docs/codex-warteschlange.md` | Paketgrenzen und nächste Freigaben; 11a wartet auf Claude, 11b nicht automatisch starten. |
@@ -61,6 +66,8 @@ Alle Pfade relativ zu diesem Projektstamm. Aufgeführte Laufzeitdateien sind ber
 
 ## 4. What Changed
 
+- Graphify auf ausdrücklichen Nutzerauftrag installiert und für beide Agenten verbindlich dokumentiert. Sichere Aktualisierung über `werkzeuge/graphify_jobradar.py` statt allgemeinem Repo-Scan: begrenzte Git-erfasste Codepfade, keine Symlinks/Junctions, isolierte temporäre Arbeitskopie mit geprüfter Bereinigungsgrenze und Netzsperre. Graph ist vollständig neu erstellbare Codekarte, keine semantisch kuratierte Sammlung. Eingebauten Canvas-Export für vollständig lokale Browseransicht wiederverwendet; kein neuer Grafikdienst oder eigener Renderer.
+
 - 11a lokal ergänzt: Herkunft/Tab vor jeder Paket-/Dateianfrage prüfen, Bindung höchstens zwei Stunden, signierte Links zehn Minuten, Dateien maximal 50 MB, kleine Transportblöcke und begrenzter flüchtiger Cache. Kein privates Paket im dauerhaften Erweiterungsspeicher, keine Downloadcookies/Weiterleitungen.
 - HTTPS-Berechtigung, aber schmale bekannte ATS-Skripte und dynamische Registrierung nur auf eigener App/genauem Firmenziel; keine Skripte auf Jobportalen. Exakter Zielhost plus seine Unterdomains statt unsicherer Domainvermutung aus letzten zwei Teilen; geteilte Greenhouse-/Lever-Hosts zusätzlich an Mandantenpfad gebunden. Geschwisterdomains gegebenenfalls neu vorbereiten.
 - Gemeinsame vorsichtige Beschriftungserkennung statt fünf fast gleicher Adapter mit erfundenen internen IDs; unbekannte Fragen bleiben leer. Vorhandener Chrome statt neuer jsdom-Abhängigkeit, frei geschriebene Fixtures statt kopiertem Arbeitgeber-HTML. Workday/SmartRecruiters auch im allgemeinen Fallback gesperrt.
@@ -69,6 +76,8 @@ Alle Pfade relativ zu diesem Projektstamm. Aufgeführte Laufzeitdateien sind ber
 - Aktuelle neue Anforderung ist dieses fortlaufende Übergabeprotokoll; Änderung von `CLAUDE.md` dadurch ausdrücklich beauftragt, keine erneute Rückfrage nötig. Beide Regeldateien ergänzt und unveränderten Erhalt der alten Anweisungen verifiziert. STATUS, Entscheidungen, Nutzerauftrag und Agentenprotokoll nachgeführt. Es ergänzt Detaildokumente und ersetzt weder Regeln noch Autorisierungen.
 
 ## 5. What Was Tried and Failed
+
+- Graphify-Grenztests zuerst rot, weil der neue Aktualisierer noch fehlte; nach Implementierung grün. Eine Dokumentations-Sammeländerung scheiterte vollständig an einer abweichenden Leerzeile in AGENTS; gezielt neu angewendet, alte Regeln erhalten. Erster HTML-Klicktest erreichte die Karte, suchte aber nach der falschen CSS-Klasse `.search-result`; tatsächliche Klasse `.search-item`, Prüfszenario korrigiert, vollständiger erneuter Lauf grün. Keine Benutzeroberfläche deswegen geändert. Nicht unterstützte/absichtlich leere Quelldateien ohne Symbole sind keine vollständige Abdeckung aller Sprachkonstrukte; Warnungen im Agentenprotokoll.
 
 - Erste Helfer-/DOM-/Exporttests waren vor Implementierung absichtlich rot (Module fehlten); Konto-GET zunächst HTTP 405. Implementiert und grün. Keine fehlenden Module als verbleibenden Fehler melden.
 - Verdeckter Datei-Input wurde zuerst nicht gefüllt. Korrektur: nur bei sichtbarer zugehöriger Beschriftung zulassen, keine beliebigen versteckten Felder öffnen. Spezifische Dokumentarten vor allgemeinem „Sonstiges“ reservieren; Einzeldateifeld bekommt nur CV.
@@ -81,7 +90,7 @@ Alle Pfade relativ zu diesem Projektstamm. Aufgeführte Laufzeitdateien sind ber
 
 ## 6. What Comes Next
 
-**Genaue nächste Aktion bei Wiederaufnahme:** Diese Datei vollständig lesen, dann vorgeschriebene Detaildokumente; `entwurf-ui` und Arbeitsbaum gegen den obigen Stand abgleichen. Der Dokumentationsauftrag ist erledigt und muss nicht neu gebaut werden. Funktionale Fortsetzung steht am Claude-Abnahmehalt: neue Änderungen unabhängig prüfen, insbesondere die beiden Systeme wie unten. Codex startet kein neues Paket allein aus der Übergabe; neuer Nutzerauftrag oder bestehende paketbezogene Freigabe und Haltepunkte bestimmen die Fortsetzung.
+**Genaue nächste Aktion bei Wiederaufnahme:** Diese Datei vollständig lesen, dann vorgeschriebene Detaildokumente; `entwurf-ui` und Arbeitsbaum gegen den obigen Stand abgleichen. Graphify ist eingerichtet: `docs/graphify.md` lesen, bei Architekturfragen/Änderungsfolgen vorhandenen Graph nutzen, nach relevanten Codeänderungen mit dem sicheren Projektbefehl aktualisieren. Die HTML-Karte öffnet der Nutzer direkt im Browser; keine Zusatzinstallation erforderlich. Funktionale Fortsetzung steht weiterhin am Claude-Abnahmehalt: neue Änderungen unabhängig prüfen, insbesondere die beiden Systeme wie unten. Codex startet kein neues Paket allein aus der Übergabe; neuer Nutzerauftrag oder bestehende paketbezogene Freigabe und Haltepunkte bestimmen die Fortsetzung.
 
 **Danach, gemäß Freigaben und Haltepunkten:**
 
