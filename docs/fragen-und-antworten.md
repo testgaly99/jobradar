@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Modern-Web-Guidance – 2026-11-30
+
+- Nutzerfrage im Wortlaut: „Was ist mit dem Skill modern-web-guidance von Google Chrome? Würde er für mein Projekt Sinn ergeben? Gibt es überschneidungen mit anderen aktiven Skills bzw. Widersprüche?“
+- Bedingter Auftrag im Wortlaut: „Wenn der Skill Sinn macht, installiere ihn für Claude und Codex, prüfe aber vorher ob es Sinn macht und mein Projekt bzw. die website verbessert“.
+- Vorprüfung: sinnvoll als gezielte technische Browser-/Kompatibilitätsreferenz für anstehende Formulare/Filter und vorhandene Dialoge. Überschneidungen und Konflikte werden dokumentiert; keine pauschale Modernisierung oder bereits gemessene Verbesserung behaupten. Installation für beide Agenten einschließlich passender Projektregeln durch Auftrag autorisiert. Bestehende eigene native Dialoge sind bereits modern; Empfehlung ist Ergänzung bei konkreten Änderungen, kein Neuaufbau.
+- Ergebnis: für beide Agenten installiert, Überschneidungen/Vorrangregeln in `docs/modern-web-guidance.md` und beiden Regeldateien festgehalten. Standardtelemetrie vor Ausführung erkannt und abgeschaltet; geprüfter lokaler Einstieg ohne Netz, nur Suche/Abruf/Katalog. Kein API-Schlüssel, Konto oder zusätzliche Browserinstallation nötig. Kein Produktcode durch diesen Auftrag verändert; Dialog-Backdrop-Scrollen als noch unbestätigten späteren Prüfpunkt dokumentiert.
+
 ## Q-Codex-Graphify – 2026-11-30
 
 - Nutzerfrage im Wortlaut: „Macht der Github Skill Graphify Sinn für mein Projekt?“ Empfehlung: begrenzter lokaler Codegraph für Navigation und Änderungsfolgen; HANDOFF und echte Prüfungen bleiben erforderlich. Keine gemessene Zeit-/Tokenersparnis behauptet.

@@ -1,5 +1,27 @@
 # STATUS
 
+## Modern Web Guidance geprüft und für beide Agenten eingerichtet – 2026-11-30
+
+Vor bedingt beauftragter Installation offizielle GoogleChrome-Anleitung,
+vorhandene Skills und relevante UI-Muster verglichen. Sinnvoll als technische
+Browser-/Kompatibilitätsreferenz für Formulare, Dialoge, Filter, Barrierefreiheit
+und Performance. Überschneidungen und echte Vorrangkonflikte mit FIRST-Anspruch,
+neuen APIs/Polyfills, Router-/Fokusbehandlung und bestehenden Projektregeln in
+[`modern-web-guidance.md`](modern-web-guidance.md) dokumentiert. Keine gemessene
+Websiteverbesserung allein durch Installation und kein pauschaler Umbau behauptet.
+
+Gemeinsamer Projektskill mit lokalen Guides und Claude-Einstieg installiert;
+AGENTS/CLAUDE legen gezielte Nutzung vor relevanten Browseränderungen fest.
+Offizielles npm-Paket 1.0.3 isoliert, vorhandener Node ausreichend. Standardtelemetrie
+vor erster CLI-Ausführung erkannt und abgeschaltet; kleiner sicherer Einstieg nutzt
+bestehende Netzsperre, nur Suche/Abruf/Katalog erlaubt. Gezielte Abnahmen grün,
+Ergebnisse im Agentenprotokoll. Kein Produktcode/Live-Dienst geändert.
+
+Konkreter künftiger Prüfpunkt: Scrollgesten über Dialog-Backdrop; vorhandenes
+CSS unterscheidet sich hier vom Guide. Noch kein bestätigter Browserfehler,
+keine Änderung durch diesen Installationsauftrag. Bestehende 11a-/Nr.-14-Abnahmen
+und Veröffentlichungshalt bleiben unverändert offen.
+
 ## Graphify für Claude und Codex eingerichtet – 2026-11-30
 
 Auf ausdrücklichen Nutzerauftrag Graphify 0.9.124 in eigener lokaler Python-Umgebung

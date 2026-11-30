@@ -1,5 +1,18 @@
 # CLAUDE.md – Projekt „Jobsuche“
 
+## Modern Web Guidance gezielt nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex konsultieren vor relevanten HTML-/CSS-/Browser-JS-Änderungen die
+passende technische Browser-Anleitung; HANDOFF, Projektkontext, Graphify und
+Next.js-Dokumentation gehen der Umsetzung voraus. Einstieg/Abgrenzung:
+`docs/modern-web-guidance.md`, Projektskill unter `.agents/skills/modern-web-guidance/`
+mit Claude-Einstieg unter `.claude/skills/modern-web-guidance/`.
+Nur `node werkzeuge/modern_web_guidance.mjs` benutzen: Telemetrie/Logging aus,
+Netz gesperrt, kein Projektscan. Hauskomponenten, utilitärer Stil, CSS-Dateigrenzen,
+Kanban-Animationen und Browserverträglichkeit bleiben maßgeblich; Guide-Beispiele
+geben keine neuen Pakete/Polyfills, Typ-`any`, experimentellen APIs oder
+KI-/Modellwechsel frei. Kein pauschaler Modernisierungsauftrag durch Installation.
+
 ## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
 
 Claude und Codex nutzen dieselbe lokale Codekarte für Architekturfragen,
@@ -456,6 +469,8 @@ Jede Phase muss für sich benutzbar sein und beginnt mit einer eigenen Klärung 
 | **grill-me / grilling** | Anforderungen klären, bevor geplant wird. Die übrigen Matt-Pocock-Skills nicht verwenden. |
 | **Karpathy** | nachfragen statt annehmen, einfache Lösungen, nur Nötiges ändern |
 | **Ponytail** | Code klein halten; nach größeren Änderungen `/ponytail-review` |
+| **Graphify** | Gemeinsame lokale Codekarte für Architektur und Änderungsfolgen; sichere Aktualisierung gemäß `docs/graphify.md`. |
+| **Modern Web Guidance** | Technische Browser-/Kompatibilitätsreferenz vor relevanten UI-Änderungen, sicher lokal und nach Projektvorrang (`docs/modern-web-guidance.md`). |
 | **I have ADHD** | kurzer, handlungsorientierter Antwortstil |
 | **webapp-testing** (Anthropic) | **Standard zum Testen der Website** (Entscheidung 2026-11-12): wiederholbare Klicktest-Skripte in Python mit Prüfungen, Wegwerf-Konto `…@example.com` und Abgleich in der Datenbank. Läuft mit dem installierten Chrome (`channel="chrome"`). |
 | **playwright-cli** (Microsoft) | Nur zum schnellen Nachsehen und Nachstellen eines gemeldeten Fehlers, Schritt für Schritt. Immer aus einem Ordner außerhalb des Repos starten; sein Arbeitsordner `.playwright-cli/` steht in `.gitignore`. |

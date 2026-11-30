@@ -14,6 +14,21 @@ Diese Ergänzung gilt **ab sofort**, für die laufende und alle künftigen Sitzu
 6. **Qualität:** Letzten Aktualisierungszeitpunkt mit Zeitzone, aktuellen Git-Zweig und letzten Agenten angeben. Knapp, sachlich, eigenständig verständlich und handlungsfähig schreiben; verifiziert, angenommen und geplant trennen. Wichtige ausdrückliche Nutzerentscheidungen und Begründungen bewahren, veraltete Angaben konsolidieren; kein unbegrenzt wachsendes Aktivitätslog. Genaue Pfade/Befehle/Fehlermeldungen nennen, soweit hilfreich und öffentlich unbedenklich. Nie unbewiesene Erfolge, Zugangsdaten, Passwörter, Tokens, private Angaben oder andere Geheimnisse speichern.
 7. **Einordnung:** `HANDOFF.md` ist das aktuelle gemeinsame Arbeitsgedächtnis; bestehende Regeln und Detailpflichten in `CLAUDE.md`, STATUS, Entscheidungen, Fragenprotokoll, Bauplan und Agentenprotokoll gelten zusätzlich. Details verlinken, nicht redundant kopieren; Testzahlen bleiben im Agentenprotokoll. Die Pflege ist manuelle Pflicht jedes Agenten, ohne Abhängigkeit von Plugins, Hooks, einem Modell oder Gesprächsspeicher.
 
+## Modern Web Guidance gezielt nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex konsultieren bei relevanten HTML-/CSS-/Browser-JS-Änderungen
+vor der Umsetzung die passende Modern-Web-Guidance-Anleitung. Erst HANDOFF,
+Projektkontext und ggf. Graphify/Next.js-Dokumentation, dann gezielte technische
+Browser-Empfehlungen, danach kleinste Umsetzung und bestehende Tests.
+Anleitung/Abgrenzung: `docs/modern-web-guidance.md`; gemeinsamer Projektskill
+`.agents/skills/modern-web-guidance/SKILL.md`, Claude-Einstieg entsprechend unter
+`.claude/skills/`. Ausschließlich `node werkzeuge/modern_web_guidance.mjs`
+verwenden (lokal, ohne Telemetrie/Netz). Keine neuen Pakete/Polyfills,
+Typ-`any`, KI-/Modellwechsel oder experimentellen APIs allein wegen eines
+Guide-Beispiels. Projektregeln, Hauskomponenten, CSS-Dateigrenzen, vorhandene
+Kanban-Animationen und Browserverträglichkeit haben Vorrang. Kein Vollscan oder
+pauschaler Umbau durch die Skill-Installation.
+
 ## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
 
 Claude und Codex verwenden die gemeinsame lokale Codekarte bei Architekturfragen,
