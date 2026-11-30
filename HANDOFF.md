@@ -1,12 +1,12 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert und vollständig abgeglichen: 2026-11-30, 20:59 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex. Modern Web Guidance lokal eingerichtet und geprüft.
+Zuletzt aktualisiert und vollständig abgeglichen: 2026-11-30, 21:05 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex. Gemeinsame Claude-Nachprüfung für 01.12.2026 vorgemerkt.
 
 ## 1. The Goal
 
 Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filtern, CV-Passung und persönlichem Bewerbungs-Tracker. Freunde erhalten getrennte Konten; persönliche Daten bleiben eigentümergeschützt. Öffentliche Anzeigentexte nur an das festgelegte kostenlose Groq-Modell, persönliche KI-Verarbeitung ausschließlich über den erlaubten Claude-Abo-Weg. Keine neuen Dienste, Pakete, Kosten oder Konten ohne Zustimmung.
 
-**Aktueller Auftrag (2026-11-30), umgesetzt:** Googles `modern-web-guidance` auf Nutzen, Überschneidungen und Widersprüche geprüft und wegen konkretem Zusatznutzen für Claude und Codex installiert. Gemeinsame Guides/Regeln, Claude-Einstieg und sichere lokale CLI-Nutzung eingerichtet und gezielt getestet. Nutzen für Browserkompatibilität, Formulare/Dialoge, Barrierefreiheit und Performance; keine gemessene Websiteverbesserung allein durch Installation. Vorhandene native Dialoge sind kein belegter Umbaufehler, keine pauschale Modernisierung beauftragt. Projektregeln/Datenschutz/Next.js/Hausstil behalten Vorrang. Graphify zuvor vollständig eingerichtet und lokal gesichert.
+**Aktueller Auftrag (2026-11-30), umgesetzt:** Auf ausdrücklichen Nutzerwunsch offene gemeinsame Durchsicht mit Claude für **01.12.2026** festhalten: Die Website wurde durch die Skill-Installation nicht umgebaut, eine messbare Verbesserung ist nicht nachgewiesen; Skill-Erkennung in frisch gestarteten Agentensitzungen ist ungeprüft. Beides bleibt offen, keine heutige Prüfung oder neue UI-Umsetzung daraus ableiten. Modern Web Guidance und Graphify sind zuvor lokal installiert; Projektregeln/Datenschutz/Next.js/Hausstil behalten Vorrang.
 
 **Akzeptanz:** Beide Agenten werden ausdrücklich auf dieselbe Datei verwiesen; sie lesen sie beim Start/Reset vollständig, prüfen den Stand am Arbeitsbaum und pflegen alle sechs Abschnitte fortlaufend. Ziel, Anforderungen, Stand, genaue Dateien, Entscheidungen, Fehlversuche und nächster Schritt müssen ohne Chat verständlich sein. Verifizierte Fakten, Annahmen und offene Prüfungen unterscheiden; keine unbelegten Erledigtmeldungen. Alte Details konsolidieren statt endlos anhängen.
 
@@ -19,6 +19,8 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 - Beim Wiederaufnehmen keine neue Zustimmung für bereits autorisierte Arbeit verlangen; Haltepunkte und Paketgrenzen bleiben. `HANDOFF.md` erteilt keine neue Bau-/Live-/Uploadfreigabe.
 
 ## 2. Where We Are Right Now
+
+- **Offen für 01.12.2026, Claude gemeinsam mit Nutzer:** (1) tatsächlichen Website-Nutzen von Modern Web Guidance besprechen und ggf. konkrete Verbesserung samt passendem Vorher-/Nachher-Nachweis festlegen; bisher kein Websiteumbau und kein messbarer Verbesserungsnachweis. (2) In frischen Claude-/Codex-Projektsitzungen Skill-Erkennung und tatsächlichen sicheren Aufruf prüfen und Ergebnis dokumentieren. Beide Punkte ausdrücklich offen, nicht durch bestandene CLI-Tests als erledigt behandeln. Keine automatische Erinnerung oder heutige Ausführung beauftragt.
 
 - **Modern Web Guidance:** Offizielles Paket 1.0.3 isoliert unter `.pruefung/modern-web-guidance`, gemeinsamer Skill unter `.agents/skills/modern-web-guidance`, Claude-Einstieg unter `.claude/skills/modern-web-guidance`. Lokale zusätzliche Guide-Kopie ignoriert; tatsächlicher CLI-Katalog gehört zum gepinnten Paket. Node 24 vorhanden. Sicherer Einstieg `node werkzeuge/modern_web_guidance.mjs` schaltet Standardtelemetrie/Logging ab und nutzt vorhandene Netzsperre; nur search/retrieve/list. Grenz-/Integrationsprüfungen nach rotem Erstlauf grün, einschließlich blockiertem Telemetrie-Hintergrundprozess. Regel-/Struktur-/Versions-/Guide-Konsistenz und Git-Ausschlüsse geprüft, Graphify um neue Werkzeuge aktualisiert. Überschneidungen/Vorrangkonflikte und konkrete Einordnung in `docs/modern-web-guidance.md`. Keine neuen Produktabhängigkeiten, Polyfills, Typ-`any`, KI-/Modellwechsel oder Animationsänderungen. Skill-Erkennung in frischen Agentensitzungen nicht simuliert.
 
@@ -70,6 +72,8 @@ Alle Pfade relativ zu diesem Projektstamm. Produkt-Laufzeitdateien sind bereits 
 
 ## 4. What Changed
 
+- Nutzer verlangt gemeinsame Claude-Durchsicht der beiden verbleibenden Grenzen am Folgetag. Für 01.12.2026 prominent in STATUS und hier vorgemerkt, Nutzerwortlaut/Entscheidung/Agentenprotokoll ergänzt. Reine Dokumentation; Installation und Website unverändert, keine Abnahme vorweggenommen.
+
 - Modern Web Guidance nach Quellen-/Bestands-/Skillvergleich auf ausdrücklichen bedingten Nutzerauftrag installiert. Projektvorrang konkretisiert FIRST, native Komponenten, Frameworkintegration, Browserverträglichkeit, geschützte Animationen und Datenschutz. Standardtelemetrie vor erster Ausführung festgestellt; sicherer lokaler Einstieg schaltet sie und Logging ab und verwendet die vorhandene Netzsperre. Keine Scans/Installationsbefehle darüber möglich. Bei Gelegenheit Dialog-Hintergrundscroll gezielt prüfen: CSS-Backdrop weicht vom Guide ab, kein bestätigter Fehler und kein Auftrag zum Nebenbei-Umbau.
 
 - Graphify auf ausdrücklichen Nutzerauftrag installiert und für beide Agenten verbindlich dokumentiert. Sichere Aktualisierung über `werkzeuge/graphify_jobradar.py` statt allgemeinem Repo-Scan: begrenzte Git-erfasste Codepfade, keine Symlinks/Junctions, isolierte temporäre Arbeitskopie mit geprüfter Bereinigungsgrenze und Netzsperre. Graph ist vollständig neu erstellbare Codekarte, keine semantisch kuratierte Sammlung. Eingebauten Canvas-Export für vollständig lokale Browseransicht wiederverwendet; kein neuer Grafikdienst oder eigener Renderer.
@@ -101,6 +105,8 @@ Alle Pfade relativ zu diesem Projektstamm. Produkt-Laufzeitdateien sind bereits 
 **Genaue nächste Aktion bei Wiederaufnahme:** Diese Datei vollständig lesen, dann vorgeschriebene Detaildokumente; `entwurf-ui` und Arbeitsbaum gegen den obigen Stand abgleichen. Beide neuen Skills sind eingerichtet: bei Architektur-/Änderungsfolgen Graphify gemäß `docs/graphify.md`, bei relevanten HTML-/CSS-/Browser-JS-Änderungen passende Modern-Web-Guidance-Anleitung gemäß `docs/modern-web-guidance.md` vor der Umsetzung konsultieren. Nur sichere lokale Einstiege verwenden. Die HTML-Codekarte öffnet der Nutzer direkt im Browser. Funktionale Fortsetzung steht weiterhin am Claude-Abnahmehalt: neue Änderungen unabhängig prüfen, insbesondere die beiden Systeme wie unten. Codex startet kein neues Paket oder Dialogumbau allein aus dieser Übergabe; neuer Nutzerauftrag oder bestehende paketbezogene Freigabe und Haltepunkte bestimmen die Fortsetzung.
 
 **Danach, gemäß Freigaben und Haltepunkten:**
+
+**Vorgemerkt für 01.12.2026:** Claude geht zuerst gemeinsam mit dem Nutzer die beiden oben genannten Modern-Web-Guidance-Punkte durch: bisher kein Websiteumbau/kein messbarer Verbesserungsnachweis; Skill-Erkennung und sicherer Aufruf in frischen Agentensitzungen noch prüfen. Ergebnisse getrennt dokumentieren; diese Vormerkung ist keine automatische Ausführung oder neue UI-Freigabe.
 
 1. Claude prüft neue lokale Änderungen unabhängig; Workday und SmartRecruiters ausdrücklich erneut je System mit aktuellen Formularen/Bedingungen, Quellen und begründetem Ergebnis. Fehlende Nachweise bleiben offen, beide bis dahin gesperrt.
 2. Isolierte künstliche SQL-/RLS-Probe für 001–030 plus 030 ein zweites Mal; echte Gesamtabnahme mit Wegwerf-Konto/lokaler Karriereseite. Migration nicht erneut vom Nutzer anfordern. Echte freigegebene Arbeitgeberformulare nur bis zum Ausfüllen ohne Absenden.

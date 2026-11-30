@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-MWG-Gemeinsam-Morgen – 2026-11-30
+
+- Nutzerauftrag im Wortlaut: „Halte das fest, ich möchte, dass Claude das morgen nochmal gemeinsam mit mir durchgeht: Die Website wurde dabei nicht umgebaut; eine messbare Verbesserung ist noch nicht nachgewiesen. Die Skill-Erkennung in frisch gestarteten Agentensitzungen wurde nicht geprüft.“
+- Als offene gemeinsame Claude-/Nutzer-Durchsicht für **01.12.2026** in STATUS/HANDOFF vorgemerkt. Beide Aussagen bleiben unverändert offene Prüfgrenzen: konkreten Website-Nutzen/Nachweis besprechen und Skill-Erkennung samt sicherem Aufruf in neuen Claude-/Codex-Projektsitzungen prüfen. Keine heutigen Prüfergebnisse, automatische Erinnerung oder UI-Umsetzung daraus ableiten.
+
 ## Q-Codex-Modern-Web-Guidance – 2026-11-30
 
 - Nutzerfrage im Wortlaut: „Was ist mit dem Skill modern-web-guidance von Google Chrome? Würde er für mein Projekt Sinn ergeben? Gibt es überschneidungen mit anderen aktiven Skills bzw. Widersprüche?“

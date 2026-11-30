@@ -1,5 +1,22 @@
 # STATUS
 
+## Offen: Modern Web Guidance gemeinsam mit Claude durchgehen – 01.12.2026
+
+Ausdrücklicher Nutzerauftrag vom 30.11.2026: **Claude bespricht morgen,
+01.12.2026, gemeinsam mit dem Nutzer diese beiden noch offenen Punkte:**
+
+- [ ] Die Website wurde durch die Skill-Installation nicht umgebaut; eine
+  messbare Verbesserung ist noch nicht nachgewiesen. Gemeinsam den konkreten
+  Nutzen und gegebenenfalls eine passende Verbesserung samt überprüfbarem
+  Vorher-/Nachher-Vergleich festlegen. Installation nicht als Websiteverbesserung verbuchen.
+- [ ] Die Skill-Erkennung in frisch gestarteten Agentensitzungen wurde nicht
+  geprüft. In neuen Claude-/Codex-Projektsitzungen Erkennung und tatsächlichen
+  sicheren Aufruf prüfen und Ergebnisse getrennt dokumentieren.
+
+Beide Punkte bleiben offen. Bestehende CLI-/Werkzeugtests ersetzen diese
+gemeinsame Durchsicht nicht. Heute nur vorgemerkt, kein Websiteumbau, keine
+neue Abnahme und keine automatische Erinnerung beauftragt.
+
 ## Modern Web Guidance geprüft und für beide Agenten eingerichtet – 2026-11-30
 
 Vor bedingt beauftragter Installation offizielle GoogleChrome-Anleitung,

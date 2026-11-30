@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30, 21:05 MEZ – Codex – Gemeinsame Claude-Durchsicht für morgen vorgemerkt
+
+- Auftrag: die beiden letzten Grenzen zu Modern Web Guidance festhalten und morgen gemeinsam mit Claude besprechen. Für **01.12.2026** offen vorgemerkt: kein Websiteumbau/kein messbarer Verbesserungsnachweis; Skill-Erkennung und tatsächlicher sicherer Aufruf in frischen Claude-/Codex-Projektsitzungen ungeprüft. Wortlaut in Fragenprotokoll erhalten; keine Durchführung oder UI-Freigabe daraus ableiten.
+- Dateien: `HANDOFF.md`, `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/fragen-und-antworten.md`, dieses Protokoll. Nur Dokumentation; `git diff --check` und Abgleich von Datum/offenem Status. Keine neuen Programmtests, Agentenstartsimulation, Websiteänderung, automatische Erinnerung oder Nachricht an Claude. Vorbestehende CSV-Änderungen erhalten und aus lokalem Commit ausgeschlossen. Keine Abweichung. Lokaler Commit „Doku: Gemeinsame Claude-Durchsicht der Skill-Grenzen vormerken“ (Agent: Codex).
+
 ## 2026-11-30, 20:56 MEZ – Codex – Modern Web Guidance geprüft und eingerichtet
 
 - Auftrag: Nutzen für Jobradar/Website, Überschneidungen und Widersprüche prüfen; bei sinnvollem Zusatznutzen für Claude und Codex installieren. Vor Installation offizielle GoogleChrome-Anleitung sowie vorhandene Hallmark-, web-design-guidelines-, webapp-testing-, playwright-cli-, Ponytail-/Projektregeln und Next.js-Sonderregeln verglichen. Ergebnis: technische Browser-/Kompatibilitätsreferenz ergänzt die vorhandenen Rollen; keine belegte Websiteverbesserung allein durch Installation. Native Dialoge sind bereits vorhanden. Konkreter ungeprüfter Folge-Prüfpunkt: `.fenster` hat Overscroll-Eindämmung, sein Backdrop nur Hintergrundfarbe; Guide behandelt zusätzliche Gesten über dem Backdrop. Kein bestätigter Browserfehler, kein Produktumbau.
