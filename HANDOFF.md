@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert: 2026-11-30, 20:18 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex.
+Zuletzt aktualisiert und vollständig auf Aktualität abgeglichen: 2026-11-30, 20:22 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex.
 
 ## 1. The Goal
 
@@ -26,7 +26,7 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 - **Nr. 14:** Textimport, Link-Metadaten und Firmenstufen lokal gebaut, Migration 029 laut Nutzer eingespielt. Echte Metadatenpflege, unabhängige Import-/Veröffentlichungsabnahme bei Claude offen. Kein erneuter konzeptioneller Umbau der Firmenkacheln erforderlich.
 - **Firmenrecherche:** bekannte Karrierewege und Restfälle dokumentiert; keine vollständige Konzernabdeckung/technische Funktionsprüfung behaupten. Apple-/Alphabet-Korrekturen liegen in zwei vorbestehenden CSV-Änderungen, noch nicht in die Website importiert.
 - **Validierung 11a:** vollständige Web-/Erweiterungstests, Typprüfung und isolierter Produktionsbau grün; neue Website-/Formularklickfälle bei 1280/390 sowie tatsächlich entpackte Erweiterung im frischen künstlichen Chrome-Profil grün. Exakte Zahlen, Befehle und Grenzen nur in `docs/agenten-protokoll.md`, Eintrag 30.11., 19:45 MEZ. Native Probe verwendet künstliche App/API, keine echte Supabase-Sitzung. Echte Arbeitgeberformulare/Bestätigungsseiten, Berechtigungsdialoge im bestehenden Nutzerprofil und SQL/RLS nicht abgenommen.
-- **Git-/Commitstand:** Protokoll eingeführt in `ad65214`; dieser Abschlussnachtrag betrifft nur `HANDOFF.md` und `docs/agenten-protokoll.md`. `data/companies.csv` und `data/firmen_korrekturen.csv` weiterhin vorbestehend geändert, ungestaged; erhalten und aus Dokumentationscommits ausschließen. Weitere relevante lokale Commits: Erweiterung `4cd4307`, Protokoll `47ba49d`, Claude-Nachprüfung `f78b666`, Zeitprognose `4d3f066`. Älter: Website 11a `d6e75f4`, Grundlagen `a7e7457`. Kein Push/Merge.
+- **Git-/Commitstand:** Protokoll eingeführt in `ad65214`, Abschlussstand in `ab6739c`; Rückversicherung zur Aktualität nur in Übergabe/Fragen-/Agentenprotokoll nachgeführt. `data/companies.csv` und `data/firmen_korrekturen.csv` weiterhin vorbestehend geändert, ungestaged; erhalten und aus Dokumentationscommits ausschließen. Weitere relevante lokale Commits: Erweiterung `4cd4307`, Protokoll `47ba49d`, Claude-Nachprüfung `f78b666`, Zeitprognose `4d3f066`. Älter: Website 11a `d6e75f4`, Grundlagen `a7e7457`. Kein Push/Merge.
 - **Protokollprüfung:** Beide Regelergänzungen vorhanden; ursprüngliche AGENTS-/CLAUDE-Inhalte durch Vergleich mit Git unverändert erhalten. Sechs geordnete Pflichtabschnitte und alle tabellarisch dokumentierten Dateipfade geprüft, Exit 0. Anschließender Staging-Abgleich ebenfalls grün: ausschließlich beabsichtigte Dokumente, keine ausgeschlossenen Dateien oder Geheimnismuster in neuen Zeilen, `git diff --cached --check` sauber. Keine neue Programmausführung nötig. Ein echter neuer Agentenstart nach gelöschtem Kontext wurde nicht simuliert.
 - **Planungsschätzung, keine Zusage:** Version 1 grob 7.–14.12.2026; konkret geplanter Umfang inklusive Version 2 grob 21.12.2026–11.01.2027, unter angenommener regelmäßiger Arbeit und zeitnahen Abnahmen. Neue/unausgearbeitete Backlog-Ideen und Zulässigkeit beider gesperrter Systeme nicht garantiert.
 

@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Übergabe-Aktualität – 2026-11-30
+
+- Nutzer fragt zur Rückversicherung im Wortlaut: „Die aktuellen Infos sind aber enthalten“.
+- Bestätigt nach vollständigem Lesen von `HANDOFF.md` und aktuellem Git-Abgleich: aktueller Stand von 11a/Erweiterung 0.2.0, Nr. 14/Firmenkacheln/Handlisten, Nutzerbestätigung 029/030, ausdrückliche offene Claude-Nachprüfung Workday/SmartRecruiters, bestandene künstliche Prüfungen und Grenzen, CSV-Korrekturen, Veröffentlichungshalt P35 und nächste Schritte enthalten. Keine neue Anforderung oder Funktionsfreigabe; offene Abnahmen bleiben offen.
+
 ## Q-Codex-Persistente-Übergabe – 2026-11-30
 
 - Nutzer übergibt einen vollständigen englischen Ausführungsauftrag als Textanhang, beginnend im Wortlaut: „Establish a mandatory, persistent, and tool-independent session handoff protocol for this project.“ Abschließende Aufforderung im Wortlaut: „Do not merely acknowledge or summarize these instructions. Implement them in the project files.“ Diese Zitate sind Auszüge, keine behauptete vollständige Wiedergabe.

@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30, 20:22 MEZ – Codex – Aktualität der Übergabe bestätigt
+
+- Nutzer-Rückversicherung: „Die aktuellen Infos sind aber enthalten“. HANDOFF vollständig gelesen und Zweig/Arbeitsbaum abgeglichen: `entwurf-ui`, nur die zwei vorbestehenden CSV-Änderungen. Aktuelle 11a-/Nr.-14-Stände, gemeldete Migrationen, offene erneute Claude-Prüfung beider Systeme, Prüfgrenzen, P35 und nächste Schritte enthalten. Keine neue Funktionsarbeit oder Abnahme behauptet.
+- Dateien: `HANDOFF.md` (Abgleichzeitpunkt/Commitverweise), `docs/fragen-und-antworten.md`, dieses Protokoll. Reine Dokumentation; `git diff --cached --check`, explizite Pfadkontrolle. Keine neuen Programmtests/Live-Abnahmen, keine Veröffentlichung oder Abweichung. Lokaler Commit „Doku: Aktualität der gemeinsamen Übergabe bestätigen“ (Agent: Codex).
+
 ## 2026-11-30, 20:16 MEZ – Codex – Dauerhaftes gemeinsames Übergabeprotokoll
 
 - Auftrag: englischer Textanhang zur sofortigen Einführung eines verpflichtenden persistenten, werkzeugunabhängigen Session-Handoffs. Bestehende Anweisungen erhalten, beide Agenten auf dieselbe lebende Datei verpflichten. Direkte Nutzeranweisung autorisiert Änderung von `CLAUDE.md`; keine erneute Freigabefrage.
