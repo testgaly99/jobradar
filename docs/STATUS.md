@@ -1,5 +1,9 @@
 # STATUS
 
+## Firmen als Sortiereinheit klargestellt – 2026-11-30
+
+Nutzer stellt klar: Die Sortierung betrifft Firmen; deren Stellen bleiben aufklappbar zugeordnet. Firmenkacheln und Ranglisten-Sortierung widersprechen sich nicht. Frühere Rückfrage war unnötig, keine neue Darstellungsentscheidung daraus ableiten. Die vorhandene lokale Umsetzung in `gruppiere`/`rankingWerte` entspricht bereits dieser Sortiereinheit. Nur Dokumentation präzisiert, keine Programmänderung oder neue Abnahme. Offene Claude-/Live-/Veröffentlichungspunkte aus Nr. 14 bleiben bestehen.
+
 ## Nr. 14 / P37 – Textformular und Firmenstufen lokal gebaut – 2026-11-28
 
 Nutzer meldet Migration 029 mit „Ist drin“. Aufgaben 2–4 fortgesetzt; bestehende echte SQL-Abnahme dadurch nicht selbst nachgewiesen. Linkauswahl öffnet nun genau ein Textformular, alle Metadaten kommen serverseitig aus `stoebern_links`; manipulierte Metadatenfelder werden ignoriert. Kategorie fehlt: verständliche Meldung vor Speichern. Gruppierung nach Kategorie, noch nicht eingetragene Links zuerst, vorhandene Grau-Logik erhalten. Sichtbarkeit fest Admin, fester Lizenzvermerk, übrige Metadaten automatisch aus Link/Titel.

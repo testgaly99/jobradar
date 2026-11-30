@@ -6,6 +6,8 @@
 
 ## Fortsetzung und Präzisierung – 2026-11-28
 
+Klarstellung des Nutzers vom 30.11.2026: Sortiereinheit ist die Firma; die zugehörigen Stellen werden darunter aufgeklappt. Kacheldarstellung und Ranglisten-Sortierung widersprechen sich nicht. Die Rückfrage nach zwei alternativen Darstellungen war unnötig und ist keine neu gewünschte Designänderung. Die bestehende Umsetzung sortiert bereits die Firmen nach ihrer Listenbewertung.
+
 Nutzer bestätigt 029 mit „Ist drin“. Fortsetzung ab Task 2; eigene echte SQL-Abnahme von 029 dadurch nicht nachgewiesen. Kategorien/Herausgeber der echten Links trägt weiterhin Claude ein.
 
 Auf Rückfrage zur tatsächlichen bestehenden Darstellung wählt der Nutzer ausdrücklich „Firmenkacheln mit den neuen Top-Stufen und der neuen Reihenfolge (empfohlen)“. Das geht der Annahme einer seitenweise sortierten Stellenliste in Task 4 vor. Die Firmenkacheln laden bereits alle Stellen-/Zuordnungsseiten vor der Gruppierung (`ladeListenAnsicht`); die neue Gesamtwertung wird deshalb über den vollständigen Firmenbestand gebildet, nicht auf einer einzelnen Trefferseite. Keine Migration 030 und keine neue SQL-Sortierung nötig; bestehende SQL-/RLS-Regeln bleiben unverändert. Einzelne Listen behalten genaue Plätze. Ohne Einzelliste eine Kachel je Firma mit höchstens zwei Kategorien und „+N weitere“ statt Wiederholungen je Liste; vorhandenes Aufklappen bleibt.

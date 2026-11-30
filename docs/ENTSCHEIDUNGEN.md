@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-11-30 | Klarstellung zu Nr. 14: Firmen sind die Sortiereinheiten, ihre Stellen bleiben darunter aufklappbar. Kacheldarstellung und Ranglisten-Sortierung sind vereinbar; keine neue Designwahl erforderlich. | Nutzer korrigiert die unnötige Rückfrage. Die lokale Umsetzung sortiert bereits Firmen nach ihrer Listenbewertung. |
 | 2026-11-28 | Nr. 14 mit Firmenkacheln fortsetzen; Gesamtbewertung über alle geladenen Ergebnisse, keine Migration 030 für eine seitenweise Stellenliste. Einzelliste mit exaktem Platz, sonst Kategorien und Top-Stufen; Stufen nur Admin. | Nutzer bestätigt auf Rückfrage ausdrücklich Firmenkacheln. Der vorhandene Ladeweg sammelt bereits alle Seiten vor der Sortierung; zusätzliche SQL-Sortierung wäre für diese Darstellung ungenutzt. |
 | 2026-11-28 | Weitere nummernlose Listenteile an bestehende Ränge derselben Ausgabe anschließen; dafür ausschließlich bereits validierte exakte Firmennamen verwenden. | Nach Teilabbruch darf der zweite Teil nicht wieder bei Rang 1 beginnen oder eine andere Rechtsform übernehmen. Atomarer vorhandener Speicher-RPC prüft weiterhin Konflikte und die 200er-Grenze. |
 | 2026-11-28 | Nr. 14 zunächst bis Migration 029 bearbeiten; Kategorien/Herausgeber optional ergänzen, bestehende Linkwerte und Berechtigungen erhalten. Fehlende lokale PostgreSQL-Abnahme ausdrücklich vor produktivem Einspielen nachholen. | Freigabe gilt bis erstem Plan-Haltepunkt. Grüne statische Verträge ersetzen weder echte SQL-Ausführung noch Wiederholbarkeitsprüfung. |

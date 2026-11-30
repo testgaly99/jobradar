@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Firmensortierung-Klarstellung – 2026-11-30
+
+- Nutzer im Wortlaut: „Ich verstehe gar nicht warum diese Frage aufkommt. Es wiederspricht sich ja nicht. Wir sortieren ja nicht nach Positionen sondern nach Firmen.“
+- Gemeint ist die Sortierung der Firmen als Einheiten; zugehörige Stellen bleiben darunter aufklappbar. Kacheldarstellung und Ranglisten-Sortierung sind vereinbar. Die frühere Rückfrage war unnötig, keine neue Designentscheidung des Nutzers daraus ableiten.
+- Die lokale Umsetzung bewertet und sortiert bereits Firmen; keine neue Programmänderung nötig. Plan/Stand/Entscheidungen entsprechend klargestellt, frühere Frage/Antwort historisch erhalten.
+
 ## Q-Codex-Nr14-Darstellung – 2026-11-28
 
 - Frage: „Bei ‚Nach Rangliste‘ zeigt die Website derzeit aufklappbare Firmenkacheln, während der neue Bauplan eine sortierte Stellenliste beschreibt. Welche Darstellung soll bleiben?“ Optionen: Firmenkacheln mit neuen Top-Stufen/Reihenfolge (empfohlen), normale Stellenliste mit Top-Stufen/Reihenfolge.

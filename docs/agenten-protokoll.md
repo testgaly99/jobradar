@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30 – Codex – Sortiereinheit klargestellt
+- Nutzer weist auf die unnötige Darstellungsfrage hin: Sortierung nach Firmen, deren Stellen darunter aufgeklappt werden. Vereinbarkeit ausdrücklich festgehalten, keine neue Designentscheidung daraus abgeleitet.
+- Geändert: Plan Nr. 14, STATUS, ENTSCHEIDUNGEN, Fragenprotokoll und dieses Protokoll. Kein Programmcode geändert, bestehende Firmenbewertung/-sortierung bleibt. Vorhandene zwei Firmen-CSV-Änderungen unangetastet.
+- Prüfung: Dokumentationsdiff/Whitespace; keine erneute App-Suite nötig, da ausschließlich Klarstellung. Bisherige Programmprüfungen unverändert. Kein Push/Merge, keine Datenbank oder anderen externen Aktionen.
+
 ## 2026-11-30 – Codex – Abschlussstatus Nr. 14 gesichert
 - Lokaler Paketcommit: `63ca9c6` – „Handlisten aus Link-Metadaten einfügen und Firmen nach Top-Stufen ordnen“ (`Agent: Codex`). Enthält 029-Vorbereitung, Tasks 2–4, Prüfungen und Dokumentation einschließlich vorheriger lokaler Rechercheprotokolle. Die beiden Apple-/Alphabet-Produkt-CSVs absichtlich nicht mitcommittet; Änderungen bleiben erhalten. Kein Push/Merge. Dieser Nachtrag ist reine Dokumentation des unveränderten geprüften Codestands.
 - Nach aktualisiertem Umgebungskontext am 30.11. den bestehenden Auftrag abgeschlossen. HEAD weiterhin c1642ad, dieselben lokalen Änderungen, keine fremde Arbeit überschrieben. Endlauf-Artefakt web-q9YMFK enthält erfolgreiche Browsermeldungen für beide Breiten und abschließend „Offline-Webprüfung bestanden.“; alle erwarteten künstlichen Fehlerfälle durchlaufen.
