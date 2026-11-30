@@ -1,5 +1,9 @@
 # Vorbereitete Datenbankabnahme – noch nicht ausgeführt
 
+## Migration 030 – Bewerben-Helfer-Grundlagen (2026-11-30)
+
+Noch kein Einspielauftrag: Das Paket ist unvollständig. Vor späterer produktiver Nutzung ausschließlich auf einem neuen künstlichen lokalen Wegwerf-System mit Supabase-kompatiblem Basisschema Migrationen 001–030 in Reihenfolge und 030 ein zweites Mal anwenden lassen. Danach `tests/sql/bewerben_helfer.sql` mit denselben festen lokalen Verbindungs- und Kennungsvorgaben wie unten ausführen. Der bestehende Einstieg `pruefe.py --sql` führt diese neue Datei noch nicht aus. Sie prüft Profilgrenzen, eigene Konto-Merker, Fremdzugriff und Gastschutz innerhalb einer zurückgerollten Transaktion. PostgreSQL/PostgREST fehlen im aktuellen verbindungsfreien Vorcheck; SQL-Ausführung, Wiederholbarkeit und tatsächliche RLS-Wirkung sind nicht bestätigt. Statische Webtests ersetzen diese Abnahme nicht. Keine echte Supabase-Verbindung verwenden.
+
 ## Migration 029 – Link-Kategorie und Herausgeber (2026-11-28)
 
 Nur für das neue künstliche lokale Wegwerf-System wie unten beschrieben: Migrationen 001–029 in Reihenfolge, 029 anschließend ein zweites Mal anwenden. `tests/sql/link_kategorie.sql` prüft danach optionale Werte, gültige Kategorien, Herausgebergrenzen und Ablehnung ungültiger Werte; Testdaten werden zurückgerollt. Die Datei verlangt den festen Datenbanknamen, persistente Testkennung und Sitzungskennung. Keine echte Supabase-Verbindung verwenden. PostgreSQL ist in der aktuellen Codex-Umgebung nicht verfügbar; diese Abnahme ist vorbereitet, noch nicht ausgeführt. Die statischen Python-Prüfungen ersetzen sie nicht. Vor produktivem Einspielen mit Claude nachholen.

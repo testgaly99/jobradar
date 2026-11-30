@@ -1,5 +1,23 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Naechstes-Paket – 2026-11-30
+
+- Nutzerauftrag im Wortlaut: „Du kannst schonmal am nächsten Arbeitspaket arbeiten. Claude macht das morgen erst“.
+- Nächstes Baupaket Nr. 11a (Bewerben-Helfer), keine erneute Startfrage. Lokal sichere, unabhängige Grundlagen vorziehen; Veröffentlichung/Metadaten von Nr. 14 bleiben bei Claude. Task 0 mit konkreten Freigaben/Formularmerkmalen der fünf Systeme fehlt weiterhin, systemspezifische Adapter werden nicht als freigegeben behandelt.
+- Migrationsnummer 024 ist inzwischen durch CV-Einwilligung belegt; für Bewerben-Helfer nächste freie Nummer 030 verwenden. Bestehende Migration nicht überschreiben. Keine Installation des im alten Plan genannten jsdom, keine Live-Daten/echten Formulare und keine Änderung der Erweiterungsberechtigungen für die Grundlagen.
+
+## Q-Codex-Claude-Auftrag-Handlisten – 2026-11-30
+
+- Nutzerfrage im Wortlaut: „Was muss ich Claude schreiben damit er das umsetzt?“
+- Kopierbaren Auftrag vorbereitet: Nr. 14/P37 bis zur nutzbaren veröffentlichten Website abschließen, vorhandenen lokalen Code prüfen, P35 gemäß Q372 zuerst bereinigen, Link-Metadaten ergänzen, erforderliche Änderungen gezielt veröffentlichen und echte Importabnahme vornehmen. Firmenkacheln/Sortierung beibehalten, keine erneute Konzeptfrage. Vorhandene Firmen-CSV-Änderungen erhalten und getrennt prüfen, keine pauschale Übernahme alter Rechercheexports.
+- Der Text ist ein Entwurf zur Übergabe durch den Nutzer, keine von Codex ausgeführte Veröffentlichung, Historienänderung oder Nachricht an Claude. Freigaben im Entwurf werden erst durch tatsächliche Nutzeranweisung an Claude wirksam.
+
+## Q-Codex-Handlisten-noch-nicht-sichtbar – 2026-11-30
+
+- Nutzerfrage im Wortlaut: „Warum wurden meine Anweisungen bezüglich manuell eingefügter Listen noch nicht umgesetzt?“
+- Tatsächlichen lokalen Stand geprüft: Formular enthält nur Text/Vorschau/Speichern; Action lädt Metadaten aus dem gewählten Link. Paketcommit lokal, nicht hochgeladen. Migration 029 ergänzt Datenbankspalten, veröffentlicht keine Oberfläche. Die frühere Fertigmeldung bezog sich auf lokalen Code und war als Antwort auf die praktische Nutzbarkeit zu unpräzise.
+- Noch offen: Veröffentlichung nach dokumentiertem Datenschutz-Halt P35 und Bestätigung/Ergänzung echter Link-Metadaten durch Claude; echte Importabnahme. Keine neue Veröffentlichungs-/Historienänderungsfreigabe aus der Warum-Frage abgeleitet. Keine Live-Datenbank oder persönliche Angabe aus dem Verlauf gelesen.
+
 ## Q-Codex-Firmensortierung-Klarstellung – 2026-11-30
 
 - Nutzer im Wortlaut: „Ich verstehe gar nicht warum diese Frage aufkommt. Es wiederspricht sich ja nicht. Wir sortieren ja nicht nach Positionen sondern nach Firmen.“

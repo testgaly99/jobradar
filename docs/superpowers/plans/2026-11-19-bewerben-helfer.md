@@ -1,5 +1,13 @@
 # Bewerben-Helfer Implementation Plan
 
+## Lokaler Beginn – 2026-11-30
+
+Nutzer beauftragt das nächste Arbeitspaket, während Claude Nr. 14 erst später übernimmt. Unabhängige Grundlagen vorziehen: wiederholbare Schema-Erweiterung als Datei und reine Berechnungen/Auswahl-/Nachfrageregeln. Task 0 (konkrete Adapterfreigaben und echte Feld-/Danke-Merkmale) ist nicht erledigt und bleibt bei Claude; keine systemspezifischen Adapter oder echte Autofill-Abnahme vorwegnehmen. Keine Erweiterungsberechtigungen/produktiven Daten ändern und keine neue Abhängigkeit installieren. Nr. 11a dadurch noch nicht insgesamt fertig.
+
+Nummernkorrektur: Die unten historisch genannte Migration 024 ist durch `024_cv_einwilligung_fassung.sql` belegt. Für dieses Paket `030_bewerben_helfer.sql` verwenden; vor Einspielen durch Nutzer alle Verweise auf 030 beachten. Die vorhandene 024 nicht verändern. Nr. 14 benötigt nach bestätigter Kachelwahl keine eigene 030. Designwiderspruch „nie automatisch erkennen“ ist durch spätere konkrete Entscheidung Q192 zu lesen: Bestätigungserkennung nur nach Nutzer-Absenden, niemals selbst absenden.
+
+**Zwischenstand 30.11.:** Tasks 1–2 lokal gebaut und mit statischen Verträgen/reinen Funktionstests geprüft, Task 1 ohne echte SQL-Abnahme. Tasks 0 und 3–8 offen; keine API/Oberfläche/Adapter oder Manifeständerung. `danke.mjs` bleibt direktes Browsermodul ohne ungenutzten Re-Export aus der Webbibliothek; Webtest importiert es direkt, der isolierte Produktionsbau braucht dadurch keinen Browserquellbaum. SQL-Probe und Anleitung unter `tests/sql/`; kein Einspielen veranlasst. Dies ist eine vorbereitete Teilabgabe, keine Gesamtfertigmeldung.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** „Bewerbung anlegen“ → „Bewerbung vorbereiten“ (CV, Anlagen, Anschreiben, Eckdaten) → „Bewerben“ öffnet die Karriereseite, die Chrome-Erweiterung füllt sie aus, der Nutzer prüft und schickt selbst ab, jobradar erfährt davon auf vier Wegen.
@@ -39,14 +47,14 @@
 - [ ] Je System notieren (ohne Absenden): Feldnamen/Beschriftungen, Datei-Felder, Absenden-Knopf, Merkmal der Danke-Seite (Adresse/Text, aus Hilfeseiten des Systems). Daraus die nachgebauten Fixtures in Task 7 vorgeben.
 - [ ] Ergebnis in `docs/agenten-protokoll.md` und diesem Plan.
 
-### Task 1: Migration 024
+### Task 1: Migration 030 (ursprünglich 024)
 
-**Files:** Create `supabase/migrations/024_bewerben_helfer.sql`; Test `web/tests/bewerben-migration.test.ts`
+**Files:** Create `supabase/migrations/030_bewerben_helfer.sql`; Test `web/tests/bewerben-migration.test.ts`; vorbereitete SQL-Abnahme `tests/sql/bewerben_helfer.sql`
 
 **Interfaces — Produces:** `briefkopf` + `gehalt_wunsch integer check (gehalt_wunsch between 1 and 10000000)`, `kuendigung_menge integer check (kuendigung_menge between 0 and 24)`, `kuendigung_einheit text check in ('wochen','monate')`, `kuendigung_termin text check in ('beliebig','monatsende','quartalsende','sofort')`; `applications` + `helfer_geoeffnet_am timestamptz`, `abgeschickt_quelle text check in ('knopf','erkannt','nachfrage','hand','mail')`; `bewerberkonten(owner_id uuid default auth.uid() → auth.users on delete cascade, host text not null, email text, angelegt_am date not null default current_date, quelle text not null check in ('helfer','hand'), primary key (owner_id, host))`, RLS `owner_id = auth.uid()`, `revoke all … from anon`.
 
-- [ ] Step 1: Failing test liest die SQL-Datei (Regex wie `unterlagen-migration.test.ts`): alle Spalten/Checks oben, RLS + Policy + revoke für `bewerberkonten`, kein `drop table`, kein Passwortfeld (`/passw/i` kommt nicht vor).
-- [ ] Step 2: FAIL → Step 3: Migration (wiederholbar) → Step 4: PASS → Step 5: Commit `Migration 024: Profilwerte, Konto-Merker, Abschick-Quelle`.
+- [x] Step 1: Failing test liest die SQL-Datei (Regex wie `unterlagen-migration.test.ts`): alle Spalten/Checks oben, RLS + Policy + revoke für `bewerberkonten`, kein `drop table`, kein Passwortfeld (`/passw/i` kommt nicht vor).
+- [x] Step 2: FAIL → Step 3: Migrationsdatei → Step 4: statischer PASS. Lokaler Grundlagencommit mit Task 2; echte SQL-/RLS-/Wiederholbarkeitsabnahme bleibt offen.
 
 ### Task 2: Reine Funktionen
 
@@ -57,8 +65,8 @@
 - `vorauswahl(empfohlen: string[] | null, cvIds: string[], anlagen: {id: string}[]): { cv: string | null; alternative: string | null; anlagen: string[]; mussAbgleichen: boolean }` — `empfohlen` nur mit IDs aus `cvIds`; `null` → `mussAbgleichen: true`.
 - `nachfrageNoetig(a: { status: string; helfer_geoeffnet_am: string | null }, jetzt: Date): boolean`
 - `darfRueckgaengig(a: { status: string; abgeschickt_quelle: string | null }): boolean` — nur `status === "beworben" && abgeschickt_quelle === "erkannt"`.
-- `istDankeSeite(url: string, text: string): boolean` (allgemeine Merkmale aus dem Design; von Task 7 importiert, deshalb als `.mjs`-taugliches reines Modul ohne Next-Imports, Datei `browser-erweiterung/chrome/danke.mjs`, in `web/lib/bewerben.ts` re-exportiert).
-- [ ] Step 1: Failing tests:
+- `istDankeSeite(url: string, text: string): boolean` (allgemeine Merkmale aus dem Design; von Task 7 importiert, deshalb als `.mjs`-taugliches reines Modul ohne Next-Imports, Datei `browser-erweiterung/chrome/danke.mjs`; kein ungenutzter Web-Re-Export).
+- [x] Step 1: Failing tests:
 ```ts
 fruehesterStart(new Date(2026,10,19), 3, "monate", "beliebig") → 2027-02-20
 fruehesterStart(new Date(2026,10,19), 3, "monate", "monatsende") → 2027-03-01
@@ -75,7 +83,7 @@ istDankeSeite("https://x.example/jobs/1/thank-you", "") === true
 istDankeSeite("https://x.example/apply", "Vielen Dank für Ihre Bewerbung") === true
 istDankeSeite("https://x.example/apply", "Bitte füllen Sie alle Pflichtfelder aus") === false   // Review Focus 3
 ```
-- [ ] Step 2: FAIL → Step 3: implementieren → Step 4: PASS → Step 5: Commit `Bewerben: Startdatum, Vorauswahl, Nachfrage, Danke-Erkennung`.
+- [x] Step 2: FAIL → Step 3: implementieren → Step 4: PASS; lokaler Grundlagencommit zusammen mit Task 1. Noch kein produktiver Aufrufer, Task 7 muss Nutzer-Klick und 60-Sekunden-Fenster zusätzlich erzwingen.
 
 ### Task 3: Schnittstellen
 
@@ -127,4 +135,4 @@ istDankeSeite("https://x.example/apply", "Bitte füllen Sie alle Pflichtfelder a
 **Files:** Modify `web/app/datenschutz/page.tsx` (Satz aus Design Abschnitt 5), `browser-erweiterung/chrome/README.md` (neue Berechtigung, Neu laden, Grenzen), `docs/STATUS.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md`
 - [ ] Step 1: `cd web && npm test`, `node --test browser-erweiterung/chrome/vertrag.test.mjs browser-erweiterung/chrome/helfer.test.mjs`, `npm run build`, `npm run pruefe:build` → alle grün.
 - [ ] Step 2: Commit `Bewerben-Helfer: Datenschutz und Doku`.
-- [ ] Step 3: 🛑 Halt. Nutzer spielt Migration 024 ein und lädt die Erweiterung neu (Chrome fragt nach „alle Websites“). Claude prüft mit Wegwerf-Konto `…@example.com` und einer lokalen Test-Karriereseite den ganzen Ablauf (anlegen → vorbereiten → bewerben → ausgefüllt → Absenden auf der Testseite → „automatisch erkannt“ → Rückgängig → Nachfrage), dann auf je einer echten Seite der freigegebenen Systeme **nur bis zum Ausfüllen, ohne Absenden**; Wegwerf-Konto löschen.
+- [ ] Step 3: 🛑 Halt. Erst nach vollständigem Paket und isolierter SQL-Abnahme spielt der Nutzer Migration **030** ein und lädt die Erweiterung neu (Chrome fragt nach „alle Websites“). Claude prüft mit Wegwerf-Konto `…@example.com` und einer lokalen Test-Karriereseite den ganzen Ablauf (anlegen → vorbereiten → bewerben → ausgefüllt → Absenden auf der Testseite → „automatisch erkannt“ → Rückgängig → Nachfrage), dann auf je einer echten Seite der freigegebenen Systeme **nur bis zum Ausfüllen, ohne Absenden**; Wegwerf-Konto löschen.

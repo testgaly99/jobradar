@@ -1,5 +1,15 @@
 # STATUS
 
+## Nr. 11a – unabhängige Grundlagen lokal vorbereitet – 2026-11-30
+
+Nutzer beauftragt Vorarbeit am nächsten Paket, während Claude Nr. 14 morgen übernimmt. Für den Bewerben-Helfer sind die reinen Funktionen für Startdatum, eigene CV-Vorauswahl, Nachfrage und Rückgängig-Regel sowie ein noch unverdrahtetes Danke-Merkmal gebaut. Migration `030_bewerben_helfer.sql` ergänzt Profilwerte, Abschickquelle und eigentümergeschützte Konto-Merker; 024 bleibt unverändert die CV-Einwilligung. Ausführbare künstliche SQL-Probe vorbereitet, nicht ausgeführt. Webtests, Typprüfung und isolierter Produktionsbau erfolgreich; Einzelheiten im Agentenprotokoll.
+
+**Kein fertiger Bewerben-Helfer:** API, Oberfläche, Tab-Bindung und Ausfüllen fehlen. Kein produktiver Aufrufer der neuen Funktionen, keine neuen Erweiterungsberechtigungen oder Pakete. Task 0 des Plans bleibt offen: Claude prüft konkrete Bedingungen und Formular-/Bestätigungsmerkmale je System, bevor systemspezifische Adapter entstehen. Migration nicht jetzt einspielen; echte SQL-/RLS-Abnahme einschließlich zweimaliger Migration steht aus. Bestehende Änderungen und Veröffentlichung von Nr. 14 bleiben getrennt; nichts hochgeladen.
+
+## Handlisten noch nicht auf veröffentlichter Website bereit – 2026-11-30
+
+Auf Nutzerfrage lokalen Stand erneut bestätigt: vereinfachtes Formular und serverseitige Metadaten sind gebaut, aber von Codex nicht veröffentlicht. Migration 029 allein schaltet das neue Formular nicht frei. Lokale Fertigmeldung bedeutet hier keine praktische Nutzbarkeit auf der veröffentlichten Website. Vor Veröffentlichung weiterhin P35 (Bereinigung unveröffentlichter alter Commits durch Claude gemäß Q372), danach Veröffentlichung und echte Importabnahme; Link-Metadaten durch Claude bestätigen/ergänzen. Kein weiterer konzeptioneller Umbau nötig, keine Live-Abfrage durchgeführt.
+
 ## Firmen als Sortiereinheit klargestellt – 2026-11-30
 
 Nutzer stellt klar: Die Sortierung betrifft Firmen; deren Stellen bleiben aufklappbar zugeordnet. Firmenkacheln und Ranglisten-Sortierung widersprechen sich nicht. Frühere Rückfrage war unnötig, keine neue Darstellungsentscheidung daraus ableiten. Die vorhandene lokale Umsetzung in `gruppiere`/`rankingWerte` entspricht bereits dieser Sortiereinheit. Nur Dokumentation präzisiert, keine Programmänderung oder neue Abnahme. Offene Claude-/Live-/Veröffentlichungspunkte aus Nr. 14 bleiben bestehen.
@@ -261,6 +271,8 @@ Regel (Nutzer 2026-11-25: „Do I have to remind you to check these things? I fe
 Allgemeine Nutzer-Klicktests4/14 bleiben in ihrer bisherigen Liste. Keine der zurückgestellten Prüfungen gilt durch das Aufschieben als bestanden. Neue Codebefunde werden später beim jeweiligen Paket ergänzt. Keine Live-Aktion oder Veröffentlichung aus dieser Entscheidung abgeleitet.
 
 ## Nächster Schritt
+
+**Stand 2026-11-30 (Nr. 11a):** Grundlagen aus Tasks 1–2 lokal vorbereitet, Paket nicht abgeschlossen. Claude übernimmt zunächst Nr. 14 einschließlich P35 und echter Importabnahme wie bereits übergeben. Für 11a anschließend Task 0 im [Bauplan](superpowers/plans/2026-11-19-bewerben-helfer.md) nachtragen: je System konkrete Adapterfreigabe und Feld-/Danke-Merkmale. Dann Tasks 3–8 fortsetzen; Migration **030**, nicht die belegte 024, erst nach isolierter SQL-Abnahme und dem abschließenden Paket-Haltepunkt einspielen. Aktuell keine Nutzerinstallation erforderlich.
 
 **Stand 2026-11-27 (Übergabe an Codex):** siehe [uebergabe-2026-11-27.md](uebergabe-2026-11-27.md) – 6b gebaut und geprüft (🛑 P28), Whitelist-Liste, Zeitbudget (Prüfung offen), Listen-Ansicht breit (Prüfung offen), Vorschlag #6 mit Q364/Q365 vorbereiten, ChatGPT-CSV. CV-Einwilligung laut Nutzer erteilt (27.11.); Prüfung am Log des CV-Abgleichs 28.11. Nichts davon hochgeladen.
 **Aktuell 2026-11-26 (Claude, 6b fortgesetzt, 🛑 Haltepunkt):** Phase 6b von Codex übernommen und lokal fertig gebaut (Worker, Auslöser, Chrome-KI mit Rückfrage und Nano-Anwendungsfällen, wichtige Punkte nach Bedeutung, Nachtlauf-Anpassung), nicht hochgeladen. Klicktest-Skript geschrieben, nicht ausgeführt. Nächster Schritt: Nutzer fragen, ob der Klicktest mit Wegwerf-Konto laufen darf (P28); danach prüft der Nutzer die Admin-Farben (P29). Offene Punkte P28–P33.
