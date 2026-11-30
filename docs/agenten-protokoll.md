@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-11-30, 19:52 MEZ – Codex – Zeitprognose aktualisiert
+
+- Nutzer fragt nach Fertigstellung bei bisherigem Tempo. Aktuelle Warteschlange, Restaufwand vom 28.11., lokale Fertigstände und offene Claude-Abnahmen abgeglichen. Grobe neue Planung: Version 1 7.–14.12., konkret geplanter Gesamtumfang inklusive Version 2 21.12.2026–11.01.2027, etwa 35–60 produktive Agentenstunden und 5–10 Stunden Nutzermitwirkung; vier produktive Stunden je Werktag als bisherige Annahme, keine gemessene Geschwindigkeit oder Terminzusage. Abnahme-/Einrichtungswartezeit und Nutzungslimits berücksichtigt, neue/unausgearbeitete Zusatzideen nicht abschließend schätzbar.
+- Dateien: `docs/STATUS.md`, `docs/fragen-und-antworten.md`, `docs/ENTSCHEIDUNGEN.md`, dieses Protokoll. Nur Dokumentation, keine neue Paketfreigabe, Programmänderung, Recherche, Live-Abfrage oder Veröffentlichung. Prüfung: Dokumentationsabgleich und `git diff --cached --check`; keine neuen Programmtests nötig. Bestehende Firmen-CSV-Änderungen getrennt erhalten, keine Abweichung. Lokaler Commit „Doku: Zeitprognose nach aktuellem Baufortschritt aktualisieren“ (Agent: Codex).
+
 ## 2026-11-30, 19:50 MEZ – Codex – Erneute Claude-Prüfung ausdrücklich offen erfasst
 
 - Auftrag: „Halte die unabhängige Prüfung von Workday und Smartrecruiters als offenes To Do für Claude fest. Ich möchte, dass er das erneut verifiziert“.

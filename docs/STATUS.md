@@ -1,5 +1,11 @@
 # STATUS
 
+## Zeitschätzung nach aktuellem Baufortschritt – 2026-11-30
+
+Auf Nutzerfrage zum bisherigen Tempo: grobe Planung für den konkret beschriebenen Umfang einschließlich Version 2, keine gemessene Arbeitszeit oder Terminzusage. Nr. 14 und Bewerben-Helfer sind inzwischen lokal gebaut, unabhängige Abnahmen/Veröffentlichung aber noch offen. Verbleibend ungefähr **35–60 produktive Agentenstunden plus 5–10 Stunden Nutzermitwirkung**: Stabilisierung/Firmen-/Veröffentlichungsabnahmen grob 10–18, Bewerbungsformular/Erinnerungen 4–7, Phase-5-Filter 6–10, Pendelzeit 4–8, Gmail/Kalender 7–12, Linksammlung B 3–5; gerundete Gesamtspanne, überlappende Abnahmen nicht doppelt zählen.
+
+Bei der bisherigen Planungsannahme von etwa vier produktiven Agentenstunden je Werktag und zeitnaher Claude-Mitwirkung: **Version 1 ungefähr 7.–14. Dezember 2026**, konkret geplanter Gesamtumfang einschließlich Version 2 als realistisches Kalenderfenster **21. Dezember 2026 bis 11. Januar 2027**. Reine Arbeitszeit wäre kürzer; unabhängige Prüfungen, Nutzungslimits, Fehlerkorrekturen, Einrichtung und Feiertage bestimmen den Kalender. Engpass zunehmend Abnahme/Veröffentlichung statt reiner Bau. Workday/SmartRecruiters nur bei belegbarer Zulässigkeit freigeben, ihre Verfügbarkeit nicht versprechen. Noch nicht ausgearbeitete Backlog-Ideen und neue Wünsche haben keinen belastbaren Endtermin und sind nicht als vollständig geschätzter Bauumfang erfasst. Ältere Schätzungen unten bleiben historische Stände.
+
 ## Offenes Claude-To-do: Workday und SmartRecruiters erneut verifizieren – 2026-11-30
 
 - [ ] **Claude prüft Workday und SmartRecruiters erneut und unabhängig.** Je System zwei aktuelle Arbeitgeberformulare und die dort verlinkten Bedingungen prüfen, insbesondere die tatsächliche Geltung von Workday-Bedingungen. Feld-/Datei-Zuordnung und zugängliche Bestätigungsmerkmale nachvollziehbar belegen; keine echte Bewerbung absenden. Je System ein eigenes Ergebnis mit Datum, Quellen und Begründung „Ausfüllhilfe freigeben / gesperrt lassen / weiter ungeklärt“ dokumentieren. Codex' Vorprüfung ist Ausgangsmaterial, kein Ersatz für diese erneute Prüfung. Fehlende Zugänglichkeit ausdrücklich als ungeklärt festhalten. **Bis zum dokumentierten Ergebnis bleiben beide Systeme gesperrt.** Nutzerauftrag ausdrücklich erfasst; noch nicht erledigt.

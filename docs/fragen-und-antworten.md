@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Zeitprognose – 2026-11-30
+
+- Nutzerfrage im Wortlaut: „Wenn wir in dem Tempo weiter arbeiten wie zuvor, wann ist alles geplante umgesetzt?“
+- Einschätzung anhand aktueller Warteschlange/STATUS: Version 1 grob 7.–14.12.2026, konkret geplanter Gesamtumfang einschließlich Version 2 grob 21.12.2026–11.01.2027; etwa 35–60 produktive Agentenstunden plus 5–10 Stunden Nutzermitwirkung. Annahme aus bisheriger Planung: ungefähr vier produktive Agentenstunden je Werktag, zeitnahe Claude-Abnahmen und keine wesentliche Umfangserweiterung. Schätzung, keine Zusage oder gemessene Durchsatzrate. Unausgearbeitete Backlog-Ideen nicht abschließend schätzbar; Workday/SmartRecruiters-Verfügbarkeit bleibt prüfungsabhängig. Keine neue Bau-/Veröffentlichungsfreigabe daraus ableiten.
+
 ## Q-Codex-11a-Claude-Nachprüfung – 2026-11-30
 
 - Nutzerauftrag im Wortlaut: „Halte die unabhängige Prüfung von Workday und Smartrecruiters als offenes To Do für Claude fest. Ich möchte, dass er das erneut verifiziert“.
