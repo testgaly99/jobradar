@@ -44,19 +44,19 @@ DB Schenker,https://www.dsv.com/de-de/karriere/stellenangebote,liste,https://www
 Arvato,,,,1.000+,72457,IT-Dienstleistung,Gütersloh,nein,,https://www.arvato.com/de.html,Q463963,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Mahle GmbH,https://careers.mahle.com,sitemap,https://careers.mahle.com/sitemap.xml#/job/,1.000+,71947,Automobil & Mobilität,Stuttgart,ja,,https://www.mahle.com/,Q659379,top200-arbeitgeber,aktiv,
 MediaMarktSaturn Retail Group,https://careers.mediamarktsaturn.com,sitemap,https://careers.mediamarktsaturn.com/sitemap.xml#/job/,1.000+,65000,Handel & E-Commerce,Ingolstadt,ja,,https://www.mediamarktsaturn.com/,Q659320,top200-arbeitgeber,aktiv,
-Dussmann,https://karriere.kursana.de,sitemap,https://karriere.kursana.de/sitemap.xml#/job/,1.000+,63500,Sonstige,Berlin,ja,,http://www.dussmanngroup.com/,Q873581,top200-arbeitgeber,aktiv,
+Dussmann,https://de.dussmanngroup.com/karriere,,,1.000+,63500,Sonstige,Berlin,nein,,http://www.dussmanngroup.com/,Q873581,top200-arbeitgeber,offen,
 Linde AG,,,,1.000+,63487,Maschinenbau & Industrie,Der Angerhof,nein,,http://www.linde.com/,Q72927795,top200-arbeitgeber,offen,robots.txt verbietet Abruf
 Rossmann,,,,1.000+,60500,Handel & E-Commerce,Burgwedel,nein,,https://www.rossmann.es/,Q316004,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Merck,https://careers.emdgroup.com,sitemap,https://careers.emdgroup.com/ca/fr/sitemap_index.xml#/job/,1.000+,60348,Chemie & Pharma,Darmstadt,ja,,https://www.merckgroup.com/,Q156959,epa-patente;dax;top200-arbeitgeber,aktiv,
 Adidas,https://careers.adidas-group.com/jobs?location=%5B%7B%22country%22%3A%22Germany%22%7D%5D&offset=0&keywords=&location_manual=Germany,,,1.000+,59030,Mode & Lifestyle,Herzogenaurach,nein,,https://www.adidas.com/,Q3895,dax;top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Heidelberg Materials,https://karriere.heidelbergmaterials.com,sitemap,https://karriere.heidelbergmaterials.com/sitemap.xml#/offer/,1.000+,53122,Immobilien & Bau,Heidelberg,ja,,https://www.heidelbergmaterials.com,Q632233,dax;top200-arbeitgeber,aktiv,
 TK Elevator,https://careers.tkelevator.com,sitemap,https://careers.tkelevator.com/sitemap.xml#/job/,1.000+,50000,Maschinenbau & Industrie,Essen,ja,,https://www.tkelevator.com,Q2430466,top200-arbeitgeber,aktiv,
-Otto Group,https://karriere.witt-gruppe.eu,sitemap,https://karriere.witt-gruppe.eu/sitemap.xml#/job/,1.000+,49787,Handel & E-Commerce,Hamburg,ja,,https://ottogroup.com/,Q466688,top200-arbeitgeber,aktiv,
+Otto Group,https://www.ottogroup.com/de/karriere/,,,1.000+,49787,Handel & E-Commerce,Hamburg,nein,,https://ottogroup.com/,Q466688,top200-arbeitgeber,offen,
 Delivery Hero,https://careers.deliveryhero.com,sitemap,https://careers.deliveryhero.com/sitemap.xml#/job/,1.000+,47981,Sonstige,Berlin,ja,,https://www.deliveryhero.com/,Q23384493,mdax;top200-arbeitgeber,aktiv,
 Infineon,,,,1.000+,46700,Maschinenbau & Industrie,Neubiberg,nein,,https://www.infineon.com/,Q311394,dax;tecdax;top200-arbeitgeber,offen,robots.txt verbietet Abruf
 Ceconomy,,,,1.000+,46186,Handel & E-Commerce,Düsseldorf,nein,,https://www.ceconomy.de,Q28858523,top200-arbeitgeber,offen,lehnt Abruf ab (403)
 T-Mobile Deutschland,,,,1.000+,44000,Sonstige,Bonn,nein,,https://www.t-mobile.de,Q14912369,top200-arbeitgeber,offen,Karriereseite nicht gefunden
-E.ON SE,https://jobs.eon.se,sitemap,https://jobs.eon.se/sitemap.xml#/job/,1.000+,42699,Energie & Versorgung,Essen,ja,,https://www.eon.se/,Q270223,dax;top200-arbeitgeber,aktiv,
+E.ON SE,https://jobs.eon.com/en,,,1.000+,42699,Energie & Versorgung,Essen,nein,,https://www.eon.com/,Q270223,dax;top200-arbeitgeber,offen,
 DB Regio,,,,1.000+,42405,Logistik & Transport,Frankfurt am Main,nein,,https://www.dbregio.de/,Q18853,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Ford of Europe,,,,1.000+,42000,Automobil & Mobilität,Köln,nein,,https://www.ford.eu/,Q571934,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 OBI,https://jobs.obi.de,sitemap,https://jobs.obi.de/sitemap.xml#/jobs/,1.000+,42000,Handel & E-Commerce,Wermelskirchen,ja,,https://www.obi.com/,Q300518,top200-arbeitgeber,aktiv,
@@ -70,7 +70,7 @@ DHL Global Forwarding,https://careers.dhl.com,sitemap,https://careers.dhl.com/eu
 Hella,,,,1.000+,37448,Automobil & Mobilität,Lippstadt,nein,,https://www.hellaservicepartner.dk/,Q452726,mdax;top200-arbeitgeber,offen,Karriereseite nicht gefunden
 C&A,,,,1.000+,35000,Handel & E-Commerce,Vilvoorde,nein,,https://www.c-and-a.com/,Q701338,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Deutsche Vermögensberatung,https://jobs.smartrecruiters.com/ATLAS4/744000161042069?oga=true,,,1.000+,35000,Asset Management & Investment,Frankfurt am Main,nein,,https://www.dvag.de,Q320111,top200-arbeitgeber,portal_nicht_unterstuetzt,smartrecruiters
-Dr. August Oetker KG,https://careers.oetkerhotels.com,sitemap,https://careers.oetkerhotels.com/sitemap.xml#/jobs/,1.000+,34060,Konsumgüter & Lebensmittel,Bielefeld,ja,,http://www.oetker-gruppe.de/,Q14523548,top200-arbeitgeber,aktiv,
+Dr. August Oetker KG,https://www.oetker-gruppe.de/de_DE/karriere/jobs,,,1.000+,34060,Konsumgüter & Lebensmittel,Bielefeld,nein,,http://www.oetker-gruppe.de/,Q14523548,top200-arbeitgeber,offen,
 Globus Holding,,,,1.000+,34000,Sonstige,St. Wendel,nein,,https://globus.de,Q457503,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Bombardier Transportation,,,,1.000+,33800,Logistik & Transport,Berlin,nein,,,Q688893,top200-arbeitgeber,offen,keine Website bekannt
 Müller,,,,1.000+,33635,Handel & E-Commerce,Wien,nein,,https://www.mueller.at/,Q1958759,top200-arbeitgeber,offen,lehnt Abruf ab (403)
@@ -89,7 +89,7 @@ Brose Fahrzeugteile,,,,1.000+,26000,Automobil & Mobilität,Coburg,nein,,http://w
 DZ Bank,https://jobs.dzbank.de,sitemap,https://jobs.dzbank.de/sitemap.xml#/job/,1.000+,24642,Bank,Frankfurt am Main,ja,,https://www.dzbank.de/,Q524424,top200-arbeitgeber,aktiv,
 Siemens Gamesa,https://jobs.siemens-energy.com/en_US/jobs/SearchJobsGermany,liste,https://jobs.siemens-energy.com/en_US/jobs/SearchJobsGermany#/jobs/,1.000+,24500,Sonstige,Zamudio,ja,,https://www.siemensgamesa.com/,Q1493131,top200-arbeitgeber,aktiv,
 Fielmann,https://fielmann.wd3.myworkdayjobs.com/External/login/,,,1.000+,23412,Handel & E-Commerce,Hamburg,nein,,https://www.fielmann.de/,Q457822,sdax;top200-arbeitgeber,portal_nicht_unterstuetzt,workday
-Knauf Gips,https://careers.knaufceilingsolutions.com,sitemap,https://careers.knaufceilingsolutions.com/sitemap.xml#/jobs/,1.000+,23000,Sonstige,Iphofen,ja,,http://www.knauf.com,Q495793,top200-arbeitgeber,aktiv,
+Knauf Gips,https://knauf.com/de-DE/knauf-gips/ueber-knauf-gips/karriere-bei-knauf-gips,,,1.000+,23000,Sonstige,Iphofen,nein,,http://www.knauf.com,Q495793,top200-arbeitgeber,offen,
 Airbus Helicopters,,,,1.000+,22899,"Luft- & Raumfahrt, Verteidigung",Marignane,nein,,https://www.airbus.com/en/products-services/helicopters,Q155573,top200-arbeitgeber,offen,mehrere Portale: workday
 Fraport,https://www.jobs-fraport.com,sitemap,https://www.jobs-fraport.com/sitemap.xml#/jobs/,1.000+,22650,Sonstige,Frankfurt am Main,ja,,http://www.fraport.com,Q643578,mdax;top200-arbeitgeber,aktiv,
 TÜV Rheinland,https://jobs.tuv.com/en,sitemap,https://jobs.tuv.com/sitemap.xml#/job/,1.000+,22093,Sonstige,Köln,ja,,https://www.tuv.com,Q632391,top200-arbeitgeber,aktiv,
@@ -247,7 +247,7 @@ Deutsche Beteiligungs AG,,,,,,Sonstige,Frankfurt am Main,nein,,http://www.deutsc
 Schott Pharma AG & Co. KGaA,,,,,,Sonstige,Mainz,nein,,https://www.schott-pharma.com/,Q123766224,sdax,offen,Website nicht erreichbar
 Tonies,https://jobs.ashbyhq.com/tonies,ashby,tonies,,,Sonstige,Luxemburg,ja,,https://tonies.com/,Q124693054,sdax,aktiv,
 1&1 AG,,,,,,Telekommunikation,Montabaur,nein,,https://www.1und1.ag/,Q1259028,sdax,offen,Karriereseite nicht gefunden
-Dürr AG,https://www.bbsautomation.com,sitemap,https://www.bbsautomation.com/sitemap.xml#/stellenangebote/,,,Maschinenbau & Industrie,Stuttgart,ja,,http://www.durr-group.com,Q1272125,sdax,aktiv,
+Dürr AG,https://www.durr-group.com/de/karriere,,,,,Maschinenbau & Industrie,Stuttgart,nein,,http://www.durr-group.com,Q1272125,sdax,offen,
 Eckert & Ziegler,,,,,,Sonstige,Berlin,nein,,http://www.ezag.de/,Q1281619,sdax;tecdax,offen,Karriereseite nicht gefunden
 Hamborner,https://hamborner-reit-ag.jobs.personio.de/?language=de,personio,hamborner-reit-ag,,,Sonstige,Duisburg,ja,,http://www.hamborner.de,Q1286732,sdax,aktiv,
 Einhell Germany,,,,,,Sonstige,Landau an der Isar,nein,,http://www.einhell.de,Q1307902,sdax,offen,mehrere Portale: softgarden
@@ -550,7 +550,7 @@ ASML,,,,1.000+,43520,Tech & Software,Veldhoven,nein,,https://www.asml.com/,,epa-
 JFE,,,,,,Sonstige,,nein,,https://www.jfe-holdings.co.jp,Q962591,epa-patente,offen,Karriereseite nicht gefunden
 LENOVO,https://jobs.lenovo.com/en_US/careers/SearchJobs,liste,https://jobs.lenovo.com/en_US/careers/SearchJobs#/JobDetail/,,,Sonstige,,ja,,https://www.lenovo.com,,epa-patente,aktiv,
 "NTT, INC.",,,,,,Sonstige,,nein,,https://group.ntt,,epa-patente,offen,Karriereseite nicht gefunden
-Tata-Gruppe,https://careers.tataelectronics.com,sitemap,https://careers.tataelectronics.com/sitemap.xml#/job/,1.000+,722281,Sonstige,Mumbai,ja,,http://www.tata.com,Q331715,epa-patente,aktiv,
+Tata-Gruppe,https://www.tata.com/careers,,,1.000+,722281,Sonstige,Mumbai,nein,,http://www.tata.com,Q331715,epa-patente,offen,
 BYD,,,,1.000+,703500,Automobil & Mobilität,Shenzhen,nein,,https://www.bydglobal.com/,,epa-patente,offen,Karriereseite nicht gefunden
 Snap Inc.,,,,,,Sonstige,Santa Monica,nein,,https://snap.com/,,epa-patente,offen,Karriereseite nicht gefunden
 Thales Group,https://careers.thalesgroup.com,sitemap,https://careers.thalesgroup.com/de/de/sitemap_index.xml#/job/,1.000+,83020,Telekommunikation,Meudon,ja,,https://www.thalesgroup.com/,Q1161666,epa-patente,aktiv,

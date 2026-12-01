@@ -5,6 +5,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import time
+import csv
+import hashlib
+import json
 import contextlib
 import io
 from urllib.parse import urldefrag, urljoin, urlsplit
@@ -380,9 +383,12 @@ def finde_portal(website, holen=None):
     return None
 
 
-def richte_ein(firma, holen=None, adapter=None):
+def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
     adapter = ADAPTER if adapter is None else adapter
     result = _finde_portal(firma, holen)
+    if ats_korrektur:
+        result.update({feld: ats_korrektur.get(feld, firma.get(feld) or result.get(feld))
+                       for feld in ('ats_typ', 'ats_id')})
     if not result.get('ats_typ') or not result.get('ats_id'):
         return result
     k = result
@@ -423,14 +429,28 @@ def probegrenzen():
         sitemap.MAX_NEU, liste.MAX_SEITEN = alt
 
 
-def faellig(firma, eintrag, heute):
-    """Erneut versuchen? Nie bei aktiven Firmen; sonst neue Suchversion oder letzter Versuch mind. 30 Tage her."""
+def _quellenkorrekturen(pfad):
+    """Nur wirksame Quellenänderungen zählen, nicht Zeilenfolge, Quellenhinweis oder Firmenmetadaten."""
+    if not Path(pfad).exists():
+        return {}
+    korrekturen = defaultdict(dict)
+    with open(pfad, encoding='utf-8-sig', newline='') as f:
+        for z in csv.DictReader(f):
+            if z['feld'] in {'website', 'careers_url', 'ats_typ', 'ats_id'}:
+                korrekturen[z['name']][z['feld']] = z['wert']
+    return dict(korrekturen)
+
+
+def faellig(firma, eintrag, heute, korrektur_hash=None):
+    """Nie aktive Firmen; sonst geänderte Quellenkorrektur, neue Suche oder letzter Versuch mind. 30 Tage her."""
     if firma.get('status') == 'aktiv':
         return False
     if not eintrag:
         return True
     if isinstance(eintrag, str):  # Stand vor SUCHVERSION: nur das Datum
         eintrag = {'datum': eintrag, 'suche': 0}
+    if korrektur_hash and (not isinstance(eintrag, dict) or eintrag.get('korrektur_hash') != korrektur_hash):
+        return True
     try:
         alter = (heute - date.fromisoformat(eintrag['datum'])).days
     except (KeyError, TypeError, ValueError):
@@ -566,7 +586,11 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     if mit_db:
         _db_selbstheilung()
     privat = _db_firmen(start, budget_s, nur_neue=True, finden=finden) if mit_db else []
-    firmen = lade_unternehmen(d / 'companies.csv')
+    korrekturpfad = d / 'firmen_korrekturen.csv'
+    firmen = wende_korrekturen_an(lade_unternehmen(d / 'companies.csv'), korrekturpfad)
+    quellenkorrekturen = _quellenkorrekturen(korrekturpfad)
+    korrektur_hashes = {name: hashlib.sha256(json.dumps(werte, sort_keys=True).encode('utf-8')).hexdigest()
+                       for name, werte in quellenkorrekturen.items()}
     stand = lies_json(d / 'einrichtung_stand.json', {})
     heute = date.today()
     if mit_db and _selbstheilung(firmen, stand):
@@ -574,7 +598,7 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
         schreibe_firmen(d / 'companies.csv', firmen)
         schreibe_json(d / 'einrichtung_stand.json', stand)
     # Websites nur für fällige Firmen suchen: sonst fragt jede Nacht dieselbe Liste bei Wikidata an
-    if websites_ergaenzen([f for f in firmen if faellig(f, stand.get(f['name']), heute)], finden):
+    if websites_ergaenzen([f for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))], finden):
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')  # Korrekturen haben immer Vorrang
         schreibe_firmen(d / 'companies.csv', firmen)
     raenge = _raenge(d)
@@ -582,19 +606,28 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     bearbeitet = 0
     for i in reihenfolge:
         f = firmen[i]
-        if not faellig(f, stand.get(f['name']), heute):
+        if not faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name'])):
             continue
         if time.monotonic() - start >= max(0, budget_s - 60):
             break
-        firmen[i] = richte_ein(f)
+        korrektur = quellenkorrekturen.get(f['name'], {})
+        vorher = stand.get(f['name'])
+        neuer_hash = korrektur_hashes.get(f['name'])
+        neue_korrektur = neuer_hash and (not isinstance(vorher, dict) or vorher.get('korrektur_hash') != neuer_hash)
+        if neue_korrektur and 'website' in korrektur and 'careers_url' not in korrektur:
+            f = dict(f, careers_url='')  # Eine alte Karriereseite darf die ausdrücklich korrigierte Website nicht verdrängen.
+        ats_korrektur = {feld: korrektur[feld] for feld in ('ats_typ', 'ats_id') if feld in korrektur}
+        firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')
         schreibe_firmen(d / 'companies.csv', firmen)
         # 429 oder noch keine Website: beim nächsten Lauf gleich wieder (Website kann über Korrekturen nachkommen)
         if firmen[i].get('status_grund') not in ('Ratenbegrenzung, später erneut', 'keine Website bekannt'):
             stand[f['name']] = {'datum': heute.isoformat(), 'suche': SUCHVERSION}
+            if neuer_hash:
+                stand[f['name']]['korrektur_hash'] = neuer_hash
         schreibe_json(d / 'einrichtung_stand.json', stand)
         bearbeitet += 1
-    noch_offen = sum(1 for f in firmen if faellig(f, stand.get(f['name']), heute)
+    noch_offen = sum(1 for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))
                      and f.get('status_grund') not in ('keine Website bekannt',))
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))
     def text(s):
@@ -616,7 +649,6 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
 
 
 if __name__ == '__main__':
-    import json
     import os
     ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true')
     if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
