@@ -74,6 +74,11 @@ test('Rückgängig ist bedingt und überschreibt keine manuelle Bestätigung ode
   const write=u.calls.find(c=>c.method==='PATCH')!;
   assert.equal(write.url.searchParams.get('abgeschickt_quelle'),'eq.erkannt');assert.equal(write.url.searchParams.get('beworben_am'),'eq.2026-11-30');
   assert.equal((await umgebung({status:'beworben',abgeschickt_quelle:'hand'}).anfrage('rueckgaengig')).status,409);
+  // Automatisch eingesetzte Werte gehen mit zurück, von Hand geänderte bleiben.
+  const auto=umgebung();assert.equal((await auto.anfrage('abgeschickt',{quelle:'erkannt'})).status,200);assert.ok(auto.app.starttermin);
+  assert.equal((await auto.anfrage('rueckgaengig')).status,200);assert.equal(auto.app.bewerbungsweg,null);assert.equal(auto.app.starttermin,null);
+  const hand=umgebung({status:'beworben',abgeschickt_quelle:'erkannt',beworben_am:'2026-11-30',bewerbungsweg:'Empfehlung',starttermin:'2027-06-01'});
+  assert.equal((await hand.anfrage('rueckgaengig')).status,200);assert.equal(hand.app.bewerbungsweg,'Empfehlung');assert.equal(hand.app.starttermin,'2027-06-01');
   const alt=umgebung({beworben_am:'2026-01-01'});assert.equal((await alt.anfrage('abgeschickt',{quelle:'erkannt'})).status,409);
   assert.equal(alt.app.beworben_am,'2026-01-01');
 });

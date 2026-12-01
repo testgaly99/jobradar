@@ -51,8 +51,18 @@ export async function bewerbenAnfrage(request:Request,client:()=>Promise<Supabas
     if(error)return fehler(FEHLER);if(!a)return fehler('Bewerbung nicht gefunden.',404);
     if(aktion==='rueckgaengig'){
       if(!darfRueckgaengig(a))return fehler('Der Bewerbungsstand wurde inzwischen geändert.',409);
-      let q=sb.from('applications').update({status:'gemerkt',beworben_am:null,abgeschickt_quelle:null,helfer_geoeffnet_am:null}).eq('id',id!).eq('owner_id',owner).eq('status','beworben').eq('abgeschickt_quelle','erkannt');
+      const patch:Record<string,null|string>={status:'gemerkt',beworben_am:null,abgeschickt_quelle:null,helfer_geoeffnet_am:null};
+      // Nur Werte leeren, die exakt dem automatisch eingesetzten Wert entsprechen; geänderte Felder bleiben.
+      // shortcut: ein schon vorher identisch von Hand eingetragener Wert wird mitgeleert; Upgrade: Spalte für Auto-Felder.
+      if(a.bewerbungsweg==='Karriereseite')patch.bewerbungsweg=null;
+      if(a.starttermin&&typeof a.beworben_am==='string'){
+        const kopf=await sb.from('briefkopf').select('*').eq('owner_id',owner).maybeSingle();
+        if(kopf.error)return fehler(FEHLER);
+        if(profilFuerHelfer(kopf.data??{},{},new Date(a.beworben_am+'T12:00:00')).fruehester_start===a.starttermin)patch.starttermin=null;
+      }
+      let q=sb.from('applications').update(patch).eq('id',id!).eq('owner_id',owner).eq('status','beworben').eq('abgeschickt_quelle','erkannt');
       q=a.beworben_am==null?q.is('beworben_am',null):q.eq('beworben_am',a.beworben_am);
+      for(const feld of ['bewerbungsweg','starttermin'] as const)if(feld in patch)q=q.eq(feld,a[feld]);
       const r=await q.select('id').maybeSingle();return r.error?fehler(FEHLER):r.data?antwort({ok:true,status:'gemerkt'}):fehler('Der Bewerbungsstand wurde inzwischen geändert.',409);
     }
     if(aktion==='nachfrage-nein'){

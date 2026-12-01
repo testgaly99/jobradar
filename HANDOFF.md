@@ -20,7 +20,7 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 
 ## 2. Where We Are Right Now
 
-- **Claude-Codeprüfung 01.12.2026 erledigt:** alle Codex-Commits 28.–30.11. gelesen, Tests nachgestellt und grün, keine Fehler; drei Kleinbefunde (Graphify-Claude-Einstieg verweist auf Upstream-Anleitung mit Installations-/Gemini-/Cloud-Hinweisen; „Rückgängig“ lässt automatisch gesetzten Bewerbungsweg/Starttermin stehen; `dateiUrl` erlaubt jedes `*.supabase.co`) warten auf Nutzerentscheid. Ersetzt **nicht** die unten offenen Live-, SQL- und Workday/SmartRecruiters-Prüfungen.
+- **Claude-Codeprüfung 01.12.2026 erledigt:** alle Codex-Commits 28.–30.11. gelesen, Tests nachgestellt und grün, keine Fehler; Nutzer entschied: Graphify-Claude-Einstieg nur noch auf `docs/graphify.md` (umgesetzt), „Rückgängig“ leert auch automatisch gesetzten Bewerbungsweg/Starttermin (umgesetzt in `web/lib/bewerben-api.ts`, Test grün). Offen/klein: `dateiUrl` erlaubt jedes `*.supabase.co`. Als Nächstes: gemeinsame MWG-Durchsicht. Ersetzt **nicht** die unten offenen Live-, SQL- und Workday/SmartRecruiters-Prüfungen.
 
 - **Offen für 01.12.2026, Claude gemeinsam mit Nutzer:** (1) tatsächlichen Website-Nutzen von Modern Web Guidance besprechen und ggf. konkrete Verbesserung samt passendem Vorher-/Nachher-Nachweis festlegen; bisher kein Websiteumbau und kein messbarer Verbesserungsnachweis. (2) In frischen Claude-/Codex-Projektsitzungen Skill-Erkennung und tatsächlichen sicheren Aufruf prüfen und Ergebnis dokumentieren. Beide Punkte ausdrücklich offen, nicht durch bestandene CLI-Tests als erledigt behandeln. Keine automatische Erinnerung oder heutige Ausführung beauftragt.
 

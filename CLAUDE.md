@@ -19,8 +19,9 @@ Claude und Codex nutzen dieselbe lokale Codekarte für Architekturfragen,
 Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Vor größeren
 Codeänderungen den Graph gezielt abfragen, betroffene Quellen lesen und nach
 relevanten Änderungen sicher aktualisieren. Anleitung: `docs/graphify.md`;
-Claude-Skill: `.claude/skills/graphify/SKILL.md`, gemeinsame vollständige Referenz:
-`.agents/skills/graphify/SKILL.md`. Einfache Textsuchen bleiben direkt möglich.
+Claude-Skill: `.claude/skills/graphify/SKILL.md` (verweist nur auf `docs/graphify.md`;
+die Upstream-Anleitung `.agents/skills/graphify/` gilt für Claude nicht, Nutzer 2026-12-01).
+Einfache Textsuchen bleiben direkt möglich.
 Fehlenden/veralteten Graph benennen und sicher neu erstellen. Ausschließlich
 den dokumentierten Code-Aktualisierungsbefehl verwenden: keine breiten Scans,
 Dokumenten-/Medien-KI, API-Schlüsselprüfung, Cloud-Verbindung oder Hooks.

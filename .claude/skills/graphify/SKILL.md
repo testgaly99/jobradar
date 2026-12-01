@@ -5,11 +5,12 @@ description: Jobradar-Codekarte für Architekturfragen und Änderungsfolgen abfr
 
 # Graphify für Jobradar
 
-Lies zuerst `docs/graphify.md` im Projektstamm und anschließend die gemeinsame
-Anleitung `.agents/skills/graphify/SKILL.md`. Deren `references/` liegen neben
-dieser gemeinsamen Anleitung. Beide Agenten benutzen denselben Graph und
-denselben sicheren Aktualisierungsbefehl. Die gemeinsamen Dateien vermeiden
-abweichende Kopien der Upstream-Anleitung.
+Lies `docs/graphify.md` im Projektstamm und verwende ausschließlich die dort
+dokumentierten Befehle (`werkzeuge/graphify_jobradar.py` zum Aktualisieren,
+`-m graphify query|explain|affected` zum Abfragen, jeweils mit der Python-Umgebung
+unter `.pruefung/graphify-venv`).
 
-Die Projektregeln haben Vorrang. Kein Vollscan des Repos, keine Dokumenten-KI,
-keine API-Schlüsselprüfung, kein Cloud-Dienst und keine automatischen Hooks.
+Die Upstream-Anleitung unter `.agents/skills/graphify/` ist für Claude **nicht**
+maßgeblich (Nutzerentscheid 2026-12-01): keine Installation über pip/uv, kein
+Gemini- oder sonstiger API-Schlüssel, kein Graphify Cloud, keine Hooks, kein
+Vollscan des Repos, keine Dokumenten-KI.
