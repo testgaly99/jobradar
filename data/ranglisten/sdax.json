@@ -7,13 +7,13 @@
     "kategorie": "Börsennotiert"
   },
   "ausgabe": {
-    "id": "sdax-2026-11-24",
+    "id": "sdax-2026-12-01",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-01",
+    "geprueft_am": "2026-12-01",
     "quelle_url": "https://www.wikidata.org/wiki/Q448445",
     "lizenz": "CC0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-01",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -160,6 +160,10 @@
     },
     {
       "unternehmen": "STRATEC",
+      "rang": null
+    },
+    {
+      "unternehmen": "HelloFresh",
       "rang": null
     },
     {

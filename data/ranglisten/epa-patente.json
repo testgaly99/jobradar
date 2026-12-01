@@ -7,19 +7,19 @@
     "kategorie": "Innovation"
   },
   "ausgabe": {
-    "id": "epa-patente-2026-11-24",
+    "id": "epa-patente-2026-12-01",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-01",
+    "geprueft_am": "2026-12-01",
     "quelle_url": "https://link.epo.org/web/about-us/statistics/top-100-applicants-epo-technology-dashboard-2025.xlsx",
     "lizenz": "Ränge nicht freigegeben; Prüfung ausstehend",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-01",
     "freigegeben": true,
     "sichtbarkeit": "admin"
   },
   "firmen": [
     {
-      "unternehmen": "SAMSUNG",
+      "unternehmen": "Samsung Electronics",
       "rang": null
     },
     {
@@ -55,11 +55,11 @@
       "rang": null
     },
     {
-      "unternehmen": "CATL",
+      "unternehmen": "Contemporary Amperex Technology Limited",
       "rang": null
     },
     {
-      "unternehmen": "ALPHABET",
+      "unternehmen": "Alphabet Inc.",
       "rang": null
     },
     {
@@ -67,7 +67,7 @@
       "rang": null
     },
     {
-      "unternehmen": "RTX",
+      "unternehmen": "RTX (radikalrx.com)",
       "rang": null
     },
     {
@@ -87,7 +87,7 @@
       "rang": null
     },
     {
-      "unternehmen": "PANASONIC",
+      "unternehmen": "Panasonic",
       "rang": null
     },
     {
@@ -99,7 +99,7 @@
       "rang": null
     },
     {
-      "unternehmen": "APPLE",
+      "unternehmen": "APPLE (applerecords.com)",
       "rang": null
     },
     {
@@ -135,7 +135,7 @@
       "rang": null
     },
     {
-      "unternehmen": "VALEO",
+      "unternehmen": "VALEO (valeo.com)",
       "rang": null
     },
     {
@@ -175,7 +175,7 @@
       "rang": null
     },
     {
-      "unternehmen": "MEDTRONIC",
+      "unternehmen": "MEDTRONIC (medtronic.com)",
       "rang": null
     },
     {
@@ -187,7 +187,7 @@
       "rang": null
     },
     {
-      "unternehmen": "SIEMENS ENERGY",
+      "unternehmen": "Siemens Energy",
       "rang": null
     },
     {
@@ -215,19 +215,19 @@
       "rang": null
     },
     {
-      "unternehmen": "TENCENT",
+      "unternehmen": "Tencent",
       "rang": null
     },
     {
-      "unternehmen": "ARAMCO",
+      "unternehmen": "ARAMCO (aramco.com)",
       "rang": null
     },
     {
-      "unternehmen": "DOW",
+      "unternehmen": "DOW (dow.com)",
       "rang": null
     },
     {
-      "unternehmen": "BOEING",
+      "unternehmen": "Boeing",
       "rang": null
     },
     {
@@ -243,11 +243,11 @@
       "rang": null
     },
     {
-      "unternehmen": "JFE",
+      "unternehmen": "JFE (jfe-holdings.co.jp)",
       "rang": null
     },
     {
-      "unternehmen": "LENOVO",
+      "unternehmen": "Lenovo",
       "rang": null
     },
     {
@@ -319,7 +319,7 @@
       "rang": null
     },
     {
-      "unternehmen": "NIPPON STEEL",
+      "unternehmen": "NIPPON STEEL (nipponsteel.com)",
       "rang": null
     },
     {
@@ -343,7 +343,7 @@
       "rang": null
     },
     {
-      "unternehmen": "VOLKSWAGEN",
+      "unternehmen": "VOLKSWAGEN (vw.com)",
       "rang": null
     },
     {
@@ -379,7 +379,7 @@
       "rang": null
     },
     {
-      "unternehmen": "ABBOTT",
+      "unternehmen": "ABBOTT (abbott.com)",
       "rang": null
     },
     {
@@ -411,7 +411,7 @@
       "rang": null
     },
     {
-      "unternehmen": "BAYER",
+      "unternehmen": "Bayer AG",
       "rang": null
     },
     {

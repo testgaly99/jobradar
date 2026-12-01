@@ -1,13 +1,13 @@
 {
   "top200-arbeitgeber": {
-    "fingerabdruck": "cf0af1c979ccfde7e5df9365419a9d6c5e0e1bac85bba7a5329a36a9edc71c62",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "4b278c283a996a57149f381b948e9682496802747012f49ea31b40d08ec82dc0",
+    "veroeffentlicht_am": "2026-12-01",
+    "gueltig_bis": "2027-12-01"
   },
   "dax": {
-    "fingerabdruck": "6d1028e0e099aa397cb46d7e44e4def1dbbd210a73069a3372a272c465c1173f",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "ef055205c7c1d8c66284ae0195614a536d510124e1649dbcde9dd81e2530caf5",
+    "veroeffentlicht_am": "2026-12-01",
+    "gueltig_bis": "2027-12-01"
   },
   "mdax": {
     "fingerabdruck": "16b516a36e8ee72c4bdcdb93d91afbcfdf95b35d81354ca2d01f8f29405ccf71",
@@ -15,9 +15,9 @@
     "gueltig_bis": "2027-11-24"
   },
   "sdax": {
-    "fingerabdruck": "dcb50af526d3317ddf394c406284f82fa89edbf7d8b8ed1402ce88c7014f5b6e",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "0082292a6b4025bbac607539abf6c26562b80d8eb1dbe90f8aa29c33ed018005",
+    "veroeffentlicht_am": "2026-12-01",
+    "gueltig_bis": "2027-12-01"
   },
   "tecdax": {
     "fingerabdruck": "b12cedbd3687d80acbaba27b9795c03663821f8b2353539101f258fca1685114",
@@ -30,8 +30,8 @@
     "gueltig_bis": "2027-11-24"
   },
   "epa-patente": {
-    "fingerabdruck": "cbf75cfae6521ebe48064c77c3db56118ff9ab4e8eb656ac96089809ba55e3a0",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "7b1dcb2988c0cc014327003f1fde0d948cab79d18bd67fa3703d629caee7f69a",
+    "veroeffentlicht_am": "2026-12-01",
+    "gueltig_bis": "2027-12-01"
   }
 }
