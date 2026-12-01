@@ -1,5 +1,13 @@
 # Projektweite Fragen und Antworten
 
+## Q402–Q406 – 2026-12-01 (Claude, nach Prüfung der Codex-Commits 28.–30.11.)
+
+- **Q402** Graphify-Claude-Einstieg kürzen, sodass er nur auf `docs/graphify.md` zeigt? Optionen: „Ja, kürzen (Recommended)“ / „So lassen“. Antwort im Wortlaut: „Ja, kürzen (Recommended)“. Umgesetzt (Commit 0cc8390 auf `entwurf-ui`).
+- **Q403** Soll „Rückgängig“ automatisch gesetzten Bewerbungsweg/Starttermin mit zurücksetzen? Optionen: „Ja, mit zurücksetzen (Recommended)“ / „Nein, stehen lassen“. Antwort: „Ja, mit zurücksetzen (Recommended)“. Umgesetzt (0cc8390), nur bei exakt automatisch eingesetztem Wert.
+- **Q404** Nächster Schritt? Erste Antwort: „Gemeinsame MWG-Durchsicht (Recommended)“. Danach Nutzerfrage im Wortlaut: „Was ist der Stand mit allen Karriereseiten der Firmen? Wie viele können wir nutzen und wie viele fehlen noch?“ und erneute Frage (Karriereseiten-Übernahme empfohlen / MWG / Nachtlauf prüfen). Antwort: „Erst Karriereseiten-Übernahme (Recommended)“. MWG-Durchsicht bleibt offen.
+- **Q405** Vorschlag #6 jetzt übernehmen, obwohl 7 Konzerne vorerst nur ein Tochterportal haben? Optionen: „Ja, jetzt übernehmen (Recommended)“ / „Erst nach der Korrektur“. Antwort: „Ja, jetzt übernehmen (Recommended)“. Erledigt: PR #6 gemergt, Merge-Commit 45a9554.
+- **Q406** Korrektur-Vorschlag (Code „Korrekturen sofort prüfen“ aus 321eee0 + 7 Konzern-Karriereseiten) auf frischem Zweig ohne alte private Commits hochladen? Optionen: „Ja, hochladen als Vorschlag (Recommended)“ / „Nein, noch nicht“. Antwort: „Ja, hochladen als Vorschlag (Recommended)“. Erledigt: PR #9 (Zweig `korrektur-karriereseiten-2026-12-01`, Commit de7280d); Übernahme durch den Nutzer offen. Berührt P35 nicht, weil nur dieser eine Commit auf `origin/main` aufsetzt.
+
 ## Q-Codex-MWG-Gemeinsam-Morgen – 2026-11-30
 
 - Nutzerauftrag im Wortlaut: „Halte das fest, ich möchte, dass Claude das morgen nochmal gemeinsam mit mir durchgeht: Die Website wurde dabei nicht umgebaut; eine messbare Verbesserung ist noch nicht nachgewiesen. Die Skill-Erkennung in frisch gestarteten Agentensitzungen wurde nicht geprüft.“
