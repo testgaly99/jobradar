@@ -98,17 +98,17 @@
 - Nutzerfreigabe im Wortlaut, nach Unterbrechung wiederholt: „okay, Warteschlange Nr. 14“.
 - Gilt für den Bauplan `docs/plans/2026-11-28-handliste-nur-text.md` bis zum ersten Haltepunkt nach Task 1: Migration 029 vorbereiten und offline prüfen. Anschließend spielt der Nutzer sie ein, Claude ergänzt Kategorien/Herausgeber. Kein Start eines anderen Pakets, kein Livezugriff, kein Push.
 
-## Apple/Alphabet Produktkorrektur ? 2026-11-28
+## Apple/Alphabet Produktkorrektur – 2026-11-28
 
-Nutzerauftrag im Wortlaut: ??ndere das: Offen bleiben Apples falsche Musiklabel-Kennung im Ausgangsdatensatz und die Abdeckung weiterer Alphabet-Firmen. Noch kein Import in die Website.? Umsetzung: vier ?ffentliche Produktzeilen und zehn dauerhafte Feldkorrekturen lokal ge?ndert; Apple-Identit?t berichtigt, zus?tzliche Alphabet-Wege dokumentiert, Quellenbindungen erhalten. Live-Website-?bernahme noch ausstehend: AGENTS.md Abschnitt 2 untersagt Codex Live-Datenbankzugriff wegen pers?nlicher Daten; als konkreter gezielter Import an Claude ?bergeben. Keine pauschale Freigabe anderer Recherchekorrekturen abgeleitet.
+Nutzerauftrag im Wortlaut: „Ändere das: Offen bleiben Apples falsche Musiklabel-Kennung im Ausgangsdatensatz und die Abdeckung weiterer Alphabet-Firmen. Noch kein Import in die Website.“ Umsetzung: vier öffentliche Produktzeilen und zehn dauerhafte Feldkorrekturen lokal geändert; Apple-Identität berichtigt, zusätzliche Alphabet-Wege dokumentiert, Quellenbindungen erhalten. Live-Website-Übernahme noch ausstehend: AGENTS.md Abschnitt 2 untersagt Codex Live-Datenbankzugriff wegen persönlicher Daten; als konkreter gezielter Import an Claude übergeben. Keine pauschale Freigabe anderer Recherchekorrekturen abgeleitet. *(Umlaute am 2026-12-01 von Claude wiederhergestellt; die Zeichen waren beim Schreiben durch Codex als „?“ verloren gegangen.)*
 
-## Apple/Alphabet ?bernehmen ? 2026-11-28
+## Apple/Alphabet übernehmen – 2026-11-28
 
-Nutzerauftrag 28.11.2026: Apple-Zuordnung, weitere Alphabet-Karrierewege und Website-?bernahme konkret ?ndern. Lokale Produktdateien und dauerhafte Korrekturen vorbereiten; Namen/Quellenbindungen erhalten. Live-Datenbankzugriff bleibt gem?? AGENTS.md Abschnitt 2 dem Claude-Weg vorbehalten, keine Geheimnisse lesen.
+Nutzerauftrag 28.11.2026: Apple-Zuordnung, weitere Alphabet-Karrierewege und Website-Übernahme konkret ändern. Lokale Produktdateien und dauerhafte Korrekturen vorbereiten; Namen/Quellenbindungen erhalten. Live-Datenbankzugriff bleibt gemäß AGENTS.md Abschnitt 2 dem Claude-Weg vorbehalten, keine Geheimnisse lesen.
 
-## Nutzerlinks Apple und Alphabet ? 2026-11-28
+## Nutzerlinks Apple und Alphabet – 2026-11-28
 
-Nutzer liefert am 28.11.2026 Apple: https://jobs.apple.com/en-us/search?search=enigneer&sort=relevance&location=united-states-USA und Alphabet: https://www.google.com/about/careers/applications/jobs/results . Als gew?nschte Karriere-Einstiege in Recherche gespeichert; Apples Originalsuche erhalten, Hauptlink ohne Suchwortvorgabe. Beide Suchseiten mit Stellen ge?ffnet. Keine neue R?ckfrage. Identit?tsbereinigung/gesamte Alphabet-Abdeckung bleiben getrennt.
+Nutzer liefert am 28.11.2026 Apple: https://jobs.apple.com/en-us/search?search=enigneer&sort=relevance&location=united-states-USA und Alphabet: https://www.google.com/about/careers/applications/jobs/results . Als gewünschte Karriere-Einstiege in Recherche gespeichert; Apples Originalsuche erhalten, Hauptlink ohne Suchwortvorgabe. Beide Suchseiten mit Stellen geöffnet. Keine neue Rückfrage. Identitätsbereinigung/gesamte Alphabet-Abdeckung bleiben getrennt.
 
 Stand: 2026-11-28. Einstieg für Claude Code und alle anderen Agenten. Zu Beginn jeder Sitzung und vor weiteren Rückfragen lesen. Die verbindliche Arbeitsregel steht in [CLAUDE.md, Abschnitt 7](../CLAUDE.md#7-arbeitsweise); [AGENTS.md](../AGENTS.md) verpflichtet weitere Agenten ebenso.
 

@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert und vollständig abgeglichen: 2026-11-30, 21:05 MEZ (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Codex. Gemeinsame Claude-Nachprüfung für 01.12.2026 vorgemerkt.
+Zuletzt aktualisiert: 2026-12-01 (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Claude (Code-Prüfung der Codex-Commits 63ca9c6..1b628e8, Prüfvermerk in `docs/agenten-protokoll.md`). Gemeinsame MWG-/Skill-Durchsicht mit dem Nutzer weiter offen.
 
 ## 1. The Goal
 
@@ -19,6 +19,8 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 - Beim Wiederaufnehmen keine neue Zustimmung für bereits autorisierte Arbeit verlangen; Haltepunkte und Paketgrenzen bleiben. `HANDOFF.md` erteilt keine neue Bau-/Live-/Uploadfreigabe.
 
 ## 2. Where We Are Right Now
+
+- **Claude-Codeprüfung 01.12.2026 erledigt:** alle Codex-Commits 28.–30.11. gelesen, Tests nachgestellt und grün, keine Fehler; drei Kleinbefunde (Graphify-Claude-Einstieg verweist auf Upstream-Anleitung mit Installations-/Gemini-/Cloud-Hinweisen; „Rückgängig“ lässt automatisch gesetzten Bewerbungsweg/Starttermin stehen; `dateiUrl` erlaubt jedes `*.supabase.co`) warten auf Nutzerentscheid. Ersetzt **nicht** die unten offenen Live-, SQL- und Workday/SmartRecruiters-Prüfungen.
 
 - **Offen für 01.12.2026, Claude gemeinsam mit Nutzer:** (1) tatsächlichen Website-Nutzen von Modern Web Guidance besprechen und ggf. konkrete Verbesserung samt passendem Vorher-/Nachher-Nachweis festlegen; bisher kein Websiteumbau und kein messbarer Verbesserungsnachweis. (2) In frischen Claude-/Codex-Projektsitzungen Skill-Erkennung und tatsächlichen sicheren Aufruf prüfen und Ergebnis dokumentieren. Beide Punkte ausdrücklich offen, nicht durch bestandene CLI-Tests als erledigt behandeln. Keine automatische Erinnerung oder heutige Ausführung beauftragt.
 

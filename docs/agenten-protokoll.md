@@ -1,5 +1,15 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-01 – Claude – Prüfvermerk zu allen Codex-Einträgen 28.–30.11. (Commits 63ca9c6..1b628e8)
+
+Geprüft von Claude am 2026-12-01 (Code-Durchsicht, keine Live-/SQL-Abnahme):
+- **Freigaben:** Nr. 14, Nr. 11a (Tasks 0–8, lokal), Graphify, Modern Web Guidance, HANDOFF-Protokoll laut Wortlaut in `fragen-und-antworten.md` beauftragt. Kein Push/Merge, keine Live-DB. ok.
+- **Tests nachgestellt:** Erweiterung 28/28, Web 632/632, `tsc --noEmit` ohne Fehler, Graphify/Migration-029 Python 5 (+27 Untertests), MWG-Einstieg 4/4 – alle grün. Native Chrome-Proben (`tests/ausfuellen.py`, `tests/erweiterung.py`) nicht wiederholt.
+- **Sicherheit 11a gelesen:** Migration 030 (RLS nur eigene Zeilen, `revoke`/`grant` korrekt), 029, `bewerben-api.ts` (Origin-/Sitzungsprüfung, Besitzer-Filter, signierte Links 10 min, Speicherpfad an Besitzer gebunden), `helfer.mjs` (Paket nur aus App-Tab Frame 0, Tab-Bindung ≤ 2 h, Workday/SmartRecruiters/Portale gesperrt, Downloads ohne Cookies ≤ 50 MB), `inhalt.js` (Passwort/Checkbox/Radio/vorhandene Werte unangetastet, Knöpfe nur bei echtem Klick). `https://*/*` als feste Berechtigung ist durch Q175 gedeckt. Keine Fehler gefunden.
+- **Kleinbefunde (nicht behoben, Nutzerentscheid offen):** (1) `.claude/skills/graphify/SKILL.md` verweist auf die vollständige Upstream-Anleitung (pip/uv-Installation, Gemini-Schlüssel, Cloud-Werbung); nur der Vorrang-Kopf verhindert Abweichungen. (2) „Rückgängig“ nach automatischer Erkennung setzt Status/Datum zurück, lässt aber automatisch gesetzte `bewerbungsweg`/`starttermin` stehen. (3) `dateiUrl` akzeptiert jedes `*.supabase.co`-Projekt statt nur das eigene (geringes Risiko, Paket kommt nur aus der eigenen App).
+- **Behoben:** Umlaute in `fragen-und-antworten.md` (Abschnitte Apple/Alphabet, 28.11.) waren als „?“ verloren; wiederhergestellt.
+- **Weiter offen (nicht Teil dieser Prüfung):** Workday/SmartRecruiters-Nachprüfung, isolierte SQL-/RLS-Probe 030, Abnahme mit Wegwerf-Konto, Kategorien/Herausgeber der Hand-Links (Nr. 14), Apple/Alphabet-Import, P35 vor jedem Push, gemeinsame MWG-/Skill-Durchsicht mit dem Nutzer.
+
 ## 2026-11-30, 21:05 MEZ – Codex – Gemeinsame Claude-Durchsicht für morgen vorgemerkt
 
 - Auftrag: die beiden letzten Grenzen zu Modern Web Guidance festhalten und morgen gemeinsam mit Claude besprechen. Für **01.12.2026** offen vorgemerkt: kein Websiteumbau/kein messbarer Verbesserungsnachweis; Skill-Erkennung und tatsächlicher sicherer Aufruf in frischen Claude-/Codex-Projektsitzungen ungeprüft. Wortlaut in Fragenprotokoll erhalten; keine Durchführung oder UI-Freigabe daraus ableiten.
