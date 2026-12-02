@@ -5,7 +5,8 @@
 - **Q407** Lauf-Fix (gemeinsame Portale überspringen) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Lieber #6 rückgängig machen“. Antwort: „Ja, hochladen (Recommended)“. PR #10, vom Nutzer übernommen („PR10 ist übernommen“).
 - **Q408** Verbrauchsanzeige? Nutzerwunsch im Wortlaut: „Kannst du das einarbeiten? Extension für die VS-Code-Statusleiste … „Claude Usage Bar“ …“. Optionen: „Eigenes kleines Skript (Recommended)“ / „Claude Usage Bar trotzdem“ / „Gar nicht“. Antwort: „Eigenes kleines Skript (Recommended)“. Umgesetzt in `~/.claude/claude-verbrauch.ps1` + `statusLine` in `~/.claude/settings.json` (außerhalb des Repos).
 - **Q409** Weiter mit den 377 Adressen? Antwort: „Ja, weitermachen (Recommended)“.
-- **Q410** Geprüfte Karriereseiten (364 + 112 Websites) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Erst Liste ansehen“. Antwort: „Ja, hochladen (Recommended)“. PR #11; Übernahme durch den Nutzer offen.
+- **Q410** Geprüfte Karriereseiten (364 + 112 Websites) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Erst Liste ansehen“. Antwort: „Ja, hochladen (Recommended)“. PR #11, vom Nutzer übernommen („PR11 ist übernommen“).
+- **Q411** Nutzerfrage im Wortlaut: „Muss ich die Firmen immer manuell freigeben oder kannst du das automatisch einrichten?“ Frage: Nächtliche Firmen-Vorschläge künftig automatisch übernehmen (ändert Q299)? Optionen: „Automatisch mit Prüfungen (Recommended)“ / „Wie bisher von Hand“. Antwort: „Automatisch mit Prüfungen (Recommended)“. Umgesetzt als PR #12 (Offline-Tests + `scraper/uebernahme.py`, sonst Kommentar und offen); dazu wöchentliche Claude-Stichprobe auf falsche Tochterfirmen. Code-Vorschläge weiter nur durch den Nutzer.
 
 ## Q402–Q406 – 2026-12-01 (Claude, nach Prüfung der Codex-Commits 28.–30.11.)
 
