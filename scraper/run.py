@@ -282,7 +282,7 @@ def lauf(heute, datenordner="data"):
     konflikt = set(db.sync_companies(firmen))  # Stellen verweisen per FK auf companies
     if konflikt:
         # Nur die Anzahl: bericht.md ist öffentlich, die Namen stehen in der Datenbank.
-        hinweise.append(f'Firmen mit Namenskonflikt zu einer DB-Firma übersprungen: {len(konflikt)} (mit Claude prüfen).')
+        hinweise.append(f'Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: {len(konflikt)} (mit Claude prüfen).')
         firmen = [f for f in firmen if f['name'] not in konflikt]
     if not db.firmen_quellen_da():
         hinweise.append('Migration 014 offen; Ranglisten-Import übersprungen.')
