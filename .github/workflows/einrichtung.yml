@@ -2,7 +2,8 @@ name: Einrichtung
 
 # Jede Nacht automatisch (Q299): setzt denselben Vorschlag (Zweig einrichtung-laufend) fort, bis alle Firmen versucht
 # sind; danach dauert ein Lauf nur Sekunden, bis neue Firmen kommen oder Fehlschläge nach 30 Tagen wieder fällig sind.
-# Übernommen wird nie automatisch: der Nutzer prüft und übernimmt den Vorschlag (CLAUDE.md 4.3).
+# Q411 (2026-12-02): reine Datenänderungen werden nach grünen Offline-Tests und scraper.uebernahme automatisch
+# übernommen; sonst bleibt der Vorschlag für den Nutzer offen. Code-Vorschläge übernimmt weiter nur der Nutzer (4.3).
 on:
   schedule:
     - cron: "0 21 * * 1-6"   # 22:00 Winter- bzw. 23:00 Sommerzeit, vor dem Täglichen Lauf
@@ -88,8 +89,29 @@ jobs:
             cat > "$RUNNER_TEMP/einrichtung-pr.md" <<'TEXT'
           Die Firmeneinrichtung läuft jede Nacht automatisch weiter und ergänzt diesen Vorschlag, bis alle Firmen versucht sind. Den aktuellen Stand nennt der letzte Kommentar.
 
-          Bitte vor dem Übernehmen von Claude prüfen lassen (CLAUDE.md 4.3). Übernommen wird nie automatisch.
+          Besteht er die Offline-Tests und die Übernahmeprüfung, wird er automatisch übernommen (Q411). Sonst nennt ein Kommentar den Grund: dann bitte mit Claude prüfen.
           TEXT
             gh pr create --base main --head "$ZWEIG" --title 'Firmeneinrichtung (läuft jede Nacht weiter)' --body-file "$RUNNER_TEMP/einrichtung-pr.md"
           fi
           gh pr comment "$ZWEIG" --body "$stand"
+      - name: Geprüfte Daten automatisch übernehmen
+        # Q411: nur wenn die Einrichtung sauber endete, die Offline-Tests grün sind und nur Daten geändert wurden.
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZWEIG: ${{ steps.zweig.outputs.name }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ "$(gh pr list --head "$ZWEIG" --state open --json number --jq 'length')" = "0" ]; then echo "Kein offener Vorschlag."; exit 0; fi
+          if ! python -B -m pruefe_offline > "$RUNNER_TEMP/tests.log" 2>&1; then
+            tail -30 "$RUNNER_TEMP/tests.log"
+            gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Offline-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
+            exit 0
+          fi
+          if ! grund=$(python -m scraper.uebernahme origin/main); then
+            gh pr comment "$ZWEIG" --body "$grund Bitte mit Claude prüfen."
+            exit 0
+          fi
+          gh pr merge "$ZWEIG" --merge --subject 'Firmeneinrichtung automatisch übernommen (Q411)' \
+            || gh pr comment "$ZWEIG" --body 'Automatische Übernahme fehlgeschlagen; bitte von Hand übernehmen.'
