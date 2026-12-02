@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q407–Q410 – 2026-12-02 (Claude)
+
+- **Q407** Lauf-Fix (gemeinsame Portale überspringen) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Lieber #6 rückgängig machen“. Antwort: „Ja, hochladen (Recommended)“. PR #10, vom Nutzer übernommen („PR10 ist übernommen“).
+- **Q408** Verbrauchsanzeige? Nutzerwunsch im Wortlaut: „Kannst du das einarbeiten? Extension für die VS-Code-Statusleiste … „Claude Usage Bar“ …“. Optionen: „Eigenes kleines Skript (Recommended)“ / „Claude Usage Bar trotzdem“ / „Gar nicht“. Antwort: „Eigenes kleines Skript (Recommended)“. Umgesetzt in `~/.claude/claude-verbrauch.ps1` + `statusLine` in `~/.claude/settings.json` (außerhalb des Repos).
+- **Q409** Weiter mit den 377 Adressen? Antwort: „Ja, weitermachen (Recommended)“.
+- **Q410** Geprüfte Karriereseiten (364 + 112 Websites) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Erst Liste ansehen“. Antwort: „Ja, hochladen (Recommended)“. PR #11; Übernahme durch den Nutzer offen.
+
 ## Q402–Q406 – 2026-12-01 (Claude, nach Prüfung der Codex-Commits 28.–30.11.)
 
 - **Q402** Graphify-Claude-Einstieg kürzen, sodass er nur auf `docs/graphify.md` zeigt? Optionen: „Ja, kürzen (Recommended)“ / „So lassen“. Antwort im Wortlaut: „Ja, kürzen (Recommended)“. Umgesetzt (Commit 0cc8390 auf `entwurf-ui`).
