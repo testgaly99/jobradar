@@ -93,6 +93,9 @@ def test_source_promotion_nur_bei_exaktem_portal(monkeypatch):
     # Anderes Portal: Dateizeile wird übersprungen, die private Firma bleibt unberührt.
     assert db.sync_companies([dict(firma('A'),ats_id='andere'), firma('B')]) == ['A']
     assert [z['name'] for z in calls[1][1]['json']['p_firmen']] == ['B']
+    # Gleiches Portal unter zwei Dateinamen oder bei einer anders benannten DB-Firma: nur diese Zeilen überspringen.
+    assert db.sync_companies([firma('B'), dict(firma('B2'), ats_id='B'), dict(firma('C'), ats_id='A'), firma('D')]) == ['B2', 'C']
+    assert [z['name'] for z in calls[2][1]['json']['p_firmen']] == ['B', 'D']
 
 
 def test_namensgleichheit_mit_privatfirma_stoppt_den_nachtlauf_nicht(aufbau, monkeypatch):

@@ -468,6 +468,14 @@ def sync_companies(firmen):
             if alt and not (mit_sichtbarkeit and firma.get('ats_typ') and firma.get('ats_id')
                             and firma['ats_typ']==alt.get('ats_typ') and firma['ats_id']==alt.get('ats_id')):
                 konflikt.append(firma['name'])
+        # Gleiches Portal unter mehreren Namen (ein Konzern aus mehreren Listen, z. B. „Bayer AG“/„BAYER“):
+        # die Datenbank erlaubt ein Portal nur unter einem Namen und bräche sonst den ganzen Lauf ab.
+        # shortcut: der erste Name in companies.csv gewinnt; Ranglisten der übrigen Namen fehlen an seinen Stellen, Upgrade: Namens-Aliasse.
+        belegt = {(f.get('ats_typ'), f.get('ats_id')): n for n, f in privat.items() if f.get('ats_typ') and f.get('ats_id')}
+        for firma in firmen:
+            if firma['name'] not in konflikt and firma.get('ats_typ') and firma.get('ats_id') and \
+                    belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
+                konflikt.append(firma['name'])
         firmen = [f for f in firmen if f['name'] not in konflikt]
     zeilen = [{
         "name": f["name"], "careers_url": f["careers_url"], "ats_typ": f["ats_typ"], "ats_id": f["ats_id"],
