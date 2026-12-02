@@ -19,9 +19,15 @@ def test_workflows_nur_vorschlagszweige_einrichtung_naechtlich():
         assert 'git push origin main' not in text
     assert '0 3 1 * *' in (root / 'ranglisten.yml').read_text()
     einrichtung = (root / 'einrichtung.yml').read_text(encoding='utf-8')
-    # Q299: jede Nacht automatisch, aber nur auf dem Vorschlagszweig; nie direkt nach main, nie Verlauf überschreiben
+    # Q299: jede Nacht automatisch, nur über den Vorschlagszweig; nie direkt nach main, nie Verlauf überschreiben.
+    # Q411: Übernahme nur nach grünen Offline-Tests und der Übernahmeprüfung, jeweils mit Ausstieg ohne Merge.
     assert '0 21 * * 1-6' in einrichtung and '0 21 * * 0' in einrichtung
-    assert 'einrichtung-laufend' in einrichtung and '--force' not in einrichtung and 'gh pr merge' not in einrichtung
+    assert 'einrichtung-laufend' in einrichtung and '--force' not in einrichtung
+    assert einrichtung.count('gh pr merge') == 1
+    assert einrichtung.index('python -B -m pruefe_offline') < einrichtung.index('python -m scraper.uebernahme') \
+        < einrichtung.index('gh pr merge')
+    automatisch = einrichtung[einrichtung.index('Geprüfte Daten automatisch übernehmen'):]
+    assert 'if: success()' in automatisch and automatisch.count('exit 0') >= 3 and 'ranglisten' not in automatisch
 
 
 def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
