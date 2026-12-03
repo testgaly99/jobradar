@@ -1,5 +1,13 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-03 – Claude – Abnahme Nr. 14 (Commit 3cffbdc, Migration 029)
+
+Geprüft von Claude am 2026-12-03:
+- **SQL 029:** Wegwerf-PostgreSQL 16.2 (Binärdateien aus früherer pgserver-Probe, Scratchpad, nur `127.0.0.1:5433`, Datenbank `jobradar_ranking_test` mit persistenter Testkennung), Supabase-Grundgerüst aus der Probe vom 27.11., 001–028, dann 029 **zweimal** fehlerfrei, `tests/sql/link_kategorie.sql` grün. Gegenprobe ohne 029: Probe schlägt an („column kategorie does not exist“). Rechte `stoebern_links` unverändert (`authenticated` nur SELECT, `anon` nichts).
+- **Code-Durchsicht (Helfer, opus):** Web-Tests der vier betroffenen Dateien 38/38, `tsc --noEmit` Exit 0. Sicherheit in Ordnung: Admin doppelt geprüft, Metadaten nur aus `stoebern_links` (`art='einfuegen'`), Sichtbarkeit fest `admin`, Lizenz fest, manipulierte Formularfelder ignoriert, Freunde/Gäste ohne Stufen/Ränge, kein fremder Code, keine echten Listennamen. Befunde als P39 in STATUS.
+- **Live:** Kategorie und Herausgeber für alle 20 Hand-Links eingetragen (Q429–Q432; vorher keine Hand-Liste gespeichert, daher Listen-ID ab dem ersten Einfügen stabil).
+- **Nicht geprüft:** echter Import mit Groq, Browserlauf, Vercel-Zeitlimit, Python-Test `tests/test_migration_029.py`.
+
 ## 2026-12-01 – Claude – Prüfvermerk zu allen Codex-Einträgen 28.–30.11. (Commits 63ca9c6..1b628e8)
 
 Geprüft von Claude am 2026-12-01 (Code-Durchsicht, keine Live-/SQL-Abnahme):

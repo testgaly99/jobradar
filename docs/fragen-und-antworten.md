@@ -16,6 +16,14 @@
 - **Q423** Nutzer im Wortlaut: „Ja hochladeb“. Frage: Was genau hochladen (84 lokale Commits, Website nur aus main)? Optionen: „Nur Zweig sichern (Recommended)“ / „Zweig + live in main“. Antwort: „Nur Zweig sichern (Recommended)“. Vorher P35-Bereinigung gemäß Q372; Merge in main erst nach restlicher 11a-Abnahme.
 - **Q424** Frage: Arbeitet Codex gerade in jobradar-entwurf? Optionen: „Codex arbeitet nicht“ / „Codex arbeitet gerade“. Antwort: „Codex arbeitet nicht“.
 
+## Q425 – 2026-12-03 (Claude)
+
+- **Q425** Nutzer im Wortlaut: „Was ist mit PR 11? Was hat der GitHub Lauf ergeben?“ Befund: PR 11 in Ordnung; Täglicher Lauf seit 02.12. rot (409 23505, Wikidata-Kennung doppelt, P38). Frage: Jetzt beheben? Optionen: „Ja, beheben (Recommended)“ / „Später“. Antwort: „Ja, beheben (Recommended)“.
+- **Q426** Frage: Korrektur 1 (Zeilen ohne Kennung zuerst) hochladen + PR? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. Antwort: „Ja, hochladen + PR (Recommended)“ → PR #14, vom Nutzer übernommen; Lauf blieb rot.
+- **Q427** Frage: Korrektur 2 (übersprungene Portal-Dubletten geben Kennung frei) hochladen + PR? Gleiche Optionen. Antwort: „Ja, hochladen + PR (Recommended)“ → PR #15, vom Nutzer übernommen.
+- **Q428** Nutzer im Wortlaut: „Kannst du parallel schon das nächste Arbeitspaket starten? Was ist übrigens mit dem manuellen Einfügen von rankings? Wie ist da der Stand?“ Frage: Welches Paket? Optionen: „Ranglisten-Eingabe abnehmen (Recommended)“ / „Bewerben-Helfer abnehmen“ / „main in entwurf-ui holen“. Antwort: „Ranglisten-Eingabe abnehmen (Recommended)“.
+- **Q429–Q432** Frage je Link: Kategorie von vier Hand-Links mit unklarer Einordnung (Namen nur privat in `jobradar-privat/docs-privat/linksammlung-plan.md`). Optionen jeweils zwei Kategorien. Antworten: dreimal „Top-Arbeitgeber (Recommended)“, einmal „Beliebt bei Studierenden (Recommended)“. Alle 20 Links danach mit Kategorie und Herausgeber in der Datenbank.
+
 ## Q407–Q410 – 2026-12-02 (Claude)
 
 - **Q407** Lauf-Fix (gemeinsame Portale überspringen) hochladen? Optionen: „Ja, hochladen (Recommended)“ / „Lieber #6 rückgängig machen“. Antwort: „Ja, hochladen (Recommended)“. PR #10, vom Nutzer übernommen („PR10 ist übernommen“).
