@@ -229,13 +229,12 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         {gesperrt && <TrotzdemForm action={speichern("ablauf")} felder={{ status: "beworben", trotzdem: "1", naechster_schritt: v(row.naechster_schritt), naechster_schritt_faellig: v(row.naechster_schritt_faellig) }} />}
         </details>
 
-        <details className="karte kein-druck" open={hat("beworben_am", "bewerbungsweg", "referenznummer", "portal_hinweis", "cv_dokument_id", "anschreiben_dokument_id")}>
+        <details className="karte kein-druck" open={hat("beworben_am", "bewerbungsweg", "referenznummer", "cv_dokument_id", "anschreiben_dokument_id")}>
           <summary><h2>Bewerbung</h2></summary>
           <form action={speichern("bewerbung")} className="formular">
           <Text a={row} name="beworben_am" label="Beworben am" type="date" />
           <Text a={row} name="bewerbungsweg" label="Bewerbungsweg" />
           <Text a={row} name="referenznummer" label="Referenznummer" />
-          <Text a={row} name="portal_hinweis" label="Hinweis zum Bewerberportal (kein Passwort!)" />
           <label>CV
             <select name="cv_dokument_id" defaultValue={v(row.cv_dokument_id)}>{dokOptionen("cv")}</select>
             <a href="/unterlagen" className="klein">Dokument hochladen</a>
@@ -256,7 +255,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
             anlagen={docs.filter((d) => d.art === "anlage").map((d) => ({ id: d.id, name: d.name, art: (d.anlage_art && Object.hasOwn(ANLAGE_ARTEN, d.anlage_art) ? ANLAGE_ARTEN[d.anlage_art] : "") }))} />
         </details>
 
-        <details className="karte kein-druck" open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits", "gehalt_aktuell_vergleich")}>
+        <details className="karte kein-druck" open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits")}>
           <summary><h2>Gehalt</h2></summary>
           <form action={speichern("gehalt")} className="formular">
           <Text a={row} name="gehalt_spanne_anzeige" label="Spanne laut Anzeige" />
@@ -265,7 +264,6 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
           <Text a={row} name="angebot_variabel" label="Angebot: variabel" />
           <Text a={row} name="angebot_urlaub" label="Angebot: Urlaub" />
           <Text a={row} name="angebot_benefits" label="Angebot: Benefits" />
-          <Text a={row} name="gehalt_aktuell_vergleich" label="Vergleich zum aktuellen Gehalt" />
           <SendeKnopf text="Gehalt speichern" />
         </form>
         </details>

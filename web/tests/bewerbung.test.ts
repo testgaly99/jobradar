@@ -23,7 +23,7 @@ test("leere Eingaben werden null, nur Allowlist-Spalten kommen vor", () => {
     assert.equal(r.daten.gehalt_wunsch, "80k");
     assert.equal(r.daten.gehalt_spanne_anzeige, null);
     assert.ok(!("owner_id" in r.daten) && !("status" in r.daten));
-    assert.equal(Object.keys(r.daten).length, 7);
+    assert.equal(Object.keys(r.daten).length, 6);
   }
 });
 
