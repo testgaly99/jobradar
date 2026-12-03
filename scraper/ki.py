@@ -315,8 +315,8 @@ def _buendel(zeilen, groesse):
 
 def titel_vorpruefung(frage=titel_buendel, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
-    blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 wurde die Antwort samt Denk-Tokens bei der Grenze von
-    1500 Ausgabe-Tokens abgeschnitten), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
+    blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
+    1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):

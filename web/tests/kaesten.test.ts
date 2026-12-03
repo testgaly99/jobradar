@@ -50,3 +50,8 @@ test("stelleAlsText: nur mit verknüpfter Stelle", () => {
   assert.equal(stelleAlsText({ job_id: null }), false);
   assert.equal(stelleAlsText({ job_id: "" }), false);
 });
+
+test("ergebnisFelder: gefüllte Felder bleiben sichtbar, damit Speichern sie nicht leert", () => {
+  assert.deepEqual(ergebnisFelder("zurueckgezogen", { absagegrund: "Stelle besetzt", feedback: "" }), ["ergebnis", "absagegrund", "rueckzug_grund"]);
+  assert.deepEqual(ergebnisFelder(null, { rueckzug_grund: "anderes Angebot" }), ["ergebnis", "feedback", "rueckzug_grund"]);
+});

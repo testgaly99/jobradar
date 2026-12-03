@@ -133,7 +133,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
   ];
   const sicht = sichtbareKaesten(v(row.status), v(row.ergebnis) || null, row, false, { kontakte: personen.length, interviews: interviews.length, anlagen: (ba.data ?? []).length });
   const extra = (...k: Kasten[]) => (k.some((x) => sicht.includes(x)) ? "" : " kasten-extra");
-  const efelder = ergebnisFelder(v(row.ergebnis) || null);
+  const efelder = ergebnisFelder(v(row.ergebnis) || null, row);
   const speichern = (ab: Abschnitt) => abschnittSpeichern.bind(null, id, ab);
   const link = sicher(row.link as string | null);
   const portal = a.original_suche === "gefunden" ? originalPortal(a.original_portal) : null;

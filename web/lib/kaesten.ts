@@ -25,10 +25,11 @@ export function sichtbareKaesten(
     alle || IMMER.includes(k) || STATUS_KASTEN[k] === status || (mehr[k] ?? 0) > 0 || (FELD_KASTEN[k] ?? []).some((f) => gefuellt(zeile[f])));
 }
 
-export const ergebnisFelder = (ergebnis: string | null): string[] =>
-  ergebnis === "absage" ? ["ergebnis", "absagegrund", "feedback"]
-    : ergebnis === "zurueckgezogen" ? ["ergebnis", "rueckzug_grund"]
-      : ["ergebnis", "feedback"];
+export function ergebnisFelder(ergebnis: string | null, zeile: Record<string, unknown> = {}): string[] {
+  const passend = ergebnis === "absage" ? ["absagegrund", "feedback"] : ergebnis === "zurueckgezogen" ? ["rueckzug_grund"] : ["feedback"];
+  // Gefülltes bleibt sichtbar: ein nicht gezeigtes Feld würde beim Speichern geleert (parseAbschnitt setzt null).
+  return ["ergebnis", "absagegrund", "feedback", "rueckzug_grund"].filter((f) => f === "ergebnis" || passend.includes(f) || gefuellt(zeile[f]));
+}
 
 // Bekannte Stelle (Merken aus der Stellenliste): Stellendaten als Text; ohne Stelle als Eingabefelder.
 export const stelleAlsText = (zeile: { job_id: string | null }): boolean => !!zeile.job_id;
