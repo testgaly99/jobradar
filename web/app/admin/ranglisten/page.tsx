@@ -3,7 +3,7 @@ import { aktuellerNutzer } from '@/lib/nutzer';
 import { createClient } from '@/lib/supabase/server';
 import { quellSchluessel, rankingQuellUrl } from '@/lib/rankings';
 import Formular from './formular';
-import Link from 'next/link';
+import EinfuegenLink from './einfuegen-link';
 import { KATEGORIEN } from '@/lib/listen-kategorien';
 
 export default async function Seite({searchParams}:{searchParams:Promise<{link?:string}>}) {
@@ -19,7 +19,7 @@ export default async function Seite({searchParams}:{searchParams:Promise<{link?:
     {[...KATEGORIEN,'Ohne Kategorie'].map(k=>{
       const links=(data??[]).filter(z=>(z.kategorie??'Ohne Kategorie')===k).sort((a,b)=>Number(eingetragen.has(quellSchluessel(a.url)))-Number(eingetragen.has(quellSchluessel(b.url))));
       return !!links.length&&<section key={k}><h2>{k}</h2>{links.map(z=>{const url=rankingQuellUrl(z.url); if(!url) return null; const grau=eingetragen.has(quellSchluessel(url));
-        return <p key={z.id} className={grau?'gedaempft eingetragen':undefined}><a href={url} target="_blank" rel="noopener noreferrer">{z.titel}</a> <small>{grau?'eingetragen · ':''}Stand: {z.geprueft_am}</small>{' '}<Link href={'?link='+z.id+'#listentext'}>Diese Liste einfügen</Link></p>;})}</section>;
+        return <p key={z.id} className={grau?'gedaempft eingetragen':undefined}><a href={url} target="_blank" rel="noopener noreferrer">{z.titel}</a> <small>{grau?'eingetragen · ':''}Stand: {z.geprueft_am}</small>{' '}<EinfuegenLink href={'?link='+z.id+'#listentext'} quelle={url}/></p>;})}</section>;
     })}
     <p>Listentext kopieren, Vorschau prüfen und speichern. Höchstens 200 Firmen je Liste.</p>
     {gewaehlt?<section id="listentext"><Formular key={gewaehlt.id} link={{id:gewaehlt.id,titel:gewaehlt.titel}}/></section>:<p>Wähle oben „Diese Liste einfügen“.</p>}</div>;
