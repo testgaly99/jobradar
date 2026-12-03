@@ -457,7 +457,7 @@ Jede Phase muss für sich benutzbar sein und beginnt mit einer eigenen Klärung 
 
 **Bei Fehlern:** Ich beschreibe, was passiert ist, oder kopiere die Meldung. Du suchst systematisch die Ursache, bevor du etwas änderst, und erklärst sie mir in einem Satz.
 
-**Hochladen auf GitHub** (Push) und das Übernehmen in `main` (Merge) nur nach meiner Zustimmung.
+**Hochladen auf GitHub** (Push) und das Übernehmen in `main` (Merge) nur nach meiner Zustimmung. Die Zustimmung zum Merge gebe ich per Klick-Frage im Chat; danach übernimmt Claude den PR selbst mit `gh` (Q449, 2026-12-03). Reparatur-PRs der Claude Code Action merged nie die Action selbst.
 
 ---
 
