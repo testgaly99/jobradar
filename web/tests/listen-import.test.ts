@@ -31,6 +31,18 @@ test('Ballast entfernen, namenlose Ränge aus Reihenfolge oder Alphabet ableiten
   assert.deepEqual(k.eintraege.map(z=>z.rang),[1,2]); assert.equal(k.reihenfolge,true);
 });
 
+test('alphabetische Namensliste ohne Ränge kommt ohne Groq aus',async()=>{
+  let calls=0; const groq=async()=>{calls++; return null;};
+  const namen=['3M Deutschland','ABBVIE INC.','Allianz SE','Becherer • Carl • Scherf mbB','con terra GmbH','die Bayerische','Grünenthal','K&S Seniorenresidenz','SERVICENOW, INC.','TP','Xenium AG'];
+  const a=await leseListe(namen.join('\r\n'),groq);
+  assert.deepEqual(a.eintraege,namen.map(firma=>({rang:null,firma})));
+  assert.equal(a.reihenfolge,false); assert.equal(a.hinweis,null); assert.equal(calls,0);
+  // Nicht alphabetisch: Die Reihenfolge kann ein Rang sein, das entscheidet weiter Groq
+  await leseListe([...namen].reverse().join('\n'),groq); assert.equal(calls,1);
+  // Doppelte Zeilen sind keine Namensliste
+  await leseListe([...namen,'Xenium AG'].join('\n'),groq); assert.equal(calls,2);
+});
+
 test('Stücke bleiben klein, 429 wird einmal wiederholt und danach Teilvorschau geliefert',async()=>{
   let calls=0,wartet=0;
   const groq=async(text:string)=>{
