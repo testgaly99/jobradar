@@ -317,6 +317,17 @@ def test_probe_html_unveraendert_und_ungueltig(tmp_path):
     assert "<th>Abschluss</th>" in h and "<th>Erfahrung</th>" in h and "Studium Informatik o. ä." in h
     assert "<th>Rahmen</th>" in h and "<th>Benefits</th>" in h
     assert "<li>Befristet auf 2 Jahre</li>" in h and "<li>4-Tage-Woche</li>" in h
+    assert "<th>Filterfelder</th>" in h and "<li>buerotage: null</li>" in h  # fehlendes Feld sichtbar als null
+
+
+def test_probe_zeigt_filterfelder_roh(tmp_path):
+    from scraper.ki_probe import probe
+    roh = json.dumps({**GUT, "fuehrung": "ja", "kundenbranche": ["Bank", "Asset Management & Investment"], "workation": True})
+    out = tmp_path / "p.html"
+    probe([_stelle(1)], out, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
+    h = out.read_text(encoding="utf-8")
+    assert '<li>fuehrung: &quot;ja&quot;</li>' in h and "<li>workation: true</li>" in h
+    assert '<li>kundenbranche: [&quot;Bank&quot;, &quot;Asset Management &amp; Investment&quot;]</li>' in h
 
 
 def test_probe_sendet_gekuerzten_text(tmp_path):
