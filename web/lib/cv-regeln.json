@@ -2,6 +2,12 @@
   "hinweis": "Stufe-1-Regeln des CV-Abgleichs (Plan 6a/6b), von Python und Browser gelesen. Schwellen am Abnahmefall kalibriert (2026-11-24): oben 0,88 / unten 0,86; Verneinung im Beleg verhindert „sicher“.",
   "oben": 0.88,
   "unten": 0.86,
+  "wichtig_schwelle": 0.835,
+  "profil_fassung": "2",
+  "anforderungs_ausschluss": ["unternehmen", "über uns", "about us", "wir sind", "wir bieten", "benefits", "company profile"],
+  "rahmen_einleitungen": ["wissenswert", "rahmenbedingung", "rahmendaten", "eckdaten"],
+  "anforderungs_verben": ["mitbringst", "bringst du mit", "bringen sie mit", "erwarten wir"],
+  "rahmen_schluessel": ["beginn", "start", "arbeitszeit", "urlaub", "arbeitsverhältnis", "vertrag", "befristung", "bereich", "standort", "einsatzort", "gehalt", "vergütung", "home-office"],
   "fachbegriff": "\\b(?:[A-Z][A-Za-z0-9]*[0-9+#/][A-Za-z0-9+#/.-]*|[A-Z]{2,}[A-Za-z0-9]*)|\\b[A-Za-z]+\\+\\+|\\bC#|\\.NET\\b",
   "soll_woerter": [
     "wünschenswert",

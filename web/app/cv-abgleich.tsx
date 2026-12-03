@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { abgleich, type Abgleich, type Anforderung, type Ergebnis } from "@/lib/cv-ergebnis";
+import { abgleich, istGeschaetzt, type Abgleich, type Anforderung, type Ergebnis } from "@/lib/cv-ergebnis";
 
 // Lädt nur eigene Daten (RLS). Fehler (z. B. Migration 018 fehlt) ergeben null: dann kein Abgleich-Block.
 export async function ladeAbgleich(sb: SupabaseClient, ziel: { job_id: string } | { application_id: string },
@@ -17,7 +17,7 @@ export async function ladeAbgleich(sb: SupabaseClient, ziel: { job_id: string } 
   const a = abgleich(Array.isArray(liste) ? (liste as Anforderung[]) : null, typeof anforderungsHash === "string" ? anforderungsHash : null,
     erg.data as Ergebnis | null, cvs);
   // Nachtschätzung (ohne KI): Farben nur blasser, mit dem Wort "geschätzt" an der Überschrift
-  return a?.zustand === "fertig" ? { ...a, geschaetzt: (erg.data as { weg?: string } | null)?.weg === "schaetzung" } : a;
+  return a?.zustand === "fertig" ? { ...a, geschaetzt: istGeschaetzt((erg.data as { weg?: string } | null)?.weg) } : a;
 }
 
 // Kopfzeile; bei zwei gleich guten CVs schaltet ein Radio-Paar per CSS (:has) die Markierungen um, ganz ohne JavaScript.

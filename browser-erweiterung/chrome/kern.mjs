@@ -34,6 +34,7 @@ export function appOrigin(wert) {
     !(url.protocol === "https:" || url.origin === "http://localhost:3002")) {
     throw Error("Nur die HTTPS-Adresse ohne Unterseite oder http://localhost:3002 verwenden.");
   }
+  if(istPortal(url.hostname))throw Error('Eine Jobbörse kann nicht als Jobradar-Adresse verbunden werden.');
   return url.origin;
 }
 

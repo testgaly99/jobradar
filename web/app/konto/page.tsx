@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { aktualisieren, anleitung, browserAus } from "@/lib/erweiterung-anleitung";
 import erweiterung from "@/lib/erweiterung-version.json";
 import { AdresseKopieren } from "./erweiterung";
+import { WhitelistListe } from "./whitelist-liste";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { kiStand, ladeAlle, sichererLink } from "@/lib/ki-stand";
 import { aktuellerNutzer } from "@/lib/nutzer";
@@ -11,7 +12,7 @@ import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
 import { STATUS, STATUS_LABEL } from "@/lib/bewerbung";
 import { FELDER, FELD_TITEL, waehleFelder } from "@/lib/steckbrief";
 import { STUFEN, sprachenZeigen } from "@/lib/sprachniveau";
-import { begriffHinzufuegen, spracheSpeichern, felderSpeichern, begriffEntfernen, kontoLoeschen, whitelistSetzen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
+import { begriffHinzufuegen, spracheSpeichern, felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
 import { wunschfirmaUmschalten } from '../stellen/actions';
 import { ZUSATZFIRMA_HINWEIS } from '@/lib/zusatzfirma';
 
@@ -193,25 +194,12 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
           <h2>Stellen ohne Studium trotzdem zeigen</h2>
           <p>Bei angehakten Firmen blendet jobradar keine Stelle wegen „Studium: nein“ aus. Das wirkt sofort für alle.</p>
           {whitelist === "fehlt" ? <p className="gedaempft">Migration 011 fehlt: bitte im Supabase SQL Editor einspielen.</p> : (
-            <ul className="whitelist">
-              {whitelist.map((f) => (
-                <li key={f.name}>
-                  <form action={whitelistSetzen}>
-                    <input type="hidden" name="firma" value={f.name} />
-                    <input type="hidden" name="wert" value={f.whitelist ? "aus" : "an"} />
-                    <button className="knopf knopf-leise" type="submit" aria-pressed={!!f.whitelist}
-                      aria-label={`${f.name}: ${f.whitelist ? "von der Whitelist nehmen" : "auf die Whitelist setzen"}`}>
-                      <span aria-hidden="true">{f.whitelist ? "☑" : "☐"}</span> {f.name}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
+            <WhitelistListe firmen={whitelist} />
           )}
         </section>
       )}
       <section className="abschnitt">
-        <h2>Browser-Erweiterung</h2>
+        <h2 id="browser-erweiterung">Browser-Erweiterung</h2>
         <p>Mit dem Knopf „Anzeige merken“ übernimmst du eine geöffnete Stellenanzeige mit einem Klick in deine Bewerbungen.</p>
         {browser === "mobil" ? <p className="gedaempft">{anleitung("mobil")[0]}</p> : (
           <>
@@ -230,6 +218,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <h2>Meine Daten exportieren</h2>
         <p>Wir empfehlen dir, deine Bewerbungen vorher zu exportieren. Nach dem Löschen sind sie nicht wiederherstellbar.</p>
         <p className="knopfreihe"><a className="knopf knopf-rand knopf-schmal" href="/export">Als Excel-Tabelle herunterladen</a> <a className="knopf knopf-rand knopf-schmal" href="/export/cv">CV-Daten exportieren</a></p>
+        <p><a className="knopf knopf-rand knopf-schmal" href="/export/bewerben">Profilwerte und Konto-Merker exportieren</a></p>
         {verboten ? (
           <p className="klein gedaempft">{verboten}{n?.admin && " Es endet erst, wenn die Website und die Datenbank entfernt werden."}</p>
         ) : (

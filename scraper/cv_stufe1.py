@@ -70,7 +70,7 @@ def bewerte(anforderungen, profil, aehnlich, regeln=REGELN):
 def waehle(bewertungen, anforderungen, standard_id=None):
     """Beste CV-Version(en): erst mehr sichere Muss-, dann Soll-Anforderungen; zweite Version bei Gleichstand
     oder genau einer Muss-Anforderung Abstand. Gleichstand: Standard-CV zuerst, sonst Reihenfolge der Liste."""
-    muss = {a['id']: a.get('muss', True) for a in anforderungen}
+    muss = {a['id']: a.get('muss') is not False for a in anforderungen}
     reihe = list(bewertungen)
 
     def wertung(cv):

@@ -11,7 +11,7 @@ export const laden = (pfad: string, imports: Record<string, object>) => {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText as string;
   const exports = {} as Record<string, never>;
-  runInNewContext(code, { exports, require: (n: string) => imports[n] ?? assert.fail(n) });
+  runInNewContext(code, { exports, Error, SyntaxError, require: (n: string) => imports[n] ?? assert.fail(n) });
   return exports;
 };
 

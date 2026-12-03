@@ -53,7 +53,7 @@ export function AnschreibenBlock({ applicationId, vorlagen, kopf, anzeige, app, 
     return true;
   }
 
-  async function erzeugen(art: "pdf" | "docx") {
+  async function erzeugen(art: "pdf" | "docx" | "uebernehmen") {
     if (!kopf || !betreff || !text) return;
     setLaeuft(true); setMeldung(null);
     try {
@@ -61,9 +61,9 @@ export function AnschreibenBlock({ applicationId, vorlagen, kopf, anzeige, app, 
       const brief = briefAus(kopf, { betreff: betreff.text, text: text.text }, werte);
       const pdf = await briefPdf(brief);
       if (art === "pdf") herunterladen(pdf, dateiname(app.firma, heute, "pdf"), "application/pdf");
-      else herunterladen(await briefDocx(brief), dateiname(app.firma, heute, "docx"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      else if (art === 'docx') herunterladen(await briefDocx(brief), dateiname(app.firma, heute, "docx"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       // Gespeichert wird immer das PDF, auch beim Word-Download (Q158).
-      if (await speichern(pdf, "pdf", "application/pdf")) setMeldung({ text: "Heruntergeladen und als Anschreiben gespeichert." });
+      if (await speichern(pdf, "pdf", "application/pdf")) setMeldung({ text: art==='uebernehmen'?'Als Anschreiben gespeichert.':"Heruntergeladen und als Anschreiben gespeichert." });
     } catch {
       setMeldung({ text: "Die Datei konnte nicht erzeugt werden.", fehler: true });
     } finally { setLaeuft(false); }
@@ -118,6 +118,7 @@ export function AnschreibenBlock({ applicationId, vorlagen, kopf, anzeige, app, 
       {ohneWert.length > 0 && <p className="gedaempft klein">Ohne Wert: {ohneWert.map((n) => `{{${n}}}`).join(", ")}</p>}
       {unbekannt.length > 0 && <p className="gedaempft klein">Unbekannt: {unbekannt.map((n) => `{{${n}}}`).join(", ")}</p>}
       <div className="aktionsreihe">
+        <button className="knopf knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen('uebernehmen')}>Vorlage übernehmen</button>
         <button className="knopf knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen("pdf")}>PDF herunterladen</button>
         <button className="knopf knopf-rand knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen("docx")}>Word herunterladen</button>
         <button className="knopf knopf-rand knopf-schmal" type="button" disabled={!bereit} onClick={mitClaude}>Mit Claude bearbeiten</button>

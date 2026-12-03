@@ -35,3 +35,20 @@ export function leseAbschnitte(x: unknown): Anzeigenteil[] | null {
   });
   return teile.length ? teile : null;
 }
+
+// Die Texte, die als einzelne Punkte angezeigt werden (Abschnittspunkte, sonst Absätze des Fließtexts); Grundlage für die Bedeutungssuche.
+export const anzeigePunkte = (abschnitte: Anzeigenteil[] | null, text: string | null): string[] =>
+  abschnitte?.length ? abschnitte.flatMap((a) => a.punkte) : (text ?? "").split(/\n\s*\n|\n/).map((s) => s.trim()).filter(Boolean);
+
+// Quelle der Anzeige in der Bewerbung: Text der verknüpften Stelle, sonst Rückfall auf den Snapshot der Bewerbung.
+export function waehleAnzeige(
+  job: { text?: unknown; abschnitte?: unknown } | null | undefined,
+  snap: { text?: unknown; abschnitte?: unknown },
+): { abschnitte: Anzeigenteil[] | null; text: string; quelle: "stelle" | "snapshot" | "leer" } {
+  const t = (x: unknown) => (typeof x === "string" ? x : "");
+  const ja = leseAbschnitte(job?.abschnitte);
+  if (ja || t(job?.text).trim()) return { abschnitte: ja, text: t(job?.text), quelle: "stelle" };
+  const sa = leseAbschnitte(snap.abschnitte);
+  if (sa || t(snap.text).trim()) return { abschnitte: sa, text: t(snap.text), quelle: "snapshot" };
+  return { abschnitte: null, text: "", quelle: "leer" };
+}

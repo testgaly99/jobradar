@@ -1,5 +1,13 @@
 # Vorbereitete Datenbankabnahme – noch nicht ausgeführt
 
+## Migration 030 – Bewerben-Helfer-Grundlagen (2026-11-30)
+
+Noch kein Einspielauftrag: Das Paket ist unvollständig. Vor späterer produktiver Nutzung ausschließlich auf einem neuen künstlichen lokalen Wegwerf-System mit Supabase-kompatiblem Basisschema Migrationen 001–030 in Reihenfolge und 030 ein zweites Mal anwenden lassen. Danach `tests/sql/bewerben_helfer.sql` mit denselben festen lokalen Verbindungs- und Kennungsvorgaben wie unten ausführen. Der bestehende Einstieg `pruefe.py --sql` führt diese neue Datei noch nicht aus. Sie prüft Profilgrenzen, eigene Konto-Merker, Fremdzugriff und Gastschutz innerhalb einer zurückgerollten Transaktion. PostgreSQL/PostgREST fehlen im aktuellen verbindungsfreien Vorcheck; SQL-Ausführung, Wiederholbarkeit und tatsächliche RLS-Wirkung sind nicht bestätigt. Statische Webtests ersetzen diese Abnahme nicht. Keine echte Supabase-Verbindung verwenden.
+
+## Migration 029 – Link-Kategorie und Herausgeber (2026-11-28)
+
+Nur für das neue künstliche lokale Wegwerf-System wie unten beschrieben: Migrationen 001–029 in Reihenfolge, 029 anschließend ein zweites Mal anwenden. `tests/sql/link_kategorie.sql` prüft danach optionale Werte, gültige Kategorien, Herausgebergrenzen und Ablehnung ungültiger Werte; Testdaten werden zurückgerollt. Die Datei verlangt den festen Datenbanknamen, persistente Testkennung und Sitzungskennung. Keine echte Supabase-Verbindung verwenden. PostgreSQL ist in der aktuellen Codex-Umgebung nicht verfügbar; diese Abnahme ist vorbereitet, noch nicht ausgeführt. Die statischen Python-Prüfungen ersetzen sie nicht. Vor produktivem Einspielen mit Claude nachholen.
+
 Entwickleranleitung für Paket 12/13. Der Nutzer startet keine regelmäßigen Prüfungen von Hand. Die folgenden Verbindungs-/Einrichtungsschritte sind **nicht freigegeben oder ausgeführt**. Kein Werkzeug wurde installiert. Echte Supabase-Verbindung, lokale Zugangsdaten und Sicherungen echter Nutzerdaten bleiben ausgeschlossen.
 
 Korrektur vom 2026-11-16: Start-/Rechte-/Ergebnisprüfungen bleiben auch unter Python `-O`/`-OO` aktiv. Die vorbereitete HTTP-Fixture mischt jetzt alle fünf Größenklassen zyklisch über die IDs und verteilt die Stellen auf drei Erstdaten. Je Klasse entstehen 201, je Größen-/Datumsgruppe 67 Treffer. Der Prüfer erwartet diese Reihenfolge unabhängig durch feste Startgruppen; reine ID-/Datumssortierung reicht nicht mehr. Die vorhandenen 1005 Treffer, zwei Listen und 502 Senior-/Berlin-Treffer bleiben erhalten. Eine ältere künstliche Fixture nicht weiterverwenden; für die spätere Abnahme die korrigierte Datei im leeren isolierten Testschema anwenden. Noch kein SQL-/PostgREST-Lauf durchgeführt.

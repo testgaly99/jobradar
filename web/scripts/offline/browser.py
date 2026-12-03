@@ -7,6 +7,9 @@ import uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from persoenlich import pruefe_persoenlich
+from bewerben import pruefe_bewerben
+
+expect.set_options(timeout=30000)
 
 BASE = "http://localhost:3002"
 LOG = Path(sys.argv[1])
@@ -17,8 +20,8 @@ def b64(value):
 
 def session(context, mode="normal"):
     now = int(time.time())
-    uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-")) else "00000000-0000-4000-8000-000000000001"
-    email = "offline-admin@example.invalid" if mode.startswith("konto-admin-") else "offline@example.invalid"
+    uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-", "bewerben-")) else "00000000-0000-4000-8000-000000000001"
+    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
     context.offline_claims = claims
@@ -36,7 +39,7 @@ def context(browser, width):
         claims = getattr(ctx, "offline_claims", {})
         if url == "https://offline.example.invalid/auth/v1/user" and claims:
             return r.fulfill(status=200, json={"id": claims["sub"], "email": claims["email"], "aud": "authenticated", "role": "authenticated"})
-        if url.startswith("https://offline.example.invalid/storage/v1/object/") and claims.get("mode", "").startswith("dokument-"):
+        if url.startswith("https://offline.example.invalid/storage/v1/object/") and claims.get("mode", "").startswith(("dokument-", "bewerben-")):
             method = r.request.method
             with LOG.open("a", encoding="utf-8") as log:
                 log.write(json.dumps({"mode": claims["mode"], "ereignis": "browser-speicher", "methode": method, "pfad": url.split("offline.example.invalid", 1)[1]}) + "\n")
@@ -71,11 +74,15 @@ with sync_playwright() as p:
             expect(page.locator("#stellenliste > li")).to_have_count(3)
             if width < 900:
                 page.locator('details.filterblock > summary').click()
+            page.get_by_text("Einzelne Liste", exact=True).click()
             page.locator('input[name="liste"][value="test-a"]').check()
             expect(page.locator("#stellenliste > li")).to_have_count(2)
-            page.get_by_role("link", name="Datenanalyse", exact=True).click()
+            # Die Liste liest Anzeigen inzwischen inline; hier ausdrücklich die eigene Detailseite prüfen.
+            detail = page.get_by_role("link", name="Datenanalyse", exact=True).get_attribute("href")
+            assert detail and detail.startswith("/stellen/"), detail
+            page.goto(BASE + detail)
             expect(page.get_by_role("heading", name="Datenanalyse", exact=True)).to_be_visible()
-            expect(page.locator('section.steckbrief').get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
+            expect(page.get_by_role("region", name="Steckbrief", exact=True).get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
             page.goto(BASE + "/stellen?liste=veraltet")
             expect(page.get_by_role("status")).to_contain_text("nicht mehr verfügbar")
             expect(page.locator("#stellenliste > li")).to_have_count(0)
@@ -100,18 +107,45 @@ with sync_playwright() as p:
                 seite.goto(BASE + "/stellen/Testfirma%20A%3A1")
                 if fall == "beworben-konflikt":
                     seite.get_by_role("button", name="Ich habe mich beworben", exact=True).click()
-                    expect(seite.get_by_role("alert")).to_contain_text("Der Status konnte nicht gespeichert werden")
+                    seite.wait_for_url("**/stellen/**?fehler=**", wait_until="domcontentloaded", timeout=30000)
+                    expect(seite.get_by_role("alert").filter(has_text="Der Status konnte nicht gespeichert werden")).to_be_visible()
                     expect(seite.get_by_role("link", name="Beworben ✓ · Zur Bewerbung", exact=True)).to_be_visible()
                 else:
                     seite.get_by_role("button", name="Gemerkt ✓", exact=True).click()
                     if fall == "merken-fehler":
-                        expect(seite.get_by_role("alert")).to_contain_text("Das Merken konnte nicht zurückgenommen werden")
+                        seite.wait_for_url("**/stellen/**?fehler=**", wait_until="domcontentloaded", timeout=30000)
+                        expect(seite.get_by_role("alert").filter(has_text="Das Merken konnte nicht zurückgenommen werden")).to_be_visible()
                         expect(seite.get_by_role("button", name="Gemerkt ✓", exact=True)).to_be_visible()
                     else:
                         expect(seite.get_by_role("button", name="Merken", exact=True)).to_be_visible()
                 probe.close()
             print(f"OK {width}px: Entmerken-Fehler, erfolgreiches Entmerken, paralleler Statusfortschritt")
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
+            pruefe_bewerben(browser, width, context, session, BASE, LOG)
+            hand = context(browser, width)
+            session(hand, "handliste-" + str(width))
+            hp = hand.new_page()
+            hp.goto(BASE + "/admin/ranglisten")
+            expect(hp.get_by_role("heading", name="Innovation", exact=True)).to_be_visible()
+            expect(hp.locator('a[href="?link=9#listentext"]').locator("..")).to_have_class("gedaempft")
+            hp.locator('a[href="?link=7#listentext"]').click()
+            expect(hp.locator('form input:not([type="hidden"])')).to_have_count(0)
+            hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG\n2. Alpha AG")
+            hp.get_by_role("button", name="Vorschau", exact=True).click()
+            expect(hp.locator("table tbody tr")).to_have_count(2)
+            hp.get_by_role("button", name="Speichern", exact=True).click()
+            expect(hp.get_by_role("status")).to_contain_text("Liste gespeichert")
+            hp.goto(BASE + "/admin/ranglisten?link=8")
+            hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG")
+            hp.get_by_role("button", name="Vorschau", exact=True).click()
+            expect(hp.get_by_role("status")).to_contain_text("Kategorie fehlt")
+            hp.goto(BASE + "/stellen?sort=rangliste")
+            expect(hp.locator(".listen-block")).to_have_count(1)
+            expect(hp.locator(".kachel-stufen").first).to_contain_text("Innovation · Top 3")
+            expect(hp.locator(".kachel-name").first).to_have_text("Testfirma A")
+            assert hp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Kacheln erzeugen horizontalen Überlauf"
+            hand.close()
+            print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)
         assert not any(r["mode"].startswith("merken-fehler-") and r.get("methode") == "DELETE" for r in records)

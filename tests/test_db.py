@@ -324,6 +324,19 @@ def test_stellen_fuer_schaetzung_filtert(monkeypatch):
     assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {})] == ['J1']
 
 
+def test_stellen_fuer_schaetzung_behandelt_vorlaeufig_wie_schaetzung(monkeypatch):
+    _schaetz_daten(monkeypatch, [{'job_id': 'J1', 'weg': 'browser-vorlaeufig', 'anforderungs_hash': 'alt', 'cv_hashes': {'cv1': 'a'}},
+                                 {'job_id': 'J2', 'weg': 'browser-vorlaeufig', 'anforderungs_hash': 'h', 'cv_hashes': {'cv1': 'a'}},
+                                 {'job_id': 'J4', 'weg': 'browser-vorlaeufig', 'anforderungs_hash': 'h', 'cv_hashes': {'cv1': 'alt'}}])
+    # J1 Anforderungen veraltet, J4 CV veraltet -> neu; J2 aktuell -> nein
+    assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {'cv1': 'a'})] == ['J1', 'J4']
+
+
+def test_stellen_fuer_schaetzung_laesst_browser_ergebnis_in_ruhe(monkeypatch):
+    _schaetz_daten(monkeypatch, [{'job_id': 'J1', 'weg': 'browser', 'anforderungs_hash': 'alt', 'cv_hashes': {'cv1': 'x'}}])
+    assert 'J1' not in [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {'cv1': 'a'})]
+
+
 def test_schaetzung_neu_wenn_cv_dazukommt(monkeypatch):
     _schaetz_daten(monkeypatch, [{'job_id': 'J2', 'weg': 'schaetzung', 'anforderungs_hash': 'h', 'cv_hashes': {'cv1': 'a'}}])
     assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {'cv1': 'a', 'cv2': 'b'})] == ['J1', 'J2', 'J4']

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from scraper import claude_cli, cv_abgleich
+from scraper import claude_cli, cv_abgleich, cv_stufe1, db as datenbank
 
 GEHEIM_CV = 'Datenbankabfragen regelmäßig erstellt. Führerschein Klasse B nicht vorhanden. Wohnort Geheimstadt'
 GEHEIM_ANZ = 'Erfahrung mit SQL bei der Firma Geheimfirma'
@@ -29,8 +29,9 @@ class FakeDB:
     def cv_dokumente(self, owner):
         return self.docs
 
-    def speichere_cv_text(self, *a):
-        self.texte[a[0]] = a
+    def speichere_cv_text(self, dokument_id, _owner, eintrag, _vorher_hash):
+        self.texte[dokument_id] = eintrag
+        return eintrag
 
     def speichere_profil(self, dokument_id, owner, text_hash, aussagen):
         self.profile[dokument_id] = aussagen
@@ -47,6 +48,70 @@ class FakeDB:
 
     def speichere_ergebnis(self, owner, ziel, **daten):
         self.ergebnisse.append((ziel, daten))
+
+
+def test_browser_leer_laesst_admin_scan_im_nachtlauf_zu(monkeypatch):
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'leer'
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    anfragen = []
+    def frage(_prompt, bilder=()):
+        anfragen.append(len(bilder))
+        return {'text': 'Erfahrung mit synthetischen Daten.'}
+    ergebnis = cv_abgleich._cv_text(doc, 'admin-1', db, frage)
+    assert ergebnis['text'] == 'Erfahrung mit synthetischen Daten.'
+    assert anfragen == [1]
+
+
+def test_korrigierter_cv_wird_nie_erneut_ausgelesen():
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'korrigiert'
+    assert cv_abgleich._cv_text(doc, 'admin-1', db, None) is doc['cv_text']
+
+
+@pytest.mark.parametrize('vorhanden', [False, True])
+def test_cv_scan_bewahrt_gleichzeitige_korrektur(monkeypatch, vorhanden):
+    hash_leer = cv_abgleich._hash('')
+    vorher = {'text': '', 'herkunft': 'leer', 'hash': hash_leer} if vorhanden else None
+    doc = {'id': 'cv1', 'storage_pfad': 'u/cv1.pdf', 'cv_text': vorher}
+    korrektur = {'text': '', 'herkunft': 'korrigiert', 'hash': hash_leer}
+    zeile, aufrufe = {}, []
+
+    def frage(_prompt, bilder=()):
+        assert len(bilder) == 1
+        zeile.update(korrektur)  # Beim laufenden Scan leert der Nutzer die Vorschau manuell.
+        return {'text': 'Veraltete Auslesung des Scans'}
+
+    def req(methode, tabelle, **kw):
+        assert tabelle == 'cv_texte'
+        aufrufe.append((methode, kw.get('params', {})))
+        if methode == 'POST':
+            if 'resolution=ignore-duplicates' not in kw.get('headers', {}).get('Prefer', ''):
+                zeile.update(kw['json'])
+        elif methode == 'PATCH':
+            filterwerte = {'dokument_id': 'eq.cv1', 'owner_id': 'eq.admin-1',
+                           'herkunft': f"eq.{zeile['herkunft']}", 'hash': f"eq.{zeile['hash']}"}
+            if all(filterwerte.get(k) == v for k, v in kw['params'].items()):
+                zeile.update(kw['json'])
+        elif methode == 'GET':
+            return [dict(zeile)]
+
+    monkeypatch.setattr(datenbank, '_req', req)
+    monkeypatch.setattr(datenbank, 'lade_datei', lambda _pfad: b'%PDF-synthetisch')
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    assert cv_abgleich._cv_text(doc, 'admin-1', datenbank, frage) == korrektur
+    assert zeile == korrektur
+    if vorhanden:
+        assert aufrufe[0] == ('PATCH', {'dokument_id': 'eq.cv1', 'owner_id': 'eq.admin-1',
+                                       'herkunft': 'eq.leer', 'hash': f'eq.{hash_leer}'})
+    else:
+        assert aufrufe[0] == ('POST', {'on_conflict': 'dokument_id'})
+    assert aufrufe[1][0] == 'GET'
+    assert aufrufe[1][1]['dokument_id'] == 'eq.cv1'
+    assert aufrufe[1][1]['owner_id'] == 'eq.admin-1'
 
 
 def _einbetten(texte, art):
@@ -86,7 +151,7 @@ def test_gueltige_antwort_wird_gespeichert(capsys):
     (ziel, d), = db.ergebnisse
     assert ziel == {'job_id': 'J:0'} and d['weg'] == 'claude' and d['empfohlen'] == ['cv1']
     a1 = next(a for a in d['anforderungen'] if a['id'] == 'a1')
-    assert a1['je_cv']['cv1']['farbe'] == 'gruen' and d['anforderungs_hash'] == 'a0' and d['cv_hashes'] == {'cv1': 'h-cv1'}
+    assert a1['je_cv']['cv1']['farbe'] == 'gruen' and d['anforderungs_hash'] == 'a0' and d['cv_hashes'] == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
     log = capsys.readouterr().out
     for geheim in ('Geheimstadt', 'Geheimfirma', 'Datenbankabfragen'):
         assert geheim not in log
@@ -133,10 +198,12 @@ def test_grenze_fuer_probelauf_nur_nach_unten(monkeypatch, wert, erwartet):
     assert db.grenze == erwartet and len(db.ergebnisse) == erwartet
 
 
-def test_leerer_cv_nie_rot():
+def test_leerer_cv_nie_rot(monkeypatch):
     db = FakeDB(text='')
     db.docs[0]['cv_text']['herkunft'] = 'leer'
-    _lauf(db, Claude())
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    _lauf(db, lambda _prompt, bilder=(): {'text': ''})
     for _, d in db.ergebnisse:
         assert all(e['farbe'] != 'rot' for a in d['anforderungen'] for e in a['je_cv'].values())
 
@@ -243,7 +310,7 @@ def test_schaetzung_nur_gruen_gelb_und_ohne_claude():
 def test_schaetzen_gibt_cv_hashes_weiter():
     db = FakeDB(stellen=0, cvs=('cv1', 'cv2'))
     _lauf(db, Claude())
-    assert db.schaetz_hashes == {'cv1': 'h-cv1', 'cv2': 'h-cv2'}
+    assert db.schaetz_hashes == {'cv1': 'h-cv1', 'cv2': 'h-cv2', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
 
 
 def test_schaetzung_haelt_zeitbudget(monkeypatch):
@@ -294,7 +361,7 @@ def _limit(prompt, bilder=()):
 
 def _mit_profil(db, cv):
     d = next(x for x in db.docs if x['id'] == cv)
-    d['profil'] = {'text_hash': d['cv_text']['hash'], 'aussagen': _profil_antwort()}
+    d['profil'] = {'text_hash': cv_abgleich._profil_hash(d['cv_text']['hash']), 'aussagen': _profil_antwort()}
 
 
 def test_schaetzung_ohne_profil_wird_uebersprungen(capsys):
@@ -310,7 +377,7 @@ def test_schaetzung_gemischt_nutzt_nur_cv_mit_profil():
     db.schaetz = _schaetz_stellen(1)
     cv_abgleich.main(db=db, frage=_limit, einbetten=_einbetten, heute='2026-11-24')
     (_, d), = db.ergebnisse
-    assert d['empfohlen'] == ['cv1'] and d['geprueft'] == ['cv1'] and list(d['cv_hashes']) == ['cv1']
+    assert d['empfohlen'] == ['cv1'] and d['geprueft'] == ['cv1'] and d['cv_hashes'] == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}
 
 
 def test_schaetzung_speichert_keine_belegtexte():
@@ -325,3 +392,66 @@ def test_schaetzung_speichert_keine_belegtexte():
 def test_sortwert_fehlende_muss_kennzeichnung_zaehlt_als_muss():
     a = [{'id': 'a0', 'text': 't'}]
     assert cv_abgleich.passung_sortwert(a, {'a0': {'cv1': {'farbe': 'rot'}}}, ['cv1']) >= 1000
+
+
+def test_sortwert_und_waehle_muss_null_zaehlt_als_muss():
+    a = [{'id': 'a0', 'text': 't', 'muss': None}]
+    assert cv_abgleich.passung_sortwert(a, {'a0': {'cv1': {'farbe': 'rot'}}}, ['cv1']) >= 1000
+    bew = {'cv1': [{'id': 'a0', 'stufe': 'sicher'}], 'cv2': []}
+    assert cv_stufe1.waehle(bew, a)[0] == 'cv1'  # kein TypeError, null zählt als Muss
+
+
+def test_leerer_scan_geht_je_cv_version_nur_einmal_an_claude(monkeypatch):
+    db = FakeDB(text='')
+    doc = db.docs[0]
+    doc['cv_text']['herkunft'] = 'leer'
+    db.lade_datei = lambda _pfad: b'%PDF-synthetisch'
+    monkeypatch.setattr(cv_abgleich, 'text_lesen', lambda _datei: '')
+    anfragen = []
+    def frage(_prompt, bilder=()):
+        anfragen.append(1)
+        return {'text': ''}
+    erster = cv_abgleich._cv_text(doc, 'admin-1', db, frage)
+    assert anfragen == [1] and erster['herkunft'] == 'leer' and erster['text'] == ''
+    doc['cv_text'] = erster
+    db.lade_datei = lambda _pfad: (_ for _ in ()).throw(AssertionError('Datei nicht erneut laden'))
+    assert cv_abgleich._cv_text(doc, 'admin-1', db, frage) is erster
+    assert anfragen == [1]
+
+
+def test_fehlende_cv_datei_bricht_lauf_und_schaetzung_nicht_ab(capsys):
+    db = FakeDB(cvs=('cv1', 'cv2'))
+    db.docs[0]['profil'] = {'text_hash': cv_abgleich._profil_hash('h-cv1'), 'aussagen': _profil_antwort()}
+    db.docs[1]['cv_text'] = None
+    db.docs[1]['storage_pfad'] = 'geheim/privat-name.pdf'
+    def lade(_pfad):
+        raise datenbank.DatenbankFehler('GET', 'storage', 404)
+    db.lade_datei = lade
+    claude = Claude()
+    assert _lauf(db, claude) == 0
+    assert claude.aufrufe == 0 and db.ergebnisse == []  # keine Claude-Zeile ohne vollständige CV-Hashes
+    assert db.schaetz_hashes == {'cv1': 'h-cv1', '__profil_fassung': cv_abgleich.PROFIL_FASSUNG}  # Schätzung läuft mit dem ladbaren CV weiter
+    log = capsys.readouterr().out
+    assert 'CV-Datei' in log and 'privat-name' not in log and 'cv2' not in log
+
+
+def test_unerwarteter_fehler_eines_kontos_bricht_die_anderen_nicht_ab(capsys):
+    class ZweiAdmins(FakeDB):
+        def admin_ids(self):
+            return [{'user_id': 'admin-1'}, {'user_id': 'admin-2'}]
+
+        def cv_dokumente(self, owner):
+            if owner == 'admin-1':
+                raise RuntimeError('geheimer-name.pdf')
+            return super().cv_dokumente(owner)
+
+        def speichere_ergebnis(self, owner, ziel, **daten):
+            self.ergebnisse.append((owner, daten))
+
+    db = ZweiAdmins(stellen=1)
+    _mit_profil(db, 'cv1')
+    db.schaetz = _schaetz_stellen(1)
+    assert cv_abgleich.main(db=db, frage=_limit, einbetten=_einbetten, heute='2026-11-24') == 0
+    assert [o for o, _ in db.ergebnisse] == ['admin-2']
+    log = capsys.readouterr().out
+    assert 'Konto übersprungen (RuntimeError)' in log and 'geheimer-name' not in log

@@ -12,14 +12,16 @@ import { leseAbschnitte, zaehleTreffer } from "@/lib/anzeige";
 import { leseKi } from "@/lib/zusammenfassung";
 import { SteckbriefKarte, Ueberblick } from "../../anzeige-bloecke";
 import { sprachenZeigen, sprachzeilen } from "@/lib/sprachniveau";
-import { merken, beworben, entmerken, wunschfirmaUmschalten } from "../actions";
+import { merken, beworben, entmerken, wunschfirmaUmschalten, bewerbungAnlegen } from "../actions";
 import FirmendatenForm from '../firmendaten-form';
 import { SendeKnopf, TrotzdemForm } from "../../bewerbungen/knoepfe";
 import { offlineSeit } from "@/lib/offline";
-import Abschnitte from "../../abschnitte";
+import { AbschnitteMitBedeutung, WichtigZaehler } from "../../wichtig-bedeutung";
 import Ranglisten from "../../ranglisten";
-import { ladeRankingZuordnungen } from "@/lib/rankings";
+import { ladeRankingZuordnungen,ladeListenKategorien } from "@/lib/rankings";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
+import CvAbgleichStart from "../../cv-abgleich-start";
+import { hatAbgleich } from "@/lib/cv-ergebnis";
 
 const sicher = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
@@ -41,7 +43,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const firma = j.unternehmen ?? "";
   const firmaMeta=nutzer?await sb.from('companies').select('name,herkunft').eq('name',firma).maybeSingle():{data:null,error:null};
   const wunsch=nutzer?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',nutzer.id).eq('unternehmen',firma).maybeSingle():{data:null,error:null};
+  // Alle Angemeldeten: die Datenbank liefert nur erlaubte Listen, die Anzeige zeigt Nicht-Admins nur Kategorien.
   const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer, [firma]);
+  const listenKategorien=await ladeListenKategorien(sb,!!nutzer);
   const leer = { data: null, error: null };
   const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg] = await Promise.all([
     nutzer ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,
@@ -87,7 +91,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
       <h1>{j.titel}</h1>
       <p className="firma" style={{ "--firma-h": firmenFarbe(j.unternehmen) } as React.CSSProperties}>{j.unternehmen}</p>
       {offline && <p><span className="chip chip-offline">Offline seit {datumDe(offline)}</span></p>}
-      <Ranglisten zuordnungen={ranglisten.zuordnungen} />
+      <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} zuordnungen={ranglisten.zuordnungen} />
       {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}
       {nutzer && (
         <Ueberblick ki={ki} ohne={kr.data?.ki_modell === "fehler" ? "Für diese Anzeige gibt es keine Zusammenfassung." : "Zusammenfassung folgt."} sprachen={sprachen} />
@@ -147,18 +151,20 @@ export default async function Seite({ params, searchParams }: { params: Promise<
         ) : (
           <form action={merken.bind(null, j.id)}><SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" /></form>
         )}
+        {nutzer&&(!app.data||app.data.status==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
         {link && <a className="knopf knopf-rand knopf-schmal" href={link} target="_blank" rel="noopener noreferrer">Original-Anzeige öffnen</a>}
         {nutzer && (!app.data || app.data.status === "gemerkt") && (
           offline ? <TrotzdemForm action={beworben.bind(null, j.id, true)} /> : <form action={beworben.bind(null, j.id, false)}><SendeKnopf text="Ich habe mich beworben" klasse="knopf knopf-schmal" /></form>
         )}
       </div>
-      {begriffe.length > 0 && <p className="meldung hinweis">{n} deiner wichtigen Punkte kommen vor</p>}
+      {begriffe.length > 0 && <WichtigZaehler begriffe={begriffe} abschnitte={abschnitte} text={text} anfang={n} />}
       {nutzer ? (
         <div className="cv-abgleich">
+          {hatAbgleich(cv) && <CvAbgleichStart ziel={{ job_id: id }} />}
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>
-            <Abschnitte abschnitte={abschnitte} text={text} begriffe={begriffe} ebene={2} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
+            <AbschnitteMitBedeutung abschnitte={abschnitte} text={text} begriffe={begriffe} ebene={2} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
           </details>
         </div>
       ) : (

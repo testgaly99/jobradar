@@ -76,6 +76,16 @@ def test_abnahmefall_empfiehlt_kombinierte_version_zuerst():
     assert s1.waehle(_bewertungen(), FALL['anforderungen'], None)[0] == 'cv-kombiniert'
 
 
+def test_abnahmefall_referenz_fuer_browser():
+    bewertungen = _bewertungen()
+    erwartet = {
+        'bewertungen': bewertungen,
+        'empfohlen': s1.waehle(bewertungen, FALL['anforderungen']),
+        'empfohlen_mit_standard': s1.waehle(bewertungen, FALL['anforderungen'], 'cv-projekte'),
+    }
+    assert FALL.get('stufe1') == erwartet, json.dumps(erwartet)
+
+
 def test_einbetten_mit_echtem_modell():
     pytest.importorskip('onnxruntime')
     v = s1.einbetten(['Erfahrung mit SQL'], 'query')

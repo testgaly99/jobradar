@@ -181,11 +181,11 @@ function stellenAktionen({ vorhanden, kollidiert, migrationFehlt }: {
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/bewerbung-anlegen": { anlegenAusJob, aufBeworben },
     "@/lib/fehler": { fehlerText: () => "Künstlicher allgemeiner Fehler" },
-    "@/lib/filter": { heuteLokal: () => "2026-11-21" },
+    "@/lib/filter": { heuteLokal: () => "2026-11-21", ID_FORM: /^[^\s/?#]{1,300}$/ },
     "@/lib/tracker-daten": { ladeZugZeile: async () => ({ alt: { status: "gemerkt" }, offline: false, fehler: false }) }, "@/lib/offline": offline,
     "@/lib/bewerbung-schutz": {}, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {},
   };
-  const exports = {} as Record<"merken" | "beworben", (id: string) => Promise<void>>;
+  const exports = {} as Record<"merken" | "beworben" | "bewerbungAnlegen", (id: string) => Promise<void>>;
   runInNewContext(stellenActions, { exports, require: (name: string) => imports[name] ?? assert.fail(name) });
   return { ...exports, aufrufe, zeilen };
 }
@@ -240,5 +240,15 @@ test("Andere Job-ID derselben URL bleibt eine eigene Stelle und normales Bewerbe
   assert.equal(neu?.job_id, job.id);
   assert.equal(neu?.status, "beworben");
   assert.equal(neu?.beworben_am, "2026-11-21");
+  assert.equal(neu?.abgeschickt_quelle,'hand');
   assert.deepEqual(d.zeilen[1], andererJob);
+});
+
+test('Bewerbung anlegen öffnet die Vorbereitung und erhält vorhandene Bewerbungen',async()=>{
+  const neu=stellenAktionen();
+  await assert.rejects(neu.bewerbungAnlegen(job.id),{message:`/bewerbung/${neueId}?vorbereiten=1`});
+  assert.equal(neu.zeilen.at(-1)?.status,'gemerkt');assert.equal(neu.zeilen.at(-1)?.beworben_am,null);
+  const vorhanden=stellenAktionen({vorhanden:manuell});
+  await assert.rejects(vorhanden.bewerbungAnlegen(job.id),{message:`/bewerbung/${eigeneId}?vorbereiten=1`});
+  assert.ok(vorhanden.aufrufe.every(a=>a.methode==='GET'));assert.deepEqual(vorhanden.zeilen.at(-1),manuell);
 });

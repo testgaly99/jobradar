@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const log = path.join(process.cwd(), 'anfragen.jsonl');
 const bewerbungen = new Map();
+let handlisteAktiv=false;
 const persoenlich = require('./persoenlich.cjs');
 const heute = new Date().toISOString().slice(0, 10);
 const jobs = [
@@ -45,6 +46,24 @@ globalThis.fetch = async (input, init = {}) => {
   try { claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url')); mode = claims.mode ?? 'normal'; } catch {}
   const body = typeof init.body === 'string' && init.body ? JSON.parse(init.body) : {};
   const methode = init.method ?? 'GET';
+  if(claims.mode) handlisteAktiv=mode.startsWith('handliste-');
+  if(mode.startsWith('handliste-') || (handlisteAktiv && headers.get('authorization')==='Bearer synthetischer-offline-service-schluessel' && ['/rest/v1/companies','/rest/v1/rpc/speichere_handliste'].includes(url.pathname))) {
+    if(url.pathname==='/auth/v1/user') return antwort({id:claims.sub,email:claims.email,aud:'authenticated',role:'authenticated',created_at:heute});
+    if(url.pathname==='/rest/v1/rpc/ist_admin') return antwort(true);
+    if(url.pathname==='/rest/v1/cv_einwilligung') return antwort(null);
+    if(url.pathname==='/rest/v1/stoebern_links') {
+      const links=[{id:7,titel:'Beispiel-Liste 2026',url:'https://quelle.example.invalid/neu',kategorie:'Innovation',herausgeber:'Beispiel-Herausgeber',geprueft_am:heute},
+        {id:8,titel:'Ohne Metadaten',url:'https://quelle.example.invalid/offen',kategorie:null,herausgeber:null,geprueft_am:heute},
+        {id:9,titel:'Eingetragene Beispiel-Liste',url:'https://quelle.example.invalid/alt',kategorie:'Innovation',herausgeber:null,geprueft_am:heute}];
+      const id=url.searchParams.get('id'); return antwort(id?links.find(l=>id==='eq.'+l.id):links);
+    }
+    if(url.pathname==='/rest/v1/ranking_ausgaben') return antwort([{quelle_url:'https://quelle.example.invalid/alt'}]);
+    if(url.pathname==='/rest/v1/companies') return antwort([]);
+    if(url.pathname==='/rest/v1/rpc/speichere_handliste') {
+      fs.appendFileSync(log,JSON.stringify({mode:'handliste-synthetisch',ereignis:'handliste-gespeichert',daten:body.p_daten})+'\n');
+      return antwort(null);
+    }
+  }
   fs.appendFileSync(log, JSON.stringify({ pfad: url.pathname, mode, methode, listen: body.p_listen }) + '\n');
   const privat = persoenlich.bearbeiten({ url, init, headers, claims, mode, body, methode,
     loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
@@ -90,6 +109,7 @@ globalThis.fetch = async (input, init = {}) => {
     { unternehmen, liste_id: 'test-b', name: 'Test-Rangliste B', jahr: 2026, rang: unternehmen === 'Testfirma A' ? 2 : null, quelle_url: 'https://quelle.example.invalid/b', lizenz: 'Nur künstliche Testdaten' },
     ...(unternehmen === 'Testfirma A' ? [{ unternehmen, liste_id: 'test-a', name: 'Test-Rangliste A', jahr: 2026, rang: 12, quelle_url: 'https://quelle.example.invalid/a', lizenz: 'Nur künstliche Testdaten' }] : []),
   ]));
+  if(url.pathname==='/rest/v1/ranking_listen') return antwort([{id:'test-a',kategorie:'Innovation'},{id:'test-b',kategorie:'Innovation'}]);
   if (url.pathname === '/rest/v1/rpc/ranking_stellen' || url.pathname === '/rest/v1/jobs') {
     let daten = jobs;
     if (url.searchParams.get('order')?.startsWith('companies')) daten = groessenJobs;

@@ -3,6 +3,22 @@ import csv
 import io
 import json
 from playwright.sync_api import expect
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+
+def pruef_pdf():
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=300, height=200)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    text = DecodedStreamObject()
+    text.set_data(b"BT /F1 12 Tf 20 100 Td (Nur kuenstliche CV-Pruefdaten.) Tj ET")
+    page[NameObject("/Contents")] = text
+    datei = io.BytesIO()
+    writer.write(datei)
+    return datei.getvalue()
 
 
 def pruefe_persoenlich(browser, width, context, session, base, log):
@@ -25,10 +41,13 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
         return page.locator('[role="alert"]:not(#__next-route-announcer__):visible')
 
     def hochladen(page):
+        einwilligung = page.locator('input[name="einwilligung"]')
+        if einwilligung.count():
+            einwilligung.check()
         page.get_by_label("Versionsname", exact=True).fill("CV Offline neu")
         page.get_by_label("Versionsdatum", exact=True).fill("2026-11-16")
-        page.get_by_label("Datei (höchstens 50 MB)", exact=True).set_input_files({
-            "name": "fiktiv.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n% nur synthetisch\n%%EOF"})
+        page.get_by_label("Datei (PDF, Word, JPG oder PNG, höchstens 50 MB)", exact=True).set_input_files({
+            "name": "fiktiv.pdf", "mimeType": "application/pdf", "buffer": pruef_pdf()})
         page.get_by_role("button", name="Hochladen", exact=True).click()
 
     bewerbung = "/bewerbung/00000000-0000-4000-8000-000000000031"
@@ -71,8 +90,8 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
     expect(dialog.get_by_role("heading", name="Bewerbung angelegt", exact=True)).to_be_visible()
     dialog.get_by_role("link", name="Zur Bewerbung", exact=True).click()
     expect(p.get_by_role("heading", name="Prüffirma aus Formular: Prüftitel aus Formular", exact=True)).to_be_visible()
-    expect(p.get_by_role("link", name="Anzeige öffnen", exact=True)).to_have_attribute("href", linkedin)
-    p.get_by_text("Snapshot der Anzeige", exact=True).click()
+    expect(p.get_by_role("link", name="Original-Anzeige öffnen", exact=True)).to_have_attribute("href", linkedin)
+    p.get_by_role("button", name="Anzeige lesen", exact=True).click()
     expect(p.get_by_text("Künstlicher Anzeigentext aus Formular.", exact=True)).to_be_visible()
     anlagen = [r["patch"] for r in lesen() if r.get("ereignis") == "original-formular-anlegen"]
     assert len(anlagen) == 1 and anlagen[0]["portal_link"] == linkedin and anlagen[0]["original_suche"] == "offen", anlagen
@@ -81,7 +100,7 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
 
     ctx, p = starten("original-offen", bewerbung)
     expect(p.get_by_text(offen_meldung, exact=True)).to_be_visible()
-    expect(p.get_by_role("link", name="Anzeige öffnen", exact=True)).to_have_attribute("href", portal_link)
+    expect(p.get_by_role("link", name="Original-Anzeige öffnen", exact=True)).to_have_attribute("href", portal_link)
     ctx.close()
 
     for fall in ["original-lokal", "original-keine", "original-extern"]:
@@ -89,7 +108,7 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
         auswahl = p.get_by_role("region", name="Welche dieser Stellen ist es?", exact=True)
         expect(auswahl).to_be_visible()
         expect(auswahl.get_by_role("listitem")).to_have_count(2)
-        anzeige = p.get_by_role("link", name="Anzeige öffnen", exact=True)
+        anzeige = p.get_by_role("link", name="Original-Anzeige öffnen", exact=True)
         expect(anzeige).to_have_attribute("href", portal_link)
         if fall == "original-lokal":
             zeile = auswahl.get_by_role("listitem").filter(has_text="Prüf-Original vor Ort")
@@ -108,7 +127,7 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
         expect(p.get_by_role("heading", name="Prüffirma Kanban: Fiktive Datenanalyse", exact=True)).to_be_visible()
         expect(anzeige).to_have_attribute("href", original_link if fall == "original-lokal" else portal_link)
         if fall == "original-lokal":
-            p.get_by_text("Snapshot der Anzeige", exact=True).click()
+            p.get_by_role("button", name="Anzeige lesen", exact=True).click()
             expect(p.get_by_text("Künstlicher Text von der Originalstelle.", exact=True)).to_be_visible()
         ctx.close()
 
@@ -194,7 +213,7 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
     expect(neu).to_be_visible()
     p.once("dialog", lambda dialog: dialog.accept())
     dokument(p, "CV Offline verwendet").get_by_role("button", name="Löschen", exact=True).click()
-    expect(warnung(p)).to_contain_text("noch in einer Bewerbung verwendet")
+    expect(dokument(p, "CV Offline verwendet").get_by_role("alert")).to_contain_text("noch in einer Bewerbung verwendet")
     expect(dokument(p, "CV Offline verwendet")).to_be_visible()
     p.once("dialog", lambda dialog: dialog.accept())
     neu.get_by_role("button", name="Löschen", exact=True).click()

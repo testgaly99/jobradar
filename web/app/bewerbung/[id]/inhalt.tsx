@@ -8,8 +8,10 @@ import {
   abschnittSpeichern, bewerbungLoeschen, eintragLoeschen, interviewAnlegen, notizAnlegen, personAnlegen, personSpeichern,
 } from "@/app/bewerbungen/detail-actions";
 import Abschnitte from "../../abschnitte";
-import { leseAbschnitte } from "@/lib/anzeige";
+import { leseAbschnitte, waehleAnzeige } from "@/lib/anzeige";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
+import CvAbgleichStart from "../../cv-abgleich-start";
+import { hatAbgleich } from "@/lib/cv-ergebnis";
 import { STATUS_RANG, zurueckZuGemerkt } from "@/lib/zug";
 import { offlineSeit } from "@/lib/offline";
 import { bewerbungenBei, bewerbungenLink } from "@/lib/bewerbung-anlegen";
@@ -25,6 +27,8 @@ import { kurzzeile, leseSteckbrief } from "@/lib/steckbrief";
 import { leseKi } from "@/lib/zusammenfassung";
 import { firmaBereitsBekannt, originalPortal } from "@/lib/original-daten";
 import OriginalKnopf from "./original-knopf";
+import AnzeigeKnopf from "./anzeige-knopf";
+import Vorbereiten from './vorbereiten';
 
 type Row = Record<string, string | number | string[] | null>;
 type Dok = { id: string; name: string | null; version_datum: string | null };
@@ -70,7 +74,7 @@ function PersonFelder({ p }: { p?: Person }) {
 }
 
 // Gemeinsamer Inhalt der ganzen Seite ([id]/page.tsx) und des Seitenfensters (@fenster/(.)[id]).
-export default async function BewerbungInhalt({ id, fehler }: { id: string; fehler?: string }) {
+export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }: { id: string; fehler?: string; vorbereiten?:boolean }) {
   if (!istUuid(id)) notFound();
   const sb = await createClient();
   const { data: a } = await sb.from("applications").select("*").eq("id", id).maybeSingle();
@@ -82,17 +86,21 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
     sb.from("documents").select("*").order("version_datum", { ascending: false }),
     bewerbungenBei(sb, a.firma as string | null, id),
     sb.from("anschreiben_vorlagen").select("id,name,betreff,text").order("name"),
-    sb.from("briefkopf").select("name,strasse,plz_ort,telefon,email,linkedin").maybeSingle(),
+    sb.from("briefkopf").select("*").maybeSingle(),
     sb.from("bewerbung_anlagen").select("document_id").eq("application_id", id),
     // Verknüpfte Stelle: geschlossen = Anzeige offline (ohne Stelle nie offline).
-    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen").eq("id", a.job_id as string).maybeSingle() : null,
+    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
   ]);
   const row = a as Row;
   const offline = offlineSeit(jb?.data);
   const gesperrt = offline !== null && row.status === "gemerkt"; // Bewerben nur über „Trotzdem eintragen“
-  // CV-Abgleich nur für Bewerbungen ohne Stelle (Q111); mit Stelle steht er auf der Stellenseite.
-  const anf = a as { job_id?: string | null; anforderungsliste?: unknown; anforderungs_hash?: unknown };
-  const cv = !anf.job_id && "anforderungsliste" in anf ? await ladeAbgleich(sb, { application_id: id }, anf.anforderungsliste, anf.anforderungs_hash) : null;
+  // CV-Abgleich: mit Stelle der der Stelle (wie auf der Stellenseite), ohne Stelle der eigene der Bewerbung (Q111).
+  const anf = a as { job_id?: string | null; anforderungsliste?: unknown; anforderungs_hash?: unknown; snapshot_text?: unknown; snapshot_abschnitte?: unknown };
+  const jobZeile = jb?.data as { text?: unknown; abschnitte?: unknown; anforderungsliste?: unknown; anforderungs_hash?: unknown } | null | undefined;
+  const cv = anf.job_id
+    ? (jobZeile ? await ladeAbgleich(sb, { job_id: anf.job_id }, jobZeile.anforderungsliste, jobZeile.anforderungs_hash) : null)
+    : "anforderungsliste" in anf ? await ladeAbgleich(sb, { application_id: id }, anf.anforderungsliste, anf.anforderungs_hash) : null;
+  const anzeige = waehleAnzeige(jobZeile, { text: anf.snapshot_text, abschnitte: anf.snapshot_abschnitte });
   const events = (ev.data ?? []) as Ereignis[];
   const personen = (pe.data ?? []) as Person[];
   const interviews = (iv.data ?? []) as Interview[];
@@ -141,13 +149,17 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
   return (
     <div className="bewerbung-seite" id="bewerbung-formulare">
       <Ungespeichert bereich="bewerbung-formulare" />
+      <Vorbereiten id={id} sofort={vorbereiten&&row.status==='gemerkt'} offline={gesperrt}
+        app={{firma:a.firma,titel:a.titel,quelle:a.quelle,link:a.link,job_id:a.job_id,status:a.status,helfer_geoeffnet_am:a.helfer_geoeffnet_am,abgeschickt_quelle:a.abgeschickt_quelle,cv_dokument_id:a.cv_dokument_id,anschreiben_dokument_id:a.anschreiben_dokument_id,gehalt_wunsch:a.gehalt_wunsch,kuendigungsfrist:a.kuendigungsfrist,starttermin:a.starttermin}}
+        docs={docs} angehakt={(ba.data??[]).map(x=>x.document_id)} kopf={kopf} vorlagen={vorlagen} kontakt={ansprechpartner?{name:ansprechpartner.name,anrede:ansprechpartner.anrede??null}:null} anzeige={anzeigeText(abschnitte,a.anforderungen,a.link)} empfohlen={cv?.zustand==='fertig'?cv.spalten.map(s=>s.cv.id):null} />
       <p className="kein-druck"><Link href="/bewerbungen">Alle Bewerbungen</Link></p>
       <h1 id="bewerbung-titel">{v(row.firma) || "(ohne Firma)"}: {v(row.titel)}</h1>
       <p className="chips kein-druck">
         <span className="chip" data-status={v(row.status)}>{STATUS_LABEL[row.status as Status]}</span>
         {offline && <span className="chip chip-offline">Offline seit {datumDe(offline)}</span>}
         {row.ergebnis && <span className="chip">{ERGEBNIS_LABEL[row.ergebnis as string]}</span>}
-        {link && <a href={link} target="_blank" rel="noopener noreferrer">Anzeige öffnen</a>}
+        <AnzeigeKnopf ziel="anzeige" />
+        {link && <a href={link} target="_blank" rel="noopener noreferrer">Original-Anzeige öffnen</a>}
       </p>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {a.original_suche === "offen" && <p className="meldung hinweis kein-druck">Original wird heute Nacht auf der Karriereseite der Firma gesucht.</p>}
@@ -205,7 +217,7 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
           <summary><h2>Ablauf</h2></summary>
           <form action={speichern("ablauf")} className="formular">
           <label>Status
-            <select name="status" defaultValue={v(row.status)} aria-describedby={gesperrt ? "status-gesperrt" : undefined}>
+            <select key={v(row.status)} name="status" defaultValue={v(row.status)} aria-describedby={gesperrt ? "status-gesperrt" : undefined}>
               {STATUS.map((s) => <option key={s} value={s} disabled={zurueckZuGemerkt(row.status as Status, s) || (gesperrt && STATUS_RANG[s] >= STATUS_RANG.beworben)}>{STATUS_LABEL[s]}</option>)}
             </select>
           </label>
@@ -389,12 +401,13 @@ export default async function BewerbungInhalt({ id, fehler }: { id: string; fehl
       {nach.nachruesten && <p className="meldung hinweis">Die Anzeige wird gerade gelesen. Das dauert meist 2–5 Minuten, spätestens bis zum nächsten Morgen. Danach die Seite neu laden.</p>}
       {kiSnap && <Ueberblick ki={kiSnap} ohne="" />}
       <SteckbriefKarte eintraege={steckSnap} />
-      <details className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
-        <summary><h2>Snapshot der Anzeige</h2></summary>
+      {hatAbgleich(cv) && <CvAbgleichStart ziel={anf.job_id ? { job_id: anf.job_id } : { application_id: id }} />}
+      <details id="anzeige" className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
+        <summary><h2>{anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
         <div className="kopfzeile"><DruckKnopf /></div>
         {cv && <AbgleichKopf a={cv} />}
-        {row.snapshot_text || (a as { snapshot_abschnitte?: unknown }).snapshot_abschnitte
-          ? <Abschnitte abschnitte={abschnitte} text={v(row.snapshot_text)} spalten={cv?.zustand === "fertig" ? cv.spalten : []} />
+        {anzeige.quelle !== "leer"
+          ? <Abschnitte abschnitte={anzeige.abschnitte} text={anzeige.text} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
           : <p className="gedaempft">Kein Snapshot gespeichert.</p>}
       </details>
 

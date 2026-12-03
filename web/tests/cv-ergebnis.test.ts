@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abgleich, cvTextBereinigen, gueltig, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
+import { abgleich, cvTextBereinigen, gueltig, hatAbgleich, istGeschaetzt, markierung, LABEL, type Ergebnis } from "../lib/cv-ergebnis.ts";
 
 const liste = [{ id: "a1", text: "Erfahrung mit SQL", muss: true }, { id: "a2", text: "Englisch C1", muss: true },
   { id: "a3", text: "Power BI", muss: false }, { id: "a4", text: "Führerschein", muss: true }, { id: "a5", text: "Ungeprüft", muss: true }];
@@ -21,6 +21,26 @@ test("gueltig nur bei gleichen Prüfsummen", () => {
   assert.equal(gueltig(ergebnis, "h1", { cv1: "neu" }), false);
   assert.equal(gueltig(ergebnis, "h1", { cv1: "c1", cv2: "c2" }), false);
   assert.equal(gueltig(null, "h1", { cv1: "c1" }), false);
+});
+
+test("Nachtergebnisse brauchen die aktuelle Profilfassung und unveränderte CV-Hashes", () => {
+  for (const weg of ["claude", "schaetzung"]) {
+    const alt = { ...ergebnis, weg };
+    assert.equal(gueltig(alt, "h1", { cv1: "c1" }), false);
+    assert.equal(gueltig({ ...alt, cv_hashes: { cv1: "c1", __profil_fassung: "1" } }, "h1", { cv1: "c1" }), false);
+    const aktuell = { ...alt, cv_hashes: { cv1: "c1", __profil_fassung: "2" } };
+    assert.equal(gueltig(aktuell, "h1", { cv1: "c1" }), true);
+    assert.equal(gueltig(aktuell, "h1", { cv1: "neu" }), false);
+    assert.equal(gueltig(aktuell, "h1", { cv1: "c1", cv2: "c2" }), false);
+    assert.equal(gueltig({ ...aktuell, cv_hashes: { ...aktuell.cv_hashes, cv2: "c2" } }, "h1", { cv1: "c1" }), false);
+  }
+});
+
+test("Browserergebnisse bleiben ohne Profilfassung gültig und erlauben keine zusätzlichen Hash-Schlüssel", () => {
+  for (const weg of ["browser", "browser-vorlaeufig"]) {
+    assert.equal(gueltig({ ...ergebnis, weg }, "h1", { cv1: "c1" }), true);
+    assert.equal(gueltig({ ...ergebnis, weg, cv_hashes: { cv1: "c1", __profil_fassung: "2" } }, "h1", { cv1: "c1" }), false);
+  }
 });
 
 test("markierung liefert für jede Farbe und jeden Grund das Label", () => {
@@ -44,7 +64,7 @@ test("Punkt ohne passende Anforderung oder fremde CV-Version ergibt null", () =>
 
 test("Label-Texte wie im Plan", () => {
   assert.deepEqual(LABEL, { gruen: "belegt", teilweise: "teilweise", nicht_belegt: "noch nicht belegt",
-    nicht_pruefbar: "konnte nicht geprüft werden", rot: "nicht erfüllt" });
+    nicht_pruefbar: "konnte nicht geprüft werden", nicht_automatisch: "nicht automatisch prüfbar", rot: "nicht erfüllt" });
 });
 
 const cvs = [{ id: "cv2", name: "CV B", standard: true, hash: "c2" }, { id: "cv1", name: "CV A", standard: false, hash: "c1" }];
@@ -70,4 +90,19 @@ test("abgleich: Standard-CV zuerst, je empfohlener CV eine Spalte mit Markierung
 
 test("cvTextBereinigen vereinheitlicht Zeilenenden und Ränder", () => {
   assert.equal(cvTextBereinigen("  SQL\r\nPython \r\n"), "SQL\nPython");
+});
+
+test("geschätzt gilt für Nachtschätzung und vorläufiges Admin-Ergebnis, nicht für Browser/Claude", () => {
+  assert.equal(istGeschaetzt("schaetzung"), true);
+  assert.equal(istGeschaetzt("browser-vorlaeufig"), true);
+  assert.equal(istGeschaetzt("browser"), false);
+  assert.equal(istGeschaetzt("claude"), false);
+  assert.equal(istGeschaetzt(undefined), false);
+});
+
+test("hatAbgleich: Chrome-Angebot und Nachprüfung auch bei fertigem Ergebnis (zweiter Besuch), nur nicht ohne CV oder Abschnitt", () => {
+  assert.equal(hatAbgleich({ zustand: "offen" }), true);
+  assert.equal(hatAbgleich({ zustand: "fertig", spalten: [] }), true);
+  assert.equal(hatAbgleich({ zustand: "kein_abschnitt" }), false);
+  assert.equal(hatAbgleich(null), false);
 });

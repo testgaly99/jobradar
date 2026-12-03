@@ -4,6 +4,7 @@ import "./stil/utilitaer.css"; // Variante: nur diese Zeile tauschen
 import Link from "next/link";
 import Kopf from "./kopf";
 import { ROBOTS } from "@/lib/oeffentlich";
+import ErweiterungRueckmeldung from './erweiterung-rueckmeldung';
 
 export const metadata: Metadata = {
   title: "Jobradar",
@@ -23,10 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="de">
       <body>
+        <ErweiterungRueckmeldung />
         <a className="skiplink" href="#inhalt">Zum Inhalt springen</a>
         <Kopf />
         <main className="seite" id="inhalt">{children}</main>
-        <footer className="seite fuss"><Link href="/impressum">Impressum</Link> · <Link href="/datenschutz">Datenschutz</Link></footer>
+        <footer className="seite fuss"><Link href="/impressum">Impressum</Link> · <Link href="/datenschutz">Datenschutz</Link> · <Link href="/quellen">Quellen</Link></footer>
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ const lade = (pfad: string) => ts.transpileModule(readFileSync(new URL(pfad, imp
 }).outputText as string;
 
 const jobId = "Prüffirma:7";
-type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean } | { fehler: string };
+type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean; abgleich: boolean } | { fehler: string };
 
 // Attrappe: jobs liefert eine Zeile, wichtige_punkte zwei Begriffe; zählt die Abfragen.
 function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | null = null) {
@@ -54,17 +54,18 @@ test("anzeigeLaden: ungültige ID ergibt Fehler ohne Abfrage", async () => {
 
 test("anzeigeLaden: reicht Abschnitte, Begriffe und Spalten durch", async () => {
   const r = await modul({ id: "u", admin: false }).anzeigeLaden(jobId);
-  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: ["S1"], geschaetzt: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: ["S1"], geschaetzt: false, abgleich: true });
 });
 
 test("anzeigeLaden: ohne fertigen Abgleich keine Spalten", async () => {
   const r = await modul({ id: "u", admin: false }, { zustand: "offen" }).anzeigeLaden(jobId);
   assert.deepEqual(JSON.parse(JSON.stringify((r as { spalten: unknown[] }).spalten)), []);
+  assert.equal((r as { abgleich: boolean }).abgleich, true); // Komponente wird eingebunden; der Server entscheidet, ob gerechnet wird
 });
 
 test("anzeigeLaden: fehlende Migration 018 (zweite Abfrage scheitert) liefert Anzeige ohne Spalten", async () => {
   const r = await modul({ id: "u", admin: false }, undefined, "anforderungsliste").anzeigeLaden(jobId);
-  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: [], geschaetzt: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: [], geschaetzt: false, abgleich: false });
 });
 
 test("anzeigeLaden: scheiternde Anzeigen-Abfrage ergibt Fehler", async () => {
@@ -74,4 +75,9 @@ test("anzeigeLaden: scheiternde Anzeigen-Abfrage ergibt Fehler", async () => {
 test("anzeigeLaden: Nachtschätzung (weg = schaetzung) setzt geschaetzt", async () => {
   const r = await modul({ id: "u", admin: false }, { zustand: "fertig", spalten: ["S1"], geschaetzt: true }).anzeigeLaden(jobId);
   assert.equal((r as { geschaetzt: boolean }).geschaetzt, true);
+});
+
+test("anzeigeLaden: auch bei fertigem Ergebnis (zweiter Besuch) und ohne Anforderungsabschnitt", async () => {
+  assert.equal(((await modul({ id: "u", admin: false }).anzeigeLaden(jobId)) as { abgleich: boolean }).abgleich, true);
+  assert.equal(((await modul({ id: "u", admin: false }, { zustand: "kein_abschnitt" }).anzeigeLaden(jobId)) as { abgleich: boolean }).abgleich, false);
 });

@@ -71,6 +71,18 @@ export async function merken(jobId: string) {
   revalidatePath("/stellen");
 }
 
+export async function bewerbungAnlegen(jobId:string){
+  if(typeof jobId!=='string'||!ID_FORM.test(jobId))redirect('/stellen');
+  const sb=await createClient(),{data,error}=await sb.auth.getClaims();
+  if(error||!data?.claims)redirect('/login');
+  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text').eq('id',jobId).maybeSingle();
+  if(!job)redirect('/stellen');
+  const r=await anlegenAusJob(sb,job,data.claims.sub);
+  if('fehler'in r)redirect('/stellen?fehler='+encodeURIComponent(fehlerText({})));
+  revalidatePath('/stellen');
+  redirect(`/bewerbung/${r.id}?vorbereiten=1`);
+}
+
 // "Ich habe mich beworben": Bewerbung anlegen oder finden, Status beworben und Datum setzen (der Trigger schreibt den Verlauf).
 export async function beworben(jobId: string, trotzdem = false) {
   const sb = await createClient();
@@ -86,7 +98,7 @@ export async function beworben(jobId: string, trotzdem = false) {
     if (z.fehler || !z.alt) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(fehlerText({}))}`);
     if (bewerbenGesperrt(z.alt.status, z.offline, trotzdem === true)) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(OFFLINE_GESPERRT)}`);
   }
-  if (!r.manuelleBewerbung && !(await aufBeworben(sb, r.id, heuteLokal()))) {
+  if (!r.manuelleBewerbung && !(await aufBeworben(sb, r.id, heuteLokal(),{quelle:'hand',start:null}))) {
     redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent("Der Status konnte nicht gespeichert werden. Bitte erneut versuchen.")}`);
   }
   revalidatePath("/stellen");
@@ -109,8 +121,8 @@ export async function entmerken(jobId: string) {
 
 
 // Lädt die gegliederte Anzeige für das Aufklappen in der Liste (nur Angemeldete; Gäste dürfen text/abschnitte nicht lesen).
-// geschaetzt: das gezeigte Ergebnis ist die Nachtschätzung (weg = schaetzung).
-export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean } | { fehler: string }> {
+// geschaetzt: das gezeigte Ergebnis ist die Nachtschätzung (weg = schaetzung). abgleich: es gibt einen Abgleich-Block (CvAbgleichStart wird eingebunden; der Server entscheidet, ob gerechnet wird).
+export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean } | { fehler: string }> {
   if (!(await aktuellerNutzer())) return { fehler: "Bitte anmelden." };
   if (typeof jobId !== "string" || !ID_FORM.test(jobId)) return { fehler: "Ungültige Stelle." };
   const sb = await createClient();
@@ -125,7 +137,7 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
   return {
     abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null,
     begriffe: wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff),
-    spalten: cv?.zustand === "fertig" ? cv.spalten : [], geschaetzt: cv?.zustand === "fertig" && cv.geschaetzt === true,
+    spalten: cv?.zustand === "fertig" ? cv.spalten : [], geschaetzt: cv?.zustand === "fertig" && cv.geschaetzt === true, abgleich: !!cv && cv.zustand !== "kein_abschnitt",
   };
 }
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { dateiname } from "@/lib/export";
 import { ANLAGE_ARTEN, DATEIARTEN, mimeTyp } from "@/lib/dokumente";
+import { CV_TEXT_LEER, textAusDatei } from "@/lib/cv-text";
 import { cvTextSpeichern, dokumentAnlegen, dokumentLoeschen, einwilligen } from "./actions";
 import { LoeschForm } from "../bewerbungen/knoepfe";
 
@@ -38,9 +39,21 @@ export function UploadFormular({ einwilligung }: { einwilligung: string | null }
       const { error } = await sb.storage.from("dokumente").upload(pfad, new Blob([datei], { type: typ }));
       if (error) return setFehler("Hochladen hat nicht geklappt.");
       const r = await dokumentAnlegen(String(f.get("art")), String(f.get("name")), String(f.get("version_datum")), pfad, art === "anlage" ? String(f.get("anlage_art") ?? "") : undefined);
-      if (r.fehler) { await sb.storage.from("dokumente").remove([pfad]); return setFehler(r.fehler); }
+      if (!r.id) { await sb.storage.from("dokumente").remove([pfad]); return setFehler(r.fehler ?? "Dokument konnte nicht gespeichert werden."); }
       form.reset();
       setArt("cv");
+      if (art === "cv") {
+        try {
+          const text = await textAusDatei(datei);
+          const vorschau = new FormData();
+          vorschau.set("text", text);
+          const t = await cvTextSpeichern(r.id, vorschau, text ? "ausgelesen" : "leer");
+          if (t.fehler) setFehler(t.fehler);
+          else window.dispatchEvent(new Event("jobradar:cv-geaendert"));
+        } catch {
+          setFehler("Text konnte nicht gespeichert werden.");
+        }
+      }
       router.refresh();
     } catch {
       setFehler("Hochladen hat nicht geklappt.");
@@ -107,12 +120,15 @@ export function CvText({ id, text, herkunft }: { id: string; text: string | null
   return (
     <details>
       <summary className="klein">
-        {text === null ? "Text noch nicht ausgelesen" : text ? `Ausgelesener Text${herkunft === "korrigiert" ? " (korrigiert)" : ""}` : "Kein Text erkannt"}
+        {text === null ? "Text noch nicht ausgelesen" : text ? `Ausgelesener Text${herkunft === "korrigiert" ? " (korrigiert)" : ""}` : CV_TEXT_LEER}
       </summary>
       <form className="formular" action={async (f) => {
         const r = await cvTextSpeichern(id, f);
         setFehler(r.fehler ?? ""); setGespeichert(!r.fehler);
-        if (!r.fehler) router.refresh();
+        if (!r.fehler) {
+          window.dispatchEvent(new Event("jobradar:cv-geaendert"));
+          router.refresh();
+        }
       }}>
         <label>Text des Lebenslaufs<textarea name="text" rows={12} defaultValue={text ?? ""} onChange={() => setGespeichert(false)} /></label>
         {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}

@@ -1,8 +1,10 @@
 // Plan 6a, Task 5: gespeichertes CV-Abgleich-Ergebnis prüfen und je Anzeigenpunkt eine Markierung bilden.
 // Reine Funktionen ohne Datenbank; die Stellen- und Bewerbungsseite reichen nur eigene Ergebnisse herein.
+import regeln from "./cv-regeln.json" with { type: "json" };
 
 export type Eintrag = { farbe: "gruen" | "gelb" | "rot"; grund: string; beleg: string | null; begruendung: string };
 export type Ergebnis = {
+  weg?: string;
   empfohlen: string[];
   anforderungs_hash: string;
   cv_hashes: Record<string, string>;
@@ -16,6 +18,7 @@ export const LABEL = {
   teilweise: "teilweise",
   nicht_belegt: "noch nicht belegt",
   nicht_pruefbar: "konnte nicht geprüft werden",
+  nicht_automatisch: "nicht automatisch prüfbar",
   rot: "nicht erfüllt",
 } as const;
 
@@ -24,14 +27,20 @@ export const LABEL = {
 export function gueltig(ergebnis: Ergebnis | null | undefined, anforderungsHash: string | null | undefined,
   cvHashes: Record<string, string>): boolean {
   if (!ergebnis || !anforderungsHash || ergebnis.anforderungs_hash !== anforderungsHash) return false;
-  const a = Object.keys(ergebnis.cv_hashes ?? {}), b = Object.keys(cvHashes);
+  const nacht = ergebnis.weg === "claude" || ergebnis.weg === "schaetzung";
+  if (nacht && ergebnis.cv_hashes?.__profil_fassung !== regeln.profil_fassung) return false;
+  const a = Object.keys(ergebnis.cv_hashes ?? {}).filter((id) => !nacht || id !== "__profil_fassung"), b = Object.keys(cvHashes);
   return a.length === b.length && b.every((id) => ergebnis.cv_hashes[id] === cvHashes[id]);
 }
+
+// Nur Stufe 1, ohne Prüfung: Nachtschätzung und vorläufiges Admin-Ergebnis sehen gleich aus (blass, „geschätzt“).
+export const istGeschaetzt = (weg: string | null | undefined) => weg === "schaetzung" || weg === "browser-vorlaeufig";
 
 function label(e: Eintrag): string {
   if (e.farbe === "gruen") return LABEL.gruen;
   if (e.farbe === "rot") return LABEL.rot;
-  return e.grund === "teilweise" ? LABEL.teilweise : e.grund === "nicht_belegt" ? LABEL.nicht_belegt : LABEL.nicht_pruefbar;
+  return e.grund === "teilweise" ? LABEL.teilweise : e.grund === "nicht_belegt" ? LABEL.nicht_belegt
+    : e.grund === "nicht_automatisch" ? LABEL.nicht_automatisch : LABEL.nicht_pruefbar;
 }
 
 // Zuordnung Anzeigenpunkt ↔ Anforderung über exakt gleichen Text (die Liste entsteht aus denselben Punkten).
@@ -46,6 +55,10 @@ export function markierung(punkt: string, liste: Anforderung[] | null | undefine
 export type Cv = { id: string; name: string; standard: boolean; hash: string | null };
 export type Spalte = { cv: Cv; markierungen: Record<string, Markierung> };
 export type Abgleich = { zustand: "kein_abschnitt" } | { zustand: "offen" } | { zustand: "fertig"; spalten: Spalte[]; geschaetzt?: boolean };
+
+// Die Browser-Komponente (Rechnen, Chrome-Angebot, Nachprüfung) gehört zu jedem Block mit CV und Anforderungsabschnitt, auch bei fertigem Ergebnis;
+// ob gerechnet wird, entscheidet allein der Server.
+export const hatAbgleich = (a: Abgleich | null | undefined) => !!a && a.zustand !== "kein_abschnitt";
 
 // Was Stellen- und Bewerbungsseite zeigen; null = keine CV, dann kein Abgleich-Block.
 // Je empfohlener CV eine vollständige Spalte (A7), Standard-CV zuerst.

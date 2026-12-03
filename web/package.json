@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/erweiterung-zip.mjs",
+    "predev": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/erweiterung-zip.mjs",
+    "prebuild": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs",
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/*.test.ts",
@@ -14,11 +14,13 @@
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
+    "@huggingface/transformers": "4.3.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "docx": "9.15.2",
     "mammoth": "1.13.0",
     "next": "16.4.5",
+    "pdfjs-dist": "6.5.438",
     "pdfmake": "0.3.13",
     "react": "19.3.0",
     "react-dom": "19.3.0"

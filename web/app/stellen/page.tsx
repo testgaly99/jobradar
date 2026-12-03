@@ -9,8 +9,9 @@ import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbr
 import { PRO_SEITE, stellenAbfrage } from "@/lib/stellen";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
-import { merken, entmerken } from "./actions";
+import { merken, entmerken, bewerbungAnlegen } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
+import CvAbgleichStart, { MerkenForm } from "../cv-abgleich-start";
 import FilterBlock from "./filterblock";
 import FilterClient from "./filter-client";
 import SortierAuswahl from "./sortierung";
@@ -18,7 +19,7 @@ import ListenAnsicht from "./listen-ansicht";
 import { SendeKnopf } from "../bewerbungen/knoepfe";
 import FirmenLogo from "../firmenlogo";
 import Ranglisten from "../ranglisten";
-import { ladeRankingKatalog, ladeRankingKategorien, ladeRankingZuordnungen, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
+import { ladeListenKategorien, ladeRankingKatalog, ladeRankingKategorien, ladeRankingZuordnungen, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
 import { STUFEN, deutschText, deutschWirksam, leseDeutsch } from "@/lib/sprachniveau";
 
 // Spalte jobs.deutsch_stufe fehlt (Migration 013 offen): Postgres 42703, PostgREST PGRST204
@@ -78,7 +79,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : stellenAbfrage(sb, { ...f, deutsch }),
     sb.from("laeufe").select("datum").order("datum", { ascending: false }).limit(1).maybeSingle(),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
-    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.rangliste) : null,
+    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin) : null,
   ]);
   // View fehlt (Migration 027) oder nicht lesbar: Liste nach neu statt Fehlerseite.
   if (f.sort === "passung" && ergebnis.error && PASSUNG_FEHLT.includes(ergebnis.error.code ?? "")) {
@@ -105,10 +106,11 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   // Steckbrief-Spalte und Felder-Tabelle gibt es erst nach Migration 005: Fehler ergibt leeren Steckbrief bzw. Standardfelder.
   const felderZeile = nutzer ? await sb.from("listen_felder").select("felder").maybeSingle() : { data: null, error: null };
   const felder = waehleFelder(felderZeile.error ? null : felderZeile.data?.felder);
-  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer && katalog.verfuegbar, jobs.map((j) => j.unternehmen));
-  const [rankingKategorien, stoebern] = await Promise.all([
+  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer?.admin && katalog.verfuegbar, jobs.map((j) => j.unternehmen));
+  const [rankingKategorien, stoebern,listenKategorien] = await Promise.all([
     ladeRankingKategorien(sb, !!nutzer, jobs.map((j) => j.unternehmen)),
     ladeStoebernLinks(sb, !!nutzer),
+    ladeListenKategorien(sb,!!nutzer?.admin),
   ]);
   const logos = new Map<string, string>();
   if (jobs.length) {
@@ -137,6 +139,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       </div>
       {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
+      {nutzer && <CvAbgleichStart />}
       {listenHinweis && <p className="meldung hinweis" role="status">{listenHinweis} <Link href={filterZuUrl({ ...f, liste: [], sort: f.sort === "rangliste" ? "neu" : f.sort, seite: 1 })}>Listenfilter zurücksetzen</Link></p>}
       {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}
       {rankingKategorien.fehler && <p className="meldung hinweis" role="status">{rankingKategorien.fehler}</p>}
@@ -193,20 +196,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
               <div className="filteraktionen">
                 <Link className="knopf knopf-rand" href="/stellen">Filter zurücksetzen</Link>
               </div>
-              {nutzer && (katalog.listen.length > 0 || f.liste.length > 0) && (
-                <details className="gruppe" open>
-                  <summary>Liste{f.liste.length > 0 && ` (${f.liste.length})`}</summary>
-                  <div className="optionen">
-                    {[...new Set([...katalog.listen.map((l) => l.id), ...f.liste])].map((id) => {
-                      const l = katalog.listen.find((l) => l.id === id);
-                      return <label key={id} className="option">
-                        <input type="checkbox" name="liste" value={id} defaultChecked={f.liste.includes(id)} />
-                        <span>{l ? `${l.name} (${l.anzahl})` : `Nicht mehr verfügbar: ${id}`}</span>
-                      </label>;
-                    })}
-                  </div>
-                </details>
-              )}
               {nutzer && (
                 <details className="gruppe" open>
                   <summary>Kategorie{f.rangkategorie.length > 0 && ` (${f.rangkategorie.length})`}</summary>
@@ -218,6 +207,13 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                       </label>
                     ))}
                   </div>
+                  {(katalog.listen.length>0||f.liste.length>0)&&<details open={f.liste.length>0}>
+                    <summary>Einzelne Liste{f.liste.length>0&&` (${f.liste.length})`}</summary>
+                    <div className="optionen">{[...new Set([...katalog.listen.map(l=>l.id),...f.liste])].map(id=>{
+                      const l=katalog.listen.find(l=>l.id===id);
+                      return <label key={id} className="option"><input type="checkbox" name="liste" value={id} defaultChecked={f.liste.includes(id)}/><span>{l?`${l.name} (${l.anzahl})`:`Nicht mehr verfügbar: ${id}`}</span></label>;
+                    })}</div>
+                  </details>}
                 </details>
               )}
               {GRUPPEN.filter((g) => g !== "liste" && g !== "rangkategorie").map((g) => {
@@ -285,8 +281,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                       {bekannt(j.abteilung) && <span className="gedaempft">{j.abteilung}</span>}
                       {neu && <span className="chip chip-neu" title="Seit höchstens 3 Tagen online">Neu</span>}
                     </p>
-                    <Ranglisten zuordnungen={ranglisten.zuordnungen.filter((z) => z.unternehmen === j.unternehmen)} />
-                    {rankingKategorien.kategorien.filter((z) => z.unternehmen === j.unternehmen).map((z) =>
+                    <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} bereich={f.rangkategorie} einzelliste={f.liste.length===1?f.liste[0]:undefined} zuordnungen={ranglisten.zuordnungen.filter((z) => z.unternehmen === j.unternehmen)} />
+                    {(!nutzer?.admin||!listenKategorien.size)&&rankingKategorien.kategorien.filter((z) => z.unternehmen === j.unternehmen).map((z) =>
                       <span className="chip" key={z.kategorie}>{z.kategorie}</span>)}
                     {kurz.length > 0 && (
                       <ul className="kurz" aria-label="Kurzbeschreibung">
@@ -296,7 +292,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                     {deHinweis && <p className="gedaempft klein">{deHinweis}</p>}
                     {nutzer && <AnzeigeAufklappen jobId={j.id} />}
                   </div>
-                  {!nutzer ? (
+                  <div className="stellen-aktionen">{!nutzer ? (
                     <Link className="knopf knopf-rand knopf-schmal" href="/login">Anmelden zum Merken</Link>
                   ) : st === "gemerkt" ? (
                     <form action={entmerken.bind(null, j.id)}>
@@ -306,10 +302,12 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                     // Ab "beworben" kein Umschalter mehr: ein Klick würde Status zurücksetzen, ein zweiter die Bewerbung samt Eingaben löschen.
                     <Link className="knopf knopf-zustand knopf-schmal" href={`/bewerbung/${app.id}`} title="Zur Bewerbung">Beworben ✓</Link>
                   ) : (
-                    <form action={merken.bind(null, j.id)}>
+                    <MerkenForm action={merken.bind(null, j.id)} jobId={j.id}>
                       <SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" />
-                    </form>
+                    </MerkenForm>
                   )}
+                  {nutzer&&(!app||st==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
+                  </div>
                 </li>
               );
             })}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { GRUPPEN, leseFilter, filterZuUrl } from "../lib/filter.ts";
 import { stellenAbfrage } from "../lib/stellen.ts";
-import { ladeRankingKatalog, ladeRankingZuordnungen, rankingFilter, rankingHinweis, rankingQuellUrl } from "../lib/rankings.ts";
+import { ladeRankingKatalog, ladeRankingZuordnungen, quellSchluessel, rankingFilter, rankingHinweis, rankingQuellUrl } from "../lib/rankings.ts";
 
 function datenbank(antwort: (url: URL, init: RequestInit) => Response) {
   const aufrufe: URL[] = [];
@@ -126,4 +126,14 @@ test("Ohne Liste bleibt die bisherige Stellenabfrage erhalten", async () => {
     return json([]);
   });
   await stellenAbfrage(sb, leseFilter({}));
+});
+
+test("quellSchluessel erkennt dieselbe Liste trotz Schrägstrich oder Sprungmarke, nicht aber andere Listen", () => {
+  const a = quellSchluessel("https://Liste.example.invalid/beste-2026/");
+  assert.equal(a, "https://liste.example.invalid/beste-2026");
+  assert.equal(quellSchluessel("https://liste.example.invalid/beste-2026#platz-1"), a);
+  assert.notEqual(quellSchluessel("https://liste.example.invalid/beste-2027/"), a);
+  assert.equal(quellSchluessel("https://liste.example.invalid/suche?land=de"), "https://liste.example.invalid/suche?land=de");
+  assert.equal(quellSchluessel("http://liste.example.invalid/x"), null);
+  assert.equal(quellSchluessel(null), null);
 });

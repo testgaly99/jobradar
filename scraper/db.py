@@ -1,7 +1,7 @@
 """Supabase per PostgREST (Service-Key). Jeder HTTP-Aufruf geht durch _req, damit Tests ihn ersetzen koennen."""
 import hashlib
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -174,9 +174,23 @@ def lade_datei(pfad):
     return r.content
 
 
-def speichere_cv_text(dokument_id, owner, text, herkunft, pruefsumme):
-    _req('POST', 'cv_texte', params={'on_conflict': 'dokument_id'}, headers={'Prefer': 'resolution=merge-duplicates'},
-         json={'dokument_id': dokument_id, 'owner_id': owner, 'text': text, 'herkunft': herkunft, 'hash': pruefsumme})
+def speichere_cv_text(dokument_id, owner, eintrag, vorher_hash):
+    """Automatisch ausgelesenen Text speichern, solange die Ausgangszeile noch leer ist."""
+    ziel = {'dokument_id': f'eq.{dokument_id}', 'owner_id': f'eq.{owner}'}
+    daten = {**eintrag, 'geaendert': datetime.now(timezone.utc).isoformat()}
+    if vorher_hash is None:
+        try:
+            _req('POST', 'cv_texte', params={'on_conflict': 'dokument_id'},
+                 headers={'Prefer': 'resolution=ignore-duplicates'},
+                 json={'dokument_id': dokument_id, 'owner_id': owner, **daten})
+        except DatenbankFehler as e:
+            if e.code == '23503':  # Der Lebenslauf ist während des Auslesens gelöscht worden.
+                return None
+            raise
+    else:
+        _req('PATCH', 'cv_texte', params={**ziel, 'herkunft': 'eq.leer', 'hash': f'eq.{vorher_hash}'}, json=daten)
+    zeilen = _req('GET', 'cv_texte', params={**ziel, 'select': 'text,herkunft,hash', 'limit': 1})
+    return zeilen[0] if zeilen else None
 
 
 def speichere_profil(dokument_id, owner, text_hash, aussagen):
@@ -220,19 +234,32 @@ def stellen_fuer_abgleich(owner, grenze):
 
 
 def speichere_ergebnis(owner, ziel, **daten):
-    """Ein Ergebnis je Konto und Stelle bzw. Bewerbung: altes löschen, neues schreiben (Teilindizes, Migration 018)."""
+    """Teilindizes: bedingt aktualisieren oder einfügen, ohne Löschfenster gegenüber Browser-Tabs."""
     (feld, wert), = ziel.items()
     if feld not in ('job_id', 'application_id'):
         raise ValueError('Ungültiges Ziel')
-    _req('DELETE', 'cv_ergebnisse', params={'owner_id': f'eq.{owner}', feld: f'eq.{wert}'})
-    zeile = {'owner_id': owner, feld: wert, **daten}
-    try:
-        _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
-    except RuntimeError as e:  # Migration 027 noch offen: ohne Sortwert schreiben, Nachtlauf läuft weiter
-        if ': 400 ' not in str(e) or not any(c in str(e) for c in ('42703', 'PGRST204')):
+    zeile = {'owner_id': owner, feld: wert, **daten, 'erstellt': datetime.now(timezone.utc).isoformat()}
+    filter_ = {'owner_id': f'eq.{owner}', feld: f'eq.{wert}'}
+    if daten.get('weg') == 'schaetzung':  # Rang: claude > browser > schaetzung; nur Schätzungen ersetzen.
+        filter_['weg'] = 'in.(schaetzung,browser-vorlaeufig)'
+    elif daten.get('weg') != 'claude':
+        filter_['weg'] = 'neq.claude'  # Auch eine inzwischen fertige Claude-Zeile schützen.
+    for _ in range(3):
+        try:
+            if _req('PATCH', 'cv_ergebnisse', params=filter_, headers={'Prefer': 'return=representation'}, json=zeile):
+                return
+            _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
+            return
+        except DatenbankFehler as e:
+            if e.status == 409 and e.code == '23505':
+                if daten.get('weg') != 'claude':
+                    return  # Eine konkurrierende fertige Zeile bleibt erhalten.
+                continue  # Browser hat inzwischen eingefügt: Claude gewinnt mit dem nächsten PATCH.
+            if e.status == 400 and e.code in ('42703', 'PGRST204') and 'passung_sortwert' in zeile:
+                zeile.pop('passung_sortwert')  # Migration027 fehlt: bisheriger Rückfall bleibt.
+                continue
             raise
-        zeile.pop('passung_sortwert', None)
-        _req('POST', 'cv_ergebnisse', headers={'Prefer': 'return=minimal'}, json=zeile)
+    raise RuntimeError('CV-Ergebnis wegen paralleler Änderungen nicht gespeichert')
 
 
 def stellen_fuer_schaetzung(owner, cv_hashes):
@@ -247,7 +274,7 @@ def stellen_fuer_schaetzung(owner, cv_hashes):
                                    'order': 'erstmals_gesehen.desc,id'}):
         e = ergebnisse.get(j['id'])
         if j.get('unternehmen') in sichtbar and j.get('anforderungsliste') and (
-                e is None or (e['weg'] == 'schaetzung' and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
+                e is None or (e['weg'] in ('schaetzung', 'browser-vorlaeufig') and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
                     (e.get('cv_hashes') or {}).get(c) != h for c, h in cv_hashes.items())))):
             aus.append({'job_id': j['id'], 'anforderungen': j['anforderungsliste'], 'anforderungs_hash': j['anforderungs_hash']})
     return aus

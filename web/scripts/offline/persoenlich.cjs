@@ -19,7 +19,7 @@ function antwort(daten, status = 200, headers = {}) {
   });
 }
 const fehler = () => antwort({ code: 'XX000', message: 'künstlicher Prüffehler' }, 500);
-const gehoert = mode => /^(tracker|dokument|export|konto|import|original)-/.test(mode);
+const gehoert = mode => /^(tracker|dokument|export|konto|import|original|bewerben)-/.test(mode);
 
 function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen }) {
   const admin = headers.get('authorization') === 'Bearer synthetischer-offline-service-schluessel';
@@ -45,6 +45,8 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
     if (mode.startsWith('import-fortgeschritten-')) Object.assign(a, { firma: 'Vorhandene Prüffirma', titel: 'Vorhandene Bewerbung',
       link: 'https://karriere.example.invalid/stellen/123', status: 'im_gespraech', snapshot_text: 'Bestehender künstlicher Text' });
     const applications = /^(import-neu|original-formular)-/.test(mode) ? [] : [a];
+    if(mode.startsWith('bewerben-')) Object.assign(a,{status:'gemerkt',beworben_am:null,abgeschickt_quelle:null,bewerbungsweg:null,starttermin:null,anschreiben_dokument_id:null,job_id:null,
+      helfer_geoeffnet_am:new Date(Date.now()-31*60*1000).toISOString(),link:mode.startsWith('bewerben-portal-')?PORTAL_URL:'https://karriere.example.invalid/stellen/offline'});
     if (mode.startsWith('original-')) {
       Object.assign(a, {
         job_id: null, portal_link: PORTAL_URL, link: PORTAL_URL, quelle: 'indeed.de',
@@ -70,11 +72,44 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
     STAENDE.set(mode, { uid, vorlage: a, applications, documents: [
       { id: DOK_A, art: 'cv', name: 'CV Offline verwendet', version_datum: heute, storage_pfad: `${uid}/verwendet.pdf` },
       { id: DOK_B, art: 'anlage', name: 'Anlage Offline', version_datum: heute, storage_pfad: `${uid}/anlage.pdf` },
-    ], events: [], geloescht: false });
+    ], events: [], geloescht: false, kopf:null,konten:[],anlagen:[] });
+    if(mode.startsWith('bewerben-')) {
+      const s=STAENDE.get(mode);s.documents[1].anlage_art='zeugnis';
+      s.kopf={name:'Alex Beispiel',email:'test@example.invalid',plz_ort:'12345 Teststadt',gehalt_wunsch:85000,kuendigung_menge:3,kuendigung_einheit:'monate',kuendigung_termin:'monatsende'};
+      s.anlagen=[{owner_id:uid,application_id:AID,document_id:DOK_B}];
+    }
   }
   const s = STAENDE.get(mode);
   loggen({ mode, ereignis: 'persoenlich', pfad: url.pathname, methode, query: url.search, admin });
   const p = url.pathname;
+  if(mode.startsWith('bewerben-')) {
+    if(p==='/rest/v1/briefkopf') {
+      if(methode==='POST'){s.kopf={...s.kopf,...body};loggen({mode,ereignis:'helfer-profil',daten:body});return antwort(null,201);}
+      return antwort(s.kopf?[s.kopf]:[]);
+    }
+    if(p==='/rest/v1/bewerberkonten'){
+      if(mode.startsWith('bewerben-kontofehler-')&&methode==='POST')return fehler();
+      if(methode==='POST'){if(body.owner_id!==s.uid)throw Error('Fremdes Konto');s.konten.push({...body,angelegt_am:new Date().toISOString().slice(0,10)});return antwort(null,201);}
+      if(methode==='DELETE'){s.konten=s.konten.filter(k=>'eq.'+k.host!==url.searchParams.get('host'));return antwort(null);}
+      return antwort(s.konten.filter(k=>!url.searchParams.has('host')||url.searchParams.get('host')==='eq.'+k.host));
+    }
+    if(p==='/rest/v1/bewerbung_anlagen'){
+      if(methode==='POST'){for(const a of body){if(a.owner_id!==s.uid)throw Error('Fremde Anlage');if(!s.anlagen.some(x=>x.document_id===a.document_id))s.anlagen.push(a);}return antwort(null,201);}
+      if(methode==='DELETE'){s.anlagen=[];return antwort(null);}
+      return antwort(s.anlagen);
+    }
+    if(p==='/rest/v1/anschreiben_vorlagen')return antwort([{id:'00000000-0000-4000-8000-000000000042',name:'Prüfvorlage',betreff:'Bewerbung als {{stelle}}',text:'Künstliches Anschreiben für {{firma}}.'}]);
+  }
+  if(p==='/rest/v1/bewerberkonten')return antwort([]);
+  if (p === '/rest/v1/cv_einwilligung') {
+    const owner = url.searchParams.get('owner_id');
+    if (methode === 'POST') {
+      if (body.owner_id !== s.uid) throw new Error('Fremde CV-Einwilligung in der Browserprobe');
+      s.einwilligung = { ...body };
+      return antwort(null, 201);
+    }
+    return antwort(s.einwilligung && (!owner || owner === `eq.${s.uid}`) ? [s.einwilligung] : []);
+  }
   if (p === '/auth/v1/user') return antwort({ id: s.uid, aud: 'authenticated', role: 'authenticated',
     email: mode.startsWith('konto-admin-') ? 'offline-admin@example.invalid' : 'offline@example.invalid',
     app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });
@@ -102,6 +137,13 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
       if (mode.startsWith('tracker-schreibfehler-')) return fehler();
       const a = s.applications.find(a => url.searchParams.get('id') === `eq.${a.id}`);
       if (!a || (url.searchParams.has('status') && url.searchParams.get('status') !== `eq.${a.status}`)) return antwort([]);
+      if(mode.startsWith('bewerben-')) {
+        for(const feld of ['owner_id','beworben_am','abgeschickt_quelle','bewerbungsweg','starttermin']){
+          const wert=url.searchParams.get(feld);
+          if(wert&&(wert==='is.null'?a[feld]!=null:wert!==`eq.${a[feld]}`))return antwort([]);
+        }
+        Object.assign(a,body);loggen({mode,ereignis:'helfer-schreiben',patch:body});return antwort([{id:a.id}]);
+      }
       if (mode.startsWith('original-')) {
         const q = url.searchParams;
         if (q.get('owner_id') !== `eq.${a.owner_id}` || q.get('geaendert_am') !== `eq.${a.geaendert_am}` ||
@@ -143,7 +185,7 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
     if (methode === 'POST') {
       if (mode.startsWith('dokument-metadatenfehler-')) return fehler();
       s.documents.push({ id: DOK_NEU, ...body });
-      return antwort(null, 201);
+      return antwort(mode.startsWith('bewerben-')?{id:DOK_NEU}:null, 201);
     }
     if (methode === 'DELETE') {
       if (admin) {
@@ -158,7 +200,8 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
     }
     if (mode.startsWith('export-fehler-')) return fehler();
     const id = url.searchParams.get('id')?.replace(/^eq\./, '');
-    return antwort(s.documents.filter(d => !id || d.id === id));
+    const ids=url.searchParams.get('id');
+    return antwort(s.documents.filter(d => !ids||(ids.startsWith('in.')?ids.includes(d.id):d.id===id)));
   }
   if (p === '/rest/v1/application_events') {
     if (methode === 'DELETE') { const weg = s.events; s.events = []; return antwort(weg); }

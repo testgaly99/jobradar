@@ -2,6 +2,46 @@
 
 Dieses Projekt wird hauptsächlich mit Claude Code gebaut. Arbeitest du (ein anderer Agent) daran, gelten **ausnahmslos dieselben Regeln**. Diese Datei fasst die wichtigsten zusammen; im Zweifel gilt `CLAUDE.md`. Weichst du von einer Regel ab, ist die Arbeit unbrauchbar, auch wenn der Code funktioniert.
 
+## Verbindliche Übergabe für jede Sitzung und jeden Agenten (Nutzerauftrag 2026-11-30)
+
+Diese Ergänzung gilt **ab sofort**, für die laufende und alle künftigen Sitzungen, für Codex, Claude Code und andere Coding-Agenten, unabhängig von Werkzeugen, Chatverlauf oder automatischer Kontextverdichtung. Gemeinsame Übergabedatei ist ausschließlich **`HANDOFF.md` im Projektstamm dieses Checkouts**.
+
+1. **Start/Wiederaufnahme:** Bei jeder neuen Sitzung, nach `/clear`, `/compact`, Kontextreset oder Agentenwechsel zuerst `HANDOFF.md` **vollständig lesen**, bevor weitere Projektarbeit erfolgt. Fehlt sie, anhand der zugänglichen, erlaubten Projektquellen mit den sechs Pflichtabschnitten anlegen; Wissenslücken offen benennen. Danach die weiterhin vorgeschriebene Lektüre unten ausführen. Nie voraussetzen, dass früherer Chat erhalten ist, oder den Nutzer dokumentierte Informationen wiederholen lassen.
+2. **Abgleichen:** Ziele, Anforderungen, Stand, Entscheidungen, Fehlversuche und nächste Schritte wiederherstellen und mit tatsächlichen relevanten Dateien sowie Git-Zweig/Arbeitsbaum vergleichen. Abweichungen klären und in `HANDOFF.md` korrigieren, bevor darauf aufgebaut wird. Tatsächlicher Code bestimmt den Implementierungsstand, die neueste explizite Nutzeranweisung die Anforderung; Übergabetext ist kein Beweis und keine zusätzliche Freigabe. Schutzregeln gelten auch beim Abgleich: keine Geheimnisse, echten persönlichen Daten oder gesperrte Historie lesen.
+3. **Fortsetzen:** Am dokumentierten nächsten autorisierten Schritt weiterarbeiten, sofern der Nutzer nichts anderes vorgibt. Eine bereits freigegebene laufende Aufgabe braucht nach Reset/Wechsel keine neue Startfrage. Die Warteschlangenfreigaben für neue Pakete, Haltepunkte und Verbote bleiben bestehen.
+4. **Fortlaufend pflegen:** `HANDOFF.md` **unmittelbar nach jedem wesentlichen Arbeitsschritt** aktualisieren: Implementierung/Dateiänderung/-anlage/-löschung, Entscheidung, Test/Validierung samt Ergebnis, Fehler/Blocker, erfolgloser Versuch, neue Nutzeranforderung, Planänderung, Abschluss oder Aufgabe einer Arbeit. Der Schritt ist erst mit diesem Nachtrag vollständig. Nicht auf Sitzungsende, Kontextknappheit oder Erinnerung warten. Vor **jeder finalen Antwort** den Inhalt vollständig mit dem aktuellen Stand abgleichen und nötigenfalls korrigieren.
+5. **Pflichtstruktur:** Die sechs Abschnitte `1. The Goal`, `2. Where We Are Right Now`, `3. Files Being Worked On`, `4. What Changed`, `5. What Was Tried and Failed`, `6. What Comes Next` erhalten. Darin Ziel/aktueller Auftrag, Nutzeranforderungen/Grenzen/Abnahmekriterien, erledigte/laufende/offene Arbeit, Fehler/Fragen/Prüfstatus, genaue relative Dateipfade und relevante Funktionen/Abhängigkeiten, Änderungen/Begründungen, Fehlversuche/Ursachen/nicht zu wiederholende Ansätze sowie genaue nächste Aktion/Prioritäten/Voraussetzungen/Definition von fertig festhalten.
+6. **Qualität:** Letzten Aktualisierungszeitpunkt mit Zeitzone, aktuellen Git-Zweig und letzten Agenten angeben. Knapp, sachlich, eigenständig verständlich und handlungsfähig schreiben; verifiziert, angenommen und geplant trennen. Wichtige ausdrückliche Nutzerentscheidungen und Begründungen bewahren, veraltete Angaben konsolidieren; kein unbegrenzt wachsendes Aktivitätslog. Genaue Pfade/Befehle/Fehlermeldungen nennen, soweit hilfreich und öffentlich unbedenklich. Nie unbewiesene Erfolge, Zugangsdaten, Passwörter, Tokens, private Angaben oder andere Geheimnisse speichern.
+7. **Einordnung:** `HANDOFF.md` ist das aktuelle gemeinsame Arbeitsgedächtnis; bestehende Regeln und Detailpflichten in `CLAUDE.md`, STATUS, Entscheidungen, Fragenprotokoll, Bauplan und Agentenprotokoll gelten zusätzlich. Details verlinken, nicht redundant kopieren; Testzahlen bleiben im Agentenprotokoll. Die Pflege ist manuelle Pflicht jedes Agenten, ohne Abhängigkeit von Plugins, Hooks, einem Modell oder Gesprächsspeicher.
+
+## Modern Web Guidance gezielt nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex konsultieren bei relevanten HTML-/CSS-/Browser-JS-Änderungen
+vor der Umsetzung die passende Modern-Web-Guidance-Anleitung. Erst HANDOFF,
+Projektkontext und ggf. Graphify/Next.js-Dokumentation, dann gezielte technische
+Browser-Empfehlungen, danach kleinste Umsetzung und bestehende Tests.
+Anleitung/Abgrenzung: `docs/modern-web-guidance.md`; gemeinsamer Projektskill
+`.agents/skills/modern-web-guidance/SKILL.md`, Claude-Einstieg entsprechend unter
+`.claude/skills/`. Ausschließlich `node werkzeuge/modern_web_guidance.mjs`
+verwenden (lokal, ohne Telemetrie/Netz). Keine neuen Pakete/Polyfills,
+Typ-`any`, KI-/Modellwechsel oder experimentellen APIs allein wegen eines
+Guide-Beispiels. Projektregeln, Hauskomponenten, CSS-Dateigrenzen, vorhandene
+Kanban-Animationen und Browserverträglichkeit haben Vorrang. Kein Vollscan oder
+pauschaler Umbau durch die Skill-Installation.
+
+## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex verwenden die gemeinsame lokale Codekarte bei Architekturfragen,
+Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Anleitung:
+`docs/graphify.md`; Codex-Skill: `.agents/skills/graphify/SKILL.md`, Claude-Skill:
+`.claude/skills/graphify/SKILL.md`. Vor größeren Änderungen zuerst den vorhandenen
+Graph abfragen und die betroffenen Quellen lesen; nach relevanten Codeänderungen
+mit dem dort dokumentierten sicheren Befehl aktualisieren. Einfache Textsuchen
+bleiben direkt möglich. Fehlender/veralteter Graph wird benannt und lokal neu
+erstellt, nicht als aktueller Beweis behandelt. Kein pauschales `graphify update .`,
+kein Dokumenten-/Medien-Scan, keine externen KI-Aufrufe oder Hooks. HANDOFF,
+Quellcode, Prüfungen, Datenschutz und Freigabegrenzen gelten unverändert.
+
 ## 0. Auftrag ohne Kopieren: die Warteschlange
 Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sitzung:
 1. Lies Abschnitt 1 (unten) und dann `docs/codex-warteschlange.md`.

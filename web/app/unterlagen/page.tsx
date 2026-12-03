@@ -7,6 +7,8 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import einwilligungen from "@/lib/cv-einwilligung.json";
 import { BriefkopfFormular } from "./briefkopf";
 import { Vorlagen } from "./vorlagen";
+import {Konten} from './konten';
+import CvAbgleichStart from "../cv-abgleich-start";
 
 type Dok = { id: string; art: string | null; name: string | null; version_datum: string | null; anlage_art?: string | null; standard?: boolean | null };
 type CvTexte = Map<string, { text: string; herkunft: string }> | null;
@@ -53,12 +55,13 @@ function Liste({ docs, leer, texte = null }: { docs: Dok[]; leer: string; texte?
 export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string }> }) {
   const { fehler } = await searchParams;
   const sb = await createClient();
-  const [{ data: docs }, kopf, vorlagen, ct, ew] = await Promise.all([
+  const [{ data: docs }, kopf, vorlagen, ct, ew, konten] = await Promise.all([
     sb.from("documents").select("*").order("version_datum", { ascending: false }),
-    sb.from("briefkopf").select("name,strasse,plz_ort,telefon,email,linkedin").maybeSingle(),
+    sb.from("briefkopf").select("*").maybeSingle(),
     sb.from("anschreiben_vorlagen").select("id,name,betreff,text").order("name"),
     sb.from("cv_texte").select("dokument_id,text,herkunft"),
     sb.from("cv_einwilligung").select("fassung,erteilt_am").maybeSingle(),
+    sb.from('bewerberkonten').select('host,email,angelegt_am').order('host'),
   ]);
   // Fehlt Migration 018, entfallen CV-Text und Standard. Einwilligung gilt nur mit der aktuellen Fassung des Textes,
   // der für dieses Konto gilt (Q274/Q275); fehlt Migration 024, gilt sie als nicht erteilt und der CV-Upload bleibt gesperrt.
@@ -73,6 +76,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       {fehler && <p className="meldung fehler" role="alert">Der Download hat nicht geklappt.</p>}
       <h2>Briefkopf</h2>
       <BriefkopfFormular kopf={kopf.data} />
+      <Konten konten={konten.data??[]} fehler={!!konten.error} />
       <h2>Anschreiben-Vorlagen</h2>
       <Vorlagen vorlagen={vorlagen.data ?? []} />
       <h2>CV-Versionen</h2>
@@ -84,6 +88,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       {weitere.length > 0 && <><h2>Gespeicherte Anschreiben</h2><Liste docs={weitere} leer="" /></>}
       <h2>Hochladen</h2>
       <UploadFormular einwilligung={erteilt ? null : einw.text} />
+      <CvAbgleichStart />
     </div>
   );
 }

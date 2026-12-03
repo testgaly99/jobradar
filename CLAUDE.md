@@ -1,5 +1,44 @@
 # CLAUDE.md – Projekt „Jobsuche“
 
+## Modern Web Guidance gezielt nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex konsultieren vor relevanten HTML-/CSS-/Browser-JS-Änderungen die
+passende technische Browser-Anleitung; HANDOFF, Projektkontext, Graphify und
+Next.js-Dokumentation gehen der Umsetzung voraus. Einstieg/Abgrenzung:
+`docs/modern-web-guidance.md`, Projektskill unter `.agents/skills/modern-web-guidance/`
+mit Claude-Einstieg unter `.claude/skills/modern-web-guidance/`.
+Nur `node werkzeuge/modern_web_guidance.mjs` benutzen: Telemetrie/Logging aus,
+Netz gesperrt, kein Projektscan. Hauskomponenten, utilitärer Stil, CSS-Dateigrenzen,
+Kanban-Animationen und Browserverträglichkeit bleiben maßgeblich; Guide-Beispiele
+geben keine neuen Pakete/Polyfills, Typ-`any`, experimentellen APIs oder
+KI-/Modellwechsel frei. Kein pauschaler Modernisierungsauftrag durch Installation.
+
+## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+
+Claude und Codex nutzen dieselbe lokale Codekarte für Architekturfragen,
+Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Vor größeren
+Codeänderungen den Graph gezielt abfragen, betroffene Quellen lesen und nach
+relevanten Änderungen sicher aktualisieren. Anleitung: `docs/graphify.md`;
+Claude-Skill: `.claude/skills/graphify/SKILL.md` (verweist nur auf `docs/graphify.md`;
+die Upstream-Anleitung `.agents/skills/graphify/` gilt für Claude nicht, Nutzer 2026-12-01).
+Einfache Textsuchen bleiben direkt möglich.
+Fehlenden/veralteten Graph benennen und sicher neu erstellen. Ausschließlich
+den dokumentierten Code-Aktualisierungsbefehl verwenden: keine breiten Scans,
+Dokumenten-/Medien-KI, API-Schlüsselprüfung, Cloud-Verbindung oder Hooks.
+HANDOFF, Quellcode, Tests und bestehende Schutz-/Freigaberegeln bleiben maßgeblich.
+
+## Verbindliche gemeinsame Sitzungsübergabe (Nutzerauftrag 2026-11-30)
+
+Gilt **ab sofort für die aktuelle und alle künftigen Sitzungen**, für Claude Code, Codex und andere Coding-Agenten, werkzeugunabhängig. Gemeinsame Datei: **`HANDOFF.md` im Projektstamm dieses Checkouts**. Bestehende Anweisungen bleiben erhalten; diese Ergänzung präzisiert die erste Lektüre und die fortlaufende Zustandspflege.
+
+- **Zuerst lesen:** Zu Beginn jeder Sitzung, nach `/clear`, `/compact`, Kontextreset oder Wechsel des Agenten `HANDOFF.md` vollständig lesen, bevor weitere Projektarbeit erfolgt. Fehlt sie, aus zugänglichen erlaubten Quellen mit allen sechs Pflichtabschnitten erstellen; Unbekanntes als offen kennzeichnen. Danach diese Datei und die übrigen vorgeschriebenen Detaildokumente lesen. Nicht auf Chatverlauf/automatische Verdichtung vertrauen und den Nutzer nie bereits dokumentierte Angaben wiederholen lassen.
+- **Stand prüfen:** Ziele, Anforderungen, Implementierungsstand, Entscheidungen, Fehlversuche und Restarbeit aus der Übergabe rekonstruieren, mit relevantem Code sowie Git-Zweig/Arbeitsbaum vergleichen und Widersprüche klären/korrigieren. Tatsächlicher Code bestimmt den Stand, die neueste explizite Nutzeranweisung die Anforderung. Übergabetext allein bestätigt weder Tests noch Freigaben. Geheimnis-/Datenschutz-/Historiengrenzen bleiben auch beim Abgleich bestehen.
+- **Gezielt fortsetzen:** Den dokumentierten nächsten bereits autorisierten Schritt aufnehmen, außer der Nutzer gibt etwas anderes vor. Keine erneute Startfrage für eine laufende Freigabe nach Reset/Agentenwechsel; neue Pakete und Haltepunkte weiterhin nach bestehenden Regeln behandeln.
+- **Sofort aktualisieren:** `HANDOFF.md` nach **jedem wesentlichen Arbeitsschritt** pflegen: erledigte Implementierung, Anlage/Änderung/Löschung relevanter Dateien, technische/architektonische Entscheidung, Test oder Validierung mit Ergebnis, entdeckter Fehler/Blocker, erfolgloser Lösungsversuch, neue Nutzeranforderung/-grenze, Planänderung, Abschluss oder Abbruch. Ein Schritt ist erst samt Dokumentation vollständig. Nicht bis Sitzungsende/Kontextknappheit oder Nutzererinnerung warten. **Vor jeder finalen Antwort** die gesamte Übergabe auf Richtigkeit und Vollständigkeit prüfen und aktualisieren.
+- **Sechs Pflichtabschnitte:** `1. The Goal` (Projektziel/aktueller Auftrag, Anforderungen/Präferenzen/Grenzen, Ergebnis/Abnahmekriterien), `2. Where We Are Right Now` (erledigt/laufend/offen, Fehler/Blocker/Fragen, Prüfstatus), `3. Files Being Worked On` (genaue relative Pfade, Zweck/Stand, relevante Funktionen/Komponenten/Abhängigkeiten), `4. What Changed` (Änderungen, Entscheidungen/Gründe, geänderte Anforderungen/Annahmen/Pläne, verifizierte Ergebnisse), `5. What Was Tried and Failed` (Ansätze, Ursachen/Fehlermeldungen, Lehren, nicht ohne neue Umstände wiederholen), `6. What Comes Next` (genaue nächste Aktion, priorisierte Restarbeit, Prüfungen, Voraussetzungen, Definition von fertig).
+- **Kompakt und überprüfbar:** Zeitstempel mit Zeitzone, aktueller Git-Zweig, letzter Agent. Ohne Gesprächskontext verständlich; verifiziert, angenommen und geplant sauber unterscheiden. Wichtige explizite Anforderungen/Entscheidungen und deren Gründe bewahren, veraltete Angaben konsolidieren statt ein endloses chronologisches Log führen. Genaue Pfade/Befehle/Fehler nur ohne private Daten oder Geheimnisse; nie Zugangsdaten, Passwörter, Schlüssel oder Tokens speichern. Keine ungeprüfte Arbeit als erledigt ausgeben.
+- **Zusätzliches Arbeitsgedächtnis:** Anforderungen/Arbeitsweise bleiben hier geregelt; `HANDOFF.md` verdichtet den aktuellen Zustand, ersetzt keine Freigabe und keine Detailpflege in STATUS, Entscheidungen, Fragenprotokoll, Plan oder Agentenprotokoll. Details verlinken, Testzahlen weiterhin nur im Agentenprotokoll. Beide Agenten pflegen dieselbe Datei selbst, ohne speziellen Hook, Plugin oder sonstigen Automatismus. Alte Startanweisungen unten gelten nach der zuerst zu lesenden Übergabe.
+
 Claude Code liest diese Datei zu Beginn jeder Sitzung. Sie ist die **einzige Quelle für Anforderungen und Arbeitsweise**. Widerspricht eine spätere Anweisung im Chat dieser Datei, gilt der Chat. Ändert eine Entscheidung etwas hier, wird diese Datei nach Rückfrage angepasst, damit sie nie veraltet oder widersprüchlich ist.
 
 ---
@@ -279,7 +318,7 @@ Eine Bewerbung entsteht auf einem dieser Wege:
 - **Alle 4 Wochen** prüft ein Lauf, ob es neue Ausgaben gibt. Firmen auf einer Liste werden **automatisch** aufgenommen und angebunden. Fällt eine Firma von allen Listen, verschwinden ihre Stellen beim nächsten Check; Bewerbungen bleiben immer erhalten.
 - **Listen-Firmen plus Zusatzfirmen.** Aktiv ist, wer auf einer Liste steht, dazu die Zusatzfirmen der Nutzer. Die 13 heutigen Firmen aus `data/companies.csv` werden mit Phase 4e private Firmen des Admins (Q83/Q93: „Nur für mich“). Zusatzfirmen: höchstens 50 je Nutzer, für den Admin unbegrenzt (Q75, 2026-11-19).
 - **Zusatzfirmen (Entscheidung 2026-11-12, kommt mit Phase 4):** Jeder Nutzer kann einen Firmennamen oder Link eingeben; Karriereseite und ATS werden automatisch erkannt. Standard: Die Stellen sieht nur dieser Nutzer (in der Datenbank abgeschirmt, nicht in der öffentlichen `companies.csv`). Der Admin kann eine Firma für alle freigeben. Welche ATS-Systeme dazukommen, wird zu Beginn von Phase 4 geklärt.
-- In der Stellenliste ist **„Liste“ bzw. „Kategorie“ der erste Filter** (Q96). Bei jeder Firma steht, **welchen Rang sie in welcher Liste** hat (z. B. „EU R&D Scoreboard 2025: Platz 12“), sofern die Sichtbarkeit der Ausgabe das für den jeweiligen Nutzer erlaubt; sonst nur die Kategorie. Wer eine Liste sehen darf, kann nach ihr filtern und nach Rang sortieren (Entscheidung 2026-11-10, Q96).
+- In der Stellenliste ist **„Liste“ bzw. „Kategorie“ der erste Filter** (Q96). Bei jeder Firma steht je Kategorie eine **Stufe** (Top 3/10/20/50/100/200 nach bestem Platz, ab zwei Listen in den Top 10 mit „(N Listen)“), sofern die Sichtbarkeit das für den Nutzer erlaubt; sonst nur die Kategorie. Sortieren nach Rang: erst Firmen in mehreren Listen in den Top 10, dann in einer, dann der Rest; eine einzeln gefilterte Liste zeigt und sortiert den genauen Platz (Q96, geändert 2026-11-28 durch Q379–Q399).
 - Startup-Listen dürfen europäisch oder amerikanisch sein, Gehaltslisten dürfen nur Tech abdecken. Bedingung: Die Firma bietet Stellen in Deutschland an, vor Ort oder remote, auch remote weltweit (Q44).
 - **Quellen (Entscheidung 2026-11-17, Q41–Q43, ersetzt 2026-11-10):**
   - **Grundlage sind offene Quellen:** EU R&D Scoreboard (CC BY), Wikidata (CC0, auch Börsenindex-Mitglieder), Technology Dashboard des Europäischen Patentamts, DPMA-Anmelderstatistik, EIC-Geförderte über CORDIS, offen lizenzierte Listen (z. B. Wikipedia CC BY-SA, MIT-Listen auf GitHub), US-Arbeitsministerium Visa-Gehaltsdaten (nur als Gehalts-Indikator). (Behörden und Forschungseinrichtungen entfallen seit Q82.) Eine Firma ist ein Eintrag je Karriereportal (Q43).
@@ -294,10 +333,10 @@ Eine Bewerbung entsteht auf einem dieser Wege:
     - **Anzeige (Q96):** Jede Liste gehört zu einer von sieben Kategorien (Top-Arbeitgeber, Beliebt bei Studierenden, Große Unternehmen, Börsennotiert, Innovation, Wachstum & Startups, Top-Gehalt Tech). Nutzer filtern nach Kategorie; einzelne Listen mit Rang und Sortierung nach Rang nur, wo die Sichtbarkeit der Ausgabe es erlaubt. Herkunft einer Firma öffentlich nur bei offenen Quellen (Q61).
     - Für alle gilt: aktiv nur mit Stellen in Deutschland oder remote (Q44); fällt eine Firma von allen Listen, verschwinden ihre Stellen, Bewerbungen bleiben (Q90).
   - **Sichtbarkeit:** Jeder Rang-Eintrag hat eine Sichtbarkeit (Admin / angemeldet; Gäste sehen nie Ränge, Q73), per RLS durchgesetzt. Gezeigt wird ein Rang nur, wenn die Lizenz der Quelle das für diesen Nutzerkreis erlaubt.
-  - **Liste von Hand einfügen (Admin):** Freitextfeld für kopierte Liste oder HTML, alternativ PDF; Groq extrahiert Firma, Rang und Jahr (öffentlicher Text); Vorschau-Tabelle, erst dann speichern. Nie automatischer Abruf solcher Seiten.
+  - **Liste von Hand einfügen (Admin):** Knopf „Diese Liste einfügen“ am Link aus der Linksammlung, dann nur der kopierte Text der Seite (oder aus der PDF); Listenname, Herausgeber, Jahr, Quell-Link und Kategorie kommen vom Link, Sichtbarkeit immer „nur Admin“, kein Lizenzfeld (Nutzer 2026-11-28, Q375–Q378). Regeln, sonst Groq in Stücken, extrahieren die Firmen; ohne Platznummern gilt die Reihenfolge als Rang. Vorschau-Tabelle, erst dann speichern. Nie automatischer Abruf solcher Seiten.
   - **Linksammlung „Rankings zum Stöbern“ (Q51):** einfache Links auf aktuelle Ranglisten, ohne Ränge, Logos oder Einbettung.
   - **Y Combinator über Wikidata (Wunsch 2026-11-12):** geprüft 2026-11-19 – Wikidata kennt zu Y Combinator und anderen Acceleratoren praktisch keine Firmen; keine offene Accelerator-Liste vorhanden.
-- **Speicherregeln (Entscheidung 2026-11-10):** Rohseiten werden sofort nach dem Auslesen gelöscht. Gespeichert werden nur Firmenname, Rang, Listenname, Jahr und Quell-Link. Jede Ausgabe lebt bis zur nächsten Ausgabe, höchstens 13 Monate, dann wird sie gelöscht. Quelle und Lizenz stehen sichtbar in der Website. Abruf höchstens 1× je Quelle und Monat, eigener User-Agent mit Kontakt-E-Mail, robots.txt vor jedem Abruf.
+- **Speicherregeln (Entscheidung 2026-11-10):** Rohseiten werden sofort nach dem Auslesen gelöscht. Gespeichert werden nur Firmenname, Rang, Listenname, Jahr und Quell-Link. Jede Ausgabe lebt bis zur nächsten Ausgabe, höchstens 13 Monate, dann wird sie gelöscht. Quelle und Lizenz stehen sichtbar in der Website (gilt für offene Quellen; Hand-Listen tragen intern nur den Vermerk „Hand-Liste, nur Admin“, Q377). Abruf höchstens 1× je Quelle und Monat, eigener User-Agent mit Kontakt-E-Mail, robots.txt vor jedem Abruf.
 - **Vor einem öffentlichen Start:** Lizenzlage jeder angezeigten Quelle erneut prüfen; anwaltliche Prüfung der Datenherkunft (Rechte-Audit, `docs/ranking-recherche-v3.md`).
 - Die Prestige-Listen bestimmen die Ausnahme beim Studiums-Filter (Abschnitt 2).
 
@@ -431,6 +470,8 @@ Jede Phase muss für sich benutzbar sein und beginnt mit einer eigenen Klärung 
 | **grill-me / grilling** | Anforderungen klären, bevor geplant wird. Die übrigen Matt-Pocock-Skills nicht verwenden. |
 | **Karpathy** | nachfragen statt annehmen, einfache Lösungen, nur Nötiges ändern |
 | **Ponytail** | Code klein halten; nach größeren Änderungen `/ponytail-review` |
+| **Graphify** | Gemeinsame lokale Codekarte für Architektur und Änderungsfolgen; sichere Aktualisierung gemäß `docs/graphify.md`. |
+| **Modern Web Guidance** | Technische Browser-/Kompatibilitätsreferenz vor relevanten UI-Änderungen, sicher lokal und nach Projektvorrang (`docs/modern-web-guidance.md`). |
 | **I have ADHD** | kurzer, handlungsorientierter Antwortstil |
 | **webapp-testing** (Anthropic) | **Standard zum Testen der Website** (Entscheidung 2026-11-12): wiederholbare Klicktest-Skripte in Python mit Prüfungen, Wegwerf-Konto `…@example.com` und Abgleich in der Datenbank. Läuft mit dem installierten Chrome (`channel="chrome"`). |
 | **playwright-cli** (Microsoft) | Nur zum schnellen Nachsehen und Nachstellen eines gemeldeten Fehlers, Schritt für Schritt. Immer aus einem Ordner außerhalb des Repos starten; sein Arbeitsordner `.playwright-cli/` steht in `.gitignore`. |
