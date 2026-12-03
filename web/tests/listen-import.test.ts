@@ -105,8 +105,10 @@ test('Blockformat ohne KI: Rang vor dem Block (mit Kopfzeilen) und nach dem Bloc
 });
 
 test('Blockformat: unklare Richtung, unregelmäßige Blöcke oder springende Zahlen werden nicht geraten',()=>{
-  // Block vorne und hinten vollständig: Richtung unklar
-  assert.deepEqual(leseBloecke([...bloecke(false).split(NL).filter(Boolean),'Delta SE','78.0','Bau']),[]);
+  // Block vorne und hinten vollständig, Text beginnt mitten in der Liste: Richtung unklar
+  assert.deepEqual(leseBloecke(zeilen('Alpha GmbH','80.1','IT','7','Beta AG','79.5','Handel','8','Gamma KG','79.4','Bau','9','Delta SE','78.0','Bau')),[]);
+  // Nutzerfall 03.12.: Rang nach dem Block, ab Rang 1, letzter Block ohne Rang (abgeschnitten)
+  assert.deepEqual(leseBloecke([...bloecke(false).split(NL).filter(Boolean),'Delta SE','78.0','Bau']),erwartet);
   // Blöcke ungleich gebaut
   assert.deepEqual(leseBloecke(zeilen('Alpha GmbH','80.1','IT','1','Beta AG','Handel','2','Gamma KG','79.4','Bau','mehr','3','Delta','1.0','X','4')),[]);
   // Zahl springt (keine Ränge)
