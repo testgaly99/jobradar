@@ -1,0 +1,19 @@
+# Eigentümer-Arten je Firma (Wikidata, CC0). Platzhalter {FIRMEN}: Wikidata-Kennungen als "wd:Q1 wd:Q2 ...".
+# Je Firma eine Zeile; ein Merkmal ist gesetzt (nicht leer), wenn Wikidata es belegt:
+#   ?boerse  P414 (Börse, an der die Aktie gehandelt wird)            -> boersennotiert
+#   ?mutter  P749 (Muttergesellschaft) oder P127 (im Besitz von), wenn der Eigentümer selbst ein Unternehmen ist
+#            (Q4830453 oder Unterklasse)                              -> konzerntochter
+#   ?staat   dieselben Eigenschaften, wenn der Eigentümer eine Gebietskörperschaft ist (Q1048835, politische
+#            Gebietseinheit: Staat, Land, Kommune), oder die Firma selbst ein Staatsunternehmen ist (Q270791)
+#                                                                    -> oeffentlich
+# Bewusst ohne Zeitprüfung der Eigenschaften (Beginn/Ende-Angaben): selten gepflegt, die Fehlerquote ist klein.
+SELECT ?firma (SAMPLE(?b) AS ?boerse) (SAMPLE(?m) AS ?mutter) (SAMPLE(?s) AS ?staat) WHERE {
+  VALUES ?firma { {FIRMEN} }
+  OPTIONAL { ?firma wdt:P414 ?b }
+  OPTIONAL { ?firma wdt:P749|wdt:P127 ?m . ?m wdt:P31/wdt:P279* wd:Q4830453 }
+  OPTIONAL {
+    { ?firma wdt:P749|wdt:P127 ?o . ?o wdt:P31/wdt:P279* wd:Q1048835 }
+    UNION { ?firma wdt:P31/wdt:P279* wd:Q270791 }
+    BIND(true AS ?s)
+  }
+} GROUP BY ?firma

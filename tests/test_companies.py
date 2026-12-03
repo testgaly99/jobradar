@@ -31,3 +31,16 @@ def test_bom_wird_toleriert(tmp_path):
     p.write_text("name,kategorie\nA,Tech\n", encoding="utf-8-sig")
     firmen = lade_unternehmen(str(p))
     assert list(firmen[0])[0] == "name"
+
+
+def test_korrekturen_erlauben_eigentuemer_und_geschaeftsmodell(tmp_path):
+    from scraper.companies import wende_korrekturen_an
+    p = tmp_path / "k.csv"
+    p.write_text("name,feld,wert,quelle\nA,eigentuemer,familie;oeffentlich,Nutzer\nA,geschaeftsmodell,beratung,Nutzer\n",
+                 encoding="utf-8")
+    firma = wende_korrekturen_an([{"name": "A"}, {"name": "B"}], p)[0]
+    assert firma["eigentuemer"] == ["familie", "oeffentlich"] and firma["geschaeftsmodell"] == "beratung"
+    p.write_text("name,feld,wert,quelle\nA,unsinn,x,Nutzer\n", encoding="utf-8")
+    import pytest
+    with pytest.raises(ValueError):
+        wende_korrekturen_an([{"name": "A"}], p)

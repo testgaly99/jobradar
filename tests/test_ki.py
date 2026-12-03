@@ -45,7 +45,7 @@ def test_pruefe_gueltig_und_trimmt():
     assert ki.pruefe({**GUT, "abschluss": None, "muss": []})["abschluss"] is None
     r = ki.pruefe({**GUT, "rahmen": [" Reisen ", "Sicherheitsüberprüfung"], "benefits": []})
     assert r["rahmen"] == ["Reisen", "Sicherheitsüberprüfung"] and r["benefits"] == []
-    assert list(r) == list(ki.SCHLUESSEL) and len(ki.SCHLUESSEL) == 9
+    assert list(r) == list(ki.SCHLUESSEL) + list(ki.NEUE_FELDER) and len(ki.SCHLUESSEL) == 9
 
 
 @pytest.mark.parametrize("kaputt", [
@@ -147,7 +147,7 @@ def test_kuerze_faellt_auf_ganzen_text_zurueck(abschn):
 
 def test_frage_groq_gueltig():
     post = poster(Antwort(content=json.dumps(GUT)))
-    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None) == GUT
+    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None) == {**GUT, **dict.fromkeys(ki.NEUE_FELDER)}
 
 
 def test_frage_groq_wartet_bei_minutengrenze():
@@ -208,7 +208,7 @@ def test_frage_groq_rueckfrage_repariert():
     sechs = json.dumps({**GUT, "aufgaben": ["a"] * 6})
     post = poster(Antwort(content=sechs), Antwort(content=json.dumps(GUT)))
     protokoll = []
-    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None, protokoll=protokoll) == GUT
+    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None, protokoll=protokoll) == {**GUT, **dict.fromkeys(ki.NEUE_FELDER)}
     assert len(post.aufrufe) == 2 and [r for r, _ in protokoll] == [sechs, json.dumps(GUT)]
     m = post.aufrufe[1]["json"]["messages"]
     assert [x["role"] for x in m] == ["system", "user", "assistant", "user"]
@@ -720,3 +720,89 @@ def test_titel_vorpruefung_teilt_lange_buendel(kidb):
     groessen = []
     ki.titel_vorpruefung(frage=lambda e: groessen.append(len(e)) or ["ja"] * len(e))
     assert groessen == [2, 1]
+
+
+# --- Anleitung Version 2: neue Filterfelder, Nachholen (Phase 5, Task 1) ---
+
+NEU = {"fuehrung": "ja", "vertrieb": "etwas", "buerotage": 3, "remote_gebiet": "eu", "workation": True, "variabel": True,
+       "vermittler": False, "familienunternehmen": True, "geschaeftsmodell": "beratung",
+       "kundenbranche": ["Bank", "Versicherung"]}
+
+
+def test_pruefe_neue_felder_gueltig():
+    r = ki.pruefe({**GUT, **NEU})
+    assert {k: r[k] for k in NEU} == NEU
+    assert ki.KI_VERSION == 2
+
+
+def test_pruefe_ohne_neue_felder_gilt_und_ist_none():
+    r = ki.pruefe(GUT)  # alte Antworten (und das qwen-Modell) kennen die Felder nicht
+    assert all(r[k] is None for k in ki.NEUE_FELDER)
+    assert ki.pruefe({**GUT, "fuehrung": None, "buerotage": 0, "kundenbranche": []})["buerotage"] == 0
+
+
+@pytest.mark.parametrize("kaputt", [
+    {"fuehrung": "vielleicht"}, {"vertrieb": "viel"}, {"buerotage": 6}, {"buerotage": -1}, {"buerotage": 2.5},
+    {"buerotage": True}, {"buerotage": "3"}, {"remote_gebiet": "asien"}, {"workation": False}, {"variabel": "ja"},
+    {"vermittler": "ja"}, {"familienunternehmen": False}, {"geschaeftsmodell": "bank"},
+    {"kundenbranche": ["Raumschiffe"]}, {"kundenbranche": "Bank"}, {"kundenbranche": ["Bank"] * 4},
+])
+def test_pruefe_neue_felder_ungueltig(kaputt):
+    with pytest.raises(ki.Ungueltig):
+        ki.pruefe({**GUT, **kaputt})
+
+
+def test_anleitung_nennt_alle_neuen_felder_und_kategorien():
+    text = ki.PROMPTS[ki.GROSS]
+    assert all(f'"{f}"' in text for f in ki.NEUE_FELDER)
+    assert all(k in text for k in ki.KATEGORIEN) and len(ki.KATEGORIEN) == 30
+
+
+def test_beispiele_der_anleitung_sind_gueltig():
+    beispiele = [json.loads(z) for z in ki.PROMPTS[ki.GROSS].splitlines()
+                 if z.startswith('{"sprache": "') and z.endswith("}") and "[3 bis 5" not in z]
+    assert len(beispiele) == 3
+    for b in beispiele:
+        assert all(k in ki.pruefe(b) for k in ki.NEUE_FELDER) and all(k in b for k in ki.NEUE_FELDER)
+
+
+def _zeile(id_, hash_ok=True, version=1, erstmals="2026-11-01", **kw):
+    return dict(id=id_, text_hash="h", ki_hash="h" if hash_ok else "alt", ki_modell=ki.GROSS, ki_version=version,
+                erstmals_gesehen=erstmals, **kw)
+
+
+def test_warteschlange_gruppe3_nach_neu_und_rueckstand_gemerkte_vorn_begrenzt(monkeypatch):
+    monkeypatch.setattr(ki, "NACHHOL_MAX", 3)
+    h = "2026-11-12"
+    z = [_zeile("v1", erstmals="2026-10-01"), _zeile("v2", erstmals="2026-11-05"), _zeile("v3", erstmals="2026-10-15"),
+         _zeile("v4", erstmals="2026-10-20"), _zeile("aktuell", version=2),
+         _zeile("geaendert", hash_ok=False, erstmals="2026-09-01"),
+         dict(id="neu", text_hash="x", ki_hash=None, ki_modell=None, erstmals_gesehen=h),
+         dict(id="alt", text_hash="y", ki_hash=None, ki_modell=None, erstmals_gesehen="2026-10-01")]
+    # Gruppe 1 und 2 zuerst; dann Gruppe 3 mit gemerkter v1 vorn, danach neueste zuerst; nur 3 von 4
+    assert ki.warteschlange(z, h, gemerkt={"v1"}) == [("neu", 1), ("geaendert", 1), ("alt", 2),
+                                                      ("v1", 3), ("v2", 3), ("v4", 3)]
+
+
+def test_warteschlange_gruppe3_bleibt_auch_in_muenchen_hinter_gruppe_1_und_2():
+    h = "2026-11-12"
+    z = [_zeile("muc", ort="München", remote=False),
+         dict(id="berlin", text_hash="b", ki_hash=None, ki_modell=None, erstmals_gesehen=h, ort="Berlin", remote=False)]
+    assert ki.warteschlange(z, h) == [("berlin", 1), ("muc", 3)]
+
+
+def test_warteschlange_ohne_ki_version_unveraendert():
+    h = "2026-11-12"  # heutiger Lauf: db.ki_kandidaten liefert noch keine ki_version
+    z = [dict(id="fertig", text_hash="5", ki_hash="5", ki_modell=ki.GROSS, erstmals_gesehen=h)]
+    assert ki.warteschlange(z, h) == []
+    assert ki.warteschlange([_zeile("null", version=None)], h) == [("null", 3)]  # NULL in der Datenbank = Version 1
+
+
+def test_auswerten_reicht_gemerkte_durch(kidb, monkeypatch):
+    kidb.stelle("1", ki_hash="h1")
+    kidb.stelle("2", ki_hash="h2")
+    # db.ki_kandidaten liefert ki_version erst nach der Anbindung in db.py (Phase 5, Task 4): hier vorgegeben
+    monkeypatch.setattr(ki.db, "ki_kandidaten", lambda: [dict(z, ki_version=1) for z in kidb.t["jobs"].values()])
+    reihenfolge = []
+    ki.auswerten("2026-11-13", frage=lambda t, m: reihenfolge.append(t) or ki.pruefe(GUT), gemerkt={"2"})
+    assert reihenfolge == ["Text 2", "Text 1"]

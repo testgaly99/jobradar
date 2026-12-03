@@ -6,7 +6,7 @@
 
 **Architecture:** Groq liefert mit einer erweiterten Anleitung (Version 2) neue Felder; reine Regeln in `scraper/filterwerte.py` rechnen daraus und aus dem Steckbrief typisierte Filterspalten (`jobs.f_*`, `companies.eigentuemer/geschaeftsmodell`), die der Nachtlauf schreibt. Die Website filtert nur auf diesen Spalten, in `jobs` und in `ranking_stellen` gleich. Nutzerdaten (Sperrliste, Synonyme, Suchen, Abschluss) liegen in eigenen Tabellen mit RLS.
 
-**Tech Stack:** Python 3 (pytest, Attrappen), Groq `openai/gpt-oss-120b`, Next.js 16 / TypeScript (`node --test`), Supabase (Migration 021).
+**Tech Stack:** Python 3 (pytest, Attrappen), Groq `openai/gpt-oss-120b`, Next.js 16 / TypeScript (`node --test`), Supabase (Migration 033).
 
 **Spec:** `docs/superpowers/specs/2026-11-19-phase5-filter-design.md`; Antworten Q116–Q132 in `docs/fragen-und-antworten.md`.
 
@@ -21,7 +21,7 @@
 - **Ghost (Q126):** Gründe `lange_online` (offen und `erstmals_gesehen` mehr als 60 Tage zurück) und `wieder_neu` (gleiche Firma + gleicher Titel nach `norm_titel_streng` war in den letzten 180 Tagen geschlossen).
 - **Groq-Nachholen (Q122):** neue und geänderte Stellen immer zuerst; Bestand mit älterer `ki_version` danach, gemerkte zuerst, höchstens `NACHHOL_MAX` je Nacht (Wert im Protokoll begründen, Ziel: neue Stellen am Folgetag nie blockiert).
 - Nutzerdaten (Sperrliste ≤ 200 Firmen, Synonymgruppen ≤ 50 mit je ≤ 10 Begriffen, gespeicherte Suchen ≤ 30) nur für den Eigentümer, in Export und Kontolöschung enthalten.
-- Migration nur als Datei `supabase/migrations/021_filter.sql`; AGENTS.md (keine `.env`, keine Live-DB, kein Push, `Agent: Codex`).
+- Migration nur als Datei `supabase/migrations/033_filter.sql`; AGENTS.md (keine `.env`, keine Live-DB, kein Push, `Agent: Codex`).
 
 - **Gehaltsschätzung (Q133):** nur ohne eigene Angabe; Stufen Firma (≥ 2 Stellen) → ähnliche Titel DE (≥ 3), sonst keine Schätzung (kein Entgeltatlas, Q134); Median; Ähnlichkeit `aehnlichkeit` aus `scraper/titel_vergleich.py` ≥ 0,5 und gleiches `erfahrungslevel`; Text exakt „≈ <min>–<max> € (geschätzt aus <n> Anzeigen derselben Firma)“ bzw. „… ähnlicher Stellen“; im Filter nur mit `schaetzung=1`.
 
@@ -97,10 +97,10 @@
 - [ ] **Step 2–4:** FAIL → umsetzen → grün.
 - [ ] **Step 5: Commit** — „5: Gehaltsschätzung aus vorhandenen Anzeigen“ + `Agent: Codex`.
 
-### Task 4: Migration 021 und Schreiben im Nachtlauf
+### Task 4: Migration 033 und Schreiben im Nachtlauf
 
 **Files:**
-- Create: `supabase/migrations/021_filter.sql`
+- Create: `supabase/migrations/033_filter.sql`
 - Modify: `scraper/db.py` (`schreibe_filterwerte(patches)`, `schreibe_firmenwerte(patches)`, `geschlossene_notizen(tage=180)`), `scraper/run.py` (nach KI-Schritt: für alle offenen Stellen Filterwerte und Dubletten neu rechnen, nur geänderte Zeilen patchen; danach Firmenwerte), `tests/fakedb.py`, `tests/test_sql_pruefung.py`
 - Test: `tests/test_run.py`
 
@@ -113,7 +113,7 @@
 
 - [ ] **Step 1: Tests:** Lauf schreibt nur geänderte Filterwerte; fehlende Spalten → Hinweis, kein Fehler; SQL-Prüftest (idempotent, keine `anon`-Rechte auf neue Spalten, RLS an allen neuen Tabellen).
 - [ ] **Step 2–4:** FAIL → umsetzen → `py -m pytest -q` grün.
-- [ ] **Step 5: Commit** — „5: Migration 021 und Filterwerte im Nachtlauf“ + `Agent: Codex`.
+- [ ] **Step 5: Commit** — „5: Migration 033 und Filterwerte im Nachtlauf“ + `Agent: Codex`.
 
 ### Task 5: Filter in der Abfrage
 
@@ -161,5 +161,5 @@
 
 ### Task 8: Doku und Halt
 
-- [ ] `docs/STATUS.md` (Nutzer-To-dos: Migration 021), `docs/ENTSCHEIDUNGEN.md` (Spaltennamen, `NACHHOL_MAX`, Wikidata-Eigenschaften), `docs/phasen-vorarbeit.md` (Phase 5 als geplant markieren), `docs/agenten-protokoll.md`, Warteschlange Nr. 12 → `🛑`. Commit „5: Doku“ + `Agent: Codex`.
-- [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 021 ein; Claude startet einen Lauf, prüft Stichproben je Filter live (mit und ohne Rangliste, als Gast und angemeldet) und führt einen Klicktest mit Wegwerf-Konto `…@example.com` durch (Sperren, Synonym, Suche speichern, Handy-Breite); Nutzer sieht sich die Filterseite an.
+- [ ] `docs/STATUS.md` (Nutzer-To-dos: Migration 033), `docs/ENTSCHEIDUNGEN.md` (Spaltennamen, `NACHHOL_MAX`, Wikidata-Eigenschaften), `docs/phasen-vorarbeit.md` (Phase 5 als geplant markieren), `docs/agenten-protokoll.md`, Warteschlange Nr. 12 → `🛑`. Commit „5: Doku“ + `Agent: Codex`.
+- [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 033 ein; Claude startet einen Lauf, prüft Stichproben je Filter live (mit und ohne Rangliste, als Gast und angemeldet) und führt einen Klicktest mit Wegwerf-Konto `…@example.com` durch (Sperren, Synonym, Suche speichern, Handy-Breite); Nutzer sieht sich die Filterseite an.

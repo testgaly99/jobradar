@@ -46,7 +46,23 @@ class Ungueltig(Exception):
         self.roh = roh
 
 
+# Version der Anleitung: steigt sie, werden fertige Stellen nachts schrittweise neu ausgewertet (Warteschlange, Gruppe 3).
+# 1 = Zusammenfassung; 2 = dazu die Filterfelder (Phase 5).
+KI_VERSION = 2
+# So viele Bestandsstellen holt Gruppe 3 je Nacht höchstens nach. Eine Auswertung kostet rund 3.400 Tokens (Anleitung
+# ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
+# bleiben ~132.000 für neue Stellen (~39) und die Titel-Vorprüfung; neue Stellen stehen in der Schlange ohnehin vorn.
+NACHHOL_MAX = 20
 SCHLUESSEL = ("aufgaben", "rahmen", "abschluss", "erfahrung", "muss", "benefits", "studium", "taetigkeit", "sprache")
+# Neue Filterfelder: fehlen sie in der Antwort (alte Antworten, qwen-Anleitung), werden sie None.
+NEUE_FELDER = ("fuehrung", "vertrieb", "buerotage", "remote_gebiet", "workation", "variabel", "vermittler",
+               "familienunternehmen", "geschaeftsmodell", "kundenbranche")
+_NEU_ERLAUBT = {"fuehrung": ("ja", "nein"), "vertrieb": ("kein", "etwas", "ueberwiegend"),
+                "remote_gebiet": ("de", "eu", "welt"),
+                "geschaeftsmodell": ("hersteller", "zulieferer", "dienstleister", "beratung", "handel", "software", "finanz")}
+# Nach "## Kategorien" steht die Liste, getrennt durch " · " (Quelle der Wahrheit für Kundenbranchen).
+KATEGORIEN = tuple((Path(__file__).parent.parent / "data" / "kategorien.md").read_text(encoding="utf-8")
+                   .split("## Kategorien")[1].strip().split(" · "))
 MIN_GEKUERZT = 400
 
 # Ueberschriften mit Firmenwerbung oder Rechtstext. Ganze Ueberschrift (fullmatch, klein, ohne Satzzeichen am Ende),
@@ -108,10 +124,31 @@ def streiche(erg: dict) -> dict:
     return erg
 
 
+def _neue_felder(roh):
+    erg = {k: roh.get(k) for k in NEUE_FELDER}
+    for name, erlaubt in _NEU_ERLAUBT.items():
+        if erg[name] is not None and erg[name] not in erlaubt:
+            werte = ", ".join(f'"{w}"' for w in erlaubt)
+            raise Ungueltig(f"{name} ist {json.dumps(erg[name], ensure_ascii=False)}, erlaubt sind: {werte} oder null.")
+    b = erg["buerotage"]
+    if b is not None and not (type(b) is int and 0 <= b <= 5):
+        raise Ungueltig("buerotage muss eine ganze Zahl von 0 bis 5 oder null sein.")
+    for name in ("workation", "variabel", "familienunternehmen"):
+        if erg[name] not in (None, True):
+            raise Ungueltig(f"{name} ist true oder null.")
+    if erg["vermittler"] not in (None, True, False):
+        raise Ungueltig("vermittler ist true oder false.")
+    k = erg["kundenbranche"]
+    if k is not None:
+        if not isinstance(k, list) or len(k) > 3 or not all(x in KATEGORIEN for x in k):
+            raise Ungueltig("kundenbranche muss eine Liste mit höchstens 3 Einträgen aus der Kategorienliste sein.")
+    return erg
+
+
 def pruefe(roh: dict) -> dict:
     if not isinstance(roh, dict):
         raise Ungueltig("Die Antwort muss ein JSON-Objekt sein.")
-    fehlt, zuviel = [k for k in SCHLUESSEL if k not in roh], [k for k in roh if k not in SCHLUESSEL]
+    fehlt, zuviel = [k for k in SCHLUESSEL if k not in roh], [k for k in roh if k not in SCHLUESSEL + NEUE_FELDER]
     if fehlt or zuviel:
         raise Ungueltig(f"Falsche Schlüssel (fehlend: {', '.join(fehlt) or '-'}; überzählig: {', '.join(zuviel) or '-'}).")
     erg = {"aufgaben": _liste(roh, "aufgaben", 3, 5), "rahmen": _liste(roh, "rahmen", 0, 4),
@@ -123,7 +160,7 @@ def pruefe(roh: dict) -> dict:
             werte = ", ".join(f'"{w}"' for w in erlaubt)
             raise Ungueltig(f"{name} ist {json.dumps(roh[name], ensure_ascii=False)}, erlaubt sind: {werte}.")
         erg[name] = roh[name]
-    return streiche(erg)
+    return streiche({**erg, **_neue_felder(roh)})
 
 
 def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS):
@@ -292,24 +329,31 @@ def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
     return erg
 
 
-def warteschlange(zeilen, heute):
-    """[(id, gruppe)] aller Stellen ohne aktuelle Auswertung. Gruppe 1: neu (letzte 2 Tage) oder Text geaendert,
-    Gruppe 2: uebriger Rueckstand. Je Gruppe neueste zuerst, dann id."""
+def warteschlange(zeilen, heute, gemerkt=frozenset()):
+    """[(id, gruppe)] aller Stellen, die ausgewertet werden sollen. Gruppe 1: neu (letzte 2 Tage) oder Text geaendert,
+    Gruppe 2: uebriger Rueckstand, je Gruppe neueste zuerst, dann id. Gruppe 3: Auswertung aktuell, aber mit aelterer
+    Anleitung (`ki_version` fehlt/None = 1; ohne den Schluessel gibt es keine Gruppe 3), gemerkte zuerst, hoechstens
+    NACHHOL_MAX. Gruppe 3 steht immer hinter 1 und 2, auch fuer Muenchen/Remote."""
     grenze = (date.fromisoformat(heute) - timedelta(days=2)).isoformat()
     offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]  # gleicher Hash = fertig, auch bei ki_modell "fehler"
     gruppe = {z["id"]: 1 if (z["erstmals_gesehen"] or "") >= grenze or z["ki_hash"] is not None else 2 for z in offen}
+    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
+    gruppe.update({z["id"]: 3 for z in alt})
+    offen += alt
     offen.sort(key=lambda z: z["id"])
     offen.sort(key=lambda z: z["erstmals_gesehen"] or "", reverse=True)  # stabil: id-Reihenfolge bleibt
     offen.sort(key=lambda z: gruppe[z["id"]])
-    offen.sort(key=lambda z: not (z.get("remote") or _MUENCHEN.search(z.get("ort") or "")))
-    return [(z["id"], gruppe[z["id"]]) for z in offen]
+    offen.sort(key=lambda z: gruppe[z["id"]] == 3 and z["id"] not in gemerkt)  # nur Gruppe 3: gemerkte vorn
+    offen.sort(key=lambda z: (gruppe[z["id"]] == 3, not (z.get("remote") or _MUENCHEN.search(z.get("ort") or ""))))
+    schlange = [(z["id"], gruppe[z["id"]]) for z in offen]
+    return [e for e in schlange if e[1] < 3] + [e for e in schlange if e[1] == 3][:NACHHOL_MAX]
 
 
-def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic):
+def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt=frozenset()):
     """Wertet die Warteschlange mit dem grossen Modell aus, bis sie leer ist, das Tageskontingent erschoepft ist,
     Groq ausfaellt oder frist_s um ist. Eine einzelne Stelle kippt nie den Lauf."""
     start, zeilen = uhr(), db.ki_kandidaten()
-    hashes, schlange = {z["id"]: z["text_hash"] for z in zeilen}, warteschlange(zeilen, heute)
+    hashes, schlange = {z["id"]: z["text_hash"] for z in zeilen}, warteschlange(zeilen, heute, gemerkt)
     erg = {"ausgewertet": 0, "fehler": 0}
     for job_id, _ in schlange:
         if uhr() - start > frist_s:
