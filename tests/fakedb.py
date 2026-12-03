@@ -58,9 +58,6 @@ class FakeDB:
             return len(treffer)
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
-        elif method == "GET" and pfad == "laeufe":  # wie db.letzte_laeufe: neuester zuerst
-            rows = sorted(reversed(self.t["laeufe"]), key=lambda z: z["datum"], reverse=True)
-            return rows[:params["limit"]]
         elif method == "POST":
             assert "merge-duplicates" in headers["Prefer"]
             key = params["on_conflict"]
@@ -86,7 +83,8 @@ class FakeDB:
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,text_hash"):
             assert params["status"] == "eq.offen" and params["text"] == "neq."
-            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text") not in (None, "")]
+            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text") not in (None, "")
+                    and (params.get("sichtbar") != "eq.true" or z["sichtbar"])]
             rows.sort(key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows]
@@ -134,6 +132,17 @@ class FakeDB:
             if self.ohne_spalten:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.abschnitte does not exist")
             return []
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel,unternehmen":
+            assert (params["status"], params["sichtbar"], params["studium"], params["ki_modell"], params["text"]) == (
+                "eq.offen", "eq.true", "is.null", "is.null", "neq.")
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"] and z.get("text")
+                           and z.get("studium") is None and z.get("ki_modell") is None), key=lambda z: z["id"])
+            return [{k: z.get(k) for k in ("id", "titel", "unternehmen")}
+                    for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel":
+            assert params["status"] == "eq.offen" and params["sichtbar"] == "eq.true"
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
+            return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])

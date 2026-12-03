@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import json
+import random
 import time
 import contextlib
 import io
@@ -17,7 +18,7 @@ from scraper.companies import lade_unternehmen
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
-from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land
+from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land, stellenart
 from scraper.fehler import kurzfehler
 
 
@@ -34,31 +35,10 @@ def _schreibe_text(pfad, text):
         raise
 
 
-FIRMEN_BUDGET_MIN = 120  # Q366: danach keine weitere Firma; die gemeinsamen Schritte und der Bericht laufen immer
-LAUF_ZIEL_MIN = 160  # ganzer Lauf; Rest der 180 Workflow-Minuten für Installation, Gesundheit, Commit
-
-
-def _budget_min():
-    """Firmenbudget, für Tests und Läufe von Hand per FIRMEN_BUDGET_MIN; höchstens 20 min unter dem Laufziel
-    (eine Firma kann überziehen, KI und Nachrüsten brauchen Zeit)."""
-    try:
-        wert = int(os.environ.get("FIRMEN_BUDGET_MIN", FIRMEN_BUDGET_MIN))
-    except ValueError:
-        wert = FIRMEN_BUDGET_MIN
-    return max(0, min(wert, LAUF_ZIEL_MIN - 20))
-
-
-def _rotationsstart(n):
-    """Q366: Position der ersten gestern nicht erreichten Firma, aus dem letzten Laufbericht (nur eine Zahl, nie Namen)."""
-    try:
-        letzter = db.letzte_laeufe(1)
-        wert = letzter[0].get("zeitbudget", {}).get("naechster", 0) if letzter else 0
-        return wert % n if type(wert) is int and wert >= 0 and n else 0
-    except Exception:
-        print("Hinweis: Rotationsstand nicht lesbar, Start bei der ersten Firma.")
-        return 0
-
-
+# Q448/P43: Firmenabruf höchstens so lange, danach Rest auf den nächsten Lauf (nichts geschlossen), damit KI-Schritt
+# und Bericht im 180-Min.-Limit des Workflows bleiben. shortcut: KI-Fristen (2 × 60 Min.) nicht mitgerechnet,
+# bisher brauchte alles nach dem Abruf < 45 Min.; bei Abbrüchen trotz Budget gemeinsame Gesamtfrist bauen.
+FIRMEN_BUDGET_S = 75 * 60
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
@@ -166,8 +146,6 @@ def _markdown(bericht):
         if f.get("uebersprungen"):
             z.append(f"- {f['name']}: {sum(f['uebersprungen'].values())} Stellen übersprungen ("
                      + ", ".join(f"{g}: {n}" for g, n in f["uebersprungen"].items()) + "), nichts geschlossen")
-    if bericht.get("zeitbudget", {}).get("uebersprungen"):
-        z.append(f"- {bericht['zeitbudget']['uebersprungen']} Firmen übersprungen (Zeitbudget), beim nächsten Lauf zuerst")
     if bericht.get("deutsch"):
         z.append(f"- Deutschniveau nachgerüstet: {bericht['deutsch']}")
     if bericht.get("ki"):
@@ -193,7 +171,7 @@ def _logos(firmen):
         print(f"Hinweis: Logos fehlgeschlagen: {kurzfehler(e)}")
 
 
-def _ki(heute, frist_s=3600):
+def _ki(heute):
     """Groq-Auswertung und Nachfuellen nur mit Migration 009 und Schluessel; 'nein' wird immer ausgeblendet.
     Kein Schritt darf den Lauf kippen."""
     erg = {}
@@ -202,12 +180,16 @@ def _ki(heute, frist_s=3600):
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
             erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
-        schritte = [("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
+        def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
+            erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
+        schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
         if not os.environ.get("GROQ_API_KEY"):
             erg["hinweis"] = "GROQ_API_KEY fehlt, keine KI-Auswertung"
         else:
-            schritte += [("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=frist_s))),
-                         ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=frist_s))),
+            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
+                         ("ausblenden", ausblenden),
+                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600))),
+                         ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:
             try:
@@ -285,8 +267,8 @@ def _original_suche():
         return {}
 
 
-def lauf(heute, datenordner="data", uhr=time.monotonic):
-    start = uhr()
+def lauf(heute, datenordner="data"):
+    start = time.monotonic()
     datenordner = Path(datenordner)
     firmen = lade_unternehmen(datenordner / "companies.csv")
     hinweise, ausgaben = [], []
@@ -309,7 +291,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     konflikt = set(db.sync_companies(firmen))  # Stellen verweisen per FK auf companies
     if konflikt:
         # Nur die Anzahl: bericht.md ist öffentlich, die Namen stehen in der Datenbank.
-        hinweise.append(f'Firmen mit Namenskonflikt zu einer DB-Firma übersprungen: {len(konflikt)} (mit Claude prüfen).')
+        hinweise.append(f'Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: {len(konflikt)} (mit Claude prüfen).')
         firmen = [f for f in firmen if f['name'] not in konflikt]
     if not db.firmen_quellen_da():
         hinweise.append('Migration 014 offen; Ranglisten-Import übersprungen.')
@@ -325,14 +307,24 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
                 hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
-    bericht = {"stand": heute, "firmen": [], 'ranglisten_hinweise': hinweise}
+    vertagt = 0
+
+    def in_zeit():
+        nonlocal vertagt
+        ok = time.monotonic() - start <= FIRMEN_BUDGET_S
+        vertagt += not ok
+        return ok
+    # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
+    k = random.Random(heute).randrange(len(aktive)) if aktive else 0
+    erg = {f["name"]: _firma(f, heute) for f in aktive[k:] + aktive[:k] if in_zeit()}
+    bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
+    oeffentliche_firmen=list(bericht['firmen'])
     bericht['private_firmen'] = {'abgerufen': 0, 'fehler': 0}
     diagnosen_db = []
     bericht['gesundheit_db_aktuell'] = False
     bereits_abgerufen = {(f.get('ats_typ'), f.get('ats_id')) for f in aktive if f.get('ats_typ') and f.get('ats_id')}
-    reihe = [(f, 'datei') for f in aktive]  # Q366: Datei- und DB-Firmen teilen sich Budget und Rotation
     # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         private_firmen=db.db_firmen()
@@ -344,53 +336,31 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
                 privat = f.get('fuer_alle', True) is False
                 if privat and f.get('nutzer', 0) <= 0:
                     continue
+                if not in_zeit():
+                    continue
                 if f.get('ats_typ') and f.get('ats_id'):
                     bereits_abgerufen.add(portal)
-                reihe.append((f, 'privat' if privat else 'db'))
-    # Rotation: heute ab der ersten gestern nicht erreichten Firma; was das Budget nicht schafft, bleibt unberührt
-    # (nichts geschlossen, keine Bericht- oder Gesundheitszeile, also auch kein Defekt-Tag) und ist morgen zuerst dran.
-    erster, budget_s, zeilen = _rotationsstart(len(reihe)), _budget_min() * 60, {}
-    for k in range(len(reihe)):
-        if uhr() - start >= budget_s:
-            break
-        i = (erster + k) % len(reihe)
-        f, art = reihe[i]
-        if art == 'datei':
-            zeilen[i] = _firma(f, heute)
-        else:
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                zeilen[i] = _firma(f, heute)
-    fehlend = [art for i, (_, art) in enumerate(reihe) if i not in zeilen]
-    bericht['zeitbudget'] = {'naechster': (erster + len(zeilen)) % len(reihe) if reihe else 0,
-                             'uebersprungen': len(fehlend), 'uebersprungen_privat': fehlend.count('privat')}
-    if fehlend:
-        print(f"Zeitbudget erreicht: {len(fehlend)} Firmen übersprungen, beim nächsten Lauf zuerst.")  # nur die Anzahl
-    # Berichtszeilen in der bisherigen Reihenfolge: erst Dateifirmen, dann DB-Firmen
-    bericht['firmen'] = [zeilen[i] for i, (_, art) in enumerate(reihe) if art == 'datei' and i in zeilen]
-    oeffentliche_firmen=list(bericht['firmen'])
-    for i, (_, art) in enumerate(reihe):
-        if art == 'datei' or i not in zeilen:
-            continue
-        diagnosen_db.append(zeilen[i])
-        if art == 'privat':
-            bericht['private_firmen']['abgerufen'] += 1
-            bericht['private_firmen']['fehler'] += bool(zeilen[i]['fehler'])
-        else:
-            bericht['firmen'].append(zeilen[i])
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                zeile = _firma(f,heute)
+                diagnosen_db.append(zeile)
+                if privat:
+                    bericht['private_firmen']['abgerufen'] += 1
+                    bericht['private_firmen']['fehler'] += bool(zeile['fehler'])
+                else:
+                    bericht['firmen'].append(zeile)
         try:
             db.speichere_firmen_gesundheit(heute, diagnosen_db)
             bericht['gesundheit_db_aktuell'] = True
         except Exception:
             print('Zusätzliche Gesundheitsdiagnosen nicht gespeichert.')
+    if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
+        hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
     db.snapshot_nachruesten()  # nach allen Firmen
     bericht["deutsch"] = _deutsch_nachruesten()  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
     bericht["anforderungen"] = _anforderungen_nachruesten()  # Plan 6a, Task 1
-    # KI-Fristen nie über das Laufziel hinaus, damit Bericht und Rotationsstand sicher gespeichert werden
-    bericht["ki"] = _ki(heute, frist_s=min(3600, max(300, (LAUF_ZIEL_MIN * 60 - (uhr() - start)) // 2)))
+    bericht["ki"] = _ki(heute)
     bericht["nachruesten"] = _nachruesten()
     bericht["original_suche"] = _original_suche()
-    bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
+    bericht['laufzeit_min'] = round((time.monotonic() - start) / 60, 1)
     _schreibe_text(datenordner / "bericht.md", _markdown({**bericht,'firmen':oeffentliche_firmen}))
     db.speichere_lauf(bericht)
     return bericht

@@ -49,6 +49,9 @@
 - **Q456** PR #22 (Prosegur) übernehmen? Antwort: „Ja, übernehmen (Empfohlen)“ → gemerged (Prüfung „Website offline“ lief noch; künftig erst nach grünen Prüfungen).
 - **Q457** Hornbach (RSS-Feed): Optionen: „Adapter erweitern (Empfohlen)“ / „Hornbach offen lassen“. Antwort: „Adapter erweitern (Empfohlen)“ → PR #23.
 - **Q458** PR #23 übernehmen, sobald Prüfungen grün? Optionen: „Ja, nach grünen Prüfungen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, nach grünen Prüfungen (Empfohlen)“ → alle Prüfungen grün, gemerged.
+- **Q459** Nutzer im Wortlaut: „Kannst du 11b, 11c und 12 auch parallel beginnen und überall alle Basisbausteine bauen, damit alles schneller wird, aber immernoch die selbe Qualität hat?“ (gilt als neues „okay“ für 11b/11c/12, durch Claude statt Codex; 11a-Abnahme noch offen). Frage: Arbeitet Codex gerade im Checkout? Optionen: „Codex ruht (Empfohlen)“ / „Codex arbeitet gerade“. Antwort: „Codex ruht (Empfohlen)“.
+- **Q460** Frage: Phase-5-Regeln (Task 2/3/3b) schon vor der Groq-Probe (Haltepunkt nach Task 1) bauen? Optionen: „Ja, Regeln vorab (Empfohlen)“ / „Nein, erst die Probe“. Antwort: „Ja, Regeln vorab (Empfohlen)“.
+- **Q461** Frage: `main` (42 Commits, u. a. `scraper/ki.py`, `db.py`, `run.py`) lokal in `entwurf-ui` zusammenführen, kein Push? Optionen: „Ja, lokal zusammenführen (Empfohlen)“ / „Nein, später“. Antwort: „Ja, lokal zusammenführen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 

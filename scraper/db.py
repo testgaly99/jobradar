@@ -293,11 +293,11 @@ def ki_spalten_da():
 
 
 def ki_kandidaten():
-    """Offene Stellen mit nicht-leerem Text, seitenweise gelesen."""
+    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent)."""
     zeilen = []
     while True:
-        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen", "status": "eq.offen",
-                                           "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
+        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote",
+                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
@@ -317,6 +317,52 @@ def speichere_ki(job_id, ergebnis, modell, text_hash):
         patch["ki"] = {k: v for k, v in ergebnis.items() if k not in ("studium", "taetigkeit")}
         patch["studium"], patch["taetigkeit"] = ergebnis["studium"], ergebnis["taetigkeit"]
     _req("PATCH", "jobs", params={"id": f"eq.{job_id}"}, json=patch)
+
+
+def titel_kandidaten():
+    """Offene, sichtbare Stellen mit Text, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
+    return _alle_zeilen("jobs", {"select": "id,titel,unternehmen", "status": "eq.offen", "sichtbar": "eq.true",
+                                 "studium": "is.null", "ki_modell": "is.null", "text": "neq.", "order": "id"})
+
+
+def speichere_titel(ids, nein):
+    """Ergebnis der Titel-Vorprüfung: immer ki_modell='titel', bei „nein“ zusätzlich studium='nein'.
+    Nur Stellen ohne volle Auswertung (ki_modell is null)."""
+    patch = {"ki_modell": "titel", **({"studium": "nein"} if nein else {})}
+    for i in range(0, len(ids), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(ids[i:i + CHUNK]), "ki_modell": "is.null"}, json=patch)
+
+
+def _mit_bewerbung(ids):
+    """Die Stellen-IDs aus ids, zu denen es eine Bewerbung gibt (auch „Gemerkt“)."""
+    mit_bewerbung = set()
+    for i in range(0, len(ids), CHUNK):
+        angefragt = ids[i:i + CHUNK]
+        offset = 0
+        while True:
+            r = _objektliste(_req("GET", "applications", params={
+                "select": "job_id", "job_id": _in(angefragt), "order": "job_id",
+                "limit": SEITE, "offset": offset,
+            }), "Bewerbungsantwort")
+            for a in r:
+                if not isinstance(a.get("job_id"), str) or a["job_id"] not in angefragt:
+                    raise ValueError("Ungültige Bewerbungszuordnung")
+                mit_bewerbung.add(a["job_id"])
+            if len(r) < SEITE:
+                break
+            offset += len(r)
+    return mit_bewerbung
+
+
+def titel_ausblenden(ausgeschlossen):
+    """Offene, sichtbare Stellen, deren Titel `ausgeschlossen` trifft, ausblenden (P41: Titelliste wirkt auch auf den
+    Bestand). Stellen mit Bewerbung bleiben. Gibt die Anzahl zurück."""
+    treffer = [z["id"] for z in _alle_zeilen("jobs", {"select": "id,titel", "status": "eq.offen", "sichtbar": "eq.true",
+                                                       "order": "id"}) if ausgeschlossen(z.get("titel") or "")]
+    weg = [i for i in treffer if i not in _mit_bewerbung(treffer)] if treffer else []
+    for i in range(0, len(weg), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(weg[i:i + CHUNK])}, json={"sichtbar": False})
+    return len(weg)
 
 
 def nein_ausblenden():
@@ -486,6 +532,7 @@ def sync_companies(firmen):
     mit_herkunft = herkunft_da()
     mit_sichtbarkeit = mit_herkunft and zusatzfirmen_da()
     konflikt = []
+    privat_ids = {}
     if mit_herkunft:
         # Gleicher Name wie eine DB-Firma, aber anderes oder fehlendes Portal: nur diese Dateizeile
         # überspringen. Ein Abbruch würde jede Nacht alle Firmen stoppen.
@@ -495,7 +542,20 @@ def sync_companies(firmen):
             if alt and not (mit_sichtbarkeit and firma.get('ats_typ') and firma.get('ats_id')
                             and firma['ats_typ']==alt.get('ats_typ') and firma['ats_id']==alt.get('ats_id')):
                 konflikt.append(firma['name'])
+        # Gleiches Portal unter mehreren Namen (ein Konzern aus mehreren Listen, z. B. „Bayer AG“/„BAYER“):
+        # die Datenbank erlaubt ein Portal nur unter einem Namen und bräche sonst den ganzen Lauf ab.
+        # shortcut: der erste Name in companies.csv gewinnt; Ranglisten der übrigen Namen fehlen an seinen Stellen, Upgrade: Namens-Aliasse.
+        belegt = {(f.get('ats_typ'), f.get('ats_id')): n for n, f in privat.items() if f.get('ats_typ') and f.get('ats_id')}
+        for firma in firmen:
+            if firma['name'] not in konflikt and firma.get('ats_typ') and firma.get('ats_id') and \
+                    belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
+                konflikt.append(firma['name'])
+                # Die übersprungene Zeile hielt in der DB oft die Wikidata-Kennung, die jetzt der gewählte Name trägt (409 23505).
+                _req('PATCH','companies',params={'name':'eq.'+firma['name'],'herkunft':'eq.datei','wikidata_id':'not.is.null'},
+                     json={'wikidata_id':None})
         firmen = [f for f in firmen if f['name'] not in konflikt]
+        # Private Daten bleiben unberührt: hält eine Privatfirma die Kennung, schreibt die Dateizeile keine.
+        privat_ids = {f['wikidata_id']: n for n, f in privat.items() if f.get('wikidata_id')}
     zeilen = [{
         "name": f["name"], "careers_url": f["careers_url"], "ats_typ": f["ats_typ"], "ats_id": f["ats_id"],
         "mitarbeitende_ca": zahl(f["mitarbeitende_ca"]), "groesse_klasse": f["groesse_klasse"],
@@ -506,6 +566,12 @@ def sync_companies(firmen):
         **({k: f.get(k) or (list() if k == 'quellen' else 'aktiv' if k == 'status' else None)
             for k in ('website', 'wikidata_id', 'quellen', 'status', 'status_grund')} if erweitert else {}),
     } for f in firmen]
+    # Zeilen ohne Wikidata-Kennung zuerst: wandert eine Kennung zwischen zwei Dateifirmen, ist sie frei,
+    # bevor die neue Zeile sie nimmt (Unique-Index prüft je Zeile). shortcut: ein Ringtausch A↔B scheitert weiter, Upgrade: Freigabe in sync_dateifirmen.
+    for z in zeilen:
+        if privat_ids.get(z.get('wikidata_id'), z['name']) != z['name']:
+            z['wikidata_id'] = None
+    zeilen.sort(key=lambda z: bool(z.get('wikidata_id')))
     if mit_herkunft:
         if zeilen:
             _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})
@@ -572,22 +638,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
-    mit_bewerbung = set()
-    for i in range(0, len(fehlend), CHUNK):
-        angefragt = fehlend[i:i + CHUNK]
-        offset = 0
-        while True:
-            r = _objektliste(_req("GET", "applications", params={
-                "select": "job_id", "job_id": _in(angefragt), "order": "job_id",
-                "limit": SEITE, "offset": offset,
-            }), "Bewerbungsantwort")
-            for a in r:
-                if not isinstance(a.get("job_id"), str) or a["job_id"] not in angefragt:
-                    raise ValueError("Ungültige Bewerbungszuordnung")
-                mit_bewerbung.add(a["job_id"])
-            if len(r) < SEITE:
-                break
-            offset += len(r)
+    mit_bewerbung = _mit_bewerbung(fehlend)
     # Erst nach allen kritischen Schutzlesungen schreiben; keine HTTP-Transaktion behaupten.
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):

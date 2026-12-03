@@ -637,3 +637,86 @@ def test_pruefe_streicht_muss_das_schon_in_erfahrung_steht():
     r = ki.pruefe({**GUT, "erfahrung": "Multiple years hands-on experience in robotics, defence tech",
                    "muss": ["multiple years hands-on experience in robotics", "ROS2", "Robotics"]})
     assert r["muss"] == ["ROS2", "Robotics"]
+
+
+# Titel-Vorprüfung (Plan 2026-12-03, P41): ein Bündel Titel je Anfrage
+TITEL = [("Paketzusteller (m/w/d)", "DHL"), ("Data Engineer", "Acme"), ("Servicemanager Post", "DHL")]
+
+
+def test_titel_buendel_eigener_prompt_und_reihenfolge():
+    post = poster(Antwort(content='{"1": "nein", "2": "ja", "3": "unklar"}'))
+    assert ki.titel_buendel(TITEL, post=post, schlaf=lambda s: None) == ["nein", "ja", "unklar"]
+    body = post.aufrufe[0]["json"]
+    assert body["model"] == ki.GROSS and body["messages"][0]["content"] == ki.PROMPT_TITEL
+    assert body["messages"][1]["content"] == "1. Paketzusteller (m/w/d) | DHL\n2. Data Engineer | Acme\n3. Servicemanager Post | DHL"
+
+
+@pytest.mark.parametrize("roh", [
+    "kein json", '["nein"]', '{"1": "nein", "2": "ja"}',  # fehlende Nummer
+    '{"1": "nein", "2": "ja", "3": "vielleicht"}', '{"1": "nein", "2": "ja", "3": "ja", "4": "ja"}',
+])
+def test_titel_buendel_ungueltig(roh):
+    with pytest.raises(ki.Ungueltig):
+        ki.titel_buendel(TITEL, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
+
+
+def test_titel_buendel_zu_lang():
+    with pytest.raises(ValueError):
+        ki.titel_buendel([("x" * 200, "y")] * 100, post=poster(), schlaf=lambda s: None)
+
+
+def test_warteschlange_muenchen_umland_remote_zuerst():
+    h = "2026-11-12"
+    z = [dict(id="berlin", text_hash="1", ki_hash=None, erstmals_gesehen=h, ort="Berlin", remote=False),
+         dict(id="garching", text_hash="2", ki_hash=None, erstmals_gesehen="2026-11-01", ort="Garching bei München", remote=False),
+         dict(id="remote", text_hash="3", ki_hash=None, erstmals_gesehen="2026-11-01", ort="Hamburg", remote=True),
+         dict(id="muc", text_hash="4", ki_hash=None, erstmals_gesehen=h, ort="Munich, Germany", remote=False),
+         dict(id="haarlem", text_hash="5", ki_hash=None, erstmals_gesehen=h, ort="Haarlem", remote=False)]
+    assert [i for i, _ in ki.warteschlange(z, h)] == ["muc", "garching", "remote", "berlin", "haarlem"]
+
+
+def test_auswerten_nur_sichtbare(kidb):
+    kidb.stelle("1")
+    kidb.stelle("2", sichtbar=False)
+    assert ki.auswerten("2026-11-12", frage=lambda t, m: GUT)["ausgewertet"] == 1
+    assert kidb.t["jobs"]["2"]["ki_hash"] is None
+
+
+def test_titel_vorpruefung(kidb):
+    for i, titel in enumerate(["Paketzusteller", "Data Engineer", "Leiter Frische", "Kassierer", "Jurist"], 1):
+        kidb.stelle(str(i), titel=titel)
+    kidb.stelle("6", titel="schon ausgewertet", ki_modell=ki.GROSS, studium="ja")
+    buendel = []
+
+    def frage(eintraege):
+        buendel.append([t for t, _ in eintraege])
+        return [{"Paketzusteller": "nein", "Kassierer": "nein", "Data Engineer": "ja"}.get(t, "unklar") for t, _ in eintraege]
+    assert ki.titel_vorpruefung(frage=frage, groesse=2) == {"titel_geprueft": 5, "titel_nein": 2}
+    assert len(buendel) == 3 and "schon ausgewertet" not in sum(buendel, [])
+    j = kidb.t["jobs"]
+    assert (j["1"]["studium"], j["1"]["ki_modell"], j["4"]["studium"]) == ("nein", "titel", "nein")
+    assert (j["2"].get("studium"), j["2"]["ki_modell"], j["3"]["ki_modell"]) == (None, "titel", "titel")
+    assert j["1"]["ki_hash"] is None  # volle Auswertung bleibt möglich (Whitelist-Firmen)
+
+
+def test_titel_vorpruefung_grenzen(kidb):
+    for i in range(5):
+        kidb.stelle(str(i), titel=f"T{i}")
+    aufrufe = []
+
+    def frage(eintraege):
+        aufrufe.append(len(eintraege))
+        if len(aufrufe) == 1:
+            raise ki.Ungueltig("kaputt")  # Bündel gilt als geprüft (unklar), sonst hinge es jede Nacht fest
+        raise ki.Erschoepft(ki.GROSS)
+    assert ki.titel_vorpruefung(frage=frage, groesse=2, max_buendel=5) == {"titel_geprueft": 2, "titel_nein": 0}
+    assert aufrufe == [2, 2] and kidb.t["jobs"]["0"]["ki_modell"] == "titel" and kidb.t["jobs"]["2"]["ki_modell"] is None
+    assert ki.titel_vorpruefung(frage=lambda e: ["ja"] * len(e), groesse=1, max_buendel=2)["titel_geprueft"] == 2
+
+
+def test_titel_vorpruefung_teilt_lange_buendel(kidb):
+    for i in range(3):
+        kidb.stelle(str(i), titel="x" * 5000)
+    groessen = []
+    ki.titel_vorpruefung(frage=lambda e: groessen.append(len(e)) or ["ja"] * len(e))
+    assert groessen == [2, 1]

@@ -21,6 +21,8 @@ PROMPTS = {m: (Path(__file__).parent / datei).read_text(encoding="utf-8")
            for m, datei in ((GROSS, "ki_prompt.md"), (QWEN, "ki_prompt_qwen.md"))}
 # Teil C (Firma/Titel aus eingefuegter Anzeige): eigener kurzer Prompt, bisher nur fuer das grosse Modell geprueft
 PROMPTS_FIRMA = {GROSS: (Path(__file__).parent / "ki_prompt_firma.md").read_text(encoding="utf-8")}
+# Titel-Vorprüfung (Plan 2026-12-03, P41): Studium ja/nein/unklar nur aus dem Titel, viele Titel je Anfrage
+PROMPT_TITEL = (Path(__file__).parent / "ki_prompt_titel.md").read_text(encoding="utf-8")
 # qwen lehnt bei Groq (Free Tier) Anfragen ab, deren erwartete Ausgabe ueber 1000 Tokens/Minute liegt
 MAX_AUSGABE = {QWEN: 600}  # ohne Denken reichen ~250-400 Tokens; die Grenze zaehlt voll gegen das Minutenlimit
 
@@ -224,6 +226,72 @@ def firma_titel(text, modell=GROSS, post=requests.post, schlaf=time.sleep):
     return (j["firma"] or "").strip() or None, (j["titel"] or "").strip() or None
 
 
+def titel_buendel(eintraege, modell=GROSS, post=requests.post, schlaf=time.sleep):
+    """[(titel, firma)] -> ['ja'|'nein'|'unklar'] in derselben Reihenfolge, eine Groq-Anfrage. Passt die Antwort nicht
+    Nummer für Nummer, ist das ganze Bündel ungültig (nichts teilweise übernehmen)."""
+    text = "\n".join(f"{i}. {' '.join(t.split())} | {' '.join(f.split())}" for i, (t, f) in enumerate(eintraege, 1))
+    if len(text) > MAX_ZEICHEN:
+        raise ValueError("Titel-Bündel zu groß")  # anfrage() würde still kürzen und Nummern verlieren
+    roh = anfrage(text, modell, post, schlaf, prompts={GROSS: PROMPT_TITEL})[0]
+    try:
+        j = json.loads(roh)
+    except (ValueError, TypeError) as e:
+        raise Ungueltig("Die Antwort ist kein gültiges JSON.", roh) from e
+    nummern = [str(i) for i in range(1, len(eintraege) + 1)]
+    if not isinstance(j, dict) or set(j) != set(nummern):
+        raise Ungueltig("Die Nummern passen nicht zum Bündel.", roh)
+    werte = [j[n] for n in nummern]
+    if not set(werte) <= {"ja", "nein", "unklar"}:
+        raise Ungueltig("Nur ja, nein oder unklar erlaubt.", roh)
+    return werte
+
+
+# Q442/Q445: volle Auswertung zuerst für München mit Umland und Remote (nur Reihenfolge, kein Filter)
+_MUENCHEN = re.compile(
+    r"\b(?:München|Munich|Muenchen|Garching|Unterföhring|Ismaning|Unterschleißheim|Oberschleißheim|Grünwald|Pullach"
+    r"|Planegg|Martinsried|Gräfelfing|Gilching|Gauting|Germering|Starnberg|Oberhaching|Taufkirchen|Ottobrunn|Neubiberg"
+    r"|Aschheim|Feldkirchen|Haar|Kirchheim bei München|Dornach|Hallbergmoos|Freising|Erding|Dachau|Fürstenfeldbruck"
+    r"|Puchheim|Höhenkirchen-Siegertsbrunn|Weßling|Oberpfaffenhofen)\b", re.I)
+
+
+def _buendel(zeilen, groesse):
+    """Bündel zu höchstens `groesse` Titeln, die zusammen unter MAX_ZEICHEN bleiben."""
+    teil, laenge = [], 0
+    for z in zeilen:
+        n = len(z.get("titel") or "") + len(z.get("unternehmen") or "") + 10
+        if teil and (len(teil) == groesse or laenge + n > MAX_ZEICHEN):
+            yield teil
+            teil, laenge = [], 0
+        teil.append(z)
+        laenge += n
+    if teil:
+        yield teil
+
+
+def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
+    """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
+    blendet aus, Whitelist bleibt), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
+    hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
+    erg = {"titel_geprueft": 0, "titel_nein": 0}
+    for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
+        if nr >= max_buendel:
+            break
+        try:
+            werte = frage([(z.get("titel") or "", z.get("unternehmen") or "") for z in teil])
+        except (Erschoepft, GroqWeg) as e:
+            print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+            break
+        except (Ungueltig, ValueError) as e:
+            print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}), als unklar vermerkt.")
+            werte = ["unklar"] * len(teil)
+        nein = [z["id"] for z, w in zip(teil, werte) if w == "nein"]
+        db.speichere_titel(nein, nein=True)
+        db.speichere_titel([z["id"] for z, w in zip(teil, werte) if w != "nein"], nein=False)
+        erg["titel_geprueft"] += len(teil)
+        erg["titel_nein"] += len(nein)
+    return erg
+
+
 def warteschlange(zeilen, heute):
     """[(id, gruppe)] aller Stellen ohne aktuelle Auswertung. Gruppe 1: neu (letzte 2 Tage) oder Text geaendert,
     Gruppe 2: uebriger Rueckstand. Je Gruppe neueste zuerst, dann id."""
@@ -233,6 +301,7 @@ def warteschlange(zeilen, heute):
     offen.sort(key=lambda z: z["id"])
     offen.sort(key=lambda z: z["erstmals_gesehen"] or "", reverse=True)  # stabil: id-Reihenfolge bleibt
     offen.sort(key=lambda z: gruppe[z["id"]])
+    offen.sort(key=lambda z: not (z.get("remote") or _MUENCHEN.search(z.get("ort") or "")))
     return [(z["id"], gruppe[z["id"]]) for z in offen]
 
 
