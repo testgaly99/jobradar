@@ -45,6 +45,9 @@
 - **Q452** Täglichen Lauf heute von Hand auf GitHub starten? Optionen: „Ja, jetzt starten (Empfohlen)“ / „Nein, bis morgen warten“. Antwort: „Ja, jetzt starten (Empfohlen)“ → Lauf 47098609480.
 - **Q453** Nutzer: „Was für weitere Arbeitspakete kannst du in der Zwischenzeit abarbeiten?“ Frage: Welches Paket parallel? Optionen: „P42 Auslandsstellen (Empfohlen)“ / „11a-Abnahme (Codex-Paket)“ / „Karriereseiten Prosegur/Hornbach“ / „MWG-Durchsicht“. Antwort: „P42 Auslandsstellen (Empfohlen)“.
 - **Q454** P42: Wie den Ort ermitteln? Optionen: „Kleine Probe auf GitHub (Empfohlen)“ / „Ich schaue selbst nach“ / „Bis morgen abwarten“. Antwort: „Kleine Probe auf GitHub (Empfohlen)“. Danach PR #21 übernehmen + starten? „Ja, übernehmen + starten (Empfohlen)“ → Lauf 47100548791: alle 9 fremdsprachigen Stellen in Möckmühl, DE.
+- **Q455** Nächstes Paket während des Laufs? Optionen: „SmartRecruiters-Prüfung (Empfohlen)“ / „Karriereseiten Prosegur/Hornbach“ / „MWG-Durchsicht“ / „Pause bis Laufende“. Antwort: „Karriereseiten Prosegur/Hornbach“.
+- **Q456** PR #22 (Prosegur) übernehmen? Antwort: „Ja, übernehmen (Empfohlen)“ → gemerged (Prüfung „Website offline“ lief noch; künftig erst nach grünen Prüfungen).
+- **Q457** Hornbach (RSS-Feed): Optionen: „Adapter erweitern (Empfohlen)“ / „Hornbach offen lassen“. Antwort: „Adapter erweitern (Empfohlen)“ → PR #23.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
