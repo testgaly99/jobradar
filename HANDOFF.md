@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert: 2026-12-03 ca. 10:30 (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Claude (03.12.: Täglicher Lauf auf `main` repariert P38/PR #14+#15; Abnahme Nr. 14: SQL 029 grün, Code geprüft, Befunde P39, 20 Hand-Links mit Kategorie/Herausgeber live). Davor: Workday-Nachprüfung Q412–Q421, P35 erledigt, entwurf-ui hochgeladen, kein Merge. Gemeinsame MWG-/Skill-Durchsicht mit dem Nutzer weiter offen (Termin 01.12. verstrichen).
+Zuletzt aktualisiert: 2026-12-03 ca. 14:30 (Europe/Berlin). Zweig: `entwurf-ui`. Letzter Agent: Claude (03.12. nachmittags: PR #16, #19–#23 in `main`: Groq-Titel-Vorprüfung, Zeitbudget 75 Min. (P43), Ort-Probe P42 geklärt, Prosegur/Hornbach-Portale + RSS-Feeds (P40); Q448–Q458; Merge jetzt durch Claude nach Klick-OK (Q449). **Beim Start zuerst:** Ergebnis Lauf 47098609480 prüfen (`gh run view 47098609480`), siehe Abschnitt 6.) Davor: Claude (03.12.: Täglicher Lauf auf `main` repariert P38/PR #14+#15; Abnahme Nr. 14: SQL 029 grün, Code geprüft, Befunde P39, 20 Hand-Links mit Kategorie/Herausgeber live). Davor: Workday-Nachprüfung Q412–Q421, P35 erledigt, entwurf-ui hochgeladen, kein Merge. Gemeinsame MWG-/Skill-Durchsicht mit dem Nutzer weiter offen (Termin 01.12. verstrichen).
 
 ## 1. The Goal
 
