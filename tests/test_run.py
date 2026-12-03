@@ -177,7 +177,7 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: fristen.append(("nachfuellen", k.get("frist_s"))) or 1)
     ki_ = run.lauf("2026-11-07", d)["ki"]
     assert fristen == [("auswerten", 3600), ("nachfuellen", 3600)]  # vorhandenes Schrittbudget auch beim Nachfüllen
-    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0}
+    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0}
     assert "ausgewertet: 2" in (d / "bericht.md").read_text(encoding="utf-8")
 
 

@@ -17,7 +17,7 @@ from scraper.companies import lade_unternehmen
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
-from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land
+from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land, stellenart
 from scraper.fehler import kurzfehler
 
 
@@ -175,7 +175,9 @@ def _ki(heute):
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
             erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
-        schritte = [("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
+        def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
+            erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
+        schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
         if not os.environ.get("GROQ_API_KEY"):
             erg["hinweis"] = "GROQ_API_KEY fehlt, keine KI-Auswertung"
         else:

@@ -292,6 +292,38 @@ def speichere_ki(job_id, ergebnis, modell, text_hash):
     _req("PATCH", "jobs", params={"id": f"eq.{job_id}"}, json=patch)
 
 
+def _mit_bewerbung(ids):
+    """Die Stellen-IDs aus ids, zu denen es eine Bewerbung gibt (auch „Gemerkt“)."""
+    mit_bewerbung = set()
+    for i in range(0, len(ids), CHUNK):
+        angefragt = ids[i:i + CHUNK]
+        offset = 0
+        while True:
+            r = _objektliste(_req("GET", "applications", params={
+                "select": "job_id", "job_id": _in(angefragt), "order": "job_id",
+                "limit": SEITE, "offset": offset,
+            }), "Bewerbungsantwort")
+            for a in r:
+                if not isinstance(a.get("job_id"), str) or a["job_id"] not in angefragt:
+                    raise ValueError("Ungültige Bewerbungszuordnung")
+                mit_bewerbung.add(a["job_id"])
+            if len(r) < SEITE:
+                break
+            offset += len(r)
+    return mit_bewerbung
+
+
+def titel_ausblenden(ausgeschlossen):
+    """Offene, sichtbare Stellen, deren Titel `ausgeschlossen` trifft, ausblenden (P41: Titelliste wirkt auch auf den
+    Bestand). Stellen mit Bewerbung bleiben. Gibt die Anzahl zurück."""
+    treffer = [z["id"] for z in _alle_zeilen("jobs", {"select": "id,titel", "status": "eq.offen", "sichtbar": "eq.true",
+                                                       "order": "id"}) if ausgeschlossen(z.get("titel") or "")]
+    weg = [i for i in treffer if i not in _mit_bewerbung(treffer)] if treffer else []
+    for i in range(0, len(weg), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(weg[i:i + CHUNK])}, json={"sichtbar": False})
+    return len(weg)
+
+
 def nein_ausblenden():
     """Blendet offene Stellen mit studium=nein aus, außer bei Whitelist-Firmen (Migration 011). Gibt die Anzahl zurück.
     Ohne Migration 011: alte Regel ohne Whitelist."""
@@ -565,22 +597,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
-    mit_bewerbung = set()
-    for i in range(0, len(fehlend), CHUNK):
-        angefragt = fehlend[i:i + CHUNK]
-        offset = 0
-        while True:
-            r = _objektliste(_req("GET", "applications", params={
-                "select": "job_id", "job_id": _in(angefragt), "order": "job_id",
-                "limit": SEITE, "offset": offset,
-            }), "Bewerbungsantwort")
-            for a in r:
-                if not isinstance(a.get("job_id"), str) or a["job_id"] not in angefragt:
-                    raise ValueError("Ungültige Bewerbungszuordnung")
-                mit_bewerbung.add(a["job_id"])
-            if len(r) < SEITE:
-                break
-            offset += len(r)
+    mit_bewerbung = _mit_bewerbung(fehlend)
     # Erst nach allen kritischen Schutzlesungen schreiben; keine HTTP-Transaktion behaupten.
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):

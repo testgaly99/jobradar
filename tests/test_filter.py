@@ -1,6 +1,6 @@
 import pytest
 
-from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant
+from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, stellenart
 
 
 @pytest.mark.parametrize("titel,ort,remote", [
@@ -35,6 +35,16 @@ from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant
     ("Service Techniker (m/w/d)", "Berlin", False),
     ("Nachwuchsführungskraft (w/m/d)", "Berlin", False),
     ("Elektronikentwickler Hardware", "Berlin", False),
+    # Studiums-Stellen in denselben Bereichen wie die neuen Ausschlusswörter (P41)
+    ("Leiter Kommissionierung (m/w/d)", "Berlin", False),
+    ("Lagerleiter (m/w/d)", "Berlin", False),
+    ("Produktionsplaner (m/w/d)", "Berlin", False),
+    ("Produktionsleiterin", "Berlin", False),
+    ("Projektmanager Zustellnetz (m/w/d)", "Berlin", False),
+    ("Ingenieur Sortieranlagen", "Berlin", False),
+    ("Key Account Manager Kurierdienste", "Berlin", False),
+    ("Referent Sicherheitstechnik", "Berlin", False),
+    ("Servicemanager (m/w/d) Premiumkundenservice Post", "München", False),
 ])
 def test_bleibt(titel, ort, remote):
     assert ist_relevant(titel, ort, remote) == (True, "")
@@ -70,6 +80,12 @@ def test_werkstudent():
     "Elektroniker für Betriebstechnik (m/w/d)", "Industrieelektronikerin", "Servicemonteur (m/w/d)", "Monteurin",
     "Lagerist (m/w/d)", "Fachlageristin", "LKW-Fahrer (m/w/d)", "Auslieferungsfahrer", "Fahrer/in", "Fahrerin Shuttle", "Fahrer (m/w/d)",
     "Schülerjob dm-Markt (w/m/d)",
+    # P41: Logistik, Produktion, Bahn, Sicherheit
+    "Paketzusteller (m/w/d)", "Paketzusteller - Milbertshofen (m/w/d)", "Zusteller (m/w/d)", "Verbundzustellerin",
+    "Postbote (m/w/d)", "Kommissionierer (m/w/d)", "Kommissioniererin", "Lagermitarbeiter (m/w/d)", "Lagerhelferin",
+    "Lagerarbeiter", "Produktionshelfer (m/w/d)", "Produktionsmitarbeiterin", "Paketsortierer (m/w/d)", "Sortierkraft",
+    "Pflegehelfer (m/w/d)", "Küchenhilfe", "Lokführer (m/w/d)", "Triebfahrzeugführerin", "Zugbegleiter (m/w/d)",
+    "Sicherheitsmitarbeiter (m/w/d)", "Sicherheitskraft", "Hausmeister (m/w/d)",
 ])
 def test_stellenart_raus(titel):
     ok, grund = ist_relevant(titel, "Berlin", False)
@@ -133,3 +149,8 @@ def test_remote_weltweit_bleibt(ort):
                                         ("Remote - Canada", True), ("Global Ventures, New York", True)])
 def test_remote_mit_land_oder_ohne_kennzeichen_raus(ort, remote):
     assert ist_relevant("Engineer", ort, remote) == (False, "Ausland")
+
+
+def test_stellenart_nur_titel():
+    assert stellenart("Paketzusteller (m/w/d)") == "paketzusteller"
+    assert stellenart("Data Engineer") is None

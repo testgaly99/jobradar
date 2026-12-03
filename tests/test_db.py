@@ -228,6 +228,16 @@ def test_speichere_ki_fehler_ohne_ergebnis(fake):
     assert "studium" not in z
 
 
+def test_titel_ausblenden_ohne_bewerbung(fake):
+    stelle(fake, "acme:1", titel="Paketzusteller (m/w/d)")
+    stelle(fake, "acme:2", titel="Data Engineer")
+    stelle(fake, "acme:3", titel="Zusteller (m/w/d)")  # gemerkt: bleibt
+    stelle(fake, "acme:4", titel="Zusteller", status="geschlossen")
+    fake.t["applications"].append("acme:3")
+    assert db.titel_ausblenden(lambda t: "zusteller" in t.lower()) == 1
+    assert [z["sichtbar"] for z in fake.t["jobs"].values()] == [False, True, True, True]
+
+
 def test_nein_ausblenden_ruft_rpc(fake):
     stelle(fake, "acme:1", studium="nein")
     stelle(fake, "acme:2", studium="nein")
