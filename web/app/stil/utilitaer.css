@@ -228,5 +228,8 @@
 .vorbereiten-dialog { border: var(--karte-rand); color: var(--color-ink); background: var(--color-paper); }
 .vorbereiten-dialog::backdrop { background: var(--dialog-hintergrund); }
 
+/* Ranglisten: eingetragene Liste ganz grau, auch die Links (sonst gewinnt die Linkfarbe aus globals.css) */
+.eingetragen a { color: var(--color-muted); }
+
 /* 11b Bewerbungsformular */
 .kaesten[data-alle="false"] .kasten-extra { display: none; }
