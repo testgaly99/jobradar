@@ -181,7 +181,9 @@ def _ki(heute):
         if not os.environ.get("GROQ_API_KEY"):
             erg["hinweis"] = "GROQ_API_KEY fehlt, keine KI-Auswertung"
         else:
-            schritte += [("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600))),
+            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
+                         ("ausblenden", ausblenden),
+                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600))),
                          ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:

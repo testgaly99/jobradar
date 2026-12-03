@@ -57,7 +57,7 @@ Wichtigste Filter, in dieser Reihenfolge:
 4. **Tokensparend.**
    - Das Scraping läuft als normales Programm ohne KI.
    - KI nur dort, wo Regeln nicht reichen.
-   - Jede Stelle wird höchstens einmal ausgewertet, und nur neu, wenn sich ihr Text ändert.
+   - Jede Stelle wird höchstens einmal ausgewertet, und nur neu, wenn sich ihr Text ändert. Die kurze Titel-Vorprüfung in Bündeln zählt nicht als Auswertung (Q444, 2026-12-03).
    - Auch in unserer Zusammenarbeit: kurze Zusammenfassungen, Status in Dateien (Abschnitt 8).
 5. **Legal und fair scrapen.**
    - Nur offizielle Karriereseiten bzw. deren Bewerbermanagement-Systeme. **Kein** Scraping von Stepstone, LinkedIn, Indeed, Glassdoor, kununu o. Ä.
