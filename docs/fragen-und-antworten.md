@@ -74,6 +74,9 @@
 - **Q480** (03.12. nach /clear) PR #27 (CI grün: Website/Python offline, Vercel-Vorschau) in main übernehmen? Optionen: „Übernehmen (Recommended)“ / „Noch nicht“. Antwort: „Übernehmen (Recommended)“ → Merge 93fa6d2, Vercel live „Deployment has completed“.
 - **Q481** (03.12. spät) Nach erneutem Fehlschlag einer Hand-Liste: Woher echte Beispiel-Layouts für die Listen-Erkennung? Optionen: „Meine Kopien (Recommended)“ / „Einmal per GitHub abrufen“ / „Nur aus deinem Wissen“. Antwort (Freitext): Nutzer kopiert die Listen in den Chat, Claude wertet sie aus. Wortlaut und Details nur im privaten Repo.
 - **Q482** (03.12. spät) Ablauf Hand-Listen über den Chat, ohne Code-Umbau? Optionen: „Ja, so machen (Recommended)“ / „Zusätzlich Code robuster“. Antwort: „Ja, so machen (Recommended)“. Details nur im privaten Repo.
+- **Q483** (03.12. spät) Hand-Liste ohne Ränge scheitert in der Vorschau („Keine verlässlichen Einträge“, Groq-Weg). Optionen: „Regel für alphabetische Namenslisten (Recommended)“ (kleine Code-Änderung: reine, alphabetische Namenszeilen ab 10 direkt ohne Groq und ohne Rang; eigener PR) / „Erst nochmal versuchen“ / „In kleinen Teilen einfügen“. Antwort: „Regel ohne KI (Recommended)“.
+- **Q484** (03.12. spät) Zweig `live-namensliste` (c802757, 640/640 Tests) hochladen und PR öffnen? Optionen: „Ja, hochladen (Recommended)“ / „Noch nicht“. Antwort: „Ja, hochladen (Recommended)“. → PR #28, alle Prüfungen grün.
+- **Q485** (03.12. spät) PR #28 übernehmen (Merge, danach live)? Optionen: „Übernehmen (Recommended)“ / „Noch nicht“. Antwort: „Übernehmen (Recommended)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
