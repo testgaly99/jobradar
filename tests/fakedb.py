@@ -131,6 +131,10 @@ class FakeDB:
             if self.ohne_spalten:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.abschnitte does not exist")
             return []
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel":
+            assert params["status"] == "eq.offen" and params["sichtbar"] == "eq.true"
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
+            return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])

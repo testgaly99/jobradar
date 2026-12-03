@@ -16,6 +16,11 @@ _TITEL_STAEMME = (
     # nicht-akademische Berufe: der Nutzer will nur Stellen mit Studium
     "Warenverräumer", "Reinigungskr[aä]ft", "Filialleit", "Servicekr[aä]ft", r"\w*Mechatroniker", r"\w*Elektroniker",
     r"\w*Monteur", r"\w*Lagerist", "Schülerjob",
+    # P41 (03.12.2026): nie „Kurier“ (Kurierdienste), nie „Kommissionierung“/„Zustellnetz“ (Leitungsstellen)
+    r"\w*Zusteller", "Postbot", r"\w*Kommissionierer", "Lagermitarbeiter", "Lagerhelfer", "Lagerarbeiter",
+    "Produktionshelfer", "Produktionsmitarbeiter", r"\w*Sortierer", "Sortierkr[aä]ft", "Pflegehelfer", "Küchenhilfe",
+    "Lokführer", r"\w*Triebfahrzeugführer", "Zugbegleiter", "Sicherheitsmitarbeiter", "Sicherheitskr[aä]ft",
+    "Hausmeister",
 )
 _TITEL_RE = re.compile(
     r"\b(" + "|".join(_TITEL_WOERTER) + "|" + "|".join(s + r"\w*" for s in _TITEL_STAEMME) + r")\b",
@@ -53,9 +58,15 @@ def _ist_teilzeit(titel: str) -> bool:
     return bool(_TEILZEIT_RE.search(titel)) and not _VOLLZEIT_RE.search(titel)
 
 
+def stellenart(titel: str) -> str | None:
+    """Ausgeschlossene Stellenart im Titel (Ausbildung, nicht-akademischer Beruf …), sonst None."""
+    m = _TITEL_RE.search(titel)
+    return m.group(1).lower() if m else None
+
+
 def ist_relevant(titel: str, ort_text: str, remote: bool) -> tuple[bool, str]:
-    if m := _TITEL_RE.search(titel):
-        return False, f"Stellenart: {m.group(1).lower()}"
+    if art := stellenart(titel):
+        return False, f"Stellenart: {art}"
     if _ist_teilzeit(titel):
         return False, "Stellenart: teilzeit"
     if _DE_RE.search(ort_text) or _DE_CODE.search(ort_text):
