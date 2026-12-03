@@ -16,6 +16,7 @@ Jobradar ist eine private Jobsuche mit offiziellen Firmen-Karriereseiten, Filter
 - Nur in diesem Checkout `jobradar-entwurf` auf `entwurf-ui` arbeiten; nicht gleichzeitig mit Claude darin schreiben. Kein Wechsel in den benachbarten produktiven Checkout.
 - Codex liest keine Umgebungsdateien (`.env`, `*.env*`), Schlüssel, echten Unterlagen oder Live-Datenbank. Keine echten Firmenabrufe von der Nutzer-IP; öffentliche Vorprüfung nur über bereitgestellte gehostete Websuche. Keine echten Bewerbungen/Formularübermittlung. Lokal nur künstliche Daten, Website-Port 3002.
 - Kein Push/Merge, keine Historienumschreibung, Migration, Workflow oder Veröffentlichung durch diesen Auftrag. **P35/Q372 vor jedem Push:** alte unveröffentlichte Commits enthalten persönliche Angaben. Claude muss den separat freigegebenen Bereinigungsschritt erledigen; sensible Historie nicht zur Übergabe auslesen/kopieren.
+- **03.12.2026 (Q423/Q424):** P35 erledigt (Verlauf bereinigt, siehe STATUS P35), `entwurf-ui` auf Nutzerwunsch hochgeladen, **kein Merge in `main`** (erst nach restlicher 11a-Abnahme). `main` hat 22 Commits (u. a. PR #9–#12), die `entwurf-ui` fehlen: vor einem Merge zusammenführen.
 - Beim Wiederaufnehmen keine neue Zustimmung für bereits autorisierte Arbeit verlangen; Haltepunkte und Paketgrenzen bleiben. `HANDOFF.md` erteilt keine neue Bau-/Live-/Uploadfreigabe.
 
 ## 2. Where We Are Right Now
