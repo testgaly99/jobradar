@@ -58,6 +58,9 @@
 - **Q464** Haltung/Bereitschaft (Leidenschaft, Reisebereitschaft, Flexibilität, Auftreten) ohne direkten CV-Beleg? Optionen: „Grün: kannst du zusagen (Empfohlen)“ / „Grün nur mit CV-Beleg“. Antwort: „Grün: kannst du zusagen (Empfohlen)“.
 - **Q465** Schätzung ohne KI: nicht wörtlich belegte Punkte? Optionen: „Neutral „wird noch geprüft“ (Empfohlen)“ / „So lassen“. Antwort: „Neutral „wird noch geprüft“ (Empfohlen)“.
 - **Q466** (03.12.) PR #24 (Veröffentlichung e51ce26: Nr. 14, 6b, 11a-Vorbereitung, CV-Rahmendaten-Korrektur) nach grüner CI in `main` übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“.
+- **Q467** (03.12., nach `/clear`) Womit nach dem Neustart weitermachen? Empfehlung: Phase 5 Task 4 Python. Optionen: „Phase 5 Task 4 Python (Empfohlen)“ / „P44 Titel-Bündel“ / „CV-Check-Paket“. Antwort: „Phase 5 Task 4 Python (Empfohlen)“; dazu Nachricht „Starte das nächste Arbeitspaket“.
+- **Q468** (03.12.) Nach Task 4: Halt Groq-Probe 20 Anzeigen – wie weiter? Optionen: „Probe vorbereiten (Empfohlen)“ / „Erst P44 Titel-Bündel“ / „Erst CV-Check-Paket“. Antwort: „Probe vorbereiten (Empfohlen)“. Korrektur Claude: in der Frage genannte Kosten 46.000 Tokens falsch, richtig ≈ 68.000 (34 % eines Tages, Wert aus `scraper/ki.py`); in Q469 richtig genannt.
+- **Q469** (03.12.) Lokalen Stand als Zweig `groq-probe` hochladen, damit die Probe startet (80 Commits werden öffentlich, ≈ 68.000 Groq-Tokens, Vercel-Vorschau)? Optionen: „Ja, hochladen (Empfohlen)“ / „Nein, später“. Antwort: „Ja, hochladen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
