@@ -165,8 +165,9 @@ def test_ausblenden_vor_der_ki(aufbau, monkeypatch):
     monkeypatch.setattr(db, "nein_ausblenden", lambda: reihe.append("aus") or 0)
     monkeypatch.setattr(run.ki, "auswerten", lambda *a, **k: reihe.append("auswerten") or {})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **kw: reihe.append("nachfuellen") or 0)
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: reihe.append("vorpruefung") or {})
     run.lauf("2026-11-07", d)
-    assert reihe == ["aus", "auswerten", "nachfuellen", "aus"]  # danach: frische "nein" ausblenden, Whitelist bleibt sichtbar
+    assert reihe == ["aus", "vorpruefung", "aus", "auswerten", "nachfuellen", "aus"]  # Titel-„nein“ vor der vollen Auswertung weg  # danach: frische "nein" ausblenden, Whitelist bleibt sichtbar
 
 
 def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
@@ -175,9 +176,11 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     fristen = []
     monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: fristen.append(("auswerten", k.get("frist_s"))) or {"ausgewertet": 2, "fehler": 0, "wartend": 5})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: fristen.append(("nachfuellen", k.get("frist_s"))) or 1)
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: {"titel_geprueft": 3, "titel_nein": 1})
     ki_ = run.lauf("2026-11-07", d)["ki"]
     assert fristen == [("auswerten", 3600), ("nachfuellen", 3600)]  # vorhandenes Schrittbudget auch beim Nachfüllen
-    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0}
+    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0,
+                   "titel_geprueft": 3, "titel_nein": 1}
     assert "ausgewertet: 2" in (d / "bericht.md").read_text(encoding="utf-8")
 
 
@@ -199,11 +202,12 @@ def test_ki_fehler_kippt_lauf_nicht(aufbau, monkeypatch, capsys):
     monkeypatch.setattr(run.ki, "auswerten", kaputt)
     monkeypatch.setattr(run.ki, "nachfuellen", kaputt)
     monkeypatch.setattr(db, "nein_ausblenden", kaputt)
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", kaputt)
     bericht = run.lauf("2026-11-07", d)
     assert bericht["firmen"][0]["fehler"] == "" and "A:1" in t["jobs"] and t["laeufe"]
     ausgabe = capsys.readouterr().out
-    assert ausgabe.count("RuntimeError") == 4 and "boom" not in ausgabe
-    for schritt in ("ausblenden", "auswerten", "nachfuellen"):
+    assert ausgabe.count("RuntimeError") == 6 and "boom" not in ausgabe
+    for schritt in ("vorpruefung", "ausblenden", "auswerten", "nachfuellen"):
         assert f"KI {schritt} fehlgeschlagen: RuntimeError" in ausgabe
 
 

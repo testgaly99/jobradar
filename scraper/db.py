@@ -266,11 +266,11 @@ def ki_spalten_da():
 
 
 def ki_kandidaten():
-    """Offene Stellen mit nicht-leerem Text, seitenweise gelesen."""
+    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent)."""
     zeilen = []
     while True:
-        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen", "status": "eq.offen",
-                                           "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
+        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote",
+                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
@@ -296,6 +296,14 @@ def titel_kandidaten():
     """Offene, sichtbare Stellen mit Text, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
     return _alle_zeilen("jobs", {"select": "id,titel,unternehmen", "status": "eq.offen", "sichtbar": "eq.true",
                                  "studium": "is.null", "ki_modell": "is.null", "text": "neq.", "order": "id"})
+
+
+def speichere_titel(ids, nein):
+    """Ergebnis der Titel-Vorprüfung: immer ki_modell='titel', bei „nein“ zusätzlich studium='nein'.
+    Nur Stellen ohne volle Auswertung (ki_modell is null)."""
+    patch = {"ki_modell": "titel", **({"studium": "nein"} if nein else {})}
+    for i in range(0, len(ids), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(ids[i:i + CHUNK]), "ki_modell": "is.null"}, json=patch)
 
 
 def _mit_bewerbung(ids):
