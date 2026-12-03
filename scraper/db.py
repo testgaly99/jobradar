@@ -765,6 +765,23 @@ def admin_ids():
     return _alle_zeilen('admins',{'select':'user_id,telegram_chat_id','order':'user_id'})
 
 
+def erinnerungs_daten(owner):
+    """(Einstellung oder None, offene Bewerbungen mit Verlauf) dieses Admins; None, wenn Migration 032 fehlt."""
+    try:
+        apps=_alle_zeilen('applications',{'select':'id,firma,titel,status,beworben_am,nachfass_erledigt_am,angebot_antwort_bis',
+                                          'owner_id':'eq.'+owner,'status':'in.(beworben,angebot)','order':'id'})
+        zeilen=_alle_zeilen('erinnerung_einstellungen',{'select':'nachfass_an,nachfass_tage','owner_id':'eq.'+owner,'order':'owner_id'})
+        events=_alle_zeilen('application_events',{'select':'application_id,datum,neuer_status','owner_id':'eq.'+owner,
+                                                  'neuer_status':'eq.beworben','order':'id'})
+    except DatenbankFehler as e:
+        if e.code in ('42703','PGRST204','42P01','PGRST205'):
+            return None
+        raise
+    for a in apps:
+        a['ereignisse']=[z for z in events if z['application_id']==a['id']]
+    return (zeilen[0] if zeilen else None),apps
+
+
 def digest_fenster(owner, initial):
     date.fromisoformat(initial)
     result=_req('POST','rpc/digest_fenster',json={'p_owner':owner,'p_initial':initial})

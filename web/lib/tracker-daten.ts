@@ -71,13 +71,28 @@ export async function ladeZugZeile(sb: SupabaseClient, id: string): Promise<{ al
   return { alt: z && istStatus(z.status) ? { status: z.status, runde: z.runde ?? null, ergebnis: z.ergebnis ?? null, beworben_am: z.beworben_am ?? null } : null, ohne006, fehler: !!error, offline: z?.jobs?.status === "geschlossen" };
 }
 
-// "Diese Woche": offene Bewerbungen mit Schritt und Terminen.
+// "Diese Woche": offene Bewerbungen mit Schritt, Terminen und Erinnerungen (Migration 032; fehlt sie, entfallen die Erinnerungen).
 export async function ladeWoche(sb: SupabaseClient) {
-  const { data, error } = await sb.from("applications")
-    .select("id,firma,status,naechster_schritt,naechster_schritt_faellig,interviews(datum,aufgabe,aufgabe_frist)")
+  const lade = (neu: boolean) => sb.from("applications")
+    .select(`id,firma,status,naechster_schritt,naechster_schritt_faellig,${neu ? "beworben_am,nachfass_erledigt_am,angebot_antwort_bis," : ""}interviews(datum,aufgabe,aufgabe_frist)`)
     .neq("status", "abgeschlossen").limit(500);
-  if (error) { console.error("ladeWoche:", error.message); return { zeilen: [], fehler: LADEFEHLER }; }
-  return { zeilen: (data ?? []) as unknown as Parameters<typeof wochenListe>[0], fehler: undefined };
+  let { data, error } = await lade(true);
+  const ohne032 = spaltenFehlen(error);
+  if (ohne032) ({ data, error } = await lade(false));
+  if (error) { console.error("ladeWoche:", error.message); return { zeilen: [], einstellung: null, fehler: LADEFEHLER }; }
+  const zeilen = (data ?? []) as unknown as (Parameters<typeof wochenListe>[0][number])[];
+  if (ohne032) { console.error("ladeWoche: Migration 032 offen, keine Erinnerungen."); return { zeilen, einstellung: null, fehler: undefined }; }
+  const beworben = zeilen.filter((z) => z.status === "beworben").map((z) => z.id);
+  const [ev, es] = await Promise.all([
+    inChunks<Ereignis & { application_id: string }>(sb, "application_events", "application_id,datum,neuer_status", beworben),
+    sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").limit(1),
+  ]);
+  if (ev.error) { console.error("ladeWoche Verlauf:", ev.error.message); return { zeilen: [], einstellung: null, fehler: LADEFEHLER }; }
+  for (const z of zeilen) z.ereignisse = ev.zeilen.filter((e) => e.application_id === z.id);
+  // Einstellungen nicht lesbar: lieber kein Nachfassen als eines gegen den Willen des Nutzers.
+  if (es.error) console.error("ladeWoche Einstellungen:", es.error.message);
+  const einstellung = es.error ? { nachfass_an: false, nachfass_tage: 30 } : ((es.data?.[0] as { nachfass_an: boolean; nachfass_tage: number } | undefined) ?? null);
+  return { zeilen, einstellung, fehler: undefined };
 }
 
 // Auswertung: alle Bewerbungen samt Statusverlauf.
