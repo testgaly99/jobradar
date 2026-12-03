@@ -1,5 +1,14 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-03 – Claude – SQL-/RLS-Abnahme Migration 030 (Bewerben-Helfer, Q440)
+
+Durchgeführt von einem Helfer (Sonnet), Skript von Claude kontrolliert:
+- Gleiche Umgebung wie bei 029: Wegwerf-PostgreSQL 16.2, nur `127.0.0.1:5433`, Datenbank `jobradar_ranking_test` mit persistenter Testkennung, Supabase-Grundgerüst aus der Probe vom 27.11. Nichts installiert; Treiber `psycopg` aus der alten Probe kopiert (statt `psql`).
+- 26 Migrationsdateien 001–029 (019/021/022 gibt es nicht) fehlerfrei, danach 030 **zweimal** fehlerfrei. `tests/sql/bewerben_helfer.sql` grün (8 Prüfungen: ungültige Werte, fremde `owner_id`, fremdes Konto nicht les-/änder-/löschbar, Gast ohne Zugriff). Nur `\set ON_ERROR_STOP` entfernt (Treiber bricht ohnehin bei Fehler ab).
+- Gegenproben rot: verfälschte Erwartung → „Fremdes Konto lesbar“; Probe ohne 030 → Spalte `gehalt_wunsch` fehlt.
+- Server gestoppt, Datenverzeichnis gelöscht. Keine Repo-Dateien geändert.
+- **Nicht geprüft:** PostgREST/HTTP-Stufe, echte Supabase-Anmeldung (Grundgerüst ist Nachbau), Rechte von `service_role` jenseits der Probe, Browser/Erweiterung.
+
 ## 2026-12-03 – Claude – Abnahme Nr. 14 (Commit 3cffbdc, Migration 029)
 
 Geprüft von Claude am 2026-12-03:

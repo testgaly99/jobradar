@@ -1,5 +1,9 @@
 # STATUS
 
+## Nr. 11a – SQL-/RLS-Abnahme Migration 030 grün – 2026-12-03
+
+Auf Nutzerwahl Q440 (paralleles Paket) in lokaler Wegwerf-PostgreSQL geprüft: 001–029, dann 030 zweimal fehlerfrei; `tests/sql/bewerben_helfer.sql` grün, Gegenproben rot. Einzelheiten und Grenzen im Agentenprotokoll 03.12. Damit ist der SQL-Teil des 11a-Übergabehalts erledigt. **Weiter offen für 11a:** PostgREST/echte Supabase-Anmeldung, echte freigegebene Arbeitgeberformulare bis zum Ausfüllen (ohne Absenden), SmartRecruiters-Prüfung (Q422), Merge `entwurf-ui` → `main`.
+
 ## Offen: Modern Web Guidance gemeinsam mit Claude durchgehen – 01.12.2026
 
 Ausdrücklicher Nutzerauftrag vom 30.11.2026: **Claude bespricht morgen,
