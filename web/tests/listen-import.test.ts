@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leseListe, leseRangZeilen } from '../lib/listen-import.ts';
+import { leseBloecke, leseListe, leseRangZeilen } from '../lib/listen-import.ts';
 import { baueAusgabe } from '../lib/listen-speichern.ts';
 import { erkenneListe, PROMPT_LISTE } from '../lib/groq-kern.ts';
 import { readFileSync } from 'node:fs';
@@ -89,4 +89,36 @@ test('KI darf keine unbelegten Ränge oder rechtlich andere Firma zuordnen',asyn
   assert.equal(await erkenneListe('1. Beispiel AG',holen,'synthetisch'),null);
   assert.equal(await erkenneListe('Beispiel AG ohne Rang',holen,'synthetisch'),null);
   assert.throws(()=>baueAusgabe(eingabe,[{rang:1,firma:'Beispiel GmbH'}],['Beispiel AG'],'2026-11-20'),/exakten/);
+});
+
+// Tabellen mit mehreren Zeilen je Firma (Rang / Firma / Punktzahl / Branche), Nutzer-Screenshot 2026-12-03; erfundene Namen
+const NL='\n';
+const bloecke=(rangVorne:boolean)=>['Alpha GmbH','80.1','IT und Telekommunikation','Beta AG','79.5','Handel','Gamma KG','79,4','Gesundheit und Soziales']
+  .reduce<string[]>((a,z,i)=>{ if(i%3===0&&rangVorne) a.push(String(i/3+1),''); a.push(z); if(i%3===2&&!rangVorne) a.push(String((i+1)/3),''); return a; },[]).join(NL);
+const erwartet=[{rang:1,firma:'Alpha GmbH'},{rang:2,firma:'Beta AG'},{rang:3,firma:'Gamma KG'}];
+const zeilen=(...z:string[])=>z;
+
+test('Blockformat ohne KI: Rang vor dem Block (mit Kopfzeilen) und nach dem Block',async()=>{
+  const nie=async()=>{throw new Error('Groq darf nicht gefragt werden');};
+  assert.deepEqual((await leseListe(['Rang','Arbeitgeber','Score','Branche',bloecke(true)].join(NL),nie)).eintraege,erwartet);
+  assert.deepEqual((await leseListe(bloecke(false),nie)).eintraege,erwartet);
+});
+
+test('Blockformat: unklare Richtung, unregelmäßige Blöcke oder springende Zahlen werden nicht geraten',()=>{
+  // Block vorne und hinten vollständig: Richtung unklar
+  assert.deepEqual(leseBloecke([...bloecke(false).split(NL).filter(Boolean),'Delta SE','78.0','Bau']),[]);
+  // Blöcke ungleich gebaut
+  assert.deepEqual(leseBloecke(zeilen('Alpha GmbH','80.1','IT','1','Beta AG','Handel','2','Gamma KG','79.4','Bau','mehr','3','Delta','1.0','X','4')),[]);
+  // Zahl springt (keine Ränge)
+  assert.deepEqual(leseBloecke(zeilen('Alpha GmbH','80.1','IT','1','Beta AG','79.5','Handel','500','Gamma KG','79.4','Bau','7')),[]);
+  // Gleichstand bleibt erhalten
+  assert.deepEqual(leseBloecke(zeilen('1','Alpha GmbH','80.1','IT','2','Beta AG','80.1','Handel','2','Gamma KG','79.4','Bau')).map(e=>e.rang),[1,2,2]);
+});
+
+test('Groq-Tageslimit: kein Warten, eigene Meldung statt „keine verlässlichen Einträge“',async()=>{
+  let wartet=0;
+  const a=await leseListe(('Fließtext ohne Ränge'+NL).repeat(5),async()=>{throw Object.assign(new Error('Limit'),{status:429,warteMs:30000,tageslimit:true});},async()=>{wartet++;});
+  assert.equal(wartet,0); assert.equal(a.eintraege.length,0); assert.match(a.hinweis!,/Tageslimit/);
+  await assert.rejects(()=>erkenneListe('Beispiel AG',async()=>new Response('',{status:429,headers:{'retry-after':'3600'}}),'synthetisch'),
+    (e:unknown)=>!!e&&typeof e==='object'&&'tageslimit' in e&&e.tageslimit===true);
 });

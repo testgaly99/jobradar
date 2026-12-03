@@ -226,3 +226,6 @@
 .listen-block .kachel-stellen li .stelle-anzeige[open] > summary { width: fit-content; margin-left: auto; }
 .vorbereiten-dialog { border: var(--karte-rand); color: var(--color-ink); background: var(--color-paper); }
 .vorbereiten-dialog::backdrop { background: var(--dialog-hintergrund); }
+
+/* Ranglisten: eingetragene Liste ganz grau, auch die Links (sonst gewinnt die Linkfarbe aus globals.css) */
+.eingetragen a { color: var(--color-muted); }
