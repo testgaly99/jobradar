@@ -33,6 +33,7 @@ def test_jahresgehalt(g, erwartet):
     ("Master oder Promotion", 3), ("Promotion erforderlich", 4), ("Bachelor oder vergleichbare Berufserfahrung", 2),
     ("Studium Statistik oder kaufm. Ausbildung", 1), ("Abgeschlossene Berufsausbildung", 1),
     ("Master's degree in Computer Science or a PhD", 3), ("Abgeschlossenes Hochschulstudium", 2),
+    ("Abgeschlossene Hochschulausbildung", 2), ("Akademische Ausbildung", 2), ("Universitätsausbildung", 2),
     ("Vocational training in electronics", 1), ("Bachelor oder Master", 2), ("Masterplan-Erfahrung", None),
     ("Sehr gute Kommunikation", None), ("", None), (None, None),
 ])

@@ -14,8 +14,9 @@ _JAHRES_FAKTOR = {"Jahr": 1, "Monat": 12, "Stunde": 2080}
 _ABSCHLUSS = [(4, r"promotion|doktor|\bph\.?\s?d\b|doctorate"),
               (3, r"\bmaster\b|\bm\.?\s?sc\b|magister|staatsexamen"),
               (2, r"bachelor|\bb\.?\s?sc\b|diplom"),
-              (1, r"ausbildung|vocational|apprenticeship|\blehre\b")]
-_STUDIUM = r"studium|studier|hochschul|universit|\bdegree\b"  # ohne Stufe = Bachelor, aber nur, wenn keine Stufe >= 2 genannt ist
+              # "Hochschul-/Universitäts-/akademische Ausbildung" ist ein Studium, keine Berufsausbildung
+              (1, r"(?<!hochschul)(?<!universitäts)(?<!akademische )ausbildung|vocational|apprenticeship|\blehre\b")]
+_STUDIUM = r"studium|studier|hochschul|universit|akademisch|\bdegree\b"  # ohne Stufe = Bachelor, aber nur, wenn keine Stufe >= 2 genannt ist
 
 
 def abschluss_stufe(text):

@@ -791,6 +791,13 @@ def test_warteschlange_gruppe3_bleibt_auch_in_muenchen_hinter_gruppe_1_und_2():
     assert ki.warteschlange(z, h) == [("berlin", 1), ("muc", 3)]
 
 
+def test_warteschlange_gruppe3_gemerkte_vor_muenchen(monkeypatch):
+    # Plan Q122: im Nachholen zählen gemerkte vor dem München-Vorrang, sonst schneidet NACHHOL_MAX sie ab
+    monkeypatch.setattr(ki, "NACHHOL_MAX", 1)
+    z = [_zeile("muc", ort="München", remote=False), _zeile("hamburg", ort="Hamburg", remote=False)]
+    assert ki.warteschlange(z, "2026-11-12", gemerkt={"hamburg"}) == [("hamburg", 3)]
+
+
 def test_warteschlange_ohne_ki_version_unveraendert():
     h = "2026-11-12"  # heutiger Lauf: db.ki_kandidaten liefert noch keine ki_version
     z = [dict(id="fertig", text_hash="5", ki_hash="5", ki_modell=ki.GROSS, erstmals_gesehen=h)]

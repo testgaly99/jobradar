@@ -343,8 +343,9 @@ def warteschlange(zeilen, heute, gemerkt=frozenset()):
     offen.sort(key=lambda z: z["id"])
     offen.sort(key=lambda z: z["erstmals_gesehen"] or "", reverse=True)  # stabil: id-Reihenfolge bleibt
     offen.sort(key=lambda z: gruppe[z["id"]])
-    offen.sort(key=lambda z: gruppe[z["id"]] == 3 and z["id"] not in gemerkt)  # nur Gruppe 3: gemerkte vorn
-    offen.sort(key=lambda z: (gruppe[z["id"]] == 3, not (z.get("remote") or _MUENCHEN.search(z.get("ort") or ""))))
+    # Gruppe 3 hinten; darin gemerkte vor München/Remote, sonst schneidet NACHHOL_MAX gemerkte ab (Q122)
+    offen.sort(key=lambda z: (gruppe[z["id"]] == 3, gruppe[z["id"]] == 3 and z["id"] not in gemerkt,
+                              not (z.get("remote") or _MUENCHEN.search(z.get("ort") or ""))))
     schlange = [(z["id"], gruppe[z["id"]]) for z in offen]
     return [e for e in schlange if e[1] < 3] + [e for e in schlange if e[1] == 3][:NACHHOL_MAX]
 
