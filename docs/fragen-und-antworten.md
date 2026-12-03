@@ -40,6 +40,8 @@
 - **Q447** Nutzer: „PR 18 ist gemerged“. Probe Lauf 47084745739: 200 Titel, 3.115/3.750 Tokens je 100er-Bündel, 84 „nein“ (keine echte Studiums-Stelle, 4 Grenzfälle strenger als Anleitung: Außendienst, Einkaufsabrechnung, Bautechniker, Schweißmeister). Frage: Probe abnehmen? Optionen: „Abnehmen, weiterbauen (Empfohlen)“ / „Erst Anleitung schärfen“ / „Stoppen“. Antwort: „Abnehmen, weiterbauen (Empfohlen)“.
 - **Q448** Täglicher Lauf 03.12. (47064353064) nach 180 Min. abgebrochen (P43, 220 neue Sitemap-Firmen). Frage: Wie lösen? Optionen: „Zeitbudget einbauen (Empfohlen)“ / „Limit auf 330 Min. erhöhen“ / „Abwarten“. Antwort: „Zeitbudget einbauen (Empfohlen)“.
 - **Q449** Nutzer: „Warum muss ich die PR immer selbst hochladen?“ (Claude: Push und PR macht Claude, nur der Merge lag beim Nutzer, CLAUDE.md). Frage: Wer übernimmt PRs in main? Optionen: „Weiter ich selbst (Empfohlen)“ / „Claude nach Klick-OK“. Antwort: „Claude nach Klick-OK“.
+- **Q450** PR #20 (Zeitbudget) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
+- **Q451** PR #16 (Länderportale Prosegur/Hornbach) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
