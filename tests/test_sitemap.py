@@ -348,3 +348,24 @@ def test_neue_jobportale_gesperrt():
     for h in ('jobs.zeit.de', 'jobs.faz.net', 'stellenmarkt.sueddeutsche.de', 'www.xing.de', 'www.kununu.at', 'de.talent.com'):
         assert http.ist_portal(h), h
     assert not http.ist_portal('www.zeit.de') and not http.ist_portal('www.faz.net')
+
+
+def test_rss_feed_als_sitemap(monkeypatch):
+    # SuccessFactors (Hornbach): „sitemap.xml“ ist ein RSS-Stellenfeed mit <item><link> statt <url><loc>
+    feed = "https://jobs.beispiel.de/sitemap.xml"
+    de = "https://jobs.beispiel.de/Germany/job/Muenchen-Data-Analyst-%28gn%29-80331/1234/"
+    at = "https://jobs.beispiel.de/Austria/job/Graz-Data-Analyst-%28wmd%29-8010/5678/"
+    rss = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'
+           "<title>Jobs</title><link>https://jobs.beispiel.de/</link>"
+           + "".join(f"<item><title>Data Analyst</title><link>{u}</link><g:location>x</g:location></item>" for u in (de, at))
+           + "</channel></rss>")
+    abgerufen = _fake(monkeypatch, {feed: rss, de: _lies("sitemap_successfactors.html")})
+    stellen = sitemap.hole_stellen(feed + "#/Germany/job/")
+    assert [s["url"] for s in stellen] == [de] and abgerufen == [feed, de]
+
+
+def test_rss_feed_eintrag_ohne_link(monkeypatch):
+    feed = "https://jobs.beispiel.de/sitemap.xml"
+    _fake(monkeypatch, {feed: '<rss version="2.0"><channel><item><title>x</title></item></channel></rss>'})
+    with pytest.raises(ValueError):
+        sitemap.hole_stellen(feed + "#/job/")

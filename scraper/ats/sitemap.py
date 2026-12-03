@@ -75,6 +75,11 @@ def xml_aus(inhalt):
 
 def _urls(sitemap, index_aufloesen=True):
     wurzel = _xml(sitemap)
+    if wurzel.tag == "rss":  # SuccessFactors (Hornbach): „sitemap.xml“ ist ein RSS-Stellenfeed, Adresse in <item><link>
+        links = [i.findtext("link") for i in wurzel.iter("item")]
+        if any(not l or not l.strip() for l in links):
+            raise ValueError("Feed-Eintrag ohne Link")
+        return [urljoin(sitemap, l.strip()) for l in links]
     if wurzel.tag.rsplit("}", 1)[-1] not in ("urlset", "sitemapindex"):
         raise ValueError("Unerwartete Sitemap-XML-Wurzel")
     # nur <url>/<sitemap>-Einträge, nicht image:loc/video:loc der Erweiterungen
