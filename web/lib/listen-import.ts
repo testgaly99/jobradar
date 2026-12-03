@@ -24,8 +24,10 @@ export function leseBloecke(zeilen: string[]): Eintrag[] {
   const anzahl=new Map<string,number>(); for(const f of mitte) anzahl.set(f,(anzahl.get(f)??0)+1);
   const [form,haeufig]=[...anzahl].sort((a,b)=>b[1]-a[1])[0];
   if(!form.startsWith('T')||!form.includes('D')||haeufig<mitte.length*.8) return [];
-  const danach=arten.slice(0,raenge[0]).join('').endsWith(form), davor=arten.slice(raenge.at(-1)!+1).join('').startsWith(form);
-  if(danach===davor) return [];
+  const vorneVoll=arten.slice(0,raenge[0]).join('').endsWith(form), hintenVoll=arten.slice(raenge.at(-1)!+1).join('').startsWith(form);
+  // Ein ganzer Block vor Rang 1 kann nur zu Rang 1 gehören; ein Block am Ende ist dann ein abgeschnittener Eintrag ohne Rang
+  if(vorneVoll===hintenVoll&&!(vorneVoll&&werte[0]===1)) return [];
+  const danach=vorneVoll;
   return raenge.flatMap((r,i)=>{
     const start=danach?r-form.length:r+1;
     return arten.slice(start,start+form.length).join('')===form?[{rang:werte[i],firma:zeilen[start]}]:[];
