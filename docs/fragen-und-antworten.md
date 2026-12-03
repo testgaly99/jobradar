@@ -43,6 +43,8 @@
 - **Q450** PR #20 (Zeitbudget) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
 - **Q451** PR #16 (Länderportale Prosegur/Hornbach) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
 - **Q452** Täglichen Lauf heute von Hand auf GitHub starten? Optionen: „Ja, jetzt starten (Empfohlen)“ / „Nein, bis morgen warten“. Antwort: „Ja, jetzt starten (Empfohlen)“ → Lauf 47098609480.
+- **Q453** Nutzer: „Was für weitere Arbeitspakete kannst du in der Zwischenzeit abarbeiten?“ Frage: Welches Paket parallel? Optionen: „P42 Auslandsstellen (Empfohlen)“ / „11a-Abnahme (Codex-Paket)“ / „Karriereseiten Prosegur/Hornbach“ / „MWG-Durchsicht“. Antwort: „P42 Auslandsstellen (Empfohlen)“.
+- **Q454** P42: Wie den Ort ermitteln? Optionen: „Kleine Probe auf GitHub (Empfohlen)“ / „Ich schaue selbst nach“ / „Bis morgen abwarten“. Antwort: „Kleine Probe auf GitHub (Empfohlen)“. Danach PR #21 übernehmen + starten? „Ja, übernehmen + starten (Empfohlen)“ → Lauf 47100548791: alle 9 fremdsprachigen Stellen in Möckmühl, DE.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
