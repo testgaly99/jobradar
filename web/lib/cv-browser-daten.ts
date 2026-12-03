@@ -62,6 +62,8 @@ function eintrag(x: unknown, text: string, admin: boolean): Eintrag | null {
   if (typeof grund !== "string" || typeof begruendung !== "string"
     || !(beleg === null || typeof beleg === "string" && !!beleg.trim() && text.includes(beleg))) return null;
   if (farbe === "gruen" && grund === "belegt" && beleg
+    || farbe === "gruen" && grund === "zusagbar" && beleg === null
+    || farbe === "gruen" && !admin && grund === "uebertragbar" && beleg && begruendung.trim()
     || farbe === "rot" && !admin && grund === "nicht_erfuellt" && beleg && begruendung.trim()
     || farbe === "gelb" && (admin ? ["nicht_belegt", "nicht_pruefbar"] : ["nicht_belegt", "nicht_automatisch", "teilweise", "nicht_pruefbar"]).includes(grund)) {
     return { farbe, grund, beleg, begruendung };

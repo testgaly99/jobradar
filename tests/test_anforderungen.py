@@ -191,3 +191,12 @@ def test_nachtlauf_ohne_migration_018_ueberspringt_still(monkeypatch):
     monkeypatch.setattr(db, 'anforderung_spalte_da', lambda: False)
     monkeypatch.setattr(db, 'anforderungen_stellen', lambda: pytest.fail('ohne Spalte nichts lesen'))
     assert run._anforderungen_nachruesten() == 0
+
+
+def test_sprache_und_reisebereitschaft_unter_wissenswertes_bleiben_anforderungen():
+    # Nachbau der SAP-EWM-Anzeige (Nutzer-Screenshot 03.12.): Rahmendaten raus, Sprache/Reisebereitschaft drin.
+    liste = zerlege([{'titel': 'Dein Profil', 'punkte': [
+        'Erfahrung mit SAP EWM', 'Wissenswertes vor der Abfahrt:', 'Beginn: ab sofort', 'Bereich: Logistik',
+        'Sprache: Deutsch und Englisch fließend', 'Reisebereitschaft', 'Einsatz in ganz Deutschland', 'Kostenloses Obst',
+    ]}])
+    assert [a['text'] for a in liste] == ['Erfahrung mit SAP EWM', 'Sprache: Deutsch und Englisch fließend', 'Reisebereitschaft']

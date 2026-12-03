@@ -1,4 +1,5 @@
 import { gueltig, type Anforderung, type Eintrag, type Ergebnis } from "./cv-ergebnis.ts";
+import { zusagbar } from "./cv-stufe1.ts";
 
 export type Ziel = { job_id: string; application_id?: never } | { application_id: string; job_id?: never };
 export type Weg = "browser" | "browser-vorlaeufig";
@@ -43,6 +44,8 @@ export function ergebnisAusStufe1(anforderungen: Anforderung[], anforderungsHash
       let e: Eintrag;
       if (b?.stufe === "sicher" && b.beleg && texte.get(cv)!.includes(b.beleg)) {
         e = { farbe: "gruen", grund: "belegt", beleg: b.beleg, begruendung: "" };
+      } else if (zusagbar(a.text)) {  // wie _farbe im Nachtlauf (Q464)
+        e = { farbe: "gruen", grund: "zusagbar", beleg: null, begruendung: "kannst du zusagen" };
       } else if (b?.stufe === "nicht_belegt") {
         e = { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: "noch nicht belegt" };
       } else if (istAdmin) {  // wie _farbe/_schaetzen: Grenzfall = gelb nicht_pruefbar, nie rot (Q357)

@@ -1,5 +1,9 @@
 # STATUS
 
+## Zeitschätzung Version 1 – 2026-12-03 abends
+
+Version 1 (Q401): Block 1 fast fertig (live seit PR #24, offen nur Nutzer-To-dos 61/62), Block 2 halb (11a gebaut; 11b/11c nur Unterbau, Oberflächen fehlen), Block 3 Datenseite fertig (Groq-Probe 04.12., dann Oberfläche Task 6/7 + Task 8), Linksammlung B nicht begonnen. Rest grob **15–25 Agentenstunden**, dazu (Nutzerhinweis Q472) die **20 Hand-Listen** prüfen und ihre Firmen übernehmen: je Liste einfügen, Vorschau prüfen, Fehler korrigieren grob 7–13 Std. (teils Nutzerzeit), danach Karriereseiten der neuen Firmen über mehrere Nächte einrichten und Stichproben/Korrekturen 3–6 Std. Zusammen **25–45 Std.** → etwa **14.–21. Dezember 2026**, keine Zusage. CV-Check (Q463–Q465) gehört nicht zu Version 1, Nutzer wählte ihn trotzdem zuerst (Q472, +½–1 Tag).
+
 ## Nr. 11b, 11c, 12 parallel begonnen – 2026-12-03 (Q459–Q461)
 
 `main` lokal in `entwurf-ui` zusammengeführt (e51ce26, nicht hochgeladen); damit ist P38 auch auf `entwurf-ui`. Zeitbudget: Fassung aus `main` (Q448) gilt, ddc058f (Q366) verworfen. Neue Migrationsnummern: 11b → 031, 11c → 032, Phase 5 → 033 (alte Plannummern 025/027 belegt; 021 wäre vor 028/030 eingespielt worden). Basisbausteine laufen parallel, Oberflächen danach nacheinander. **Offen:** Apple/Alphabet-Korrekturen (git stash + `.pruefung/csv-apple-alphabet-2026-12-03.diff`) bei Bedarf als Korrekturzeilen neu einspielen.

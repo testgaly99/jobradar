@@ -98,3 +98,15 @@ test("Admin-Ergebnis browser-vorlaeufig speichert keine Belegtexte (wie die Sch�
   assert.equal(admin?.anforderungen[0].je_cv.cv1.beleg, null);
   assert.equal(pruefeBrowserErgebnis(daten, anf, "anf", cvs, false)?.anforderungen[0].je_cv.cv1.beleg, cvs[0].text);
 });
+
+test("Server nimmt zusagbar (ohne Beleg) an, übertragbar nur für Freunde mit Beleg und Begründung", () => {
+  const zeile = (e: object, weg = "browser") => ({ weg, anforderungs_hash: "anf", cv_hashes: { cv1: "h" }, geprueft: ["cv1"], empfohlen: ["cv1"],
+    anforderungen: [{ id: "a01", je_cv: { cv1: e } }] });
+  const zusage = { farbe: "gruen", grund: "zusagbar", beleg: null, begruendung: "kannst du zusagen" };
+  assert.ok(pruefeBrowserErgebnis(zeile(zusage), anf, "anf", cvs, false));
+  assert.ok(pruefeBrowserErgebnis(zeile(zusage, "browser-vorlaeufig"), anf, "anf", cvs, true));
+  const ueber = { farbe: "gruen", grund: "uebertragbar", beleg: cvs[0].text, begruendung: "übertragbar: SQL" };
+  assert.ok(pruefeBrowserErgebnis(zeile(ueber), anf, "anf", cvs, false));
+  assert.equal(pruefeBrowserErgebnis(zeile({ ...ueber, begruendung: "" }), anf, "anf", cvs, false), null);
+  assert.equal(pruefeBrowserErgebnis(zeile({ ...zusage, beleg: "erfunden" }), anf, "anf", cvs, false), null);
+});
