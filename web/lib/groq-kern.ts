@@ -26,7 +26,8 @@ export async function erkenneListe(text: string, holen: typeof fetch = fetch, ke
     if(r.status===429) {
       const retry=r.headers.get('retry-after');
       const sek=retry && /^\d+(?:\.\d+)?$/.test(retry)?Number(retry):retry?(Date.parse(retry)-Date.now())/1000:1;
-      throw Object.assign(new Error('Groq-Minutengrenze'),{status:429,warteMs:Math.max(1000,Math.min(30000,Number.isFinite(sek)?sek*1000:1000))});
+      // Über eine Minute Wartezeit ist das Tageslimit: dann nicht warten, sondern es dem Nutzer sagen
+      throw Object.assign(new Error('Groq-Minutengrenze'),{status:429,tageslimit:Number.isFinite(sek)&&sek>60,warteMs:Math.max(1000,Math.min(30000,Number.isFinite(sek)?sek*1000:1000))});
     }
     if(!r.ok) return null;
     const j=JSON.parse((await r.json()).choices[0].message.content);
