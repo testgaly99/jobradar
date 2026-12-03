@@ -57,7 +57,7 @@
 - **Q463** Übertragbare Erfahrung? Optionen: „Grün mit „übertragbar“ (Empfohlen)“ / „Eigene Farbe hellgrün“ / „Gelb lassen (wie Q28)“. Antwort: „Grün mit „übertragbar“ (Empfohlen)“ – ersetzt Q28.
 - **Q464** Haltung/Bereitschaft (Leidenschaft, Reisebereitschaft, Flexibilität, Auftreten) ohne direkten CV-Beleg? Optionen: „Grün: kannst du zusagen (Empfohlen)“ / „Grün nur mit CV-Beleg“. Antwort: „Grün: kannst du zusagen (Empfohlen)“.
 - **Q465** Schätzung ohne KI: nicht wörtlich belegte Punkte? Optionen: „Neutral „wird noch geprüft“ (Empfohlen)“ / „So lassen“. Antwort: „Neutral „wird noch geprüft“ (Empfohlen)“.
-- **Q466** (03.12.) PR #24 (Veröffentlichung e51ce26: Nr. 14, 6b, 11a-Vorbereitung, CV-Rahmendaten-Korrektur) nach grüner CI in `main` übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: offen.
+- **Q466** (03.12.) PR #24 (Veröffentlichung e51ce26: Nr. 14, 6b, 11a-Vorbereitung, CV-Rahmendaten-Korrektur) nach grüner CI in `main` übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
