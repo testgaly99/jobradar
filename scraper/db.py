@@ -487,6 +487,9 @@ def sync_companies(firmen):
         **({k: f.get(k) or (list() if k == 'quellen' else 'aktiv' if k == 'status' else None)
             for k in ('website', 'wikidata_id', 'quellen', 'status', 'status_grund')} if erweitert else {}),
     } for f in firmen]
+    # Zeilen ohne Wikidata-Kennung zuerst: wandert eine Kennung zwischen zwei Dateifirmen, ist sie frei,
+    # bevor die neue Zeile sie nimmt (Unique-Index prüft je Zeile). shortcut: ein Ringtausch A↔B scheitert weiter, Upgrade: Freigabe in sync_dateifirmen.
+    zeilen.sort(key=lambda z: bool(z.get('wikidata_id')))
     if mit_herkunft:
         if zeilen:
             _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})

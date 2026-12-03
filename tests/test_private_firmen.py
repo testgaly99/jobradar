@@ -98,6 +98,18 @@ def test_source_promotion_nur_bei_exaktem_portal(monkeypatch):
     assert [z['name'] for z in calls[2][1]['json']['p_firmen']] == ['B', 'D']
 
 
+def test_wikidata_wechsel_zwischen_dateizeilen_gibt_kennung_zuerst_frei(monkeypatch):
+    # Q2283 wandert von „MICROSOFT“ zu „MICROSOFT CORPORATION“: die Zeile, die sie abgibt, muss zuerst geschrieben werden.
+    monkeypatch.setattr(db,'herkunft_da',lambda:True)
+    monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
+    monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
+    monkeypatch.setattr(db,'db_firmen',lambda status=None:[])
+    calls=[]
+    monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append(kw))
+    db.sync_companies([dict(firma('MICROSOFT CORPORATION'),wikidata_id='Q2283'), dict(firma('MICROSOFT'),ats_id='M',wikidata_id='')])
+    assert [z['name'] for z in calls[0]['json']['p_firmen']] == ['MICROSOFT', 'MICROSOFT CORPORATION']
+
+
 def test_namensgleichheit_mit_privatfirma_stoppt_den_nachtlauf_nicht(aufbau, monkeypatch):
     # Fall nach dem ersten Ranglisten-Lauf: eine offene Liste bringt eine private Firma ohne Portal zurück in die Datei.
     d, t = aufbau([firma('Datei'), dict(firma('Doppelt'), ats_typ='', ats_id='')],
