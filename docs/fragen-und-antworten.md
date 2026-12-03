@@ -61,6 +61,8 @@
 - **Q467** (03.12., nach `/clear`) Womit nach dem Neustart weitermachen? Empfehlung: Phase 5 Task 4 Python. Optionen: „Phase 5 Task 4 Python (Empfohlen)“ / „P44 Titel-Bündel“ / „CV-Check-Paket“. Antwort: „Phase 5 Task 4 Python (Empfohlen)“; dazu Nachricht „Starte das nächste Arbeitspaket“.
 - **Q468** (03.12.) Nach Task 4: Halt Groq-Probe 20 Anzeigen – wie weiter? Optionen: „Probe vorbereiten (Empfohlen)“ / „Erst P44 Titel-Bündel“ / „Erst CV-Check-Paket“. Antwort: „Probe vorbereiten (Empfohlen)“. Korrektur Claude: in der Frage genannte Kosten 46.000 Tokens falsch, richtig ≈ 68.000 (34 % eines Tages, Wert aus `scraper/ki.py`); in Q469 richtig genannt.
 - **Q469** (03.12.) Lokalen Stand als Zweig `groq-probe` hochladen, damit die Probe startet (80 Commits werden öffentlich, ≈ 68.000 Groq-Tokens, Vercel-Vorschau)? Optionen: „Ja, hochladen (Empfohlen)“ / „Nein, später“. Antwort: „Ja, hochladen (Empfohlen)“.
+- **Q470** (03.12.) Probe nach 2 Anzeigen am Groq-Tageslimit gescheitert – wie wiederholen? Optionen: „Morgen früh vor Nachtlauf (Empfohlen)“ (kleiner PR nach main nur mit Workflow, einmalig 4.12. 4:45) / „Probe später, erst P44“ / „Probe später, erst CV-Check“. Antwort: „Morgen früh vor Nachtlauf (Empfohlen)“. Umsetzung Claude: 03:30 UTC = 04:30 Berlin statt 04:45 (Puffer für verspätete Zeitpläne), dem Nutzer mitgeteilt.
+- **Q471** (03.12.) PR #25 (nur `.github/workflows/groq-probe.yml`, CI grün) in main übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“ → Merge 300fc57.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
