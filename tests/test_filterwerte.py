@@ -85,7 +85,7 @@ def test_filterwerte_aus_steckbrief_ki_und_text():
                steckbrief={"gehalt": gehalt(5000, 6000, "Monat"), "erfahrung_jahre": 3},
                ki={"abschluss": "Master oder Promotion", "fuehrung": "ja", "vertrieb": "kein", "buerotage": 2,
                    "remote_gebiet": "eu", "workation": True, "variabel": None, "vermittler": False,
-                   "kundenbranche": ["Bank"], "rahmen": []})
+                   "geschaeftsmodell": "beratung", "kundenbranche": ["Bank"], "rahmen": []})
     assert f.filterwerte(s, HEUTE, []) == {
         "f_gehalt_min": 60000, "f_gehalt_max": 72000, "f_erfahrung": 3, "f_abschluss": 3, "f_fuehrung": True,
         "f_vertrieb": "kein", "f_buerotage": 2, "f_remote_gebiet": "eu", "f_workation": True, "f_befristet": True,
@@ -102,6 +102,12 @@ def test_filterwerte_ohne_angaben_ist_alles_none():
 def test_filterwerte_fuehrung_nein_und_leere_kundenbranche():
     r = f.filterwerte(stelle(ki={"fuehrung": "nein", "kundenbranche": [], "rahmen": []}), HEUTE, [])
     assert r["f_fuehrung"] is False and r["f_kundenbranche"] is None
+
+
+def test_kundenbranche_nur_bei_beratung_oder_dienstleister():  # Groq-Probe 03.12.: Sales-Stelle einer Bank mit ["Bank", "Fintech"]
+    ki = {"geschaeftsmodell": "finanz", "kundenbranche": ["Bank", "Fintech"], "rahmen": []}
+    assert f.filterwerte(stelle(ki=ki), HEUTE, [])["f_kundenbranche"] is None
+    assert f.filterwerte(stelle(ki={**ki, "geschaeftsmodell": "dienstleister"}), HEUTE, [])["f_kundenbranche"] == ["Bank", "Fintech"]
 
 
 # --- Task 3 ---

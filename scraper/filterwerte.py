@@ -93,7 +93,8 @@ def filterwerte(stelle, heute, geschlossene):
         "f_buerotage": ki.get("buerotage"), "f_remote_gebiet": ki.get("remote_gebiet"),
         "f_workation": ki.get("workation"), "f_befristet": befristet(text, ki), "f_urlaubstage": urlaubstage(text),
         "f_variabel": ki.get("variabel"), "f_vermittler": ki.get("vermittler"),
-        "f_kundenbranche": ki.get("kundenbranche") or None,  # [] (nicht zutreffend/unbekannt) = ohne Angabe
+        # [] (nicht zutreffend/unbekannt) = ohne Angabe; nur bei Beratung/Dienstleister (Anleitung), Groq hält sich nicht immer daran
+        "f_kundenbranche": (ki.get("kundenbranche") or None) if ki.get("geschaeftsmodell") in ("beratung", "dienstleister") else None,
         "f_ghost": ghost_gruende(stelle, geschlossene, heute)}
 
 
