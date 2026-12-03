@@ -95,7 +95,8 @@ def test_source_promotion_nur_bei_exaktem_portal(monkeypatch):
     assert [z['name'] for z in calls[1][1]['json']['p_firmen']] == ['B']
     # Gleiches Portal unter zwei Dateinamen oder bei einer anders benannten DB-Firma: nur diese Zeilen überspringen.
     assert db.sync_companies([firma('B'), dict(firma('B2'), ats_id='B'), dict(firma('C'), ats_id='A'), firma('D')]) == ['B2', 'C']
-    assert [z['name'] for z in calls[2][1]['json']['p_firmen']] == ['B', 'D']
+    assert [c[1]['params']['name'] for c in calls[2:4] if c[0] == ('PATCH', 'companies')] == ['eq.B2', 'eq.C']
+    assert [z['name'] for z in calls[4][1]['json']['p_firmen']] == ['B', 'D']
 
 
 def test_wikidata_wechsel_zwischen_dateizeilen_gibt_kennung_zuerst_frei(monkeypatch):
@@ -108,6 +109,23 @@ def test_wikidata_wechsel_zwischen_dateizeilen_gibt_kennung_zuerst_frei(monkeypa
     monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append(kw))
     db.sync_companies([dict(firma('MICROSOFT CORPORATION'),wikidata_id='Q2283'), dict(firma('MICROSOFT'),ats_id='M',wikidata_id='')])
     assert [z['name'] for z in calls[0]['json']['p_firmen']] == ['MICROSOFT', 'MICROSOFT CORPORATION']
+
+
+def test_uebersprungene_portaldublette_gibt_kennung_frei_private_behaelt_sie(monkeypatch):
+    # „Hoffmann-La Roche“ wird übersprungen (gleiches Portal wie „ROCHE“) und hielt in der DB noch Q1.
+    monkeypatch.setattr(db,'herkunft_da',lambda:True)
+    monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
+    monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
+    monkeypatch.setattr(db,'db_firmen',lambda status=None:[dict(firma('Privat'),herkunft='nutzer',fuer_alle=False,nutzer=1,wikidata_id='Q9')])
+    calls=[]
+    monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append((a,kw)))
+    assert db.sync_companies([dict(firma('ROCHE'),wikidata_id='Q1'), dict(firma('Hoffmann-La Roche'),ats_id='ROCHE'),
+                              dict(firma('Y'),wikidata_id='Q9')]) == ['Hoffmann-La Roche']
+    (patch,frei),(rpc,daten) = calls
+    assert patch == ('PATCH','companies') and frei['json'] == {'wikidata_id': None}
+    assert frei['params'] == {'name':'eq.Hoffmann-La Roche','herkunft':'eq.datei','wikidata_id':'not.is.null'}
+    assert rpc == ('POST','rpc/sync_dateifirmen')
+    assert {z['name']: z['wikidata_id'] for z in daten['json']['p_firmen']} == {'ROCHE':'Q1','Y':None}
 
 
 def test_namensgleichheit_mit_privatfirma_stoppt_den_nachtlauf_nicht(aufbau, monkeypatch):

@@ -459,6 +459,7 @@ def sync_companies(firmen):
     mit_herkunft = herkunft_da()
     mit_sichtbarkeit = mit_herkunft and zusatzfirmen_da()
     konflikt = []
+    privat_ids = {}
     if mit_herkunft:
         # Gleicher Name wie eine DB-Firma, aber anderes oder fehlendes Portal: nur diese Dateizeile
         # überspringen. Ein Abbruch würde jede Nacht alle Firmen stoppen.
@@ -476,7 +477,12 @@ def sync_companies(firmen):
             if firma['name'] not in konflikt and firma.get('ats_typ') and firma.get('ats_id') and \
                     belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
                 konflikt.append(firma['name'])
+                # Die übersprungene Zeile hielt in der DB oft die Wikidata-Kennung, die jetzt der gewählte Name trägt (409 23505).
+                _req('PATCH','companies',params={'name':'eq.'+firma['name'],'herkunft':'eq.datei','wikidata_id':'not.is.null'},
+                     json={'wikidata_id':None})
         firmen = [f for f in firmen if f['name'] not in konflikt]
+        # Private Daten bleiben unberührt: hält eine Privatfirma die Kennung, schreibt die Dateizeile keine.
+        privat_ids = {f['wikidata_id']: n for n, f in privat.items() if f.get('wikidata_id')}
     zeilen = [{
         "name": f["name"], "careers_url": f["careers_url"], "ats_typ": f["ats_typ"], "ats_id": f["ats_id"],
         "mitarbeitende_ca": zahl(f["mitarbeitende_ca"]), "groesse_klasse": f["groesse_klasse"],
@@ -489,6 +495,9 @@ def sync_companies(firmen):
     } for f in firmen]
     # Zeilen ohne Wikidata-Kennung zuerst: wandert eine Kennung zwischen zwei Dateifirmen, ist sie frei,
     # bevor die neue Zeile sie nimmt (Unique-Index prüft je Zeile). shortcut: ein Ringtausch A↔B scheitert weiter, Upgrade: Freigabe in sync_dateifirmen.
+    for z in zeilen:
+        if privat_ids.get(z.get('wikidata_id'), z['name']) != z['name']:
+            z['wikidata_id'] = None
     zeilen.sort(key=lambda z: bool(z.get('wikidata_id')))
     if mit_herkunft:
         if zeilen:
