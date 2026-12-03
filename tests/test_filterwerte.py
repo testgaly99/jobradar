@@ -143,3 +143,45 @@ def test_familie_ergaenzen():
     assert f.familie_ergaenzen(["boersennotiert"], [None, {"familienunternehmen": True}]) == ["boersennotiert", "familie"]
     assert f.familie_ergaenzen([], [{"familienunternehmen": None}, None]) == []
     assert f.familie_ergaenzen(["familie"], [{"familienunternehmen": True}]) == ["familie"]
+
+
+# --- Task 4: nur Änderungen für den Nachtlauf ---
+
+def offen(id_, titel="Data Analyst", g=None, erstmals=vor(10), **kw):
+    return {"id": id_, "unternehmen": "Acme", "titel": titel, "status": "offen", "erstmals_gesehen": erstmals,
+            "staedte": ["München"], "remote": False, "erfahrungslevel": "Mid", "steckbrief": {"gehalt": g}, **kw}
+
+
+def test_aenderungen_nur_abweichende_spalten():
+    stellen = [offen("a", g=gehalt(60000, 70000))]
+    erste = f.aenderungen(stellen, [], HEUTE)
+    assert erste == {"a": {"f_gehalt_min": 60000, "f_gehalt_max": 70000, "f_ghost": [], "gruppe_remote": False}}
+    assert set(erste["a"]) <= set(f.SPALTEN)
+    stellen[0].update(erste["a"])
+    assert f.aenderungen(stellen, [], HEUTE) == {}
+    assert f.aenderungen(stellen, [], "2027-02-01") == {"a": {"f_ghost": ["lange_online"]}}  # nur der Ghost-Grund kippt
+
+
+def test_aenderungen_schaetzung_zaehlt_dubletten_nicht():
+    a = offen("a", g=gehalt(60000, 70000), erstmals=vor(20))
+    a2 = offen("a2", g=gehalt(60000, 70000), staedte=["Berlin"])  # dieselbe Anzeige in Berlin
+    ohne = offen("c", titel="Data Analyst Marketing")
+    assert "f_schaetz_quelle" not in f.aenderungen([a, a2, ohne], [], HEUTE)["c"]
+    b = offen("b", titel="Data Analyst Finance", g=gehalt(70000, 80000))
+    c = f.aenderungen([a, a2, b, ohne], [], HEUTE)["c"]
+    assert (c["f_schaetz_min"], c["f_schaetz_max"], c["f_schaetz_quelle"], c["f_schaetz_anzahl"]) == (65000, 75000, "firma", 2)
+
+
+def test_firmenwerte_wikidata_nur_fuer_nie_gefragte_korrektur_gewinnt():
+    leer = {"eigentuemer": None, "geschaeftsmodell": None}
+    firmen = [{"name": "Neu", "wikidata_id": "Q1", **leer},
+              {"name": "Alt", "wikidata_id": "Q2", **leer, "eigentuemer": ["boersennotiert"]},
+              {"name": "Ohne", "wikidata_id": None, **leer},
+              {"name": "Korr", "wikidata_id": "Q4", **leer}]
+    stellen = [{"unternehmen": "Alt", "ki": {"familienunternehmen": True, "geschaeftsmodell": "handel"}},
+               {"unternehmen": "Alt", "ki": {"geschaeftsmodell": "handel"}}, {"unternehmen": "Ohne", "ki": None}]
+    wd = {"Q1": [], "Q2": ["konzerntochter"], "Q4": ["oeffentlich"]}
+    r = f.firmenwerte(firmen, stellen, wd, {"Korr": {"eigentuemer": ["familie"], "geschaeftsmodell": "beratung"}})
+    assert r == {"Neu": {"eigentuemer": []},  # Wikidata gefragt, belegt keine Art
+                 "Alt": {"eigentuemer": ["boersennotiert", "familie"], "geschaeftsmodell": "handel"},  # Q2 nicht neu gefragt
+                 "Korr": {"eigentuemer": ["familie"], "geschaeftsmodell": "beratung"}}  # "Ohne": kein Beleg, bleibt null

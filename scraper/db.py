@@ -789,6 +789,44 @@ def gemerkte_job_ids():
                                                                  "job_id": "not.is.null", "order": "id"})}
 
 
+def filter_stellen(spalten):
+    """Offene, sichtbare Stellen mit allem, was filterwerte/dubletten/schaetze brauchen, und den gespeicherten
+    Filterspalten zum Vergleich (Migration 033). Ausgeblendete zählen nirgends mit, auch nicht als Dublette.
+    shortcut: liest jede Nacht alle Anzeigentexte (wie anforderungen_stellen); Upgrade: Prüfsummen-Spalte, wenn der Datenverkehr knapp wird."""
+    return _alle_zeilen("jobs", {"select": ",".join(("id,unternehmen,titel,status,erstmals_gesehen,staedte,remote,"
+                                                      "erfahrungslevel,land,steckbrief,ki,text", *spalten)),
+                                 "status": "eq.offen", "sichtbar": "eq.true", "order": "id"})
+
+
+def geschlossene_notizen(heute, tage=180):
+    """Geschlossene Stellen (auch Mini-Notizen) der letzten `tage` für den Ghost-Grund wieder_neu;
+    geschlossen_am = zuletzt gesehen (am Tag danach war die Anzeige weg)."""
+    ab = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
+    return _alle_zeilen("jobs", {"select": "unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
+                                 "zuletzt_gesehen": f"gte.{ab}", "order": "id"})
+
+
+def firmen_werte():
+    return _alle_zeilen("companies", {"select": "name,wikidata_id,eigentuemer,geschaeftsmodell", "order": "name"})
+
+
+def schreibe_werte(tabelle, schluessel, patches):
+    """patches: Schlüsselwert -> nur die geänderten Spalten, je Zeile ein PATCH. Lehnt die Datenbank eine Zeile ab
+    (4xx, z. B. Prüfregel aus 033), wird sie gezählt und übersprungen, sonst blockierte sie jede Nacht alle
+    späteren; Netz- und Serverfehler brechen ab. Gibt die Zahl geschriebener Zeilen zurück."""
+    abgelehnt = 0
+    for wert, patch in patches.items():
+        try:
+            _req("PATCH", tabelle, params={schluessel: f"eq.{wert}"}, json=patch)
+        except DatenbankFehler as e:
+            if not (e.status and 400 <= e.status < 500):
+                raise
+            abgelehnt += 1
+    if abgelehnt:  # nur die Anzahl: Firmennamen gehören nicht ins öffentliche Protokoll
+        print(f"Hinweis: {abgelehnt} Zeilen in {tabelle} von der Datenbank abgelehnt, übrige geschrieben.")
+    return len(patches) - abgelehnt
+
+
 def admin_ids():
     return _alle_zeilen('admins',{'select':'user_id,telegram_chat_id','order':'user_id'})
 

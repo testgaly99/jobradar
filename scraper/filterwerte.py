@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from datetime import date
 
+from scraper.gehalt_schaetzung import schaetze
 from scraper.titel_vergleich import norm_titel_streng
 
 # Wie proJahr in web/lib/steckbrief.ts: Monat x 12, Stunde x 2.080 (40 h x 52 Wochen).
@@ -131,3 +132,51 @@ def familie_ergaenzen(eigentuemer, kis):
     """"familie" kommt dazu, wenn mindestens eine Anzeige der Firma ausdrücklich familienunternehmen: true hat."""
     ist = any(k and k.get("familienunternehmen") is True for k in kis)
     return eigentuemer + ["familie"] if ist and "familie" not in eigentuemer else eigentuemer
+
+
+# Spalten aus Migration 033, die aenderungen() schreibt (gelesen werden sie zum Vergleich).
+SPALTEN = ("f_gehalt_min", "f_gehalt_max", "f_erfahrung", "f_abschluss", "f_fuehrung", "f_vertrieb", "f_buerotage",
+           "f_remote_gebiet", "f_workation", "f_befristet", "f_urlaubstage", "f_variabel", "f_vermittler",
+           "f_kundenbranche", "f_ghost", "dublette_von", "gruppe_staedte", "gruppe_remote",
+           "f_schaetz_min", "f_schaetz_max", "f_schaetz_quelle", "f_schaetz_anzahl")
+
+
+def aenderungen(stellen, geschlossene, heute):
+    """Je Stelle-id nur die Spalten, deren neuer Wert (Filterwerte, Dubletten, Gehaltsschätzung) vom gespeicherten abweicht."""
+    werte = {s["id"]: filterwerte(s, heute, geschlossene) for s in stellen}
+    for i, d in dubletten(stellen).items():
+        werte[i].update(d)
+    # Dubletten nicht mitzählen: eine Anzeige in drei Städten sind nicht "3 Anzeigen derselben Firma".
+    mit_angabe = [{**s, **werte[s["id"]]} for s in stellen
+                  if werte[s["id"]]["f_gehalt_min"] is not None and werte[s["id"]]["dublette_von"] is None]
+    erg = {}
+    for s in stellen:
+        w = werte[s["id"]]
+        g = schaetze({**s, **w}, mit_angabe) or {}
+        w.update({f"f_schaetz_{k}": g.get(k) for k in ("min", "max", "quelle", "anzahl")})
+        diff = {k: v for k, v in w.items() if s.get(k) != v}
+        if diff:
+            erg[s["id"]] = diff
+    return erg
+
+
+def firmenwerte(firmen, stellen, wikidata, korrekturen):
+    """Je Firmenname die geänderten Spalten eigentuemer/geschaeftsmodell. `firmen`: gespeicherte Zeilen (name,
+    wikidata_id, eigentuemer, geschaeftsmodell); `wikidata`: wikidata_id -> Arten, nur für noch nie gefragte Firmen
+    (eigentuemer null); `korrekturen` (firmen_korrekturen.csv) haben immer Vorrang. Ohne jeden Beleg bleibt null."""
+    kis = {}
+    for s in stellen:
+        kis.setdefault(s.get("unternehmen"), []).append(s.get("ki") or {})
+    erg = {}
+    for f in firmen:
+        k = kis.get(f["name"], [])
+        eig = f.get("eigentuemer")
+        if eig is None:
+            eig = wikidata.get(f.get("wikidata_id"))
+        neu = {"eigentuemer": familie_ergaenzen(eig or [], k) or eig,
+               "geschaeftsmodell": geschaeftsmodell([x.get("geschaeftsmodell") for x in k]),
+               **korrekturen.get(f["name"], {})}
+        diff = {key: v for key, v in neu.items() if f.get(key) != v}
+        if diff:
+            erg[f["name"]] = diff
+    return erg

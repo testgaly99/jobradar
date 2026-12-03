@@ -392,3 +392,53 @@ def test_vertagt_schliesst_verschwundene_unvollstaendig_nicht(aufbau, marke, off
     bericht = run.lauf("2026-11-07", d)["firmen"][0]
     assert bericht["fehler"] == ""
     assert (t["jobs"]["A:1"]["status"] == "offen") is offen
+
+
+# --- Phase 5 Task 4: Filterwerte im Nachtlauf ---
+
+def test_lauf_schreibt_filterwerte_dubletten_nur_bei_aenderung(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [
+        stelle("1", "Data Analyst", "Berlin"), stelle("2", "Data Analyst (m/w/d)", "München")]})
+    patches = []
+    echt = db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, **kw: (m == "PATCH" and patches.append((p, kw["params"]))) or echt(m, p, **kw))
+    assert run.lauf("2026-11-06", d)["filterwerte"] == {"stellen": 2, "firmen": 0}
+    assert t["jobs"]["A:2"]["dublette_von"] == "A:1" and t["jobs"]["A:1"]["gruppe_staedte"] == ["Berlin", "München"]
+    assert t["jobs"]["A:1"]["f_ghost"] == []
+    patches.clear()
+    assert run.lauf("2026-11-07", d)["filterwerte"] == {"stellen": 0, "firmen": 0}  # nichts geändert, nichts geschrieben
+    assert not [p for p in patches if p[0] == "jobs" and "id" in p[1]]
+
+
+def test_lauf_ohne_migration_033_nur_hinweis(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    t_fake = db._req
+    t_fake.ohne_ki_version = True
+    b = run.lauf("2026-11-06", d)
+    assert "033" in b["filterwerte"]["hinweis"] and "f_ghost" not in t["jobs"]["A:1"]
+
+
+def test_lauf_firmenwerte_korrektur_hat_vorrang(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
+    (d / "firmen_korrekturen.csv").write_text("name,feld,wert\nA,geschaeftsmodell,beratung\nA,eigentuemer,familie;konzerntochter\n",
+                                             encoding="utf-8")
+    monkeypatch.setattr(run.wikidata, "suche_eigentuemer", lambda ids: 1 / 0)  # nie ins Netz; Fehler kippt nichts
+    assert run.lauf("2026-11-06", d)["filterwerte"]["firmen"] == 1
+    assert (t["companies"]["A"]["eigentuemer"], t["companies"]["A"]["geschaeftsmodell"]) == (["familie", "konzerntochter"], "beratung")
+
+
+def test_schreibe_werte_ueberspringt_abgelehnte_zeile_bricht_bei_serverfehler_ab(monkeypatch, capsys):
+    from scraper.fehler import DatenbankFehler
+    geschrieben = []
+
+    def req(m, p, params, json):
+        if params["id"] == "eq.kaputt":
+            raise DatenbankFehler(m, p, 400, "23514")
+        if params["id"] == "eq.weg":
+            raise DatenbankFehler(m, p, 503)
+        geschrieben.append(params["id"])
+    monkeypatch.setattr(db, "_req", req)
+    assert db.schreibe_werte("jobs", "id", {"a": {"f_ghost": []}, "kaputt": {"f_urlaubstage": 99}, "b": {}}) == 2
+    assert geschrieben == ["eq.a", "eq.b"] and "1 Zeilen in jobs" in capsys.readouterr().out
+    with pytest.raises(DatenbankFehler):
+        db.schreibe_werte("jobs", "id", {"weg": {}})

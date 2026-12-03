@@ -84,6 +84,15 @@ class FakeDB:
             if self.ohne_ki_version:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.ki_version does not exist")
             return []
+        elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,unternehmen,titel,status,"):
+            assert (params["status"], params["sichtbar"]) == ("eq.offen", "eq.true")
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "unternehmen,titel,geschlossen_am:zuletzt_gesehen":
+            ab = params["zuletzt_gesehen"][4:]
+            rows = [z for z in self.t["jobs"].values() if z["status"] == "geschlossen" and (z.get("zuletzt_gesehen") or "") >= ab]
+            return [{"unternehmen": z["unternehmen"], "titel": z.get("titel"), "geschlossen_am": z["zuletzt_gesehen"]}
+                    for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "applications" and params.get("select") == "job_id" and "status" in params:
             assert (params["status"], params["job_id"]) == ("eq.gemerkt", "not.is.null")
             rows = [a for a in self.t["applications"] if a.get("status") == "gemerkt" and a.get("job_id")]
