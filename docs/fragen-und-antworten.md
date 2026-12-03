@@ -25,6 +25,9 @@
 - **Q429–Q432** Frage je Link: Kategorie von vier Hand-Links mit unklarer Einordnung (Namen nur privat in `jobradar-privat/docs-privat/linksammlung-plan.md`). Optionen jeweils zwei Kategorien. Antworten: dreimal „Top-Arbeitgeber (Recommended)“, einmal „Beliebt bei Studierenden (Recommended)“. Alle 20 Links danach mit Kategorie und Herausgeber in der Datenbank.
 - **Q433** Frage: Quelle/Lizenz offener Listen (CC BY) wird nirgends mehr angezeigt – wie lösen? Optionen: „Eigene Seite „Quellen“ (Recommended)“ / „Zeile auf der Detailseite“. Antwort: „Eigene Seite „Quellen“ (Recommended)“.
 - **Q434** Frage: Freunde sehen auf der Detailseite keine Kategorie mehr – wieder anzeigen? Optionen: „Wieder anzeigen (Recommended)“ / „Ausgeblendet lassen“. Antwort: „Wieder anzeigen (Recommended)“.
+- **Q435** Nutzer im Wortlaut: „Fahre fort mit dem nächsten Arbeitspaket“. Wöchentliche Firmen-Stichprobe nach erster automatischer Übernahme (4d647d6, 42 neu aktiv) fand 7 Tochterportale. Frage: Jetzt korrigieren? Optionen: „Ja, jetzt korrigieren (Empfohlen)“ / „Nur notieren“. Antwort: „Nur notieren“ → P40.
+- **Q436** Frage: Karriereseiten auf fremder Domain künftig nicht mehr automatisch übernehmen? Optionen: „Ja, zur Prüfung zurückhalten (Empfohlen)“ / „Nein, wöchentliche Stichprobe reicht“. Antwort: „Nein, wöchentliche Stichprobe reicht“. `scraper/uebernahme.py` bleibt unverändert.
+- **Q437** Frage: Prosegur (Spanien) und Hornbach/Hornbach Holding (Schweiz) zeigen auf Länderportale – was tun? Optionen: „Mitkorrigieren (Empfohlen)“ / „So lassen“. Antwort: „Mitkorrigieren (Empfohlen)“ → PR #16 (offen, Nutzer übernimmt).
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 

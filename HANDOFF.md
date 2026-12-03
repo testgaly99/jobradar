@@ -114,7 +114,7 @@ Alle Pfade relativ zu diesem Projektstamm. Produkt-Laufzeitdateien sind bereits 
 
 **Genaue nächste Aktion bei Wiederaufnahme:** Diese Datei vollständig lesen, dann vorgeschriebene Detaildokumente; `entwurf-ui` und Arbeitsbaum gegen den obigen Stand abgleichen. Beide neuen Skills sind eingerichtet: bei Architektur-/Änderungsfolgen Graphify gemäß `docs/graphify.md`, bei relevanten HTML-/CSS-/Browser-JS-Änderungen passende Modern-Web-Guidance-Anleitung gemäß `docs/modern-web-guidance.md` vor der Umsetzung konsultieren. Nur sichere lokale Einstiege verwenden. Die HTML-Codekarte öffnet der Nutzer direkt im Browser. Funktionale Fortsetzung steht weiterhin am Claude-Abnahmehalt: neue Änderungen unabhängig prüfen, insbesondere die beiden Systeme wie unten. Codex startet kein neues Paket oder Dialogumbau allein aus dieser Übergabe; neuer Nutzerauftrag oder bestehende paketbezogene Freigabe und Haltepunkte bestimmen die Fortsetzung.
 
-**Nächste Aktion (03.12.):** (1) Ergebnis Täglicher Lauf Run 47064353064 (manuell nach PR #15) prüfen, P38 schließen. (2) Echter Probe-Import einer kurzen Hand-Liste erst nach Veröffentlichung von `entwurf-ui`.
+**Nächste Aktion (03.12.):** (1) Ergebnis Täglicher Lauf Run 47064353064 (manuell nach PR #15, lief um 10:20 noch, jenseits der früheren Abbruchstelle) prüfen, P38 schließen; Laufzeit für P3 notieren (Grenze 180 Min.). (2) Wöchentliche Firmen-Stichprobe KW 49 erledigt (P40, Q435–Q437): 7 Tochterportale nur notiert, PR #16 (Länderportale Prosegur/Hornbach) wartet auf Nutzer-Merge. (3) Echter Probe-Import einer kurzen Hand-Liste erst nach Veröffentlichung von `entwurf-ui`.
 
 **Danach, gemäß Freigaben und Haltepunkten:**
 
