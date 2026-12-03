@@ -12,6 +12,7 @@
 - **Q419** Nutzerfrage im Wortlaut: „Kannst du nicht für mich Passwörter ausfüllen und Zustimmungs-Häckchen setzen? Oder noch besser, einfach Passwörter aus dem Google Passwortmanager ausfüllen?“ Claude: Passwörter füllt Chromes eigener Passwortmanager (Erweiterungen haben keinen Zugriff; Jobradar speichert nie Passwörter, CLAUDE.md 3.6; Claude gibt keine Passwörter ein). Frage: Häkchen-Regel beibehalten? Optionen: „Regel beibehalten (Recommended)“ / „Automatisch setzen prüfen“. Antwort: „Automatisch setzen prüfen“. Claude prüft Designänderung und legt sie als eigene Entscheidung vor.
 - **Q420** Frage: Workday im Bewerben-Helfer nach Prüfung zweier Arbeitgeber? Optionen: „Gesperrt lassen (Recommended)“ / „Freigeben mit Warnhinweis“. Antwort im Wortlaut: „Gesperrt lassen, aber ich möchte bei workday seiten zusätzlich die Infos, die ich für die Bewerbung brauchen werde, insbesondere den relevanten CV. Also einfach eine zusätzliche Meldung wenn ich auf BEwerben klicke, damit ich nicht übersehe welchen genauen CV ich verwenden sollte bei Workday“.
 - **Q421** Frage: Zustimmungs-Häkchen automatisch setzen? Optionen: „Nie automatisch (Recommended)“ / „Nie automatisch + Liste“ / „Trotzdem automatisch“. Antwort: „Nie automatisch (Recommended)“.
+- **Q422** Frage: Weitermachen mit SmartRecruiters-Formularen (11a-Abnahme)? Optionen: „Ja, SmartRecruiters (Recommended)“ / „Später weitermachen“. Antwort: „Später weitermachen“. Nächste Sitzung beginnt dort (HANDOFF Abschnitt 2/6).
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
