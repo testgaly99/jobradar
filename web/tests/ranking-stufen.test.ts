@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rangStufe,rankingWerte,vergleicheRanking,rankingStufenText,type RankingZuordnung } from '../lib/rankings.ts';
+import { rangStufe,rankingWerte,vergleicheRanking,rankingStufenText,rankingKategorien,type RankingZuordnung } from '../lib/rankings.ts';
 const kat=new Map([['a','Innovation'],['b','Innovation'],['c','Top-Arbeitgeber']]);
 const z=(liste_id:string,rang:number|null)=>({liste_id,rang} as RankingZuordnung);
 test('alle Stufengrenzen und alphabetischer Rang',()=>{
@@ -18,4 +18,8 @@ test('Anzeige ohne Listennamen und exakter Platz nur bei Einzelliste',()=>{
   assert.deepEqual(rankingStufenText([z('a',2),z('b',9)],kat),['Innovation · Top 3 (2 Listen)']);
   assert.deepEqual(rankingStufenText([z('a',null)],kat),['Innovation · Top 200']);
   assert.deepEqual(rankingStufenText([z('a',8)],kat,[],'a'),['Platz 8']);
+});
+
+test('Freunde: nur Kategorien in fester Reihenfolge, ohne Stufe oder Platz',()=>{
+  assert.deepEqual(rankingKategorien([z('c',1),z('a',3),z('b',null),z('x',5)],kat),['Top-Arbeitgeber','Innovation']);
 });

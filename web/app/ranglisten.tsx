@@ -1,12 +1,12 @@
-import { rankingStufenText, type RankingZuordnung } from "@/lib/rankings";
+import { rankingKategorien, rankingStufenText, type RankingZuordnung } from "@/lib/rankings";
 
-// Nur mit den bereits für angemeldete Nutzer geladenen Zuordnungen aufrufen.
+// Nur mit den bereits für angemeldete Nutzer geladenen Zuordnungen aufrufen. Admins sehen Stufen, alle anderen nur Kategorien.
 export default function Ranglisten({ zuordnungen,kategorien=new Map(),bereich=[],einzelliste,admin=false }: { zuordnungen: RankingZuordnung[];kategorien?:Map<string,string>;bereich?:string[];einzelliste?:string;admin?:boolean }) {
-  if(!admin) return null;
-  if (!zuordnungen.length) return null;
+  const texte=admin?rankingStufenText(zuordnungen,kategorien,bereich,einzelliste):rankingKategorien(zuordnungen,kategorien);
+  if (!texte.length) return null;
   return (
     <ul className="ranglisten klein" aria-label="Ranglisten">
-      {rankingStufenText(zuordnungen,kategorien,bereich,einzelliste).map(text=><li key={text}>{text}</li>)}
+      {texte.map(text=><li key={text}>{text}</li>)}
     </ul>
   );
 }

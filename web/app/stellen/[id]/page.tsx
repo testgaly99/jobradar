@@ -43,8 +43,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const firma = j.unternehmen ?? "";
   const firmaMeta=nutzer?await sb.from('companies').select('name,herkunft').eq('name',firma).maybeSingle():{data:null,error:null};
   const wunsch=nutzer?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',nutzer.id).eq('unternehmen',firma).maybeSingle():{data:null,error:null};
-  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer?.admin, [firma]);
-  const listenKategorien=await ladeListenKategorien(sb,!!nutzer?.admin);
+  // Alle Angemeldeten: die Datenbank liefert nur erlaubte Listen, die Anzeige zeigt Nicht-Admins nur Kategorien.
+  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer, [firma]);
+  const listenKategorien=await ladeListenKategorien(sb,!!nutzer);
   const leer = { data: null, error: null };
   const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg] = await Promise.all([
     nutzer ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,

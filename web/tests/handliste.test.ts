@@ -11,6 +11,14 @@ test('Metadaten aus Link, feste Admin-Sichtbarkeit und Jahr-Fallback',()=>{
   assert.equal(e.sichtbarkeit,'admin'); assert.equal(e.lizenz,'Hand-Liste, nur Admin');
   assert.equal(eingabeAusLink({...link,titel:'Beispiel'},'2027-01-01').jahr,2027);
 });
+test('Listen-ID hängt nur am Link: Herausgeber nachgetragen oder neues Jahr = dieselbe Liste',()=>{
+  const a=baueAusgabe(eingabeAusLink(link,'2026-11-28'),[{firma:'Zeta AG',rang:1}],[],'2026-11-28');
+  const b=baueAusgabe(eingabeAusLink({...link,herausgeber:'Beispiel-Verlag'},'2026-11-28'),[{firma:'Zeta AG',rang:1}],[],'2026-11-28');
+  const c=baueAusgabe(eingabeAusLink({...link,titel:'Beispiel 2027'},'2027-02-01'),[{firma:'Zeta AG',rang:1}],[],'2027-02-01');
+  assert.equal(a.liste.id,'hand-link-7'); assert.equal(b.liste.id,a.liste.id); assert.equal(c.liste.id,a.liste.id);
+  assert.equal(a.liste.name,'Beispiel'); assert.equal(c.liste.name,a.liste.name);
+  assert.equal(a.ausgabe.id,'hand-link-7-2026'); assert.equal(c.ausgabe.id,'hand-link-7-2027');
+});
 test('Rest einer nummernlosen Liste setzt fort und erhält bereits gespeicherte Ränge',()=>{
   assert.deepEqual(ergaenzeReihenfolge([{firma:'Zeta AG',rang:1},{firma:'Alpha AG',rang:2}], [{unternehmen:'Zeta AG',rang:17}]).map(z=>z.rang),[17,18]);
   assert.deepEqual(ergaenzeReihenfolge([{firma:'Beispiel AG',rang:1},{firma:'Beispiel GmbH',rang:2}], [{unternehmen:'Beispiel AG',rang:7}]).map(z=>z.rang),[7,8]);
@@ -40,7 +48,7 @@ test('Action ignoriert manipulierte Metadaten und speichert nur Linkwerte',async
   const a=action();a.form.set('absicht','speichern');a.form.set('vorschau','[{"firma":"Zeta AG","rang":1}]');
   const r=await a.run(); assert.match(r.meldung,/gespeichert/);
   const p=(a.writes[0] as any).p_daten;
-  assert.equal(p.liste.name,link.titel);assert.equal(p.liste.kategorie,'Innovation');assert.equal(p.ausgabe.sichtbarkeit,'admin');
+  assert.equal(p.liste.name,'Beispiel');assert.equal(p.liste.id,'hand-link-7');assert.equal(p.liste.kategorie,'Innovation');assert.equal(p.ausgabe.sichtbarkeit,'admin');
 });
 test('Nicht-Admin und fehlende Kategorie speichern nichts',async()=>{
   for(const a of [action(false),action(true,null)]) {

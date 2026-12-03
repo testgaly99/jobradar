@@ -11,7 +11,8 @@ export function leseRangZeilen(text: string): Eintrag[] {
   }
   return zeilen.length && result.length/zeilen.length>=.8 ? result : [];
 }
-export async function leseListe(text: string, groq = erkenneListe, warten=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms))): Promise<{eintraege:Eintrag[];hinweis:string|null;reihenfolge?:boolean}> {
+export async function leseListe(text: string, groq = erkenneListe, warten=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms)), jetzt=()=>Date.now()): Promise<{eintraege:Eintrag[];hinweis:string|null;reihenfolge?:boolean}> {
+  const start=jetzt();
   if(text.length>200000) return {eintraege:[],hinweis:'Bitte in kleineren Teilen einfügen.'};
   const bereinigt=text.replace(/<\/(?:tr|p|li|div)>|<br\s*\/?\s*>/gi,'\n').split(/\r?\n/).map(z=>htmlZuText(z)).filter(z=>z && !/ logo$|^\d{4}$|^[\d.,\s]+%$|^(?:[$€£]\s*[\d.,]+|[\d.,]+\s*[$€£])\s*(?:[MBKT]|Mio\.?|Mrd\.?)?$|^(?:Technology|Technologie|Finance|Finanzen|Industry|Industrie|Healthcare|Gesundheit|Software)\s+[\d.,\s]+$/i.test(z)).join('\n');
   const direkt=leseRangZeilen(bereinigt);
@@ -29,6 +30,8 @@ export async function leseListe(text: string, groq = erkenneListe, warten=(ms:nu
   for(const stueck of direkt.length?['']:stuecke) {
     let eintraege:Eintrag[]|null=direkt;
     if(!direkt.length) {
+      // Nach 45 s kein neues Stück mehr: lieber Teilvorschau als Abbruch der ganzen Anfrage durch das Zeitlimit des Servers
+      if(unique.size && jetzt()-start>45000) {abbruch=true;break;}
       try { eintraege=await groq(stueck); }
       catch(e) {
         if(e && typeof e==='object' && 'status' in e && e.status===429) {
@@ -54,7 +57,8 @@ export async function leseListe(text: string, groq = erkenneListe, warten=(ms:nu
   if(!eintraege.length) return {eintraege:[],hinweis:'Keine verlässlichen Einträge erkannt. Bitte Rang und Firma zeilenweise einfügen.'};
   let reihenfolge=false;
   if(eintraege.every(z=>z.rang===null)) {
-    const alphabetisch=eintraege.length>1 && eintraege.every((z,i)=>i===0||eintraege[i-1].firma.localeCompare(z.firma,'de',{sensitivity:'base'})<=0);
+    // Erst ab 10 Namen: ein kurzer Nachtrag ist sonst oft zufällig alphabetisch und verlöre seine Reihenfolge
+    const alphabetisch=eintraege.length>=10 && eintraege.every((z,i)=>i===0||eintraege[i-1].firma.localeCompare(z.firma,'de',{sensitivity:'base'})<=0);
     if(!alphabetisch) {reihenfolge=true;eintraege=eintraege.map((z,i)=>({...z,rang:i+1}));}
   }
   return {eintraege,reihenfolge,hinweis:abbruch?`Nur ein Teil erkannt (${eintraege.length} Firmen). Bitte den Rest später erneut einfügen.`:null};

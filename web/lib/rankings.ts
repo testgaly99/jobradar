@@ -34,10 +34,14 @@ export function rankingStufenText(zu:RankingZuordnung[],kategorien:Map<string,st
   if(kats.length>2) text.push(`+${kats.length-2} weitere`);
   return text;
 }
+// Für Nicht-Admins (CLAUDE.md 4.8): nur die Kategorien, nie Stufe oder Platz.
+export function rankingKategorien(zu:RankingZuordnung[],kategorien:Map<string,string>):string[] {
+  return RANKING_KATEGORIEN.filter(k=>zu.some(z=>kategorien.get(z.liste_id)===k));
+}
 const SEITE = 500;
-export async function ladeListenKategorien(sb:SupabaseClient,admin:boolean):Promise<Map<string,string>> {
+export async function ladeListenKategorien(sb:SupabaseClient,angemeldet:boolean):Promise<Map<string,string>> {
   const result=new Map<string,string>();
-  if(!admin) return result;
+  if(!angemeldet) return result;
   for(let von=0;;von+=SEITE) {
     const {data,error}=await sb.from('ranking_listen').select('id,kategorie').order('id').range(von,von+SEITE-1);
     if(error) return new Map();

@@ -23,8 +23,12 @@ test('Ballast entfernen, namenlose Ränge aus Reihenfolge oder Alphabet ableiten
   const a=await leseListe('Zeta AG\nZeta logo\n2026\n$396M\n€1,2 Mrd.\n15%\nTechnology 42\nAlpha AG',groq);
   assert.equal(roh,'Zeta AG\nAlpha AG');
   assert.deepEqual(a.eintraege.map(z=>z.rang),[1,2]);
-  const b=await leseListe('alpha AG\nBeta AG',groq);
-  assert.deepEqual(b.eintraege.map(z=>z.rang),[null,null]);
+  const alpha=Array.from({length:10},(_,i)=>`Firma ${String.fromCharCode(65+i)} AG`).join('\n');
+  const b=await leseListe(alpha,groq);
+  assert.ok(b.eintraege.every(z=>z.rang===null)); assert.equal(b.reihenfolge,false);
+  // Kurzer Nachtrag, zufällig alphabetisch: bleibt Reihenfolge, damit er hinter den Bestand angehängt wird
+  const k=await leseListe('alpha AG\nBeta AG',groq);
+  assert.deepEqual(k.eintraege.map(z=>z.rang),[1,2]); assert.equal(k.reihenfolge,true);
 });
 
 test('Stücke bleiben klein, 429 wird einmal wiederholt und danach Teilvorschau geliefert',async()=>{
@@ -39,6 +43,12 @@ test('Stücke bleiben klein, 429 wird einmal wiederholt und danach Teilvorschau 
   assert.equal(a.eintraege.length,1); assert.match(a.hinweis!,/Nur ein Teil erkannt \(1 Firmen\)/);
 });
 
+test('Nach 45 Sekunden keine weiteren Stücke: Teilvorschau',async()=>{
+  let calls=0, uhr=0;
+  const groq=async()=>{calls++; uhr+=30000; return [{firma:`Firma ${calls} AG`,rang:null}];};
+  const a=await leseListe('Zeile Z\n'.repeat(3000),groq,async()=>{},()=>uhr);
+  assert.equal(calls,2); assert.match(a.hinweis!,/Nur ein Teil erkannt \(2 Firmen\)/);
+});
 test('Höchstens 200 eindeutige Firmen; keine weiteren Groq-Aufrufe',async()=>{
   let calls=0;
   const a=await leseListe(('Text '.repeat(1000)+'\n').repeat(3),async()=>{
