@@ -48,6 +48,7 @@
 - **Q455** Nächstes Paket während des Laufs? Optionen: „SmartRecruiters-Prüfung (Empfohlen)“ / „Karriereseiten Prosegur/Hornbach“ / „MWG-Durchsicht“ / „Pause bis Laufende“. Antwort: „Karriereseiten Prosegur/Hornbach“.
 - **Q456** PR #22 (Prosegur) übernehmen? Antwort: „Ja, übernehmen (Empfohlen)“ → gemerged (Prüfung „Website offline“ lief noch; künftig erst nach grünen Prüfungen).
 - **Q457** Hornbach (RSS-Feed): Optionen: „Adapter erweitern (Empfohlen)“ / „Hornbach offen lassen“. Antwort: „Adapter erweitern (Empfohlen)“ → PR #23.
+- **Q458** PR #23 übernehmen, sobald Prüfungen grün? Optionen: „Ja, nach grünen Prüfungen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, nach grünen Prüfungen (Empfohlen)“ → alle Prüfungen grün, gemerged.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
