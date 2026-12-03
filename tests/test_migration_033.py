@@ -49,7 +49,7 @@ def test_erlaubte_werte_wie_website_und_groq_pruefung():
 
 def test_gaeste_bekommen_nichts_neues():
     assert not re.search(r'grant[^;]*\bto\b[^;]*\banon\b', CODE.replace('grant execute on function public.facetten() to anon, authenticated', ''))
-    gast = CODE.split('if auth.uid() is null then', 1)[1].split('end if;', 1)[0]
+    gast = CODE.split("if auth.uid() is null or current_user = 'anon' then", 1)[1].split('end if;', 1)[0]
     for neu in ('f_', 'dublette', 'gruppe_', 'eigentuemer', 'geschaeftsmodell', 'sperrliste'):
         assert neu not in gast
     assert 'language plpgsql' in CODE.split('function public.facetten()', 1)[1][:80]  # nur der ausgeführte Zweig wird geplant

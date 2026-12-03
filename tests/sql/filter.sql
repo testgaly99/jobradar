@@ -56,15 +56,15 @@ do $$ declare f jsonb; begin
     insert into public.sperrliste(owner_id,unternehmen) values ('00000000-0000-4000-8000-000000003302','Offline-5-A');
     raise exception 'Fremder Besitzer angenommen' using errcode='P0002';
   exception when insufficient_privilege then null; end;
+  begin
+    insert into public.suchen(name,adresse) values ('Fremd','https://example.invalid/');
+    raise exception 'Fremde Adresse gespeichert' using errcode='P0002';
+  exception when check_violation then null; end;
   for i in 1..30 loop insert into public.suchen(name,adresse) values ('S'||i,'/stellen?q='||i); end loop;
   begin
     insert into public.suchen(name,adresse) values ('S31','/stellen');
     raise exception 'Mehr als 30 Suchen angenommen' using errcode='P0002';
   exception when raise_exception then null; end;
-  begin
-    insert into public.suchen(name,adresse) values ('Fremd','https://example.invalid/');
-    raise exception 'Fremde Adresse gespeichert' using errcode='P0002';
-  exception when check_violation then null; end;
 end $$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003302',true);
@@ -80,6 +80,7 @@ do $$ declare n integer; begin
 end $$;
 reset role;
 
+select set_config('request.jwt.claim.sub','',true);  -- Gäste haben keine Kennung
 set local role anon;
 do $$ declare f jsonb; begin
   f := public.facetten();  -- Gast-Zweig darf keine neue Spalte anfassen

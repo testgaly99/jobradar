@@ -207,7 +207,7 @@ create or replace function public.facetten() returns jsonb
 language plpgsql stable security invoker set search_path = '' as $$
 declare erg jsonb;
 begin
-  if auth.uid() is null then
+  if auth.uid() is null or current_user = 'anon' then  -- doppelt: die Rolle allein reicht, Gäste nie in den neuen Zweig
     with j as (
       select c.groesse_klasse, c.kategorie, j.erfahrungslevel, j.arbeitsmodell, j.vertragsart,
              j.abteilung, j.unternehmen, j.staedte, j.remote, j.land

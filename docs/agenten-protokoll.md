@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-03 – Claude – Migration 033 (Phase 5) gebaut und in Wegwerf-PostgreSQL geprüft
+
+- **Gebaut:** `supabase/migrations/033_filter.sql` (bada9f6, Härtung danach): jobs-Filterspalten mit Prüfregeln, companies `eigentuemer`/`geschaeftsmodell`, `sperrliste`/`synonymgruppen`/`suchen`/`such_einstellung` (RLS nur eigene Zeilen, Grenzen 200/50/30 per Trigger `nutzerdaten_limit`, Sperrliste nur für sichtbare Firmen), `stellen_passung` neu (j.*), `ranking_stellen` mit allen neuen Spalten, `facetten()` als plpgsql mit Gast-Zweig (`auth.uid() is null or current_user = 'anon'`).
+- **Statisch:** `tests/test_migration_033.py` (Spalten = `web/lib/stellen.ts` NEUE_SPALTEN und `filterwerte()`, Werte = `web/lib/filter.ts` und `ki._NEU_ERLAUBT`, keine anon-Rechte, Wiederholbarkeit); Gegenprobe mit gekürzter Werteliste rot. Wächter-Test `test_sql_pruefung.py` um 033 erweitert (bada9f6 hatte ihn rot gelassen, 93c9913 behoben). Python 1549 ✔.
+- **SQL:** pgserver 0.1.4 (PostgreSQL 16.2) nur im Scratchpad neu geladen (Q262), nur `127.0.0.1:5433`, Datenbank `jobradar_ranking_test` mit persistenter Testkennung, Supabase-Grundgerüst neu nachgebaut (Rollen, auth.users/uid/role/jwt, storage). 001–032 fehlerfrei, 033 **zweimal** (nach der Härtung erneut zweimal) fehlerfrei; `tests/sql/filter.sql` Exit 0 (Prüfregeln, Dublette zählt einmal mit Gruppenstadt, neue Facetten, gesperrte Firma fehlt nur beim eigenen Konto, fremde Nutzerdaten unsichtbar, Obergrenze 30, Gast ohne neue Spalten/Facetten, `ranking_stellen` und `stellen_passung` ausgeführt). Zwei Fehler in der Probe selbst behoben (Reihenfolge Adresse/Grenze; Gast-Kennung nicht geleert → dabei `facetten()` gehärtet). Gegenprobe ohne Sperrlisten-Bedingung rot („Gesperrte Firma in den Facetten“). Server gestoppt, Daten gelöscht.
+- **Nicht geprüft:** PostgREST/HTTP-Stufe, echte Supabase (Grundgerüst ist Nachbau), `ranking_stellen` mit echten Ranglisten-Treffern (nur leere Kategorie-Abfrage ausgeführt), Laufzeit von `facetten()` bei vielen Stellen.
+
 ## 2026-12-03 – Claude – SQL-/RLS-Abnahme Migration 030 (Bewerben-Helfer, Q440)
 
 Durchgeführt von einem Helfer (Sonnet), Skript von Claude kontrolliert:
