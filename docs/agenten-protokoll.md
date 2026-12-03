@@ -1,5 +1,9 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-03 – Claude – Phase 5 Task 4 Python (ddc129e)
+
+Nutzerwahl nach `/clear`: Phase 5 Task 4 Python. Neu: `filterwerte.aenderungen`/`firmenwerte`, `db.filter_stellen`/`geschlossene_notizen`/`firmen_werte`/`schreibe_werte`, `run._filterwerte` nach dem KI-Schritt, Attrappe `tests/fakedb.py` um zwei GET-Abfragen erweitert. Tests: `tests/test_filterwerte.py` + `tests/test_run.py` 112 ✔; Gegenprobe: Dubletten-Ausschluss bei der Schätzung entfernt → 1 rot, Änderungsvergleich abgeschaltet → 3 rot, danach zurückgesetzt. Gesamt `py -m pytest -q`: 1556 passed, 5 skipped, 27 subtests. Laufzeit `aenderungen` mit 6000 erfundenen Stellen (15 % mit Gehalt): 48 s, Profil zeigte 2,2 Mio. Aufrufe `norm_titel_streng` (114 von 135 s unter Profiler) → `lru_cache(65536)` → 5,5 s. Nicht geprüft: echter Lauf gegen Supabase mit 033, echte QLever-Antwort für `eigentuemer.rq`. Keine Netzabrufe, keine Schlüsseldatei gelesen, nichts hochgeladen.
+
 ## 2026-12-03 – Claude – Migration 033 (Phase 5) gebaut und in Wegwerf-PostgreSQL geprüft
 
 - **Gebaut:** `supabase/migrations/033_filter.sql` (bada9f6, Härtung danach): jobs-Filterspalten mit Prüfregeln, companies `eigentuemer`/`geschaeftsmodell`, `sperrliste`/`synonymgruppen`/`suchen`/`such_einstellung` (RLS nur eigene Zeilen, Grenzen 200/50/30 per Trigger `nutzerdaten_limit`, Sperrliste nur für sichtbare Firmen), `stellen_passung` neu (j.*), `ranking_stellen` mit allen neuen Spalten, `facetten()` als plpgsql mit Gast-Zweig (`auth.uid() is null or current_user = 'anon'`).

@@ -111,9 +111,9 @@
 - Tabellen mit RLS „nur eigene Zeilen“: `sperrliste (owner_id, unternehmen text references companies(name) on update cascade on delete cascade, primary key(owner_id, unternehmen))`, `synonymgruppen (id identity, owner_id, begriffe text[] not null check (cardinality between 2 and 10))`, `suchen (id identity, owner_id, name text check (length between 1 and 60), adresse text not null check (adresse like '/stellen%'), erstellt timestamptz default now())`, `such_einstellung (owner_id primary key, abschluss smallint check (abschluss between 1 and 4))`; Grenzen per Trigger wie `wichtige_punkte`.
 - Ohne Migration (Spalten fehlen): Hinweis im Log, Lauf läuft weiter (Muster `_spalten_da`).
 
-- [ ] **Step 1: Tests:** Lauf schreibt nur geänderte Filterwerte; fehlende Spalten → Hinweis, kein Fehler; SQL-Prüftest (idempotent, keine `anon`-Rechte auf neue Spalten, RLS an allen neuen Tabellen).
-- [ ] **Step 2–4:** FAIL → umsetzen → `py -m pytest -q` grün.
-- [ ] **Step 5: Commit** — „5: Migration 033 und Filterwerte im Nachtlauf“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** Lauf schreibt nur geänderte Filterwerte; fehlende Spalten → Hinweis, kein Fehler; SQL-Prüftest (idempotent, keine `anon`-Rechte auf neue Spalten, RLS an allen neuen Tabellen).
+- [x] **Step 2–4:** FAIL → umsetzen → `py -m pytest -q` grün.
+- [x] **Step 5: Commit** — „5: Migration 033 und Filterwerte im Nachtlauf“ (Claude: bada9f6/d544669 SQL, ddc129e Python; statt `schreibe_filterwerte`/`schreibe_firmenwerte` eine `db.schreibe_werte(tabelle, schluessel, patches)`) + `Agent: Codex`.
 
 ### Task 5: Filter in der Abfrage
 
