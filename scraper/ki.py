@@ -44,6 +44,7 @@ class Ungueltig(Exception):
     def __init__(self, text, roh=""):
         super().__init__(text)
         self.roh = roh
+        self.diagnose = ""  # nur Zahlen/Codes (z. B. Abbruchgrund), nie Antworttext; darf ins Log
 
 
 # Version der Anleitung: steigt sie, werden fertige Stellen nachts schrittweise neu ausgewertet (Warteschlange, Gruppe 3).
@@ -163,9 +164,9 @@ def pruefe(roh: dict) -> dict:
     return streiche({**erg, **_neue_felder(roh)})
 
 
-def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS):
+def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS, info=None):
     """Schickt den Text (oder eine fertige Nachrichtenliste ohne System-Prompt) an Groq
-    und gibt (rohe Antwort, Modellname laut Groq) zurueck."""
+    und gibt (rohe Antwort, Modellname laut Groq) zurueck. `info` (dict) bekommt den Abbruchgrund als "finish"."""
     if modell not in prompts:
         raise ValueError(f"Kein System-Prompt für Modell {modell!r} (bekannt: {', '.join(prompts)})")
     db._lade_env()
@@ -213,6 +214,8 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
                 return fehler["failed_generation"], modell
             raise GroqWeg(f"HTTP {r.status_code} {fehler.get('code', '')}".strip(), r.status_code, fehler.get("code"))
         j = r.json()
+        if info is not None:
+            info["finish"] = j["choices"][0].get("finish_reason")
         return j["choices"][0]["message"]["content"] or "", j.get("model", modell)
     raise GroqWeg("HTTP 429 (Minutenlimit)", 429)  # nie den Rohtext: er enthaelt die Organisations-ID
 
@@ -269,11 +272,16 @@ def titel_buendel(eintraege, modell=GROSS, post=requests.post, schlaf=time.sleep
     text = "\n".join(f"{i}. {' '.join(t.split())} | {' '.join(f.split())}" for i, (t, f) in enumerate(eintraege, 1))
     if len(text) > MAX_ZEICHEN:
         raise ValueError("Titel-Bündel zu groß")  # anfrage() würde still kürzen und Nummern verlieren
-    roh = anfrage(text, modell, post, schlaf, prompts={GROSS: PROMPT_TITEL})[0]
+    info = {}
+    roh = anfrage(text, modell, post, schlaf, prompts={GROSS: PROMPT_TITEL}, info=info)[0]
+    # finish_reason "length" = Ausgabegrenze erreicht (Antwort abgeschnitten); nur bekannte Codes ins Log
+    grund = info.get("finish") if info.get("finish") in ("stop", "length", "content_filter", "tool_calls") else "?"
     try:
         j = json.loads(roh)
     except (ValueError, TypeError) as e:
-        raise Ungueltig("Die Antwort ist kein gültiges JSON.", roh) from e
+        u = Ungueltig("Die Antwort ist kein gültiges JSON.", roh)
+        u.diagnose = f"finish_reason={grund}, Antwort {len(roh)} Zeichen"
+        raise u from e
     nummern = [str(i) for i in range(1, len(eintraege) + 1)]
     if not isinstance(j, dict) or set(j) != set(nummern):
         raise Ungueltig("Die Nummern passen nicht zum Bündel.", roh)
@@ -305,9 +313,10 @@ def _buendel(zeilen, groesse):
         yield teil
 
 
-def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
+def titel_vorpruefung(frage=titel_buendel, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
-    blendet aus, Whitelist bleibt), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
+    blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 wurde die Antwort samt Denk-Tokens bei der Grenze von
+    1500 Ausgabe-Tokens abgeschnitten), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
@@ -319,7 +328,8 @@ def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
             print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
             break
         except (Ungueltig, ValueError) as e:
-            print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}), als unklar vermerkt.")
+            print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}"
+                  f"{'; ' + e.diagnose if getattr(e, 'diagnose', '') else ''}), als unklar vermerkt.")
             werte = ["unklar"] * len(teil)
         nein = [z["id"] for z, w in zip(teil, werte) if w == "nein"]
         db.speichere_titel(nein, nein=True)

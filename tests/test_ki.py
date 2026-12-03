@@ -11,9 +11,9 @@ GUT = {"aufgaben": ["a", "b", "c"], "rahmen": ["Befristet auf 2 Jahre"], "abschl
 
 
 class Antwort:
-    def __init__(self, status=200, content=None, header=None, text="", modell="openai/gpt-oss-120b-0"):
+    def __init__(self, status=200, content=None, header=None, text="", modell="openai/gpt-oss-120b-0", finish="stop"):
         self.status_code, self.headers, self.text = status, header or {}, text
-        self._body = {"model": modell, "choices": [{"message": {"content": content}}]}
+        self._body = {"model": modell, "choices": [{"message": {"content": content}, "finish_reason": finish}]}
 
     def json(self):
         return self._body
@@ -670,6 +670,32 @@ def test_titel_buendel_eigener_prompt_und_reihenfolge():
 def test_titel_buendel_ungueltig(roh):
     with pytest.raises(ki.Ungueltig):
         ki.titel_buendel(TITEL, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
+
+
+def test_titel_buendel_abgeschnitten_meldet_nur_zahlen():
+    abgeschnitten = '{"1": "nein", "2": "GEHEIMTEXT'
+    with pytest.raises(ki.Ungueltig) as e:
+        ki.titel_buendel(TITEL, post=poster(Antwort(content=abgeschnitten, finish="length")), schlaf=lambda s: None)
+    assert e.value.diagnose == f"finish_reason=length, Antwort {len(abgeschnitten)} Zeichen"
+    assert "GEHEIMTEXT" not in e.value.diagnose
+
+
+def test_titel_vorpruefung_hinweis_mit_abbruchgrund(kidb, capsys):
+    kidb.stelle("1", titel="A")
+    e = ki.Ungueltig("x GEHEIMTEXT", "GEHEIMTEXT")
+    e.diagnose = "finish_reason=length, Antwort 5 Zeichen"
+
+    def frage(eintraege):
+        raise e
+    ki.titel_vorpruefung(frage=frage)
+    ausgabe = capsys.readouterr().out
+    assert "ungültig" in ausgabe and "finish_reason=length, Antwort 5 Zeichen" in ausgabe and "GEHEIMTEXT" not in ausgabe
+
+
+def test_titel_vorpruefung_buendel_klein_genug_fuer_tokenbudget():
+    import inspect
+    p = inspect.signature(ki.titel_vorpruefung).parameters
+    assert (p["groesse"].default, p["max_buendel"].default) == (50, 30)  # weiterhin 1500 Titel je Nacht
 
 
 def test_titel_buendel_zu_lang():
