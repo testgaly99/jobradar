@@ -367,10 +367,10 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt
             try:
                 ergebnis = frage(kuerze_fuer_ki(abschnitte, text), GROSS)
             except Ungueltig:
-                db.speichere_ki(job_id, None, "fehler", hashes[job_id])
+                db.speichere_ki(job_id, None, "fehler", hashes[job_id], KI_VERSION)
                 erg["fehler"] += 1
                 continue
-            db.speichere_ki(job_id, ergebnis, GROSS, hashes[job_id])
+            db.speichere_ki(job_id, ergebnis, GROSS, hashes[job_id], KI_VERSION)
             erg["ausgewertet"] += 1
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")

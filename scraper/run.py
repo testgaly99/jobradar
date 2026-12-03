@@ -180,6 +180,12 @@ def _ki(heute):
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
             erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
+        def gemerkt():  # Reihenfolge beim Nachholen; fehlt sie, wird trotzdem ausgewertet
+            try:
+                return db.gemerkte_job_ids() if db.ki_version_da() else frozenset()
+            except Exception as e:
+                print(f"Hinweis: gemerkte Stellen nicht lesbar: {kurzfehler(e)}")
+                return frozenset()
         def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
             erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
         schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
@@ -188,7 +194,7 @@ def _ki(heute):
         else:
             schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
                          ("ausblenden", ausblenden),
-                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600))),
+                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600, gemerkt=gemerkt()))),
                          ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:
@@ -282,7 +288,7 @@ def lauf(heute, datenordner="data"):
             ausgaben.append((pfad, a))
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
-    db._spalten = db._deutsch = db._anforderung = None  # Spalten-Pruefungen (Migration 005, 013) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._ki_version = None  # Spalten-Pruefungen (Migration 005, 013, 033) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None

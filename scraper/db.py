@@ -292,11 +292,30 @@ def ki_spalten_da():
         return False
 
 
+_ki_version = None  # None = noch nicht geprueft (run.lauf setzt es pro Lauf zurueck)
+
+
+def ki_version_da():
+    """Einmal pro Lauf: gibt es jobs.ki_version (Migration 033)? Ohne sie kein Nachholen alter Auswertungen."""
+    global _ki_version
+    if _ki_version is None:
+        try:
+            _req("GET", "jobs", params={"select": "ki_version", "limit": 0})
+            _ki_version = True
+        except RuntimeError as e:
+            if ": 400 " not in str(e):
+                raise
+            _ki_version = False
+            print("Hinweis: Spalte jobs.ki_version fehlt (Migration 033 offen), alte Auswertungen werden nicht nachgeholt.")
+    return _ki_version
+
+
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent)."""
-    zeilen = []
+    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
+    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
     while True:
-        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote",
+        teil = _req("GET", "jobs", params={"select": spalten,
                                            "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
@@ -309,10 +328,13 @@ def lade_anzeige(job_id):
     return (z[0]["text"], z[0]["abschnitte"]) if z else (None, None)
 
 
-def speichere_ki(job_id, ergebnis, modell, text_hash):
+def speichere_ki(job_id, ergebnis, modell, text_hash, version):
     """ergebnis=None (Fehler): nur Modell/Hash vermerken. studium/taetigkeit liegen in eigenen Spalten.
-    Ausgeblendet wird nur über nein_ausblenden (kennt die Whitelist)."""
+    Ausgeblendet wird nur über nein_ausblenden (kennt die Whitelist). version (Anleitung) auch bei Fehler,
+    sonst holt das Nachholen dieselbe kaputte Anzeige jede Nacht erneut."""
     patch = {"ki": None, "ki_modell": modell, "ki_hash": text_hash}
+    if ki_version_da():
+        patch["ki_version"] = version
     if ergebnis:
         patch["ki"] = {k: v for k, v in ergebnis.items() if k not in ("studium", "taetigkeit")}
         patch["studium"], patch["taetigkeit"] = ergebnis["studium"], ergebnis["taetigkeit"]
@@ -759,6 +781,12 @@ def _alle_zeilen(tabelle, params):
         result.extend(teil)
         if len(teil)<SEITE:
             return result
+
+
+def gemerkte_job_ids():
+    """Stellen, die irgendein Konto gemerkt hat: beim Nachholen alter Auswertungen zuerst (Q122). Nur Kennungen."""
+    return {a["job_id"] for a in _alle_zeilen("applications", {"select": "job_id", "status": "eq.gemerkt",
+                                                                 "job_id": "not.is.null", "order": "id"})}
 
 
 def admin_ids():

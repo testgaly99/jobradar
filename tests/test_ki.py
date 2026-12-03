@@ -435,6 +435,7 @@ def kidb(monkeypatch):
     from tests.fakedb import FakeDB
     fake = FakeDB()
     monkeypatch.setattr(db, "_req", fake)
+    monkeypatch.setattr(db, "_ki_version", None)
 
     def stelle(id_, erstmals="2026-11-12", **kw):
         fake.t["jobs"][id_] = {"id": id_, "unternehmen": "acme", "status": "offen", "sichtbar": True, "text": f"Text {id_}",
@@ -806,10 +807,8 @@ def test_warteschlange_ohne_ki_version_unveraendert():
 
 
 def test_auswerten_reicht_gemerkte_durch(kidb, monkeypatch):
-    kidb.stelle("1", ki_hash="h1")
-    kidb.stelle("2", ki_hash="h2")
-    # db.ki_kandidaten liefert ki_version erst nach der Anbindung in db.py (Phase 5, Task 4): hier vorgegeben
-    monkeypatch.setattr(ki.db, "ki_kandidaten", lambda: [dict(z, ki_version=1) for z in kidb.t["jobs"].values()])
+    kidb.stelle("1", ki_hash="h1", ki_version=1)
+    kidb.stelle("2", ki_hash="h2", ki_version=1)
     reihenfolge = []
     ki.auswerten("2026-11-13", frage=lambda t, m: reihenfolge.append(t) or ki.pruefe(GUT), gemerkt={"2"})
     assert reihenfolge == ["Text 2", "Text 1"]

@@ -30,6 +30,8 @@ class FakeDB:
         self.ohne_original = True
         self.ohne_whitelist = False
         self.ohne_deutsch = False
+        self.ohne_ki_version = False
+        self.pruefungen_ki_version = 0
         self.rpc_nein = 0
         self.nachgeruestet = 0
         self.pruefungen = 0
@@ -77,6 +79,15 @@ class FakeDB:
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "ki_version":
+            self.pruefungen_ki_version += 1
+            if self.ohne_ki_version:
+                raise RuntimeError("Supabase GET jobs: 400 column jobs.ki_version does not exist")
+            return []
+        elif method == "GET" and pfad == "applications" and params.get("select") == "job_id" and "status" in params:
+            assert (params["status"], params["job_id"]) == ("eq.gemerkt", "not.is.null")
+            rows = [a for a in self.t["applications"] if a.get("status") == "gemerkt" and a.get("job_id")]
+            return [{"job_id": a["job_id"]} for a in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "ki":
             if self.ohne_ki_spalten:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.ki does not exist")
@@ -100,6 +111,7 @@ class FakeDB:
                 z.update(json)
             return [{"id": z["id"]} for z in treffer]
         elif method == "PATCH" and pfad == "jobs" and params["id"].startswith("eq."):
+            assert not (self.ohne_ki_version and "ki_version" in json)
             self.t["jobs"][params["id"][3:]].update(json)
         elif method == "GET" and pfad == "applications" and params.get("select") == "id,snapshot_text":
             assert params["firma"] == params["titel"] == "is.null"

@@ -10,6 +10,7 @@ from tests.fakedb import FakeDB, _in as fake_in
 def fake(monkeypatch):
     f = FakeDB()
     monkeypatch.setattr(db, "_req", f)
+    monkeypatch.setattr(db, "_ki_version", None)
     return f
 
 
@@ -206,7 +207,7 @@ def stelle(fake, id_="acme:1", **kw):
 
 def test_speichere_ki_ja_bleibt_sichtbar(fake):
     stelle(fake)
-    db.speichere_ki("acme:1", ERG, "modell", "h")
+    db.speichere_ki("acme:1", ERG, "modell", "h", 2)
     z = fake.t["jobs"]["acme:1"]
     assert z["ki"] == {k: v for k, v in ERG.items() if k not in ("studium", "taetigkeit")}
     assert (z["studium"], z["taetigkeit"], z["ki_modell"], z["ki_hash"], z["sichtbar"]) == ("ja", "einfach", "modell", "h", True)
@@ -215,14 +216,14 @@ def test_speichere_ki_ja_bleibt_sichtbar(fake):
 def test_speichere_ki_blendet_nicht_selbst_aus(fake):
     # Ausblenden macht nur nein_ausblenden (kennt die Whitelist), nie speichere_ki
     stelle(fake)
-    db.speichere_ki("acme:1", {**ERG, "studium": "nein", "taetigkeit": "einfach"}, "modell", "h")
+    db.speichere_ki("acme:1", {**ERG, "studium": "nein", "taetigkeit": "einfach"}, "modell", "h", 2)
     z = fake.t["jobs"]["acme:1"]
     assert (z["studium"], z["sichtbar"]) == ("nein", True)
 
 
 def test_speichere_ki_fehler_ohne_ergebnis(fake):
     stelle(fake)
-    db.speichere_ki("acme:1", None, "fehler", "h")
+    db.speichere_ki("acme:1", None, "fehler", "h", 2)
     z = fake.t["jobs"]["acme:1"]
     assert (z["ki"], z["ki_modell"], z["ki_hash"], z["sichtbar"]) == (None, "fehler", "h", True)
     assert "studium" not in z
@@ -298,6 +299,31 @@ def test_ki_kandidaten_liest_seitenweise(fake, monkeypatch):
     for i in (1, 2, 3):
         stelle(fake, f"acme:{i}")
     assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1", "acme:2", "acme:3"]
+
+
+def test_ki_version_gelesen_und_auch_bei_fehler_geschrieben(fake):
+    # Phase 5: mit Migration 033 liefert ki_kandidaten die Version; Fehler bekommen sie auch, sonst holt Gruppe 3
+    # dieselbe kaputte Anzeige jede Nacht erneut nach
+    stelle(fake, "acme:1", ki_version=1)
+    assert db.ki_kandidaten()[0]["ki_version"] == 1
+    db.speichere_ki("acme:1", None, "fehler", "h", version=2)
+    assert fake.t["jobs"]["acme:1"]["ki_version"] == 2
+
+
+def test_ohne_ki_version_spalte_wie_bisher(fake, capsys):
+    fake.ohne_ki_version = True
+    stelle(fake, "acme:1")
+    assert "ki_version" not in db.ki_kandidaten()[0]  # ohne Schlüssel keine Gruppe 3 (ki.warteschlange)
+    db.speichere_ki("acme:1", ERG, "modell", "h", version=2)
+    assert "ki_version" not in fake.t["jobs"]["acme:1"] and fake.pruefungen_ki_version == 1  # nur einmal geprüft
+    assert capsys.readouterr().out.count("Migration 033") == 1
+
+
+def test_gemerkte_job_ids(fake):
+    fake.t["applications"] = [{"id": "a1", "job_id": "acme:1", "status": "gemerkt"},
+                              {"id": "a2", "job_id": None, "status": "gemerkt"},
+                              {"id": "a3", "job_id": "acme:2", "status": "beworben"}]
+    assert db.gemerkte_job_ids() == {"acme:1"}
 
 
 def test_ki_spalten_fehlen_gibt_false(fake, capsys):
