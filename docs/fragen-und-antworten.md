@@ -72,6 +72,8 @@
 - **Q478** (03.12. abends) Nutzerfrage im Wortlaut: „Aber ich habe ehrlich gesagt über 200 Firmen hier eingefügt. Könnte das ein Problem sein? Ich möchte nicht immer zählen …“ → Antwort Claude: kein Problem; Ränge über 200 werden übersprungen (`web/lib/listen-speichern.ts`), ohne Nummern zählt die Reihenfolge und nach 200 wird abgeschnitten; Teilen erst ab 200.000 Zeichen. Keine Optionen (reine Auskunft).
 - **Q479** (03.12. nach /clear) Fix Blockformat (Zweig `live-bloecke`, b6c8440; lokal tsc, 639 Tests, Build grün) hochladen und PR öffnen? Optionen: „Ja, hochladen (Recommended)“ / „Nein, noch warten“. Antwort: „Ja, hochladen (Recommended)“ → PR #27.
 - **Q480** (03.12. nach /clear) PR #27 (CI grün: Website/Python offline, Vercel-Vorschau) in main übernehmen? Optionen: „Übernehmen (Recommended)“ / „Noch nicht“. Antwort: „Übernehmen (Recommended)“ → Merge 93fa6d2, Vercel live „Deployment has completed“.
+- **Q481** (03.12. spät) Nach erneutem Fehlschlag einer Hand-Liste: Woher echte Beispiel-Layouts für die Listen-Erkennung? Optionen: „Meine Kopien (Recommended)“ / „Einmal per GitHub abrufen“ / „Nur aus deinem Wissen“. Antwort (Freitext): Nutzer kopiert die Listen in den Chat, Claude wertet sie aus. Wortlaut und Details nur im privaten Repo.
+- **Q482** (03.12. spät) Ablauf Hand-Listen über den Chat, ohne Code-Umbau? Optionen: „Ja, so machen (Recommended)“ / „Zusätzlich Code robuster“. Antwort: „Ja, so machen (Recommended)“. Details nur im privaten Repo.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
