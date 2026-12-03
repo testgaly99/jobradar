@@ -13,6 +13,8 @@
 - **Q420** Frage: Workday im Bewerben-Helfer nach Prüfung zweier Arbeitgeber? Optionen: „Gesperrt lassen (Recommended)“ / „Freigeben mit Warnhinweis“. Antwort im Wortlaut: „Gesperrt lassen, aber ich möchte bei workday seiten zusätzlich die Infos, die ich für die Bewerbung brauchen werde, insbesondere den relevanten CV. Also einfach eine zusätzliche Meldung wenn ich auf BEwerben klicke, damit ich nicht übersehe welchen genauen CV ich verwenden sollte bei Workday“.
 - **Q421** Frage: Zustimmungs-Häkchen automatisch setzen? Optionen: „Nie automatisch (Recommended)“ / „Nie automatisch + Liste“ / „Trotzdem automatisch“. Antwort: „Nie automatisch (Recommended)“.
 - **Q422** Frage: Weitermachen mit SmartRecruiters-Formularen (11a-Abnahme)? Optionen: „Ja, SmartRecruiters (Recommended)“ / „Später weitermachen“. Antwort: „Später weitermachen“. Nächste Sitzung beginnt dort (HANDOFF Abschnitt 2/6).
+- **Q423** Nutzer im Wortlaut: „Ja hochladeb“. Frage: Was genau hochladen (84 lokale Commits, Website nur aus main)? Optionen: „Nur Zweig sichern (Recommended)“ / „Zweig + live in main“. Antwort: „Nur Zweig sichern (Recommended)“. Vorher P35-Bereinigung gemäß Q372; Merge in main erst nach restlicher 11a-Abnahme.
+- **Q424** Frage: Arbeitet Codex gerade in jobradar-entwurf? Optionen: „Codex arbeitet nicht“ / „Codex arbeitet gerade“. Antwort: „Codex arbeitet nicht“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
