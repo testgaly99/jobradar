@@ -1,6 +1,6 @@
 # Plan: Groq-Engpass – Titel-Vorprüfung und Reihenfolge (P41, Q441–Q445)
 
-Stand 2026-12-03, Claude. **Status: wartet auf Nutzerfreigabe des Plans (Q446).** Code entsteht auf `main` (Scraper), wie PR #17.
+Stand 2026-12-03, Claude. **Status: freigegeben (Q446). Task 0 als PR #18; danach 🛑 Nutzer prüft „nein“-Liste.** Code entsteht auf `main` (Scraper), wie PR #17.
 
 ## Ziel
 
