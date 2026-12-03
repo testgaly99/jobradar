@@ -42,6 +42,34 @@ def test_fehler_bricht_nicht_ab(aufbau):
     assert t["laeufe"] == [{"datum": "2026-11-07", "bericht": bericht}]
 
 
+def test_zeitbudget_vertagt_restliche_firmen_ohne_schliessen(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a"), firma("B", "b")], {"a": lambda _, **k: [stelle("1")], "b": lambda _, **k: [stelle("2")]})
+    run.lauf("2026-11-06", d)
+
+    def adapter(_, **k):
+        monkeypatch.setattr(run, "FIRMEN_BUDGET_S", -1)  # die erste Firma verbraucht das Budget
+        return []  # liefe die zweite Firma so, würde ihre Stelle geschlossen
+    monkeypatch.setattr(run, "ADAPTER", {"a": adapter, "b": adapter})
+    bericht = run.lauf("2026-11-07", d)
+    (erste,) = bericht["firmen"]
+    andere = {"A": "B:2", "B": "A:1"}[erste["name"]]
+    assert t["jobs"][andere]["status"] == "offen"
+    assert "Zeitbudget: 1 Firmen auf den nächsten Lauf verschoben" in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_startfirma_wechselt_bericht_bleibt_geordnet(aufbau):
+    namen = [chr(65 + i) for i in range(8)]
+    reihenfolge = []
+    d, t = aufbau([firma(n, "x") for n in namen], {"x": lambda i, **k: reihenfolge.append(i) or []})
+    starts = set()
+    for tag in ("2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"):
+        reihenfolge.clear()
+        assert [f["name"] for f in run.lauf(tag, d)["firmen"]] == namen
+        assert sorted(reihenfolge) == namen
+        starts.add(reihenfolge[0])
+    assert len(starts) > 1
+
+
 def test_fehler_schliesst_nichts(aufbau):
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
     run.lauf("2026-11-06", d)

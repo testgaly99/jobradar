@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import json
+import random
 import time
 import contextlib
 import io
@@ -34,6 +35,10 @@ def _schreibe_text(pfad, text):
         raise
 
 
+# Q448/P43: Firmenabruf höchstens so lange, danach Rest auf den nächsten Lauf (nichts geschlossen), damit KI-Schritt
+# und Bericht im 180-Min.-Limit des Workflows bleiben. shortcut: KI-Fristen (2 × 60 Min.) nicht mitgerechnet,
+# bisher brauchte alles nach dem Abruf < 45 Min.; bei Abbrüchen trotz Budget gemeinsame Gesamtfrist bauen.
+FIRMEN_BUDGET_S = 75 * 60
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
@@ -302,7 +307,17 @@ def lauf(heute, datenordner="data"):
                 hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
-    bericht = {"stand": heute, "firmen": [_firma(f, heute) for f in aktive], 'ranglisten_hinweise': hinweise}
+    vertagt = 0
+
+    def in_zeit():
+        nonlocal vertagt
+        ok = time.monotonic() - start <= FIRMEN_BUDGET_S
+        vertagt += not ok
+        return ok
+    # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
+    k = random.Random(heute).randrange(len(aktive)) if aktive else 0
+    erg = {f["name"]: _firma(f, heute) for f in aktive[k:] + aktive[:k] if in_zeit()}
+    bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
     oeffentliche_firmen=list(bericht['firmen'])
@@ -321,6 +336,8 @@ def lauf(heute, datenordner="data"):
                 privat = f.get('fuer_alle', True) is False
                 if privat and f.get('nutzer', 0) <= 0:
                     continue
+                if not in_zeit():
+                    continue
                 if f.get('ats_typ') and f.get('ats_id'):
                     bereits_abgerufen.add(portal)
                 zeile = _firma(f,heute)
@@ -335,6 +352,8 @@ def lauf(heute, datenordner="data"):
             bericht['gesundheit_db_aktuell'] = True
         except Exception:
             print('Zusätzliche Gesundheitsdiagnosen nicht gespeichert.')
+    if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
+        hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
     db.snapshot_nachruesten()  # nach allen Firmen
     bericht["deutsch"] = _deutsch_nachruesten()  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
     bericht["anforderungen"] = _anforderungen_nachruesten()  # Plan 6a, Task 1
