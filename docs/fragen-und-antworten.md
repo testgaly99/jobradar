@@ -37,6 +37,7 @@
 - **Q444** Kontrollfrage „Ist alles geklärt?“: Titel-Vorprüfung weicht vom Wortlaut CLAUDE.md 3.4 („höchstens einmal ausgewertet“) ab. Optionen: „Ja, Ausnahme erlaubt (Empfohlen)“ / „Nein, Plan stoppen“. Antwort: „Ja, Ausnahme erlaubt (Empfohlen)“ → Halbsatz in CLAUDE.md 3.4.
 - **Q445** Weg B: Umland mitzählen? Optionen: „Ja, mit kurzer Umland-Liste (Empfohlen)“ / „Nein, nur Stadt München“. Antwort: „Ja, mit kurzer Umland-Liste (Empfohlen)“ (Liste im Plan, Task 3).
 - **Q446** Frage: Plan „Groq-Titel-Vorprüfung“ freigeben (bis Haltepunkt nach Task 0)? Optionen: „Freigeben (Empfohlen)“ / „Erst Laufzahlen abwarten“ / „Änderungen am Plan“. Antwort: „Freigeben (Empfohlen)“ → PR #18 (Task 0).
+- **Q447** Nutzer: „PR 18 ist gemerged“. Probe Lauf 47084745739: 200 Titel, 3.115/3.750 Tokens je 100er-Bündel, 84 „nein“ (keine echte Studiums-Stelle, 4 Grenzfälle strenger als Anleitung: Außendienst, Einkaufsabrechnung, Bautechniker, Schweißmeister). Frage: Probe abnehmen? Optionen: „Abnehmen, weiterbauen (Empfohlen)“ / „Erst Anleitung schärfen“ / „Stoppen“. Antwort: „Abnehmen, weiterbauen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
