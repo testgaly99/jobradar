@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-03 abends – Claude – CV-Check Q463–Q465 (2b0f7e6), P44 (ff71a60), 11b Task 2 (427b18c, b7e5cd1)
+
+- CV-Check: Python-CV-Tests 140 ✔ (neu: Rahmen-Nachbau SAP-EWM, zusagbar 9 Fälle, nicht_belegt→Claude, Pflichtangaben übertragbar/zusagbar, Schätzung); Gegenprobe: neue Tests prüfen Verhalten, das der alte Code nicht hatte. Web 671 ✔, tsc ✔. Gesamtsuite Python 1576 ✔ + 27 Subtests.
+- P44 (Helfer Sonnet in Worktree, von Claude gelesen): Bündel 50 statt 100, max_buendel 30, finish_reason + Antwortlänge im Hinweis (nur Codes/Zahlen). test_ki 182 ✔. Ursache weiter Vermutung bis Nachtlauf-Hinweis.
+- 11b Task 2 (Helfer Sonnet, von Claude gelesen): Kästen nach Status per Klasse `kasten-extra`, Umschalter, Stellenkopf. Befund Claude: Ergebnisfelder wurden beim Ergebniswechsel geleert (parseAbschnitt setzt fehlende Felder null) → `ergebnisFelder(ergebnis, zeile)` zeigt Gefülltes immer (b7e5cd1, Test). Web 672 ✔, tsc ✔, `npm run build` ✔ im Hauptordner. Kein Klicktest.
+- Worktrees `../wt-p44`, `../wt-11b` vor dem Entfernen auf Verknüpfungen geprüft (0), echtes web/node_modules unverändert (95 Einträge); Zweige gelöscht. Erster Versuch mit Agent-Isolation scheiterte an Pfadprüfung des Werkzeugs (c: vs C:), Reste entfernt.
+
 ## 2026-12-03 – Claude – Phase 5 Task 4 Python (ddc129e)
 
 Nutzerwahl nach `/clear`: Phase 5 Task 4 Python. Neu: `filterwerte.aenderungen`/`firmenwerte`, `db.filter_stellen`/`geschlossene_notizen`/`firmen_werte`/`schreibe_werte`, `run._filterwerte` nach dem KI-Schritt, Attrappe `tests/fakedb.py` um zwei GET-Abfragen erweitert. Tests: `tests/test_filterwerte.py` + `tests/test_run.py` 112 ✔; Gegenprobe: Dubletten-Ausschluss bei der Schätzung entfernt → 1 rot, Änderungsvergleich abgeschaltet → 3 rot, danach zurückgesetzt. Gesamt `py -m pytest -q`: 1556 passed, 5 skipped, 27 subtests. Laufzeit `aenderungen` mit 6000 erfundenen Stellen (15 % mit Gehalt): 48 s, Profil zeigte 2,2 Mio. Aufrufe `norm_titel_streng` (114 von 135 s unter Profiler) → `lru_cache(65536)` → 5,5 s. Nicht geprüft: echter Lauf gegen Supabase mit 033, echte QLever-Antwort für `eigentuemer.rq`. Keine Netzabrufe, keine Schlüsseldatei gelesen, nichts hochgeladen.
