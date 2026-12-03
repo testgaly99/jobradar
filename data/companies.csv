@@ -17,7 +17,7 @@ Continental AG,https://jobs.continental.com/en/,sitemap,https://jobs.continental
 Aldi Süd,https://jobs.aldi-sued.de,sitemap,https://jobs.aldi-sued.de/sitemap.xml#/job/,1.000+,200410,Handel & E-Commerce,Mülheim an der Ruhr,ja,,https://www.aldi-sued.de/,Q41171672,top200-arbeitgeber,aktiv,
 Deutsche Telekom,https://careers.telekom.com/,,,1.000+,199652,Telekommunikation,Bonn,nein,,https://www.telekom.com/,Q9396,dax;tecdax;top200-arbeitgeber,offen,lehnt Abruf ab (403)
 Lidl,https://jobs.lidl.de/,,,1.000+,178741,Handel & E-Commerce,Neckarsulm,nein,,https://www.lidl.de,Q151954,top200-arbeitgeber,portal_nicht_unterstuetzt,successfactors
-Prosegur,https://careers.prosegur.com/,sitemap,https://careers-es.prosegur.com/sitemap.xml#,1.000+,175000,Sonstige,Madrid,ja,,https://www.prosegur.com/,Q1533296,top200-arbeitgeber,aktiv,
+Prosegur,https://careers.prosegur.com/,,,1.000+,175000,Sonstige,Madrid,nein,,https://www.prosegur.com/,Q1533296,top200-arbeitgeber,offen,"spanisches Länderportal (careers-es), deutsche Karriereseite noch suchen"
 REWE,https://karriere.rewe.de,sitemap,https://karriere.rewe.de/sitemap.xml#/jobs/,1.000+,170000,Handel & E-Commerce,Köln,ja,,https://www.rewe.de/,Q16968817,top200-arbeitgeber,aktiv,
 Mercedes-Benz Group,https://jobs.mercedes-benz.com,sitemap,https://jobs.mercedes-benz.com/de-sitemap.xml#,1.000+,168336,Automobil & Mobilität,Stuttgart,ja,,https://group.mercedes-benz.com/,Q27530,scoreboard-world;dax;top200-arbeitgeber,aktiv,
 thyssenkrupp AG,https://jobs.thyssenkrupp.com/en,sitemap,https://jobs.thyssenkrupp.com/sitemap.xml#/job/,1.000+,167961,"Luft- & Raumfahrt, Verteidigung",Essen,ja,,https://www.thyssenkrupp.com/,Q137910,mdax;top200-arbeitgeber,aktiv,
@@ -107,7 +107,7 @@ Douglas Holding,https://douglas.group/de/karriere,sitemap,https://jobs.douglas.g
 Kempinski,https://careers.kempinski.com/,,,1.000+,20000,Sonstige,Genf,nein,,http://www.kempinski.com,Q671990,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 RWE,https://jobs.rwe.com,sitemap,https://jobs.rwe.com/sitemap.xml#/job/,1.000+,19792,Energie & Versorgung,Essen,ja,,https://www.rwe.com/,Q138133,dax;top200-arbeitgeber,aktiv,
 Tönnies Holding,https://www.premiumfoodgroup-karriere.de/,,,1.000+,19640,Konsumgüter & Lebensmittel,Rheda-Wiedenbrück,nein,,https://premiumfoodgroup.de/,Q2464046,top200-arbeitgeber,offen,Karriereseite nicht gefunden
-Hornbach,https://jobs.hornbach.com/,sitemap,https://jobs.hornbach.ch/sitemap.xml#/offer/,1.000+,19500,Handel & E-Commerce,Neustadt an der Weinstraße,ja,,https://www.hornbach.de/,Q685926,top200-arbeitgeber,aktiv,
+Hornbach,https://jobs.hornbach.com/,,,1.000+,19500,Handel & E-Commerce,Neustadt an der Weinstraße,nein,,https://www.hornbach.de/,Q685926,top200-arbeitgeber,offen,"Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen"
 Volkswagen Nutzfahrzeuge,https://www.volkswagen-nutzfahrzeuge.de/de/unternehmen/karriere.html,,,1.000+,19400,Automobil & Mobilität,Hannover,nein,,https://www.volkswagen-nutzfahrzeuge.de/,Q699709,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Securitas Deutschland,https://www.securitas.de,sitemap,https://www.securitas.de/sitemap.xml#/jobs/,1.000+,19000,Sonstige,Düsseldorf,ja,,http://www.securitas.de,Q2264117,top200-arbeitgeber,aktiv,
 Puma SE,https://about.puma.com,sitemap,https://about.puma.com/sitemap.xml#/jobs/,1.000+,18668,Mode & Lifestyle,Herzogenaurach,ja,,https://eu.puma.com/de/en/home,Q157064,mdax;top200-arbeitgeber,aktiv,
@@ -262,7 +262,7 @@ Deutsche Pfandbriefbank,https://www.pfandbriefbank.com/karriere/,,,250–999,824
 Hypoport,https://karriere.hypoport.de/,sitemap,https://karriere.hypoport.de/sitemap.xml#/jobs/,,,Sonstige,Berlin,ja,,https://www.hypoport.de,Q1641403,sdax,aktiv,
 PNE AG,https://www.pnegroup.com/karriere/arbeiten-bei-pne/,,,,,Sonstige,Cuxhaven,nein,,https://www.pnegroup.com/,Q1649779,sdax,offen,Karriereseite nicht gefunden
 INIT Innovation in Traffic Systems,https://www.initse.com/dede/jobs/,,,,,Sonstige,Karlsruhe,nein,,https://initse.com,Q1654187,sdax,offen,Karriereseite nicht gefunden
-Hornbach Holding,https://jobs.hornbach.com/,sitemap,https://jobs.hornbach.ch/sitemap.xml#/offer/,,,Sonstige,Neustadt an der Weinstraße,ja,,https://www.hornbach-holding.de/,Q17123663,sdax,aktiv,
+Hornbach Holding,https://jobs.hornbach.com/,,,,,Sonstige,Neustadt an der Weinstraße,nein,,https://www.hornbach-holding.de/,Q17123663,sdax,offen,"Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen"
 Mutares,https://career.mutares.com,sitemap,https://career.mutares.com/sitemap.xml#/jobs/,,,Sonstige,München,ja,,https://mutares.com/,Q17302497,sdax,aktiv,
 SFC Energy,https://www.sfc.com/de/karriere/,sitemap,https://www.sfc-power.com/sitemap_index.xml#/job/,,,Sonstige,Brunnthal,nein,,https://www.sfc.com/,Q1797038,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 LPKF Laser & Electronics,https://www.lpkf.com/de/unternehmen/jobs-karriere/einstiegsmoeglichkeiten/,,,,,Maschinenbau & Industrie,Garbsen,nein,,http://www.lpkf.com/,Q1798289,sdax,offen,Karriereseite nicht gefunden
