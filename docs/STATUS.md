@@ -1,5 +1,11 @@
 # STATUS
 
+## Nr. 11b, 11c, 12 parallel begonnen – 2026-12-03 (Q459–Q461)
+
+`main` lokal in `entwurf-ui` zusammengeführt (e51ce26, nicht hochgeladen); damit ist P38 auch auf `entwurf-ui`. Zeitbudget: Fassung aus `main` (Q448) gilt, ddc058f (Q366) verworfen. Neue Migrationsnummern: 11b → 031, 11c → 032, Phase 5 → 033 (alte Plannummern 025/027 belegt; 021 wäre vor 028/030 eingespielt worden). Basisbausteine laufen parallel, Oberflächen danach nacheinander. **Offen:** Apple/Alphabet-Korrekturen (git stash + `.pruefung/csv-apple-alphabet-2026-12-03.diff`) bei Bedarf als Korrekturzeilen neu einspielen.
+
+Basisbausteine committet: b4b93bc (11b, Migration 031), ff36543 (11c, Migration 032), 8225be3 + 57cd945 (Phase 5 Web/Python; 57cd945 Code-Durchsicht Claude offen, Groq-Probe offen, Migration 033 noch zu schreiben). **Veröffentlichung Q462:** Stand e51ce26 (Nr. 14 Hand-Liste), Klicktest offen (1. Lauf rot, Ursache ungeklärt). **CV-Check Q463–Q465:** Rahmendaten als Anforderungen (live alte Zerlegung), zu viel Gelb; neue Regeln „übertragbar“/„zusagbar“ grün, Schätzung neutral grau – Umsetzung offen (Details HANDOFF Punkt 5).
+
 ## Nr. 11a – SQL-/RLS-Abnahme Migration 030 grün – 2026-12-03
 
 Auf Nutzerwahl Q440 (paralleles Paket) in lokaler Wegwerf-PostgreSQL geprüft: 001–029, dann 030 zweimal fehlerfrei; `tests/sql/bewerben_helfer.sql` grün, Gegenproben rot. Einzelheiten und Grenzen im Agentenprotokoll 03.12. Damit ist der SQL-Teil des 11a-Übergabehalts erledigt. **Weiter offen für 11a:** PostgREST/echte Supabase-Anmeldung, echte freigegebene Arbeitgeberformulare bis zum Ausfüllen (ohne Absenden), SmartRecruiters-Prüfung (Q422), Merge `entwurf-ui` → `main`.
