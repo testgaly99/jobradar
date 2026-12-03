@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import type {Briefkopf} from '@/lib/brief-datei';
-import {nachfrageNoetig,vorauswahl,vorbereitungBereit,helferLink,profilFuerHelfer} from '@/lib/bewerben';
+import {nachfrageNoetig,vorauswahl,vorbereitungBereit,helferLink,profilFuerHelfer,unterlagenUebersicht} from '@/lib/bewerben';
 import {istPortal} from '@/lib/jobportale';
 import {ANLAGE_ARTEN} from '@/lib/dokumente';
 import CvAbgleichStart from '@/app/cv-abgleich-start';
@@ -15,7 +15,7 @@ type Props={id:string;app:{firma:string|null;titel:string|null;quelle:string|nul
 
 export default function Vorbereiten(p:Props){
   const router=useRouter(),dialog=useRef<HTMLDialogElement>(null),knopf=useRef<HTMLButtonElement>(null);
-  const [offen,setOffen]=useState(!!p.sofort),[laeuft,setLaeuft]=useState(false),[meldung,setMeldung]=useState(''),[fallback,setFallback]=useState(false);
+  const [offen,setOffen]=useState(!!p.sofort),[laeuft,setLaeuft]=useState(false),[meldung,setMeldung]=useState(''),[fallback,setFallback]=useState<ReturnType<typeof unterlagenUebersicht>|null>(null);
   const cvs=p.docs.filter(d=>d.art==='cv'),anlagen=p.docs.filter(d=>d.art==='anlage');
   const auswahl=vorauswahl(p.empfohlen,cvs.map(d=>d.id),anlagen);
   const [cv,setCv]=useState(p.app.cv_dokument_id??auswahl.cv??''),[selbst,setSelbst]=useState(!!p.app.cv_dokument_id);
@@ -34,7 +34,7 @@ export default function Vorbereiten(p:Props){
   }
   async function bewerben(f:FormData){
     if(!vorbereitungBereit(cv,wartet,link)||p.offline)return;
-    setLaeuft(true);setMeldung('');setFallback(false);
+    setLaeuft(true);setMeldung('');setFallback(null);
     try{
       const gespeichert=await vorbereitungSpeichern(p.id,f);if(gespeichert.fehler)throw Error(gespeichert.fehler);
       const r=await fetch(`/api/bewerben/${p.id}`,{headers:{'X-Jobradar':'bewerben'}}),paket=await r.json();
@@ -47,7 +47,7 @@ export default function Vorbereiten(p:Props){
         const timer=setTimeout(()=>fertig({ok:false}),1000);
         window.addEventListener('message',antwort);window.postMessage({jobradar:'bewerben',paket},location.origin);
       });
-      if(!gefunden.ok){window.open(paket.bewerbung.link,'_blank','noopener,noreferrer');setFallback(true);setMeldung(gefunden.fehler??'Jobradar-Erweiterung nicht gefunden. Bitte die Karriereseite selbst ausfüllen.');}
+      if(!gefunden.ok){window.open(paket.bewerbung.link,'_blank','noopener,noreferrer');setFallback(unterlagenUebersicht(paket));setMeldung(gefunden.fehler??'Jobradar-Erweiterung nicht gefunden. Bitte die Karriereseite selbst ausfüllen.');}
       else setMeldung('Karriereseite geöffnet. Bitte prüfen und selbst absenden.');
       router.refresh();
     }catch(e){setMeldung(e instanceof Error?e.message:'Vorbereitung hat nicht geklappt.');}finally{setLaeuft(false);}
@@ -81,6 +81,9 @@ export default function Vorbereiten(p:Props){
           <button className="knopf" disabled={laeuft||p.offline||!vorbereitungBereit(cv,wartet,link)||(mitAnschreiben&&!p.app.anschreiben_dokument_id)}>{laeuft?'Bereite vor …':'Bewerben'}</button>
         </form>
         {fallback&&link&&<p><a href={link} target="_blank" rel="noopener noreferrer">Karriereseite öffnen</a> · <a href="/konto#browser-erweiterung">Anleitung zur Erweiterung</a></p>}
+        {fallback&&(fallback.dateien.length>0||fallback.eckdaten.length>0)&&<div className="meldung hinweis"><p><strong>Für diese Bewerbung selbst verwenden:</strong></p>
+          <ul>{fallback.dateien.map(d=><li key={d.url}>{d.art}: <a href={d.url} target="_blank" rel="noopener noreferrer">{d.name}</a></li>)}{fallback.eckdaten.map(e=><li key={e}>{e}</li>)}</ul>
+          {fallback.dateien.length>0&&<p className="klein">Die Links zum Herunterladen gelten 10 Minuten.</p>}</div>}
         {meldung&&<p className="meldung" role="status">{meldung}</p>}
       </>}
     </dialog>

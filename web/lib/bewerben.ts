@@ -1,5 +1,6 @@
 import {istUuid} from './bewerbung.ts';
 import {istPortal} from './jobportale.ts';
+import {ANLAGE_ARTEN} from './dokumente.ts';
 export type FristEinheit='wochen'|'monate';
 export type FristTermin='beliebig'|'monatsende'|'quartalsende'|'sofort';
 
@@ -63,4 +64,14 @@ export function profilFuerHelfer(kopf:Record<string,unknown>,app:Record<string,u
 export function vorbereitungBereit(cv:string|null,wartet:boolean,link:unknown):boolean {
   const url=helferLink(link);
   return !!cv&&istUuid(cv)&&!wartet&&!!url&&!istPortal(new URL(url).hostname);
+}
+
+// Q420: Wo die Erweiterung nicht ausfüllen darf (z. B. Workday), zeigt der Dialog, was der Nutzer selbst hochlädt und einträgt.
+export function unterlagenUebersicht(paket:{dateien?:{art:string;name:string;url:string}[];profil?:Record<string,unknown>}) {
+  const arten:Record<string,string>={cv:'CV',anschreiben:'Anschreiben',...ANLAGE_ARTEN},rang=(a:string)=>a==='cv'?0:a==='anschreiben'?1:2;
+  const dateien=[...paket.dateien??[]].sort((a,b)=>rang(a.art)-rang(b.art)).map(d=>({art:arten[d.art]??'Dokument',name:d.name,url:d.url}));
+  const p=paket.profil??{},start=String(p.fruehester_start??'').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3.$2.$1');
+  const eckdaten=[['Gehaltswunsch',p.gehalt_wunsch!=null&&String(p.gehalt_wunsch).trim()?`${p.gehalt_wunsch} € brutto/Jahr`:''],['Kündigungsfrist',String(p.kuendigungsfrist_text??'')],['Frühester Start',start]]
+    .filter(([,w])=>w.trim()).map(([k,w])=>`${k}: ${w}`);
+  return {dateien,eckdaten};
 }

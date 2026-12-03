@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fruehesterStart,vorauswahl,nachfrageNoetig,darfRueckgaengig} from '../lib/bewerben.ts';
+import {fruehesterStart,vorauswahl,nachfrageNoetig,darfRueckgaengig,unterlagenUebersicht} from '../lib/bewerben.ts';
 import {istDankeSeite} from '../../browser-erweiterung/chrome/danke.mjs';
 const datum=(d:Date)=>[d.getFullYear(),d.getMonth()+1,d.getDate()];
 test('Startdatum: Monate, Wochen, Jahreswechsel und Endtermine',()=>{
@@ -39,4 +39,14 @@ test('Danke-Merkmale: nur Bewerbungsbestätigung, keine Formularfehler, Hostname
   assert.equal(istDankeSeite('https://example.invalid/thank-you','Please fill in all required fields'),false);
   assert.equal(istDankeSeite('https://success.example.invalid/apply',''),false);
   assert.equal(istDankeSeite('javascript:alert(1)','Vielen Dank für Ihre Bewerbung'),false);
+});
+
+test('Unterlagen-Übersicht bei gesperrter Ausfüllhilfe (Q420): CV zuerst, leere Eckdaten weg', () => {
+  const u=unterlagenUebersicht({dateien:[
+    {art:'zeugnis',name:'Zeugnis Uni',url:'https://x/1'},{art:'cv',name:'CV Finanzen 2026',url:'https://x/2'},
+    {art:'anschreiben',name:'Anschreiben',url:'https://x/3'},{art:'unbekannt',name:'X',url:'https://x/4'}],
+    profil:{gehalt_wunsch:75000,kuendigungsfrist_text:'',fruehester_start:'2027-03-01'}});
+  assert.deepEqual(u.dateien.map(d=>`${d.art}: ${d.name}`),['CV: CV Finanzen 2026','Anschreiben: Anschreiben','Zeugnis: Zeugnis Uni','Dokument: X']);
+  assert.deepEqual(u.eckdaten,['Gehaltswunsch: 75000 € brutto/Jahr','Frühester Start: 01.03.2027']);
+  assert.deepEqual(unterlagenUebersicht({}),{dateien:[],eckdaten:[]});
 });

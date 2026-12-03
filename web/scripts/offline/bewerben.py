@@ -118,6 +118,9 @@ def pruefe_bewerben(browser, width, context, session, base, log):
     d.get_by_role('button',name='Bewerben',exact=True).click()
     expect(d.get_by_text('Ausfüllhilfe hier noch nicht freigegeben.',exact=True)).to_be_visible()
     expect(d.get_by_role('link',name='Karriereseite öffnen',exact=True)).to_be_visible()
+    expect(d.get_by_text('Für diese Bewerbung selbst verwenden:',exact=True)).to_be_visible()  # Q420
+    expect(d.locator('li').filter(has_text=re.compile(r'^CV: '))).to_have_count(1)
+    expect(d.locator('li').filter(has_text=re.compile(r'^Zeugnis: '))).to_have_count(1)
     ctx.close()
 
     ctx, p = beginnen("portal", f"/bewerbung/{aid}?vorbereiten=1")
