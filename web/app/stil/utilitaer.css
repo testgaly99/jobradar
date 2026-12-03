@@ -227,3 +227,6 @@
 .listen-block .kachel-stellen li .stelle-anzeige[open] > summary { width: fit-content; margin-left: auto; }
 .vorbereiten-dialog { border: var(--karte-rand); color: var(--color-ink); background: var(--color-paper); }
 .vorbereiten-dialog::backdrop { background: var(--dialog-hintergrund); }
+
+/* 11b Bewerbungsformular */
+.kaesten[data-alle="false"] .kasten-extra { display: none; }

@@ -29,6 +29,9 @@ import { firmaBereitsBekannt, originalPortal } from "@/lib/original-daten";
 import OriginalKnopf from "./original-knopf";
 import AnzeigeKnopf from "./anzeige-knopf";
 import Vorbereiten from './vorbereiten';
+import KaestenUmschalter from "./kaesten-umschalter";
+import Stellenkopf from "./stellenkopf";
+import { ergebnisFelder, sichtbareKaesten, stelleAlsText, type Kasten } from "@/lib/kaesten";
 
 type Row = Record<string, string | number | string[] | null>;
 type Dok = { id: string; name: string | null; version_datum: string | null };
@@ -128,6 +131,9 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
     ...(personen.length ? [["Personen", String(personen.length)] as [string, React.ReactNode]] : []),
     ...(interviews.length ? [["Interviews", String(interviews.length)] as [string, React.ReactNode]] : []),
   ];
+  const sicht = sichtbareKaesten(v(row.status), v(row.ergebnis) || null, row, false, { kontakte: personen.length, interviews: interviews.length, anlagen: (ba.data ?? []).length });
+  const extra = (...k: Kasten[]) => (k.some((x) => sicht.includes(x)) ? "" : " kasten-extra");
+  const efelder = ergebnisFelder(v(row.ergebnis) || null);
   const speichern = (ab: Abschnitt) => abschnittSpeichern.bind(null, id, ab);
   const link = sicher(row.link as string | null);
   const portal = a.original_suche === "gefunden" ? originalPortal(a.original_portal) : null;
@@ -198,9 +204,10 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         {row.anforderungen && <pre className="snapshot">{v(row.anforderungen)}</pre>}
       </section>
 
+      <KaestenUmschalter>
       <div className="detail">
-        <details className="karte kein-druck">
-          <summary><h2>Stelle</h2></summary>
+        {(() => {
+          const stelleForm = (
           <form action={speichern("stelle")} className="formular">
           <Text a={row} name="firma" label="Firma (Pflicht)" />
           <Text a={row} name="titel" label="Titel (Pflicht)" />
@@ -211,7 +218,21 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
           <Text a={row} name="anforderungen" label="Anforderungen und Aufgaben (Auszug)" gross />
           <SendeKnopf text="Stelle speichern" />
         </form>
-        </details>
+          );
+          return stelleAlsText({ job_id: (row.job_id as string | null) ?? null }) ? (
+            <section className="karte kein-druck" aria-labelledby="stelle-titel">
+              <h2 id="stelle-titel">Stelle</h2>
+              <Stellenkopf zeile1={[v(row.titel), v(row.firma)].filter(Boolean).join(" · ")}
+                zeile2={[row.standort, row.praesenzmodell, row.gehalt_spanne_anzeige ? `Gehalt laut Anzeige: ${v(row.gehalt_spanne_anzeige)}` : ""].filter(Boolean).join(" · ")}
+                link={link}>{stelleForm}</Stellenkopf>
+            </section>
+          ) : (
+            <details className="karte kein-druck" open>
+              <summary><h2>Stelle</h2></summary>
+              {stelleForm}
+            </details>
+          );
+        })()}
 
         <details className="karte kein-druck" open>
           <summary><h2>Ablauf</h2></summary>
@@ -229,7 +250,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         {gesperrt && <TrotzdemForm action={speichern("ablauf")} felder={{ status: "beworben", trotzdem: "1", naechster_schritt: v(row.naechster_schritt), naechster_schritt_faellig: v(row.naechster_schritt_faellig) }} />}
         </details>
 
-        <details className="karte kein-druck" open={hat("beworben_am", "bewerbungsweg", "referenznummer", "cv_dokument_id", "anschreiben_dokument_id")}>
+        <details className={`karte kein-druck${extra("bewerbung")}`} open={hat("beworben_am", "bewerbungsweg", "referenznummer", "cv_dokument_id", "anschreiben_dokument_id")}>
           <summary><h2>Bewerbung</h2></summary>
           <form action={speichern("bewerbung")} className="formular">
           <Text a={row} name="beworben_am" label="Beworben am" type="date" />
@@ -255,7 +276,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
             anlagen={docs.filter((d) => d.art === "anlage").map((d) => ({ id: d.id, name: d.name, art: (d.anlage_art && Object.hasOwn(ANLAGE_ARTEN, d.anlage_art) ? ANLAGE_ARTEN[d.anlage_art] : "") }))} />
         </details>
 
-        <details className="karte kein-druck" open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits")}>
+        <details className={`karte kein-druck${extra("bewerbung", "angebot")}`} open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits")}>
           <summary><h2>Gehalt</h2></summary>
           <form action={speichern("gehalt")} className="formular">
           <Text a={row} name="gehalt_spanne_anzeige" label="Spanne laut Anzeige" />
@@ -268,7 +289,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         </form>
         </details>
 
-        <details className="karte kein-druck" open={hat("starttermin", "kuendigungsfrist", "referenzen")}>
+        <details className={`karte kein-druck${extra("angebot")}`} open={hat("starttermin", "kuendigungsfrist", "referenzen")}>
           <summary><h2>Rahmen</h2></summary>
           <form action={speichern("rahmen")} className="formular">
           <Text a={row} name="starttermin" label="Starttermin" type="date" />
@@ -278,7 +299,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         </form>
         </details>
 
-        <details className="karte kein-druck" open={hat("ergebnis", "absagegrund", "feedback", "rueckzug_grund")}>
+        <details className={`karte kein-druck${extra("ergebnis")}`} open={hat("ergebnis", "absagegrund", "feedback", "rueckzug_grund")}>
           <summary><h2>Ergebnis</h2></summary>
           <form action={speichern("ergebnis")} className="formular">
           <label>Ergebnis
@@ -287,9 +308,9 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
               {Object.entries(ERGEBNIS_LABEL).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
             </select>
           </label>
-          <Text a={row} name="absagegrund" label="Absagegrund" />
-          <Text a={row} name="feedback" label="Feedback" gross />
-          <Text a={row} name="rueckzug_grund" label="Grund für das Zurückziehen" />
+          {efelder.includes("absagegrund") && <Text a={row} name="absagegrund" label="Absagegrund" />}
+          {efelder.includes("feedback") && <Text a={row} name="feedback" label="Feedback" gross />}
+          {efelder.includes("rueckzug_grund") && <Text a={row} name="rueckzug_grund" label="Grund für das Zurückziehen" />}
           <SendeKnopf text="Ergebnis speichern" />
         </form>
         </details>
@@ -342,7 +363,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         </details>
       </details>
 
-      <details className="karte block kein-druck" open={interviews.length > 0}>
+      <details className={`karte block kein-druck${extra("interviews")}`} open={interviews.length > 0}>
         <summary><h2>Interviews und Aufgaben</h2></summary>
         <ul className="eintraege">
           {interviews.map((i) => (
@@ -395,6 +416,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
           <SendeKnopf text="Notiz hinzufügen" />
         </form>
       </details>
+      </KaestenUmschalter>
 
       {nach.nachruesten && <p className="meldung hinweis">Die Anzeige wird gerade gelesen. Das dauert meist 2–5 Minuten, spätestens bis zum nächsten Morgen. Danach die Seite neu laden.</p>}
       {kiSnap && <Ueberblick ki={kiSnap} ohne="" />}
