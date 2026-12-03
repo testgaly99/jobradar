@@ -350,3 +350,11 @@ def test_speichere_ergebnis_ohne_spalte_zweiter_post(monkeypatch):
     db.speichere_ergebnis('o', {'job_id': 'J'}, weg='schaetzung', passung_sortwert=5)
     posts = [j for m, j in aufrufe if m == 'POST']
     assert len(posts) == 2 and 'passung_sortwert' in posts[0] and 'passung_sortwert' not in posts[1]
+
+
+def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
+    stelle(fake, "acme:1", titel="A")
+    stelle(fake, "acme:2", titel="B", studium="ja")
+    stelle(fake, "acme:3", titel="C", ki_modell="titel")
+    stelle(fake, "acme:4", titel="D", sichtbar=False)
+    assert db.titel_kandidaten() == [{"id": "acme:1", "titel": "A", "unternehmen": "acme"}]

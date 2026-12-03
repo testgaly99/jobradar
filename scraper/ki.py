@@ -21,6 +21,8 @@ PROMPTS = {m: (Path(__file__).parent / datei).read_text(encoding="utf-8")
            for m, datei in ((GROSS, "ki_prompt.md"), (QWEN, "ki_prompt_qwen.md"))}
 # Teil C (Firma/Titel aus eingefuegter Anzeige): eigener kurzer Prompt, bisher nur fuer das grosse Modell geprueft
 PROMPTS_FIRMA = {GROSS: (Path(__file__).parent / "ki_prompt_firma.md").read_text(encoding="utf-8")}
+# Titel-Vorprüfung (Plan 2026-12-03, P41): Studium ja/nein/unklar nur aus dem Titel, viele Titel je Anfrage
+PROMPT_TITEL = (Path(__file__).parent / "ki_prompt_titel.md").read_text(encoding="utf-8")
 # qwen lehnt bei Groq (Free Tier) Anfragen ab, deren erwartete Ausgabe ueber 1000 Tokens/Minute liegt
 MAX_AUSGABE = {QWEN: 600}  # ohne Denken reichen ~250-400 Tokens; die Grenze zaehlt voll gegen das Minutenlimit
 
@@ -222,6 +224,26 @@ def firma_titel(text, modell=GROSS, post=requests.post, schlaf=time.sleep):
     if not all(v is None or isinstance(v, str) for v in j.values()):
         raise Ungueltig("firma/titel müssen Text oder null sein.", roh)
     return (j["firma"] or "").strip() or None, (j["titel"] or "").strip() or None
+
+
+def titel_buendel(eintraege, modell=GROSS, post=requests.post, schlaf=time.sleep):
+    """[(titel, firma)] -> ['ja'|'nein'|'unklar'] in derselben Reihenfolge, eine Groq-Anfrage. Passt die Antwort nicht
+    Nummer für Nummer, ist das ganze Bündel ungültig (nichts teilweise übernehmen)."""
+    text = "\n".join(f"{i}. {' '.join(t.split())} | {' '.join(f.split())}" for i, (t, f) in enumerate(eintraege, 1))
+    if len(text) > MAX_ZEICHEN:
+        raise ValueError("Titel-Bündel zu groß")  # anfrage() würde still kürzen und Nummern verlieren
+    roh = anfrage(text, modell, post, schlaf, prompts={GROSS: PROMPT_TITEL})[0]
+    try:
+        j = json.loads(roh)
+    except (ValueError, TypeError) as e:
+        raise Ungueltig("Die Antwort ist kein gültiges JSON.", roh) from e
+    nummern = [str(i) for i in range(1, len(eintraege) + 1)]
+    if not isinstance(j, dict) or set(j) != set(nummern):
+        raise Ungueltig("Die Nummern passen nicht zum Bündel.", roh)
+    werte = [j[n] for n in nummern]
+    if not set(werte) <= {"ja", "nein", "unklar"}:
+        raise Ungueltig("Nur ja, nein oder unklar erlaubt.", roh)
+    return werte
 
 
 def warteschlange(zeilen, heute):

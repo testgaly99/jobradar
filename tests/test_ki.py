@@ -637,3 +637,29 @@ def test_pruefe_streicht_muss_das_schon_in_erfahrung_steht():
     r = ki.pruefe({**GUT, "erfahrung": "Multiple years hands-on experience in robotics, defence tech",
                    "muss": ["multiple years hands-on experience in robotics", "ROS2", "Robotics"]})
     assert r["muss"] == ["ROS2", "Robotics"]
+
+
+# Titel-Vorprüfung (Plan 2026-12-03, P41): ein Bündel Titel je Anfrage
+TITEL = [("Paketzusteller (m/w/d)", "DHL"), ("Data Engineer", "Acme"), ("Servicemanager Post", "DHL")]
+
+
+def test_titel_buendel_eigener_prompt_und_reihenfolge():
+    post = poster(Antwort(content='{"1": "nein", "2": "ja", "3": "unklar"}'))
+    assert ki.titel_buendel(TITEL, post=post, schlaf=lambda s: None) == ["nein", "ja", "unklar"]
+    body = post.aufrufe[0]["json"]
+    assert body["model"] == ki.GROSS and body["messages"][0]["content"] == ki.PROMPT_TITEL
+    assert body["messages"][1]["content"] == "1. Paketzusteller (m/w/d) | DHL\n2. Data Engineer | Acme\n3. Servicemanager Post | DHL"
+
+
+@pytest.mark.parametrize("roh", [
+    "kein json", '["nein"]', '{"1": "nein", "2": "ja"}',  # fehlende Nummer
+    '{"1": "nein", "2": "ja", "3": "vielleicht"}', '{"1": "nein", "2": "ja", "3": "ja", "4": "ja"}',
+])
+def test_titel_buendel_ungueltig(roh):
+    with pytest.raises(ki.Ungueltig):
+        ki.titel_buendel(TITEL, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
+
+
+def test_titel_buendel_zu_lang():
+    with pytest.raises(ValueError):
+        ki.titel_buendel([("x" * 200, "y")] * 100, post=poster(), schlaf=lambda s: None)

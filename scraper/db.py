@@ -292,6 +292,12 @@ def speichere_ki(job_id, ergebnis, modell, text_hash):
     _req("PATCH", "jobs", params={"id": f"eq.{job_id}"}, json=patch)
 
 
+def titel_kandidaten():
+    """Offene, sichtbare Stellen mit Text, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
+    return _alle_zeilen("jobs", {"select": "id,titel,unternehmen", "status": "eq.offen", "sichtbar": "eq.true",
+                                 "studium": "is.null", "ki_modell": "is.null", "text": "neq.", "order": "id"})
+
+
 def _mit_bewerbung(ids):
     """Die Stellen-IDs aus ids, zu denen es eine Bewerbung gibt (auch „Gemerkt“)."""
     mit_bewerbung = set()
