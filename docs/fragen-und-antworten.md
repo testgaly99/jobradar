@@ -42,6 +42,7 @@
 - **Q449** Nutzer: „Warum muss ich die PR immer selbst hochladen?“ (Claude: Push und PR macht Claude, nur der Merge lag beim Nutzer, CLAUDE.md). Frage: Wer übernimmt PRs in main? Optionen: „Weiter ich selbst (Empfohlen)“ / „Claude nach Klick-OK“. Antwort: „Claude nach Klick-OK“.
 - **Q450** PR #20 (Zeitbudget) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
 - **Q451** PR #16 (Länderportale Prosegur/Hornbach) übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, übernehmen (Empfohlen)“ → von Claude gemerged.
+- **Q452** Täglichen Lauf heute von Hand auf GitHub starten? Optionen: „Ja, jetzt starten (Empfohlen)“ / „Nein, bis morgen warten“. Antwort: „Ja, jetzt starten (Empfohlen)“ → Lauf 47098609480.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
