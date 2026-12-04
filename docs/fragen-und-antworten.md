@@ -123,6 +123,7 @@
 - Nutzer (04.12.): „Ich muss wissen, was ich in welche liste eintragen muss. Das muss unmissverständlich sein.“ → Claude: Zuordnung mit exakten Link-Titeln, je Liste eine Datei mit dem Link-Titel als Namen.
 - **Q515** (04.12., Brainstorming Spur C, Teil B) Wie soll ein Link auf Admin → Ranglisten aussehen, wenn der Monatslauf eine neue Ausgabe gefunden hat? Optionen „Gelb + Text ‚Neue Ausgabe – eintragen‘ (Empfohlen)“ / „Rot + Text“ / „Nur Text, keine Farbe“. Antwort: „Gelb + Text (Empfohlen)“.
 - **Q516** (04.12., Brainstorming Spur C, Teil B) Was soll passieren, wenn der Monatslauf nicht sicher erkennt, ob eine Ausgabe neu ist? Optionen „Eigene Markierung ‚Bitte prüfen‘ + Telegram (Empfohlen)“ / „Nichts markieren, nur Telegram“ / „Wie neue Ausgabe behandeln“. Antwort: „Wie neue Ausgabe behandeln“ (nicht die Empfehlung: im Zweifel gelb „Neue Ausgabe – eintragen“; das Risiko, eine alte Ausgabe doppelt einzutragen, nimmt der Nutzer in Kauf).
+- **Q517** (04.12., Brainstorming Spur C, Teil B) Bauweg für die Markierung? Optionen „Kleine Datenbank-Ergänzung (Empfohlen)“ (zwei Spalten an `stoebern_links`: gefundenes Jahr und Datum des Funds; gelb, bis eine Ausgabe dieser Liste nach dem Fund gespeichert ist; Links je Nummer aktualisieren statt Tabelle ersetzen) / „Ohne Datenbank-Änderung“ (nur neue Adresse eintragen; gelb, wenn die gespeicherte Ausgabe eine andere Adresse hat; erkennt Seiten mit gleicher Adresse und unsichere Fälle nicht, widerspricht Q516). Antwort: „Kleine DB-Ergänzung (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
