@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-05 ~01:10 – Claude – Veröffentlichung vorbereitet (Q536, Q538)
+- Klicktest `node scripts/offline/pruefe.cjs --browser` (Stand 9b85abd, Baum identisch mit ceee3e0): „Offline-Webprüfung bestanden“, 15 Fallgruppen je Breite 1280/390 px OK (u. a. Pendeln, 11b, Phase 5 ohne/mit 033, Hand-Liste, Konto-Löschen).
+- P54 (Q538): 1c74dc5 + 8db7de5 per `filter-branch --parent-filter/--msg-filter` zusammengefasst (Hilfs-Worktree im Scratchpad), Baum-Hash `entwurf-ui` vorher = nachher, Listen-Sperre über 234 unveröffentlichte Commits 0 Treffer, E-Mail-Suche nur Platzhalter; alte Kennungen in `sicherung/vor-p54` (lokal).
+- Nicht geprüft: Vercel-Build des neuen Stands (erst nach PR), Live-Verhalten ohne 031/032/033/036.
+
 ## 2026-12-05 ~00:35 – Claude (Helfer Sonnet) – Q533/Q535 Groq-Anleitung
 - Helfer f79a745: `scraper/ki_prompt.md` studium/fuehrung präzisiert, Beispiel 1 ohne „oder Ausbildung“, `KI_VERSION` 3, `tests/test_ki.py` (+3 Regeltests, 2 angepasst; rot 4 → grün). Claude-Prüfung: Diff gelesen, `python -B -m pytest -q` → 1704 bestanden, 5 übersprungen. Probe-Auswertung des Helfers: Befund 3 (Bürotage/Remote/Workation leer) korrekt, Nr. 13 „ja“ korrekt.
 - 0987f5b (Claude, Q535): „oder Ausbildung“/nur wünschenswert → „unklar“; Test zuerst rot (1 failed), dann Suite 1704/5 grün.
