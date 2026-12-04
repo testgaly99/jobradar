@@ -221,7 +221,8 @@ begin
   if (p_max is not null and p_max not in (15,30,45,60,90)) or p_nur_bekannt is null then
     raise exception using errcode='22023',message='Ungültiger Pendelfilter.';
   end if;
-  return query select s.* from public.stellen_passung s where public.pendel_passt(s.id,p_max,p_nur_bekannt);
+  return query select s.* from public.stellen_passung s
+    where s.status = 'offen' and s.sichtbar and public.pendel_passt(s.id,p_max,p_nur_bekannt);
 end $$;
 revoke all on function public.pendel_stellen(integer,boolean) from public, anon, authenticated;
 grant execute on function public.pendel_stellen(integer,boolean) to authenticated, service_role;

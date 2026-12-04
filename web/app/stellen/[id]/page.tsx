@@ -47,7 +47,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const pendel = nutzer ? await ladePendelStand(sb) : null;
   const pendelzeiten = pendel?.start ? await ladePendelzeiten(sb, [id]) : new Map();
   const staedte = [...new Set<string>((j.staedte?.length ? j.staedte : j.ort ? [j.ort] : []).filter((s: unknown): s is string => typeof s === 'string' && !!s.trim()))];
-  const standorte = nutzer && pendel?.verfuegbar ? await sb.from('firmen_standorte').select('stadt,adresse,lat,lon,quelle,quelle_url').eq('firma', firma).order('stadt') : { data: [], error: null };
+  const standorte = nutzer && pendel?.verfuegbar && !pendel.fehler ? await sb.from('firmen_standorte').select('stadt,adresse,lat,lon,quelle,quelle_url').eq('firma', firma).order('stadt') : { data: [], error: null };
   const passendeStandorte = (standorte.data ?? []).filter(s => staedte.includes(s.stadt));
   const firmaMeta=nutzer?await sb.from('companies').select('name,herkunft').eq('name',firma).maybeSingle():{data:null,error:null};
   const wunsch=nutzer?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',nutzer.id).eq('unternehmen',firma).maybeSingle():{data:null,error:null};
@@ -123,7 +123,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
       <SteckbriefKarte eintraege={eintraege} />
       {pendelZeile && <p className="pendelzeit">{pendelZeile}</p>}
       {hinweis && <p className="meldung" role="status">{hinweis}</p>}
-      {pendel?.verfuegbar && !j.remote && <section className="karte block" aria-labelledby="pendel-buero-titel">
+      {pendel?.verfuegbar && !pendel.fehler && !j.remote && <section className="karte block" aria-labelledby="pendel-buero-titel">
         <h2 id="pendel-buero-titel">Bürostandort</h2>
         {passendeStandorte.length ? <ul>{passendeStandorte.map(s => <li key={s.stadt + s.adresse}>
           {s.adresse} · {s.stadt}{s.lat === null || s.lon === null ? ' – wird heute Nacht verortet' : ''}
