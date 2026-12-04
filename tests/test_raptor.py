@@ -110,3 +110,29 @@ def test_leere_koordinaten_und_leere_zeiten_brechen_nichts(tmp_path):
     fp = region_auszug(z, (48.14, 11.58), 80, date(2026, 12, 8))
     assert "E1" not in fp.haltestellen
     assert len(fp.fahrten) == 3
+
+
+def test_spaetere_abfahrt_mit_vielen_fahrten_blockiert_nicht():
+    # 7:30 erreicht Y um 7:50 mit 5 Fahrten (Grenze), 7:00 um 7:55 mit 1 Fahrt und kann weiter nach Z
+    kette = [[(a, _h(7, 30 + 4 * n), _h(7, 30 + 4 * n)), (b, _h(7, 32 + 4 * n), _h(7, 32 + 4 * n))]
+             for n, (a, b) in enumerate([("A", "P1"), ("P1", "P2"), ("P2", "P3"), ("P3", "P4")])]
+    fp = _fp(kette + [[("P4", _h(7, 46), _h(7, 46)), ("Y", _h(7, 50), _h(7, 50))],
+                      [("A", _h(7, 0), _h(7, 0)), ("Y", _h(7, 55), _h(7, 55))],
+                      [("Y", _h(8, 0), _h(8, 0)), ("Z", _h(8, 10), _h(8, 10))]])
+    assert pendel_minuten(fp, "A", {"Z": 0}) == (70, 1)
+
+
+def test_gleichstand_nimmt_weniger_umstiege():
+    # 7:00:30 mit Umstieg und 7:00:00 direkt kommen beide nach aufgerundet 30 Min. an
+    fp = _fp([[("A", _h(7, 0) + 30, _h(7, 0) + 30), ("B", _h(7, 10), _h(7, 10))],
+              [("B", _h(7, 15), _h(7, 15)), ("X", _h(7, 30), _h(7, 30))],
+              [("A", _h(7, 0), _h(7, 0)), ("X", _h(7, 30), _h(7, 30))]])
+    assert pendel_minuten(fp, "A", {"X": 0}) == (30, 0)
+
+
+def test_abfahrt_vom_nachbarsteig_zaehlt():
+    # zwei Steige einer Station (2 Min. Fußweg); ab A2 geht es schneller als ab A1
+    fp = _fp([[("A1", _h(7, 0), _h(7, 0)), ("X", _h(7, 30), _h(7, 30))],
+              [("A2", _h(7, 10), _h(7, 10)), ("X", _h(7, 30), _h(7, 30))]],
+             {"A1": [("A2", 120)], "A2": [("A1", 120)]})
+    assert pendel_minuten(fp, "A1", {"X": 0}) == (22, 0)

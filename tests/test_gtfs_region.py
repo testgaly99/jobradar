@@ -121,3 +121,18 @@ def test_antwort_kein_zip_behaelt_alte_datei(tmp_path):
 
     assert lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 1), opener=html) == ziel
     assert ziel.read_bytes() == b"alt"
+
+
+def test_download_legt_fehlenden_ordner_an(tmp_path):
+    import io
+    import zipfile
+    puffer = io.BytesIO()
+    with zipfile.ZipFile(puffer, "w") as zf:
+        zf.writestr("stops.txt", "stop_id\n")
+
+    def ok(anfrage, timeout=None):
+        return io.BytesIO(puffer.getvalue())
+
+    ziel = tmp_path / "daten" / "gtfs" / "region.zip"
+    assert lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 1), opener=ok) == ziel
+    assert zipfile.is_zipfile(ziel)

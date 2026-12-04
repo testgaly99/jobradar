@@ -61,6 +61,7 @@ def lade_fahrplan(ziel: Path, url: str, jetzt: date, opener=urllib.request.urlop
         pass
     tmp = ziel.with_name(ziel.name + ".tmp")
     try:
+        ziel.parent.mkdir(parents=True, exist_ok=True)  # erster Lauf: daten/gtfs/ fehlt noch
         anfrage = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with opener(anfrage, timeout=300) as antwort, open(tmp, "wb") as f:
             while block := antwort.read(1 << 20):

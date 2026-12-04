@@ -2,7 +2,8 @@
 
 Aufruf: python -m tests.zeit_raptor_gross
 Künstlicher Fahrplan: ~15.000 Haltestellen auf 160 x 160 km, 2.000 Linien,
-40.000 Fahrten zwischen 5 und 10 Uhr. Misst region_auszug (inkl. Fußwegbau) und pendel_minuten.
+160.000 Fahrten zwischen 4 und 24 Uhr (morgens so dicht wie vorher
+mit 40.000 Fahrten von 5 bis 10 Uhr). Misst region_auszug (inkl. Fußwegbau) und pendel_minuten.
 """
 import random
 import tempfile
@@ -15,7 +16,7 @@ from scraper.gtfs_region import region_auszug
 from scraper.raptor import pendel_minuten
 
 random.seed(1)
-N_HALTE, N_LINIEN, FAHRTEN, LEN = 15000, 2000, 20, 10
+N_HALTE, N_LINIEN, FAHRTEN, LEN = 15000, 2000, 80, 10
 
 
 def zeit(s):
@@ -31,7 +32,7 @@ for li in range(N_LINIEN):
     stufe = random.choice([3, 8, 25, 120, 300, 600])
     stops = [halte[(a + k * stufe) % N_HALTE][0] for k in range(LEN)]
     for f in range(FAHRTEN):
-        t = 5 * 3600 + random.randrange(5 * 3600)
+        t = 4 * 3600 + random.randrange(20 * 3600)
         tid = f"T{li}_{f}"
         trips.append(f"R{li},WT,{tid}")
         for pos, s in enumerate(stops):
