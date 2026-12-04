@@ -8,6 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from persoenlich import pruefe_persoenlich
 from bewerben import pruefe_bewerben
+from nutzerfilter import pruefe_nutzerfilter
 from pendeln import pruefe_pendeln
 
 expect.set_options(timeout=30000)
@@ -124,6 +125,7 @@ with sync_playwright() as p:
             print(f"OK {width}px: Entmerken-Fehler, erfolgreiches Entmerken, paralleler Statusfortschritt")
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
             pruefe_bewerben(browser, width, context, session, BASE, LOG)
+            pruefe_nutzerfilter(browser, width, context, session, BASE, LOG)
             hand = context(browser, width)
             session(hand, "handliste-" + str(width))
             hp = hand.new_page()

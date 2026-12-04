@@ -16,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { firmendatenIssue } from '@/lib/firmendaten-issue';
 import { wunschfirmaMit } from '@/lib/wunschfirmen';
 import { firmenStellenMit } from '@/lib/listen-ansicht';
+import { ladeAbfrageOpt } from "@/lib/stellen";
 import { createElement, type ReactNode } from "react";
 import StellenKarten, { type Job } from "./stellen-karten";
 import { adresseGueltig, firmaSperrenMit, sucheSpeichernMit } from "@/lib/nutzerfilter";
@@ -150,17 +151,14 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
 export async function firmenStellen(firma: string, query: string): Promise<{ karten: ReactNode; anzahl: number; alle?: string } | { fehler: string }> {
   const sb = await createClient(); const nutzer = await aktuellerNutzer();
   const pendel = nutzer ? await ladePendelStand(sb) : null;
-  const [probe, sperr, syn, abschluss] = nutzer ? await Promise.all([
-    sb.from('jobs').select('f_abschluss').limit(1), sb.from('sperrliste').select('unternehmen'),
-    sb.from('synonymgruppen').select('begriffe'), sb.from('such_einstellung').select('abschluss').maybeSingle(),
-  ]) : [null, null, null, null];
-  const opt = { angemeldet: !!nutzer && !probe?.error, sperrliste: (sperr?.data ?? []).map(s => s.unternehmen), synonyme: (syn?.data ?? []).map(s => s.begriffe), abschluss: abschluss?.data?.abschluss ?? null, pendel: !!pendel?.start };
+  const basis = await ladeAbfrageOpt(sb, !!nutzer); // dieselben Nutzerfilter wie die Zaehlung in der Listenansicht
+  const opt = pendel?.start ? { ...(basis ?? { angemeldet: false, sperrliste: [], synonyme: [] }), pendel: true } : basis;
   const [r, erster] = await Promise.all([
     firmenStellenMit<Job>(sb, nutzer, firma, query, opt),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
   ]);
   if ("fehler" in r) return r;
-  const liste = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true, pendel: r.pendel ?? !!pendel?.start, neu: opt.angemeldet, abschluss: opt.abschluss });
+  const liste = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true, pendel: r.pendel ?? !!pendel?.start, neu: !!basis, abschluss: basis?.abschluss ?? null });
   const karten = r.hinweis ? createElement('div', null, createElement('p', { className: 'meldung hinweis', role: 'status' }, r.hinweis), liste) : liste;
   return { karten, anzahl: r.stellen.length, ...(r.alle ? { alle: r.alle } : {}) };
 }
