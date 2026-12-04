@@ -64,9 +64,11 @@ ohne Handarbeit, ohne dass Regeln zu Fairness, Kosten oder Datenschutz aufgeweic
 
 **Eine Migration für B und C (nächste freie Nummer beim Bau; heute 035, Pendelzeit Task 1 braucht ebenfalls eine):**
 `stoebern_links` + `neue_ausgabe_jahr int null` (gefundenes Jahr, null = unsicher) + `neue_ausgabe_seit date null`
-(Datum des Funds; null = nichts Neues); `companies` + `einrichtung_diagnose text null` (Stufe 2, Abschnitt 6).
-Rechte wie bestehend (Admin liest über RLS/Grants, Schreiben nur `service_role`; die neue `companies`-Spalte nur
-für Admin lesbar, nicht für Gäste/Freunde). Idempotent, Rückfall der Seite ohne Migration (Spalten fehlen → keine
+(Datum des Funds; null = nichts Neues); neue Tabelle `firmen_diagnose` (Stufe 2, Abschnitt 6:
+`name` → `companies(name)`, Text der Diagnose, Datum), wie `verworfene_stellen` (034): `revoke all` von `anon` und
+`authenticated`, nur `service_role`; die Admin-Seite liest sie serverseitig mit dem Admin-Client nach der
+Admin-Prüfung. (Eine Spalte in `companies` ginge nicht: `authenticated` liest `companies` ganz, Freunde sähen sie.)
+Rechte an `stoebern_links` wie bestehend (Lesen `authenticated`, Schreiben nur `service_role`). Idempotent, Rückfall der Seite ohne Migration (Spalten fehlen → keine
 Markierung, keine Diagnose, kein Fehler).
 
 **Gelb-Bedingung passt zu den Rechten (geprüft):** Der Admin sieht über `ranking_ausgabe_aktuell` alle noch gültigen
@@ -126,7 +128,7 @@ Verzögerung, dafür kein Zurücksetzen von `status_grund` per Hand).
 
 **Stufe 2 – Diagnose (ohne KI):** Je Firma ein maschinenlesbarer Grund, was versucht wurde und warum es scheiterte
 (z. B. „nur JavaScript“, „kein Karriere-Link“, „mehrere Portale“, „andere Endung erreichbar, keine Stellen“).
-Gespeichert in der neuen Spalte `companies.einrichtung_diagnose`, **nicht** in `status_grund` (Claudes Entscheidung:
+Gespeichert in der neuen Admin-Tabelle `firmen_diagnose`, **nicht** in `status_grund` (Claudes Entscheidung:
 `status_grund` ist fester Wortlaut, an dem Code hängt, z. B. „keine Website bekannt“, robots/403-Ausschluss).
 Öffentlich nur für öffentliche Firmen zusätzlich in `karriereseite_nicht_gefunden.md`.
 Stufe 3 bekommt nur Firmen, bei denen eine Websuche helfen kann.
