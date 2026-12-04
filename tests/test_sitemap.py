@@ -165,14 +165,14 @@ def test_ohne_charset_wird_utf8_gelesen(monkeypatch):
 def test_ohne_jsonld_und_404_uebersprungen(monkeypatch):
     seiten = {SITEMAP: _lies("sitemap_jobs.xml"), DM: _lies("sitemap_ohne_jsonld.html")}
     abgerufen = _fake(monkeypatch, seiten)  # LEITUNGSRECHT fehlt -> HTTP 404
-    assert all(s.get("verworfen") for s in sitemap.hole_stellen(ATS_ID))  # beide Seiten unbrauchbar: nur Marker
+    assert sitemap.hole_stellen(ATS_ID) == []
     assert LEITUNGSRECHT in abgerufen
 
 
 def test_kaputtes_json_uebersprungen(monkeypatch):
     kaputt = _lies("sitemap_porsche.html").replace('"title":', '"title"', 1)
     _standard(monkeypatch, **{LEITUNGSRECHT: kaputt})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [DM]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [DM]
 
 
 def test_sitemap_fehler_kippt_firma(monkeypatch):
@@ -185,9 +185,9 @@ def test_abgelaufen(monkeypatch):
     gestern = (date.today() - timedelta(days=1)).isoformat()
     heute = date.today().isoformat()
     _standard(monkeypatch, **{LEITUNGSRECHT: _lies("sitemap_porsche.html").replace("2099-12-31", gestern)})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [DM]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [DM]
     _standard(monkeypatch, **{LEITUNGSRECHT: _lies("sitemap_porsche.html").replace("2099-12-31", heute + "T23:59")})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [DM, LEITUNGSRECHT]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [DM, LEITUNGSRECHT]
 
 
 def test_sitemapindex(monkeypatch):
@@ -232,7 +232,7 @@ def test_404_und_robots_kein_abbruch(monkeypatch):
     fehler = {u: _http_fehler(404) for u in urls[:5]} | {urls[5]: _http_fehler(410),
                                                         urls[6]: http.VerbotenDurchRobots(urls[6])}
     abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **fehler, urls[7]: _lies("sitemap_porsche.html")})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [urls[7]]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [urls[7]]
     assert abgerufen == [SITEMAP] + urls
 
 
@@ -242,7 +242,7 @@ def test_geladene_seite_setzt_serie_zurueck(monkeypatch):
     seiten = {u: requests.Timeout("t") for u in urls} | {
         urls[4]: _lies("sitemap_porsche.html"), urls[9]: _lies("sitemap_ohne_jsonld.html"), urls[14]: _lies("sitemap_dm.html")}
     _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **seiten})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [urls[4], urls[14]]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [urls[4], urls[14]]
 
 
 class Bytes(Antwort):
@@ -322,14 +322,14 @@ def test_sitemap_mit_unkodiertem_und_zeichen(monkeypatch):
     # Abnahme thyssenkrupp: „&“ in einer Adresse macht die Sitemap formal ungültig
     kaputt = _sitemap(DM, "https://www.dm-jobs.de/job/a&b/1/").replace("&amp;", "&")
     _fake(monkeypatch, {SITEMAP: kaputt, DM: _lies("sitemap_dm.html")})
-    assert DM in [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s]
+    assert DM in [s["url"] for s in sitemap.hole_stellen(ATS_ID)]
 
 
 def test_sitemap_mit_anfuehrungszeichen_in_adresse(monkeypatch):
     # Abnahme 2 thyssenkrupp: unmaskiertes " in einem xhtml:link – XML ungültig, die <loc>-Einträge sind trotzdem lesbar
     kaputt = _sitemap(DM).replace("</url>", '<xhtml:link href="https://www.dm-jobs.de/job/x-"y"/1/"/></url>')
     _fake(monkeypatch, {SITEMAP: kaputt, DM: _lies("sitemap_dm.html")})
-    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID) if "url" in s] == [DM]
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [DM]
 
 
 def test_abgeschnittene_sitemap_kippt_die_firma_statt_zu_schliessen(monkeypatch):
@@ -376,7 +376,9 @@ def test_verworfene_werden_nicht_geladen(monkeypatch):
     abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **{u: _seite() for u in urls}})
     stellen = sitemap.hole_stellen(ATS_ID, verworfen=frozenset({sitemap._ext_id(urls[1])}))
     assert abgerufen == [SITEMAP, urls[0], urls[2]]
-    assert [s["url"] for s in stellen] == [urls[0], urls[2]]
+    # bekannte verworfene Seite: nicht geladen, aber gemeldet (run.py zählt sie weiter als gefunden)
+    assert [s.get("url") for s in stellen] == [urls[0], None, urls[2]]
+    assert stellen[1] == {"ext_id": sitemap._ext_id(urls[1]), "verworfen": True}
 
 
 def test_bekannt_vor_verworfen(monkeypatch):
@@ -385,6 +387,7 @@ def test_bekannt_vor_verworfen(monkeypatch):
     id1 = sitemap._ext_id(urls[0])
     stellen = sitemap.hole_stellen(ATS_ID, bekannte=frozenset({id1}), verworfen=frozenset({id1}))
     assert {"ext_id": id1, "unveraendert": True} in stellen
+    assert not any(s.get("verworfen") for s in stellen)
 
 
 def test_verworfene_belegen_keine_rotation(monkeypatch):
@@ -397,20 +400,31 @@ def test_verworfene_belegen_keine_rotation(monkeypatch):
     assert {"uebersprungen": "vertagt"} not in stellen
 
 
-def test_meldet_abgelaufene_und_ohne_jobposting(monkeypatch):
+def _drei_unbrauchbare(monkeypatch):
     urls = [_job(i) for i in range(3)]
     gestern = (date.today() - timedelta(days=1)).isoformat()
     _fake(monkeypatch, {SITEMAP: _sitemap(*urls), urls[0]: _seite(validThrough=gestern),
                         urls[1]: "<html></html>", urls[2]: _http_fehler(404)})
-    stellen = sitemap.hole_stellen(ATS_ID)
-    assert stellen == [{"ext_id": sitemap._ext_id(u), "verworfen": True} for u in urls]
+    return [sitemap._ext_id(u) for u in urls]
+
+
+def test_meldet_abgelaufene_und_ohne_jobposting(monkeypatch):
+    ids = _drei_unbrauchbare(monkeypatch)
+    # Seiten ohne JobPosting kommen erst am Ende (nur gemeldet, wenn eine Seite der Firma ein JobPosting hatte)
+    assert sitemap.hole_stellen(ATS_ID, verworfen=frozenset()) == [{"ext_id": i, "verworfen": True} for i in
+                                                                   (ids[0], ids[2], ids[1])]
+
+
+def test_ohne_verworfen_keine_marker(monkeypatch):
+    _drei_unbrauchbare(monkeypatch)  # Einrichtung und Originalsuche rufen ohne verworfen: alter Vertrag, nie Marker
+    assert sitemap.hole_stellen(ATS_ID) == []
 
 
 def test_kein_marker_bei_sperre_oder_ausfall(monkeypatch):
     urls = [_job(i) for i in range(3)]
     _fake(monkeypatch, {SITEMAP: _sitemap(*urls), urls[0]: _http_fehler(403),
                         urls[1]: _http_fehler(500), urls[2]: requests.Timeout()})
-    assert sitemap.hole_stellen(ATS_ID) == []
+    assert sitemap.hole_stellen(ATS_ID, verworfen=frozenset()) == []
 
 
 @pytest.mark.parametrize("fehler", [http.RobotsNichtErreichbar("robots.txt 503", 503), http.VerbotenDurchRobots("x"),
@@ -418,4 +432,35 @@ def test_kein_marker_bei_sperre_oder_ausfall(monkeypatch):
 def test_kein_marker_bei_abruffehlern_ausserhalb_requests(monkeypatch, fehler):
     url = _job(1)
     _fake(monkeypatch, {SITEMAP: _sitemap(url), url: fehler})
-    assert sitemap.hole_stellen(ATS_ID) == []
+    assert sitemap.hole_stellen(ATS_ID, verworfen=frozenset()) == []
+
+
+def test_kein_marker_bei_eigenem_fehler(monkeypatch):
+    url = _job(1)
+    _fake(monkeypatch, {SITEMAP: _sitemap(url), url: _seite()})
+
+    def kaputt(*a):
+        raise KeyError("title")  # Fehler in unserem Code, nicht auf der Seite: morgen wieder versuchen
+    monkeypatch.setattr(sitemap, "_stelle", kaputt)
+    assert sitemap.hole_stellen(ATS_ID, verworfen=frozenset()) == []
+
+
+def test_kein_marker_wenn_keine_seite_ein_jobposting_hat(monkeypatch):
+    urls = [_job(i) for i in range(3)]  # z. B. Wartungs- oder Bot-Seite mit Status 200 auf allen Adressen
+    _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **{u: "<html>Wartung</html>" for u in urls}})
+    assert sitemap.hole_stellen(ATS_ID, verworfen=frozenset()) == []
+
+
+def test_marker_ohne_jobposting_wenn_andere_seite_eins_hat(monkeypatch):
+    urls = [_job(i) for i in range(2)]
+    _fake(monkeypatch, {SITEMAP: _sitemap(*urls), urls[0]: _seite(), urls[1]: "<html></html>"})
+    stellen = sitemap.hole_stellen(ATS_ID, verworfen=frozenset())
+    assert [s.get("url") for s in stellen] == [urls[0], None]
+    assert stellen[1] == {"ext_id": sitemap._ext_id(urls[1]), "verworfen": True}
+
+
+def test_kein_jobposting_ist_valueerror():
+    with pytest.raises(ValueError, match="kein JobPosting"):  # nachruesten und einrichtung fangen ValueError
+        sitemap.jobposting("<html></html>")
+    with pytest.raises(sitemap.KeinJobPosting):
+        sitemap.jobposting("<html></html>")
