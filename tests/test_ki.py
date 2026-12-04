@@ -864,13 +864,15 @@ def test_prompt_beispiele_sind_gueltig_und_studium_folgt_niedrigster_alternative
     for anzeige, antwort in beispiele:
         erg = ki.pruefe(json.loads(antwort))
         if re.search(r"(Studium|degree)[^.]*(oder|or)[^.]*(Ausbildung|training)", anzeige):
-            assert erg["studium"] == "nein"  # niedrigste Alternative zählt
+            assert erg["studium"] == "unklar"  # Ausbildung genügt gleichwertig: sichtbar lassen (Q535)
 
 
 def test_prompt_studium_regel():
     z = _prompt_zeile("studium")
-    assert "niedrigste" in z and "idealerweise" in z
+    assert "idealerweise" in z
     assert 'auch mit "oder Ausbildung"' not in z  # alte Regel hätte Ausbildung-oder-Studium auf "ja" gesetzt
+    # Q535: Ausbildung-oder-Studium und nur wünschenswertes Studium → "unklar" (sichtbar), nicht "nein"
+    assert '"Ausbildung oder B.Sc.": dann "unklar"' in z and 'dann "nein"' not in z
 
 
 def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():

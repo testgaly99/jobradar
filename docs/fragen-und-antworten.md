@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q535 – 2026-12-05 ~00:25 (Claude, Folge von Q533)
+
+- Anlass: Helfer-Korrektur f79a745: „Studium oder Ausbildung“ / „Ausbildung oder B.Sc.“ / Studium nur „idealerweise“ → studium „nein“ (niedrigste Alternative). Folge: solche Stellen werden ausgeblendet (nicht gelöscht; Whitelist-Firmen ausgenommen).
+- Klickfrage: Sollen solche Stellen ausgeblendet werden? Optionen: „Ausblenden (‚nein‘) (Recommended)“ – passt zur Regel „nur Stellen, die ein Studium voraussetzen“ / „Sichtbar lassen (‚unklar‘)“.
+
+**Antwort auf Q535 im Wortlaut (Klick):** „Sichtbar lassen („unklar“)“. Umsetzung: `scraper/ki_prompt.md` studium-Regel → „unklar“ statt „nein“, Test angepasst (rot → grün), Python 1704/5.
+
 ## Q531–Q534 – 2026-12-05 ~00:05 (Claude, Rundenende nach /clear, gesammelt laut Q528)
 
 - **Q531** Pendel-Zweig `pendel-anbindung-codex` (36a96f9) lokal in `entwurf-ui` übernehmen? Stand: alle Prüfungen grün (STATUS P62), nichts geht dadurch live; Konflikt HANDOFF.md → `entwurf-ui`-Fassung behalten (M7). Optionen: „Jetzt lokal übernehmen (Recommended)“ / „Noch warten“.

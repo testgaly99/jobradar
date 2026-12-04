@@ -48,7 +48,7 @@ class Ungueltig(Exception):
 
 
 # Version der Anleitung: steigt sie, werden fertige Stellen nachts schrittweise neu ausgewertet (Warteschlange, Gruppe 3).
-# 1 = Zusammenfassung; 2 = dazu die Filterfelder (Phase 5); 3 = Studium nach niedrigster Alternative, Führung ohne Standardtext (Q533).
+# 1 = Zusammenfassung; 2 = dazu die Filterfelder (Phase 5); 3 = Studium „oder Ausbildung“/nur wünschenswert = unklar (Q533/Q535), Führung ohne Standardtext.
 KI_VERSION = 3
 # So viele Bestandsstellen holt Gruppe 3 je Nacht höchstens nach. Eine Auswertung kostet rund 3.400 Tokens (Anleitung
 # ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
