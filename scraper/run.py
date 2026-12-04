@@ -8,7 +8,7 @@ import time
 import contextlib
 import io
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
@@ -39,6 +39,7 @@ def _schreibe_text(pfad, text):
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
 FIRMEN_BUDGET_S = 180 * 60
+VERWORFEN_TAGE = 30  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501)
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
@@ -84,7 +85,7 @@ def _firma(f, heute):
     """Gibt die Berichtszeile fuer ein Unternehmen zurueck; bei Fehler wird nichts geschrieben."""
     name = f["name"]
     zeile = {"name": name, "gefunden": 0, "gefiltert": 0, "neu": 0,
-             "geschlossen": 0, "fehler": "", "gruende": {}, "uebersprungen": {}}
+             "geschlossen": 0, "fehler": "", "gruende": {}, "uebersprungen": {}, "verworfen": 0}
     schritt = "Adapterwahl"
     try:
         adapter = ADAPTER.get(f["ats_typ"])
@@ -93,8 +94,19 @@ def _firma(f, heute):
         schritt = "Bestand"
         bekannte = frozenset(i[len(name) + 1:] for i in db.lade_offene(name))
         schritt = "Abruf"
-        stellen = adapter(f["ats_id"], bekannte=bekannte)
+        if f["ats_typ"] == "sitemap" and db.verworfene_da():
+            grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
+            stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=db.lade_verworfene(name, grenze))
+        else:
+            stellen = adapter(f["ats_id"], bekannte=bekannte)
         schritt = "Antwortprüfung"
+        # Marker neu verworfener Seiten sind keine Stellen: vor der Prüfung heraus, damit sie nicht als „übersprungen“ zählen
+        ist_marker = lambda s: isinstance(s, dict) and s.get("verworfen") is True and isinstance(s.get("ext_id"), str)
+        if isinstance(stellen, list):
+            neu_verworfen = [s["ext_id"] for s in stellen if ist_marker(s)]
+            stellen = [s for s in stellen if not ist_marker(s)]
+        else:
+            neu_verworfen = []
         gueltig, uebersprungen = _pruefe_stellen(stellen, bekannte)
         # alles kaputt: eher Formatwechsel beim ATS als Einzelfehler; „vertagt“/„unvollstaendig“ (Tagesgrenze, 429,
         # Liste nicht ganz gelesen) sind keiner
@@ -119,6 +131,7 @@ def _firma(f, heute):
                                  "steckbrief": sbr})
             else:
                 gruende[grund] += 1
+                neu_verworfen.append(s["ext_id"])
         schritt = "Abgleich"
         # Eine übersprungene Stelle könnte eine bestehende sein: dann nichts schließen.
         # „vertagt“ heißt: Adressliste vollständig, nur neue Seiten auf morgen verschoben -> Verschwundenes darf schließen
@@ -126,6 +139,11 @@ def _firma(f, heute):
                                        schliessen=not (set(uebersprungen) - {"vertagt"}))
         zeile.update(gefunden=len(stellen), gefiltert=sum(gruende.values()), gruende=dict(gruende),
                      uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
+        if f["ats_typ"] == "sitemap" and db.verworfene_da():
+            try:
+                zeile["verworfen"] = db.merke_verworfene(name, neu_verworfen, heute)
+            except Exception as e:  # nur ein Zeitgewinn für morgen, kein Firmenfehler
+                print(f"Hinweis: verworfene nicht gemerkt: {kurzfehler(e)}")
     except Exception as e:
         zeile["fehler"] = f"{schritt}: {kurzfehler(e)}"[:200]
     return zeile
@@ -282,7 +300,7 @@ def lauf(heute, datenordner="data"):
             ausgaben.append((pfad, a))
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
-    db._spalten = db._deutsch = db._anforderung = None  # Spalten-Pruefungen (Migration 005, 013) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._verworfene = None  # Spalten-Pruefungen (Migration 005, 013) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None
@@ -305,6 +323,13 @@ def lauf(heute, datenordner="data"):
                 db.importiere_ausgabe(a)
             except Exception as e:
                 hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
+    if db.verworfene_da():
+        try:
+            db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
+        except Exception as e:
+            hinweise.append(f'Verworfene Sitemap-Seiten: Aufräumen fehlgeschlagen ({kurzfehler(e)}).')
+    else:
+        hinweise.append('Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.')
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
     vertagt = 0
