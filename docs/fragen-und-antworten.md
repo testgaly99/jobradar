@@ -101,6 +101,8 @@
 - **Q501** (04.12.) Paket A „verworfene Sitemap-Seiten merken“: Entwurf (Migration 034, 30 Tage überspringen, Netzfehler weiter täglich, Budget erst nach Lauf mit „verschoben: 0“ zurück auf 75) – Optionen „Passt so (Empfohlen)“ / „Kürzer merken (7 Tage)“ / „Länger merken (90 Tage)“. Antwort: „Passt so (Empfohlen)“. Entwurf: `docs/superpowers/specs/2026-12-04-verworfene-sitemap-seiten-design.md`.
 - **Q500a** (04.12.) Hand-Listen 4–7 gespeichert? Antwort: „Ja, alle gespeichert“.
 - **Q502** (04.12.) Paket A: Plan `docs/superpowers/plans/2026-12-04-verworfene-sitemap-seiten.md` umsetzen – Optionen „Selbst, Prüfung am Ende (Empfohlen)“ / „Helfer je Schritt“ / „Erst Plan selbst lesen“. Antwort: „Helfer je Schritt“ (= Plan freigegeben, subagent-driven).
+- **Q503** (04.12.) Paket A fertig geprüft (Endprüfung + Nachprüfung sauber): Zweig `live-verworfene` hochladen + PR nach main? Optionen „Ja, hochladen + PR (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, hochladen + PR (Empfohlen)“.
+- **Q504** (04.12.) PR Paket A bei grüner CI selbst mergen? Optionen „Ja, bei Grün mergen (Empfohlen)“ / „Erst nach Rückfrage“. Antwort: „Ja, bei Grün mergen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
