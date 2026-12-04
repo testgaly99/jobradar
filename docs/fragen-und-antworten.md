@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q529 – 2026-12-05 (Claude, Projekt-CLAUDE.md aufteilen)
+
+- Anlass: Recherche (code.claude.com `memory.md`): Anthropic empfiehlt unter 200 Zeilen je CLAUDE.md; `@import` lädt sofort mit und spart nichts. Projekt-CLAUDE.md ≈ 600 Zeilen ≈ 30.000 Token je Neustart.
+- Vorschlag Claude: Detailteile (z. B. „Funktionsumfang“, „Phasen“) in eigene, bei Bedarf gelesene Dateien; ≈ 15.000–20.000 Token je Neustart weniger.
+
+**Antwort auf Q529 im Wortlaut:** „Das sollten wir machen, aber nur, wenn dadurch wirklich nichts relevanten verloren geht. Du musst das sicherstellen“. Umsetzung nach dem /clear 05.12. (Kontext beim Beschluss ≈ 90 %), Sicherungsplan in HANDOFF.
+
 ## Q527/Q528 – 2026-12-05 (Claude, selbstständiger arbeiten)
 
 - Nutzerwunsch im Wortlaut: „Können wir uns etwas ausdenken, damit ich dich nicht immer aufs neue anweisen muss, mehrere Aufgaben parallel zu übernehmen? Es geht mir eigenlich nur darum, dass du autonomer arbeiten kannst ohne dauernd so viel Input von mir zu brauchen. Ich bin noch nicht sicher, wie wir das machen wollen, aber schlag was vor“
