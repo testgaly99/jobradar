@@ -250,7 +250,7 @@
 .stellen-menue { position: relative; }
 .stellen-menue summary { cursor: pointer; list-style: none; }
 .stellen-menue summary::-webkit-details-marker { display: none; }
-.stellen-menue[open] > form { position: absolute; z-index: 20; right: 0; top: calc(100% + 2px); white-space: nowrap; background: var(--color-surface); border: 1px solid var(--color-field-edge); border-radius: 4px; padding: var(--space-2xs); box-shadow: 0 4px 12px rgb(0 0 0 / 0.12); }
+.stellen-menue[open] > form { position: absolute; z-index: 20; left: 0; top: calc(100% + 2px); white-space: nowrap; background: var(--color-surface); border: 1px solid var(--color-field-edge); border-radius: 4px; padding: var(--space-2xs); box-shadow: 0 4px 12px rgb(0 0 0 / 0.12); }
 .nutzerliste { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; gap: var(--space-2xs); }
 .nutzerliste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .nutzerliste form { display: inline-flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }

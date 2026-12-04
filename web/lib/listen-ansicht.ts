@@ -98,7 +98,7 @@ const MAX_FIRMA_STELLEN = 100;
 
 // Stellen einer Firma unter den aktuellen Filtern (query = Adressteil nach "?"); nur fuer Angemeldete. Nach Passung, sonst neueste zuerst.
 // Liest dieselben Spalten wie die Stellenliste, damit die Karten gleich aussehen (Q493).
-export async function firmenStellenMit<J extends { id: string } = { id: string; titel: string; ort: string | null }>(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown):
+export async function firmenStellenMit<J extends { id: string } = { id: string; titel: string; ort: string | null }>(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown, opt?: AbfrageOpt):
   Promise<{ stellen: J[]; f: Filter; alle?: string } | { fehler: string }> {
   if (!nutzer) return { fehler: "Bitte anmelden." };
   if (typeof firma !== "string" || !firma || firma.length > 200 || typeof query !== "string" || query.length > 4000) return { fehler: "Ungültige Anfrage." };
@@ -107,7 +107,7 @@ export async function firmenStellenMit<J extends { id: string } = { id: string; 
   for (const k of new Set(u.keys())) params[k] = u.getAll(k);
   const f = rankingFilter(leseFilter(params), true);
   f.sort = (await passungVerfuegbar(sb, nutzer)) ? "passung" : "neu"; f.richtung = "ab";
-  const q = stellenFilter(sb, f).eq("unternehmen", firma);
+  const q = stellenFilter(sb, f, undefined, opt).eq("unternehmen", firma);
   const { data, error } = await (f.sort === "passung" ? q.order("passung_sortwert", { ascending: true, nullsFirst: false }) : q)
     .order("erstmals_gesehen", { ascending: false }).order("id").limit(MAX_FIRMA_STELLEN + 1); // eine mehr: zeigt, ob es weitere gibt
   if (error) return { fehler: "Stellen konnten nicht geladen werden." };

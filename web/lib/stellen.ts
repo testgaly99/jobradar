@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stufenRang } from "./sprachniveau.ts";
+import { neueSpaltenFehlen } from "./stellendaten.ts";
 import { ausschlussBedingungen, ausschlussWoerter, onlineSeitGrenze, seitenBereich, suchBedingung, type Filter } from "./filter.ts";
 
 // Postgres-Array-Literal mit Anführungszeichen, damit Kommas in Werten ("Luft- & Raumfahrt, Verteidigung") nicht trennen.
@@ -20,6 +21,15 @@ export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_
 // Nutzerdaten für die Abfrage. abschluss = gespeichertes "Mein Abschluss" (such_einstellung), gilt nur ohne abschluss in der Adresse.
 export type AbfrageOpt = { angemeldet: boolean; sperrliste: string[]; synonyme: string[][]; abschluss?: number | null };
 const GAST: AbfrageOpt = { angemeldet: false, sperrliste: [], synonyme: [] };
+
+// Nutzerdaten der Angemeldeten (Phase 5), einmal geladen fuer Stellenliste und aufgeklappte Firmen. undefined = Gast oder 033 fehlt (alte Abfrage).
+// Die Probe auf eine 033-Spalte (jobs.f_abschluss) entscheidet, ob es 033 gibt; andere Fehler zaehlen nicht als "fehlt".
+export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean): Promise<AbfrageOpt | undefined> {
+  if (!angemeldet) return undefined;
+  const [sperr, syn, such, probe] = await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)]);
+  if (neueSpaltenFehlen(probe.error?.code)) return undefined;
+  return { angemeldet: true, sperrliste: (sperr.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn.error ? [] : (syn.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such.error ? null : such.data?.abschluss ?? null };
+}
 
 // Suchbegriff plus alle Begriffe seiner Synonymgruppen (ODER).
 const begriffe = (q: string, gruppen: string[][]) => [q, ...gruppen.filter((g) => g.some((b) => b.toLowerCase() === q.toLowerCase())).flat().filter((b) => b.toLowerCase() !== q.toLowerCase())];

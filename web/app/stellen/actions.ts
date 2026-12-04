@@ -16,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { firmendatenIssue } from '@/lib/firmendaten-issue';
 import { wunschfirmaMit } from '@/lib/wunschfirmen';
 import { firmenStellenMit } from '@/lib/listen-ansicht';
+import { ladeAbfrageOpt } from "@/lib/stellen";
 import { createElement, type ReactNode } from "react";
 import StellenKarten, { type Job } from "./stellen-karten";
 import { adresseGueltig, firmaSperrenMit, sucheSpeichernMit } from "@/lib/nutzerfilter";
@@ -148,12 +149,13 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
 // Gibt die fertigen Stellenkarten zurück (dieselbe Server-Komponente wie bei „Empfohlen“, Q493).
 export async function firmenStellen(firma: string, query: string): Promise<{ karten: ReactNode; anzahl: number; alle?: string } | { fehler: string }> {
   const sb = await createClient(); const nutzer = await aktuellerNutzer();
+  const opt = await ladeAbfrageOpt(sb, !!nutzer); // dieselben Nutzerfilter wie die Zaehlung in der Listenansicht
   const [r, erster] = await Promise.all([
-    firmenStellenMit<Job>(sb, nutzer, firma, query),
+    firmenStellenMit<Job>(sb, nutzer, firma, query, opt),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
   ]);
   if ("fehler" in r) return r;
-  const karten = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true });
+  const karten = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true, neu: !!opt, abschluss: opt?.abschluss ?? null });
   return { karten, anzahl: r.stellen.length, ...(r.alle ? { alle: r.alle } : {}) };
 }
 

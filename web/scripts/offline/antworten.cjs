@@ -5,6 +5,9 @@ const path = require('node:path');
 const log = path.join(process.cwd(), 'anfragen.jsonl');
 const bewerbungen = new Map();
 let handlisteAktiv=false;
+// Phase 5 (Migration 033): nur Modus "filter-mit033-*" hat die vier Tabellen und die f_*-Spalten, jeder andere Modus verhält sich wie live vor 033.
+const f033 = new Map();
+const NEU_TABELLEN = ['/rest/v1/sperrliste', '/rest/v1/synonymgruppen', '/rest/v1/suchen', '/rest/v1/such_einstellung'];
 const persoenlich = require('./persoenlich.cjs');
 const heute = new Date().toISOString().slice(0, 10);
 const jobs = [
@@ -68,6 +71,36 @@ globalThis.fetch = async (input, init = {}) => {
   const privat = persoenlich.bearbeiten({ url, init, headers, claims, mode, body, methode,
     loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
   if (privat) return privat;
+  const hat033 = mode.startsWith('filter-mit033-');
+  if (!hat033) {
+    if (NEU_TABELLEN.includes(url.pathname)) return antwort({ code: 'PGRST205', message: 'synthetisch: Tabelle fehlt (Migration 033)' }, 404);
+    if (['/rest/v1/jobs', '/rest/v1/rpc/ranking_stellen'].includes(url.pathname) && /f_abschluss|dublette_von|f_vermittler/.test(decodeURIComponent(url.search)))
+      return antwort({ code: '42703', message: 'synthetisch: Spalte fehlt (Migration 033)' }, 400);
+  } else {
+    if (!f033.has(mode)) f033.set(mode, { sperr: [], syn: [], suchen: [{ id: 1, name: 'Testsuche Alt', adresse: '/stellen?seit=7' }], abschluss: null, naechste: 10 });
+    const z = f033.get(mode);
+    if (NEU_TABELLEN.includes(url.pathname)) {
+      const t = url.pathname.split('/').pop();
+      const id = Number(url.searchParams.get('id')?.replace(/^eq\./, ''));
+      fs.appendFileSync(log, JSON.stringify({ mode, ereignis: '033-tabelle', tabelle: t, methode, body, suche: decodeURIComponent(url.search) }) + '\n');
+      if (methode === 'GET') return antwort(t === 'sperrliste' ? z.sperr.map(unternehmen => ({ unternehmen })) : t === 'synonymgruppen' ? z.syn : t === 'suchen' ? z.suchen : z.abschluss === null ? [] : [{ abschluss: z.abschluss }]);
+      if (methode === 'POST') {
+        if (t === 'sperrliste') z.sperr.push(body.unternehmen);
+        else if (t === 'synonymgruppen') z.syn.push({ id: z.naechste++, begriffe: body.begriffe });
+        else if (t === 'suchen') z.suchen.push({ id: z.naechste++, name: body.name, adresse: body.adresse });
+        else z.abschluss = body.abschluss;
+      } else if (methode === 'DELETE') {
+        if (t === 'sperrliste') z.sperr = z.sperr.filter(n => `eq.${n}` !== url.searchParams.get('unternehmen'));
+        else if (t === 'synonymgruppen') z.syn = z.syn.filter(g => g.id !== id);
+        else z.suchen = z.suchen.filter(x => x.id !== id);
+      } else if (methode === 'PATCH') {
+        Object.assign((t === 'suchen' ? z.suchen : z.syn).find(x => x.id === id) ?? {}, body);
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (['/rest/v1/jobs', '/rest/v1/rpc/ranking_stellen'].includes(url.pathname))
+      fs.appendFileSync(log, JSON.stringify({ mode, ereignis: '033-stellen', pfad: url.pathname, suche: decodeURIComponent(url.search) }) + '\n');
+  }
   const aktionsprobe = /^(merken-fehler|merken-leer|beworben-konflikt)-/.test(mode);
   if (aktionsprobe && !bewerbungen.has(mode)) bewerbungen.set(mode, {
     id: '00000000-0000-4000-8000-000000000015', job_id: 'Testfirma A:1', status: 'gemerkt', beworben_am: null,
@@ -112,6 +145,7 @@ globalThis.fetch = async (input, init = {}) => {
   if(url.pathname==='/rest/v1/ranking_listen') return antwort([{id:'test-a',kategorie:'Innovation'},{id:'test-b',kategorie:'Innovation'}]);
   if (url.pathname === '/rest/v1/rpc/ranking_stellen' || url.pathname === '/rest/v1/jobs') {
     let daten = jobs;
+    if (hat033) daten = daten.filter(j => !f033.get(mode).sperr.includes(j.unternehmen)); // gesperrte Firmen fehlen wie live
     if (url.searchParams.get('order')?.startsWith('companies')) daten = groessenJobs;
     if (body.p_listen?.length === 1 && body.p_listen[0] === 'test-a') daten = daten.filter(j => j.unternehmen === 'Testfirma A');
     if (url.searchParams.get('id')?.startsWith('eq.')) daten = daten.filter(j => j.id === url.searchParams.get('id').slice(3));

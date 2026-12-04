@@ -328,6 +328,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
               <li>Verlauf</li>
               <li>Dokumente samt Dateien</li>
               <li>Wichtige Begriffe</li>
+              <li>Filter-Einstellungen (gesperrte Firmen, Synonymgruppen, gespeicherte Suchen, Mein Abschluss)</li>
             </ul>
             <form action={kontoLoeschen} className="formular">
               <label>Tippe LÖSCHEN ein
