@@ -297,4 +297,72 @@ do $$ begin
     raise exception 'Stellenloeschung hinterlaesst Pendeldaten';
   end if;
 end $$;
+-- Neue Regeln: geschlossene/unsichtbare Stellen fehlen, Remote-Stellen bleiben immer drin, RLS gilt beim Remote-Nachschlag.
+insert into auth.users(id) values
+  ('00000000-0000-4000-8000-000000003604'), ('00000000-0000-4000-8000-000000003605'), ('00000000-0000-4000-8000-000000003606');
+insert into public.companies(name, fuer_alle) values ('Pendel Remote Offen', true), ('Pendel Remote Privat', false);
+insert into public.firmen_sichtbar(unternehmen, owner_id) values ('Pendel Remote Privat', '00000000-0000-4000-8000-000000003606');
+insert into public.jobs(id, unternehmen, ort, staedte, remote, status, sichtbar) values
+  ('pendel-r:1', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], true,  'offen',       true),  -- remote, unbekannt
+  ('pendel-r:2', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], false, 'offen',       true),  -- vor Ort, unbekannt
+  ('pendel-r:3', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], true,  'geschlossen', true),  -- geschlossen
+  ('pendel-r:4', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], true,  'offen',       false), -- unsichtbar (nur per Bewerbung lesbar)
+  ('pendel-r:5', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], false, 'geschlossen', true),  -- geschlossen, 10 Min
+  ('pendel-r:6', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], false, 'offen',       false), -- unsichtbar, 10 Min
+  ('pendel-r:7', 'Pendel Remote Offen', 'Beispielstadt', array['Beispielstadt'], false, 'offen',       true),  -- bekannt, 20 Min
+  ('pendel-rp:1','Pendel Remote Privat','Beispielstadt', array['Beispielstadt'], true,  'offen',       true);  -- fremde Privatfirma
+insert into public.applications(owner_id, job_id, firma)
+  select '00000000-0000-4000-8000-000000003604', id, 'Pendel Remote Offen' from public.jobs where id in ('pendel-r:3','pendel-r:4','pendel-r:5','pendel-r:6');
+insert into public.ranking_firmen(ausgabe_id,unternehmen,rang) values('pendel-test-1','Pendel Remote Offen',8);
+-- Start über den RPC setzen (verwirft Zeiten), danach berechnete Zeiten als Dienst anlegen.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003604',true);
+select public.pendel_start_setzen('test-stop',5);
+reset role;
+insert into public.pendelzeiten(owner_id,job_id,minuten) values
+  ('00000000-0000-4000-8000-000000003604','pendel-r:5',10), ('00000000-0000-4000-8000-000000003604','pendel-r:6',10),
+  ('00000000-0000-4000-8000-000000003604','pendel-r:7',20);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003604',true);
+do $$ declare ids text[]; begin
+  -- Vorbedingung: die Zeilen sind per RLS lesbar, sonst wäre der Filter nicht der Grund für ihr Fehlen.
+  if (select count(*) from public.jobs where id in ('pendel-r:3','pendel-r:4','pendel-r:5','pendel-r:6')) <> 4 then
+    raise exception 'Vorbedingung: geschlossene/unsichtbare Stellen per Bewerbung nicht lesbar';
+  end if;
+  select array_agg(id order by id) into ids from public.pendel_stellen(30,true) where id like 'pendel-r:%';
+  if ids is distinct from array['pendel-r:1','pendel-r:7'] then raise exception 'pendel_stellen(30,true): %', ids; end if;
+  select array_agg(id order by id) into ids from public.pendel_stellen(30,false) where id like 'pendel-r:%';
+  if ids is distinct from array['pendel-r:1','pendel-r:2','pendel-r:7'] then raise exception 'pendel_stellen(30,false): %', ids; end if;
+  select array_agg(id order by id) into ids from public.pendel_stellen(15,true) where id like 'pendel-r:%';
+  if ids is distinct from array['pendel-r:1'] then raise exception 'Remote fehlt bei kleinem Maximum: %', ids; end if;
+  if exists(select 1 from public.pendel_stellen(null,false) where id in ('pendel-r:3','pendel-r:4','pendel-r:5','pendel-r:6')) then
+    raise exception 'Geschlossene oder unsichtbare Stelle in pendel_stellen';
+  end if;
+  -- Ranglistenpfad: Remote bleibt, vor Ort ohne Zeit fällt bei nur_bekannt weg.
+  select array_agg(id order by id) into ids from public.ranking_pendel_stellen(array['pendel-test'],'{}',30,true) where id like 'pendel-r:%';
+  if not 'pendel-r:1' = any(ids) or 'pendel-r:2' = any(ids) or not 'pendel-r:7' = any(ids) then
+    raise exception 'ranking_pendel_stellen(30,true): %', ids;
+  end if;
+  select array_agg(id order by id) into ids from public.ranking_pendel_stellen(array['pendel-test'],'{}',15,true) where id like 'pendel-r:%';
+  if not 'pendel-r:1' = any(ids) or 'pendel-r:2' = any(ids) or 'pendel-r:7' = any(ids) then
+    raise exception 'ranking_pendel_stellen(15,true): %', ids;
+  end if;
+  -- RLS: private Fremdfirma ist nicht lesbar; der Remote-Nachschlag verrät sie nicht (gleich wie unbekannte Kennung).
+  if exists(select 1 from public.jobs where id='pendel-rp:1') then raise exception 'Vorbedingung: Privatstelle sichtbar'; end if;
+  if public.pendel_passt('pendel-rp:1',30,true) or public.pendel_passt('gibt-es-nicht',30,true)
+     or exists(select 1 from public.pendel_stellen(30,false) where id='pendel-rp:1')
+     or exists(select 1 from public.ranking_pendel_stellen(array['pendel-test'],'{}',30,false) where id='pendel-rp:1') then
+    raise exception 'Remote-Nachschlag zeigt Stelle einer fremden Privatfirma';
+  end if;
+end $$;
+-- Gegenkontrolle: wer die Privatfirma sehen darf, bekommt die Remote-Stelle.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003606',true);
+select public.pendel_start_setzen('test-stop',5);
+do $$ begin
+  if not public.pendel_passt('pendel-rp:1',30,true)
+     or not exists(select 1 from public.pendel_stellen(30,true) where id='pendel-rp:1') then
+    raise exception 'Berechtigte sieht private Remote-Stelle nicht';
+  end if;
+end $$;
+reset role;
 rollback;
