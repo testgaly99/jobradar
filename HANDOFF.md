@@ -19,8 +19,14 @@ Letzter Agent: Claude. Zweige: `entwurf-ui` (Hauptordner, lokal, nicht hochgelad
 
 **5. Tried and Failed:** Codex-Browserlauf 2× rot: (a) `get_by_label("Start-Haltestelle", exact=True)` fand Select nicht – Ursache: eingebettete Optionstexte zählen zum Label → mit aria-label behoben; (b) Stellenliste 0 Einträge – trat bei Claudes Läufen nicht mehr auf.
 
+**Update 05.12. ~00:00 (Claude, nach /clear):** Ursache „Filter ohne 033“ **bestätigt** durch Code-Lesen: `antworten.cjs` ruft `pendeln.bearbeiten` zuerst; dessen Zeilen 8–9 beantworteten für ALLE Nicht-pendel-Modi die vier 033-Tabellen mit „leer“, die Phase-5-Attrappe (`antworten.cjs` ab Z. 77, PGRST205) kam nie dran. Fix: beide Zeilen in `web/scripts/offline/pendeln.cjs` gelöscht (uncommittet im Worktree). Browserlauf 3 gestartet → Log `.pruefung/wt-pendel-anbindung/.pruefung/claude-browser-3.log` (letzte Zeile `exit N`; fehlt sie nach Abbruch: neu starten).
+
+**Update 05.12. ~00:15:** Nutzer „Arbeite weiter am nächsten Arbeitspaket?“ → Abschlussprüfung des Gesamtpakets (Opus-Helfer, nur lesend, Bereich 5ab5f3c..828c6a2 + uncommitteter pendeln.cjs-Fix) **läuft parallel**, Ergebnis noch NICHT gelesen. Fehlt das Ergebnis nach Abbruch: Prüfung neu starten (gleicher Bereich, Fokus 036-RPC-Sicherheit/Datenschutz/Nachtlauf/Website ohne 036).
+
+**Parallel erledigt 05.12. ~00:30 (Nutzer: „parallel noch etwas abarbeiten“):** Recherche Task 0 (alter Punkt 0c) in `docs/phasen-vorarbeit.md` übernommen, Ungeprüftes als STATUS P63 (u. a. Wikidata Query Service v1 nur bis Juni 2027). Hinweis: Hauptordner zeigt 30 Testdateien als „geändert“ – nur Zeilenenden, `git diff` inhaltlich leer, nichts Fremdes. Einrichtungslauf 47431805748 (Start 21:46 UTC) lief um 00:30 noch → danach P57 prüfen (kein 409, Firmen eingerichtet?).
+
 **6. What Comes Next:**
-1. Ursache „Filter ohne 033“ prüfen. **Hypothese (ungeprüft):** `pendeln.cjs` beantwortet für Nicht-pendel-Modi `sperrliste/synonymgruppen/suchen` mit `[]` und `such_einstellung` mit `null`, bevor die Phase-5-Attrappe ihre „033 fehlt“-Antwort geben kann → diese Zeilen entfernen/auf pendel-Modi beschränken, dann `node web/scripts/offline/pruefe.cjs --browser --python <Python>` im Worktree, Ziel exit 0 bei 1280 und 390 px.
+1. Browserlauf 3 auswerten (Ziel exit 0 bei 1280 und 390 px); grün → Fix committen (`git -c safe.directory=* commit`, Co-Authored-By-Zeile). Rot → neue Ursache, nicht weiter an pendeln.cjs raten.
 2. Danach Abschlussprüfung des Gesamtpakets (Review), Agentenprotokoll/STATUS/Warteschlange (Nr. 12a → 🛑 Halt nach Task 6), Graphify aktualisieren.
 3. Nutzer per Klickfrage: Pendel-Zweig in `entwurf-ui` übernehmen? Privaten Workflow committen? (beides erst nach grünem Browserlauf).
 4. 🛑 Halt Task 6 bleibt: 036 live + Haltestelle eintragen nur durch Nutzer, danach Claude-Live-Prüfung (MVV ± 10 Min.).
