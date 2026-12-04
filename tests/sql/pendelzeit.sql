@@ -17,10 +17,26 @@ insert into public.admins(user_id) values ('00000000-0000-4000-8000-000000003603
 insert into public.companies(name, fuer_alle) values ('Pendel Beispiel Offen', true), ('Pendel Beispiel Privat', false);
 insert into public.firmen_sichtbar(unternehmen, owner_id)
   values ('Pendel Beispiel Privat', '00000000-0000-4000-8000-000000003601');
-insert into public.jobs(id, unternehmen) values ('pendel-offen:1', 'Pendel Beispiel Offen'), ('pendel-privat:1', 'Pendel Beispiel Privat');
+insert into public.jobs(id, unternehmen, ort, staedte) values
+  ('pendel-offen:1', 'Pendel Beispiel Offen','Beispielstadt',array['Beispielstadt']),
+  ('pendel-offen:2', 'Pendel Beispiel Offen','Beispielstadt',array['Beispielstadt']),
+  ('pendel-offen:3', 'Pendel Beispiel Offen','Beispielstadt',array['Beispielstadt']),
+  ('pendel-privat:1', 'Pendel Beispiel Privat','Beispielstadt',array['Beispielstadt']);
+insert into public.ranking_listen(id,name,herausgeber,aktiv,kategorie)
+  values('pendel-test','Künstliche offene Liste','Beispiel',true,'Top-Arbeitgeber');
+insert into public.ranking_ausgaben(id,liste_id,jahr,veroeffentlicht_am,geprueft_am,quelle_url,lizenz,gueltig_bis,freigegeben,sichtbarkeit)
+  values('pendel-test-1','pendel-test',extract(year from current_date)::integer,current_date,current_date,
+    'https://example.invalid/offen','CC0',current_date+30,true,'angemeldet');
+insert into public.ranking_firmen(ausgabe_id,unternehmen,rang) values('pendel-test-1','Pendel Beispiel Offen',7);
+-- Start zunächst über den einzigen erlaubten Browser-Schreibpfad anlegen.
+insert into public.pendel_haltestellen(id,name,ort,lat,lon) values ('test-stop','Beispiel Bahnhof','Beispielstadt',48,11);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003601',true);
+select public.pendel_start_setzen('test-stop',5);
+reset role;
 
 set local role service_role;
-insert into public.pendel_haltestellen(id, name, ort, lat, lon) values ('test-stop', 'Beispiel Bahnhof', 'Beispielstadt', 48, 11);
+
 insert into public.firmen_standorte(firma, stadt, adresse, lat, lon, quelle) values
   ('Pendel Beispiel Offen', 'Beispielstadt', 'Beispielweg 1', 48, 11, 'osm'),
   ('Pendel Beispiel Privat', 'Beispielstadt', 'Beispielweg 2', 48, 11, 'hand');
@@ -62,22 +78,44 @@ end $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000003601', true);
-insert into public.pendel_start(haltestelle_id, haltestelle_name, lat, lon, fussweg_min)
-  values ('test-stop', 'Beispiel Bahnhof', 48, 11, 5);
+select public.pendel_start_setzen('test-stop',5); -- identischer Start erhält vorhandene Zeiten
 do $$ begin
   if (select count(*) from public.firmen_standorte) <> 2
      or (select count(*) from public.firmen_standort_suche) <> 2
      or (select count(*) from public.pendelzeiten) <> 2 then
     raise exception 'Eigene/private freigegebene Daten fehlen';
   end if;
-  update public.pendel_start set fussweg_min=60;
+  if (select count(*) from public.pendel_stellen(30,false)) <> 3
+     or (select count(*) from public.pendel_stellen(30,true)) <> 0
+     or (select count(*) from public.pendel_stellen(45,true)) <> 1 then
+    raise exception 'Globaler Pendelfilter oder Unbekannt-Regel fehlerhaft';
+  end if;
+  if (select count(*) from public.ranking_pendel_stellen(array['pendel-test'],'{}',30,false)) <> 2
+     or (select count(*) from public.ranking_pendel_stellen(array['pendel-test'],'{}',45,true)) <> 1
+     or (select rang from public.ranking_pendel_stellen(array['pendel-test'],'{}',45,true)) <> 7
+     or (select count(*) from public.ranking_pendel_stellen('{}',array['Top-Arbeitgeber'],45,true)) <> 1 then
+    raise exception 'Ranglistenfilter verändert Zählung, Metadaten oder Kategoriepfad';
+  end if;
   begin
-    update public.pendel_start set fussweg_min=61;
+    perform public.pendel_stellen(31,false);
+    raise exception 'Ungültiger Filter akzeptiert' using errcode='P0002';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.pendel_start_setzen('kein-stop',5);
+    raise exception 'Falsche Haltestelle akzeptiert' using errcode='P0002';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.pendel_start_setzen('test-stop',61);
     raise exception 'Fussweg ausserhalb 0..60 akzeptiert' using errcode='P0002';
-  exception when check_violation then null; end;
+  exception when invalid_parameter_value then null; end;
+  if (select count(*) from public.pendelzeiten) <> 2 then raise exception 'Abgelehnte Änderung löscht Zeiten'; end if;
   begin
-    update public.pendel_start set owner_id='00000000-0000-4000-8000-000000003602';
-    raise exception 'Fremder Besitzer akzeptiert' using errcode='P0002';
+    update public.pendel_start set fussweg_min=0;
+    raise exception 'Direkter Startwrite akzeptiert' using errcode='P0002';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.pendel_standort_setzen('pendel-offen:1','Beispielstadt','Beispielweg 5');
+    raise exception 'Nichtadmin-RPC akzeptiert' using errcode='P0002';
   exception when insufficient_privilege then null; end;
   begin
     insert into public.firmen_standorte(firma, stadt, adresse, lat, lon, quelle)
@@ -94,12 +132,14 @@ do $$ declare n integer; op text; begin
      or (select count(*) from public.firmen_standort_suche) <> 1 then
     raise exception 'Fremde Nutzer- oder Firmendaten lesbar';
   end if;
-  update public.pendel_start set fussweg_min=0;
-  get diagnostics n=row_count;
-  if n <> 0 then raise exception 'Fremder Start veraendert'; end if;
-  delete from public.pendel_start;
-  get diagnostics n=row_count;
-  if n <> 0 then raise exception 'Fremder Start geloescht'; end if;
+  -- Ohne eigenen Start ignoriert der RPC auch einen direkt übergebenen Filter.
+  if (select count(*) from public.pendel_stellen(15,true)) <> 3 then raise exception 'Filter ohne Start aktiv'; end if;
+  perform public.pendel_start_setzen('test-stop',0);
+  -- Eigener Start verwirft den zuvor gesetzten B-Cache; neue Daten folgen für den Besitzervergleich.
+  begin
+    delete from public.pendel_start;
+    raise exception 'Direktes Startdelete erlaubt' using errcode='P0002';
+  exception when insufficient_privilege then null; end;
   begin
     insert into public.pendelzeiten(owner_id,job_id,minuten,standort_id)
       values (auth.uid(),'pendel-privat:1',1,1);
@@ -126,12 +166,22 @@ do $$ declare n integer; begin
      or (select count(*) from public.firmen_standort_suche) <> 1 then
     raise exception 'Admin sieht fremde Privatfirma';
   end if;
-  update public.firmen_standorte set adresse='Beispielweg 3' where firma='Pendel Beispiel Offen';
-  get diagnostics n=row_count;
-  if n <> 1 then raise exception 'Admin darf sichtbaren Standort nicht aendern'; end if;
-  update public.firmen_standorte set adresse='Verboten' where firma='Pendel Beispiel Privat';
-  get diagnostics n=row_count;
-  if n <> 0 then raise exception 'Admin darf fremde Privatfirma aendern'; end if;
+  begin
+    update public.firmen_standorte set adresse='Beispielweg 3';
+    raise exception 'Direkter Adminwrite erlaubt' using errcode='P0002';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.pendel_standort_setzen('pendel-privat:1','Beispielstadt','Verboten 1');
+    raise exception 'Admin-RPC für fremde Privatfirma erlaubt' using errcode='P0002';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.pendel_standort_setzen('pendel-offen:1','Andere Stadt','Verboten 2');
+    raise exception 'Fremde Bürostadt erlaubt' using errcode='P0002';
+  exception when invalid_parameter_value then null; end;
+  perform public.pendel_standort_setzen('pendel-offen:1','Beispielstadt','Beispielweg 3');
+  if not exists(select 1 from public.firmen_standorte where adresse='Beispielweg 3' and quelle='hand' and lat is null and lon is null) then
+    raise exception 'Handadresse nicht vorgemerkt';
+  end if;
 end $$;
 reset role;
 
@@ -142,6 +192,13 @@ do $$ declare t text; op text; begin
     end loop;
     if not (select relrowsecurity from pg_class where oid=('public.'||t)::regclass) then raise exception 'RLS fehlt'; end if;
   end loop;
+  if has_function_privilege('authenticated','public.speichere_pendelzeiten(uuid,jsonb,jsonb,jsonb)','EXECUTE')
+     or has_function_privilege('anon','public.pendel_start_setzen(text,integer)','EXECUTE')
+     or has_function_privilege('anon','public.pendel_standort_setzen(text,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.pendel_stellen(integer,boolean)','EXECUTE')
+     or has_function_privilege('anon','public.ranking_pendel_stellen(text[],text[],integer,boolean)','EXECUTE') then
+    raise exception 'Pendel-RPC unberechtigt ausführbar';
+  end if;
 end $$;
 set local role anon;
 do $$ begin
@@ -152,6 +209,73 @@ do $$ begin
 end $$;
 reset role;
 
+-- Handkorrektur verwirft alle Zeiten der Firma, auch aus anderen Konten.
+do $$ begin
+  if exists(select 1 from public.pendelzeiten where job_id='pendel-offen:1') then raise exception 'Handadresse lässt alte Zeiten stehen'; end if;
+  if not exists(select 1 from public.pendelzeiten where job_id='pendel-privat:1') then raise exception 'Handadresse löscht fremde Firma'; end if;
+end $$;
+set local role service_role;
+insert into public.pendelzeiten(owner_id,job_id,minuten) values('00000000-0000-4000-8000-000000003602','pendel-offen:1',45);
+do $$ declare start jsonb; standorte jsonb; zeilen jsonb; ok boolean; begin
+  select to_jsonb(s) into start from public.pendel_start s where owner_id='00000000-0000-4000-8000-000000003601';
+  select jsonb_agg(to_jsonb(s) order by s.id) into standorte from public.firmen_standorte s where firma='Pendel Beispiel Offen';
+  zeilen := '[{"job_id":"pendel-offen:1","minuten":25,"umstiege":0,"standort_id":null,"ungefaehr":true,"berechnet_am":"2026-12-01","stadt":"Beispielstadt","eingaben_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]';
+  ok:=public.speichere_pendelzeiten('00000000-0000-4000-8000-000000003601',start,standorte,zeilen);
+  if not ok or not exists(select 1 from public.pendelzeiten where minuten=25) then raise exception 'Snapshotwrite fehlt'; end if;
+  zeilen:=jsonb_set(zeilen,'{0,minuten}','99');
+  update public.pendel_start set fussweg_min=6 where owner_id='00000000-0000-4000-8000-000000003601';
+  if public.speichere_pendelzeiten('00000000-0000-4000-8000-000000003601',start,standorte,zeilen) then
+    raise exception 'Alter Startsnapshot angenommen';
+  end if;
+  if not exists(select 1 from public.pendelzeiten where owner_id='00000000-0000-4000-8000-000000003601' and minuten=25) then
+    raise exception 'Abgelehnter Startsnapshot hat dennoch geschrieben';
+  end if;
+  select to_jsonb(s) into start from public.pendel_start s where owner_id='00000000-0000-4000-8000-000000003601';
+  update public.firmen_standorte set adresse='Beispielweg 4' where quelle='hand' and firma='Pendel Beispiel Offen';
+  if public.speichere_pendelzeiten('00000000-0000-4000-8000-000000003601',start,standorte,zeilen) then
+    raise exception 'Alter Bürosnapshot angenommen';
+  end if;
+  if not exists(select 1 from public.pendelzeiten where owner_id='00000000-0000-4000-8000-000000003601' and minuten=25) then
+    raise exception 'Abgelehnter Bürosnapshot hat dennoch geschrieben';
+  end if;
+end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003602',true);
+do $$ begin
+  if (select count(*) from public.pendel_stellen(30,true))<>0 or (select count(*) from public.pendel_stellen(45,true))<>1 then
+    raise exception 'Filter nimmt Zeiten des anderen Besitzers';
+  end if;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003601',true);
+do $$ begin
+  if (select count(*) from public.pendel_stellen(30,true))<>1 then raise exception 'Eigener Zeitvergleich fehlt'; end if;
+end $$;
+select public.pendel_start_setzen('test-stop',7);
+do $$ begin
+  if exists(select 1 from public.pendelzeiten) then raise exception 'Startänderung lässt alte Zeiten stehen'; end if;
+  if (select lat from public.pendel_start)<>48 or (select haltestelle_name from public.pendel_start)<>'Beispiel Bahnhof' then
+    raise exception 'Vertrauenswürdige Katalogdaten fehlen';
+  end if;
+end $$;
+select public.pendel_start_setzen(null,0);
+do $$ begin
+  if exists(select 1 from public.pendel_start) then raise exception 'Deaktivierung fehlt'; end if;
+end $$;
+reset role;
+do $$ begin
+  if not exists(select 1 from public.pendelzeiten where owner_id='00000000-0000-4000-8000-000000003602' and minuten=45) then
+    raise exception 'Startänderung löscht fremden Cache';
+  end if;
+end $$;
+-- Sichtbarkeitsentzug versteckt auch noch vorhandene abgeleitete private Job-IDs.
+insert into public.pendelzeiten(owner_id,job_id,minuten) values('00000000-0000-4000-8000-000000003601','pendel-privat:1',20);
+delete from public.firmen_sichtbar where unternehmen='Pendel Beispiel Privat';
+set local role authenticated;
+do $$ begin
+  if exists(select 1 from public.pendelzeiten) then raise exception 'Privater Cache nach Sichtbarkeitsentzug lesbar'; end if;
+end $$;
+reset role;
 -- Bestehende Firmen-/Stellenkennungen koennen wechseln; Nutzerloeschung raeumt ihre Daten auf.
 update public.companies set name='Pendel Beispiel Umbenannt' where name='Pendel Beispiel Offen';
 do $$ begin

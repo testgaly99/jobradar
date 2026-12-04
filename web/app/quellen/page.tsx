@@ -33,6 +33,10 @@ export default async function Seite() {
               </li>;
             })}
           </ul>}
+      <h2>Pendelzeiten</h2>
+      <p>Fahrplandaten: DELFI e.V. via <a href="https://gtfs.de/de/feeds/de_nv/">gtfs.de</a> / <a href="https://opendata-oepnv.de/">opendata-oepnv.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Jobradar erstellt regionale Auszüge und berechnet daraus Pendelzeiten.</p>
+      <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende (ODbL)</a>. Büroadressen stammen außerdem aus öffentlichen Stellenanzeigen, Firmen-Impressen und Wikidata oder einer manuellen Korrektur.</p>
+      <p>Gerechnet für Dienstag, Ankunft bis 9:00; neue Werte ab der nächsten Nacht. Die Werte berücksichtigen keine aktuellen Verspätungen und ersetzen keine Verbindungsauskunft.</p>
     </div>
   );
 }
