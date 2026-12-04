@@ -473,3 +473,21 @@ def test_lauf_bereinigt_einmal(aufbau):
     _alt_uralt(t)
     run.lauf("2026-12-07", d)
     assert set(t["verworfene_stellen"]) == {("Firma", "alt")}
+
+
+def test_verworfene_pruefung_5xx_kippt_lauf_nicht(aufbau, monkeypatch):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap"), firma("Zwei", "sitemap")], {"sitemap": adapter})
+    orig, aufrufe = db._req, []
+
+    def req(m, p, *a, **k):
+        if p == "verworfene_stellen":
+            aufrufe.append(m)
+            raise RuntimeError("Supabase GET verworfene_stellen: 503")
+        return orig(m, p, *a, **k)
+    monkeypatch.setattr(db, "_req", req)
+    bericht = run.lauf("2026-12-07", d)
+    assert [z["fehler"] for z in bericht["firmen"]] == ["", ""] and "Firma:1" in t["jobs"]
+    assert gesehen == [frozenset(), frozenset()] and aufrufe == ["GET"]
+    assert sum("Prüfung fehlgeschlagen" in h for h in bericht["ranglisten_hinweise"]) == 1
+    assert not any("Firma" in h or "Zwei" in h for h in bericht["ranglisten_hinweise"])

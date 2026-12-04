@@ -323,13 +323,14 @@ def lauf(heute, datenordner="data"):
                 db.importiere_ausgabe(a)
             except Exception as e:
                 hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
-    if db.verworfene_da():
-        try:
+    try:
+        if db.verworfene_da():
             db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
-        except Exception as e:
-            hinweise.append(f'Verworfene Sitemap-Seiten: Aufräumen fehlgeschlagen ({kurzfehler(e)}).')
-    else:
-        hinweise.append('Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.')
+        else:
+            hinweise.append('Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.')
+    except Exception as e:  # Nebenfunktion: nie den Lauf kippen; für heute aus, keine Wiederholung je Firma
+        db._verworfene = False
+        hinweise.append(f'Verworfene Sitemap-Seiten: Prüfung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
     vertagt = 0
