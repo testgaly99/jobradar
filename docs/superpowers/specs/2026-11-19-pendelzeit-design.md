@@ -95,3 +95,7 @@ RAPTOR-Umsetzung (reines Python mit `pandas`/`numpy` oder ohne, nach Messung), F
 6. Bau nach Phase 5, weil der Filter in die neue Filterleiste von Phase 5 gehört.
 7. Mehrere Städte je Stelle: die kürzeste Pendelzeit zählt.
 8. Fahrplan über den direkten Download von gtfs.de statt opendata-oepnv.de (dort Konto nötig).
+
+## Integrationspräzisierung Q523 (04.12.2026)
+
+Tasks4–6 lokal autorisiert, keine Übernahme/Veröffentlichung/Live-Migration. Ein privater Workflow ersetzt den öffentlichen Rechenschritt, um Starts und Firmenabfragen privat zu halten. Dauerhafter privaterSQLitecache in privatemGit statt flüchtigemActionsCache; GTFS separatActions. Browserrechte für Start/Standorte nur Lesen; eigene Start- und Admin-Büro-RPCs prüfen Katalog/Firmensichtbarkeit/Jobstadt und invalidieren Zeiten atomar. Service-Snapshot-RPC lehnt nachträglich veränderte Starts/Büros ohne Schreiben ab. Globale Filter vor Pagination auch in Ranglisten. Strukturierte JobLocation-Arbeitsorte werden als begrenzte Allowlist weitergereicht, unabhängig vom KI-Steckbrief. 036 setzt033 voraus; handkorrigierte Büros dürfen bis zum Nachtlauf koordinatenlos sein. Initialer Kataloglauf nötig, bevor der erste Start gewählt werden kann. Vollständige Betriebsabnahme und Quellen-/Downloadprüfung durch Claude bleiben offen.

@@ -18,6 +18,19 @@ Aktuelle Nominatim-Primärprüfung 04.12.: [Usage Policy](https://operations.osm
 
 Sicherheitspräzisierung Task 1: Standort-/Suchdaten nur zu per `firma_sichtbar` sichtbaren Firmen lesen, Admin-Schreiben ebenfalls so eingeschränkt. `pendel_start` nur eigener Datensatz; berechnete `pendelzeiten` für Nutzer nur eigene Zeilen lesen, schreiben nur service_role (alleiniger Produzent ist Task 4).
 
+## Anbindung – Q523, 04.12.2026 (lokal in Arbeit)
+
+Nutzer „Mach weiter mit dem nächsten Arbeitspaket“: Task4, restlicher Task5 und Task6 in getrennten Worktrees aus6e4ddef. Claude-Prüfung/Phase5-Abschluss bleiben vor Übernahme offen, keine Live-Freigabe. Integrationszweig `pendel-anbindung-codex`.
+
+Präzisierungen aus Integration/Sicherheitsprüfung:
+- Statt öffentlichem run.py/taeglich.yml ein **privater**, serialisierter Workflow `pendelzeiten.yml` um10:30UTC. Code bleibt öffentlich, Starts/Standortsuchen/Cache bleiben privat. SQLite dauerhaft im privatenGit, Actions-Cache nur GTFS-ZIP plus Marker; auch ein fehlgeschlagener Erstdownload ohne ZIP muss seinen 7-Tage-Marker sichern.
+- Browser schreiben Start/Büro ausschließlich über RPCs; direkte authentifizierte Tabellen-Schreibrechte entfallen. Startdaten kommen aus dem vertrauenswürdigen Katalog. Änderungen invalidieren Zeiten sofort; der Service-Write vergleicht Start-/Bürosnapshot unter denselben Sperren, damit parallele Änderungen nicht durch alte Rechenergebnisse überschrieben werden.
+- 036 erweitert `jobs.arbeitsorte` (nur strukturierte öffentliche JobLocation-Adressfelder, maximal20), `pendelzeiten.stadt/eingaben_hash`. Handadressen dürfen bis zur nächtlichen Verortung koordinatenlos bleiben. 036 setzt jetzt ausdrücklich033 mit deren View/Ranglistenfunktion voraus.
+- Eigene Firmenrechte auch im Service-Lauf anwenden; globale Filter-RPCs laufen vor Pagination/Zählung und gelten für Ranglisten einschließlich aufgeklappter Firmen. Ohne Start kein Pendelfilter/keine Anzeige. Fehlende036/RPC fällt einmal auf vorhandene Abfrage zurück.
+- Stadtmittelpunkte konservativ aus Fahrplan-Haltestellennamen, mehrdeutige/fehlende Orte bleiben unbekannt; keine externe Stadt-Geokodierung mit Nutzerstandort. Bürosuche zeitlich begrenzt, verschobene/transiente Suchen ersetzen keine bekannten Zeiten.
+
+Primärquellenprüfung04.12.: [gtfs.de ÖPNV](https://gtfs.de/de/feeds/de_nv/) nennt DELFI als Grundlage,320MBZIP und verlinkt [CC BY4.0](https://creativecommons.org/licenses/by/4.0/); [Feedübersicht](https://gtfs.de/de/feeds/) nennt jeweils30Tage Gültigkeit. Direkter ZIP-Abruf im gehosteten Webwerkzeug nicht lesbar; kein großer Download vom Nutzeranschluss. Task0-Freigabe/Laufzeit und echte Datenabdeckung weiter durch Claude abnehmen, hier keine solche Prüfung behauptet. Quellen-/Datenschutzseite kennzeichnet regionale Auszüge/Berechnung.
+
 ## Global Constraints
 
 - Nach Phase 5 (Nr. 12): der Filter kommt in deren Filterleiste.

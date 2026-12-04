@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q523 – 2026-12-04 (Codex, nächstes Arbeitspaket)
+
+- Nutzerfrage im Wortlaut: „Was ist das nächste Arbeitspaket?“
+- Antwort: nächstes Baupaket nach Abnahme ist die Pendelzeit-Anbindung (Task 4, restlicher Task 5 und Task 6): Bürosuche/Fahrzeitberechnung im Nachtlauf, Start-Haltestelle im Konto, Pendelzeit-Anzeige/Filter, Quellen/Datenschutz und gemeinsame Tests. Vor Übernahme/Einbindung prüft Claude die fertig gebauten Grundlagen; offene Phase-5-Nachbesserungen und Linksammlung-Halt B bleiben bestehen. Migration 036 erst nach späterer Veröffentlichung und gesondertem Einspielauftrag. Diese Statusfrage ist keine neue Bau-, Merge-, Live- oder Uploadfreigabe.
+
+**Antwort auf Q523 im Wortlaut:** „Mach weiter mit dem nächsten Arbeitspaket“. Damit Task 4 + restlicher Task 5 + Task 6 lokal im getrennten Zweig vorbauen. Claude-Abnahme fehlt weiterhin; keine Übernahme in entwurf-ui/main und keine Veröffentlichung/Live-Aktionen durch diese Startfreigabe.
+
 ## Q522 – 2026-12-04 (Codex, vorgezogene Pendelzeit-Grundlagen)
 
 Nutzer auf Parallelitätsvorschlag im Wortlaut: „Leg los damit“. Damit Tasks 1/3 und reine Text-/Filterfunktionen aus Task 5 im Plan Pendelzeit vorgezogen freigegeben, in getrennten Arbeitsverzeichnissen, nur lokale synthetische Prüfungen. Migration 036, 035 bleibt Linksammlung. Task 4 und Oberflächenintegration bleiben offen; keine Live-Freigabe. Details der Anfrage/Empfehlung im Hauptcheckout-Fragenprotokoll.

@@ -1,5 +1,14 @@
 # STATUS
 
+## Pendelzeit-Anbindung – Q523, 04.12.2026 (lokaler Bau)
+
+Nutzer „Mach weiter mit dem nächsten Arbeitspaket“ autorisiert Tasks4–6 lokal aus6e4ddef im separaten Worktree `.pruefung/wt-pendel-anbindung`, Zweig `pendel-anbindung-codex`. Backend und Oberfläche in getrennten Helfer-Worktrees, SQL/Integration unabhängig geprüft. Hauptcheckout und Claudes uncommittete Phase-5-Arbeit bleiben unangetastet.
+
+036 wird vor Veröffentlichung erweitert: strukturierte Arbeitsorte, eigene Start-/Admin-Büro-RPCs, sofortige Cacheinvalidierung und globale Pendelfilter vor Zählung/Pagination. Berechnete Zeiten schreibt nur der private Nachtlauf nach atomarem Start-/Bürosnapshot-Vergleich; private Firmen bleiben auch bei service_role pro Konto begrenzt. Privater Workflow `pendelzeiten.yml` separat im privaten Repo vorbereitet, öffentlicher `taeglich.yml` bleibt unverändert. Adresscache dauerhaft privatGit, GTFS-Cache privatActions. Noch keine Übernahme/Veröffentlichung/Live-Migration/echte Ausführung.
+
+**Nächster Schritt:** Zusammenführung, Gesamtprüfungen und lokale Sicherung abschließen; anschließend 🛑 Claude-Abnahme einschließlich Abgleich mit neueren Phase-5-Änderungen. Betrieb erst nach Veröffentlichung kompatiblen Codes und Migration033 vor036. Danach initialer Handlauf für den Haltestellenkatalog, Start im Konto wählen, weiterer Handlauf; Claude prüft Laufzeit, Büro-Trefferquote und fünf Zeiten gegen echte Auskunft. Diese Nutzerfreigabe erlaubt keine Live-Aktionen.
+
+
 ## Pendelzeit-Grundlagen vorgezogen – Q522, 04.12.2026
 
 Nutzer „Leg los damit“: Task 1 (Migration **036**), Task 3 (isolierte Bürosuche) und reine Text-/Filterfunktionen aus Task 5 werden getrennt gebaut. Task 2 (DELFI/RAPTOR) bleibt bereits geprüft. Die Grundlagen liegen im separaten Worktree `.pruefung/wt-pendel-basis`, Zweig `pendel-basis-codex`, aus b733be4; Claudes uncommittete Phase-5-Dateien im Hauptcheckout bleiben unangetastet.
