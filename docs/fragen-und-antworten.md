@@ -100,6 +100,7 @@
 - Nutzer (04.12., nach Q500): „Warum hatten wir uns davor auf 75min geeinigt?“ → Claude: Q448 entschied nur „Zeitbudget statt höheres Limit“; die Zahl 75 hat Claude selbst gewählt (180 − Rest nach dem Abruf, bisher < 45 Min.), unter der falschen Annahme, der Rückstand sei einmalig und baue sich in wenigen Tagen ab.
 - **Q501** (04.12.) Paket A „verworfene Sitemap-Seiten merken“: Entwurf (Migration 034, 30 Tage überspringen, Netzfehler weiter täglich, Budget erst nach Lauf mit „verschoben: 0“ zurück auf 75) – Optionen „Passt so (Empfohlen)“ / „Kürzer merken (7 Tage)“ / „Länger merken (90 Tage)“. Antwort: „Passt so (Empfohlen)“. Entwurf: `docs/superpowers/specs/2026-12-04-verworfene-sitemap-seiten-design.md`.
 - **Q500a** (04.12.) Hand-Listen 4–7 gespeichert? Antwort: „Ja, alle gespeichert“.
+- **Q502** (04.12.) Paket A: Plan `docs/superpowers/plans/2026-12-04-verworfene-sitemap-seiten.md` umsetzen – Optionen „Selbst, Prüfung am Ende (Empfohlen)“ / „Helfer je Schritt“ / „Erst Plan selbst lesen“. Antwort: „Helfer je Schritt“ (= Plan freigegeben, subagent-driven).
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
