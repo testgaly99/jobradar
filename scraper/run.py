@@ -36,9 +36,9 @@ def _schreibe_text(pfad, text):
 
 
 # Q448/P43: Firmenabruf höchstens so lange, danach Rest auf den nächsten Lauf (nichts geschlossen), damit KI-Schritt
-# und Bericht im 180-Min.-Limit des Workflows bleiben. shortcut: KI-Fristen (2 × 60 Min.) nicht mitgerechnet,
-# bisher brauchte alles nach dem Abruf < 45 Min.; bei Abbrüchen trotz Budget gemeinsame Gesamtfrist bauen.
-FIRMEN_BUDGET_S = 75 * 60
+# (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
+# shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
+FIRMEN_BUDGET_S = 180 * 60
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
