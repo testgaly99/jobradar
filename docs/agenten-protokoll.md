@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 nachmittags – Claude – Merge main → entwurf-ui (ff2935b), 11c Testfix (109fa1b), Konto „Erinnerungen“ (743b1c9)
+- Merge: 5 Konflikte (run.py, fakedb.py, test_run.py, utilitaer.css, listen-import.ts), Auflösung siehe Commit-Text. Danach `python -m pytest -q` → 1612 bestanden, 5 übersprungen; `tsc --noEmit` ohne Fehler; Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 669/679 (10 rot = bekannte WIP-Tests 11c, nicht durch den Merge).
+- Testfix 109fa1b: Gehalt-Allowlist 7 Felder, Export 37 Spalten, Attrappe `@/lib/erinnerungen` in `offline-sperre.test.ts`/`zug.test.ts` → Web 679/679.
+- 743b1c9 Konto-Abschnitt: tsc ohne Fehler, Web 679/679. Kein eigener Unit-Test (dünne Server Action wie `spracheSpeichern`; Prüfung `leseEinstellung` ist schon getestet).
+- Klicktest `pruefe.cjs --browser` Lauf 1: rot bei 1280px, `persoenlich.py` Zeile 175 – Test suchte Überschrift „Interviews“, Seite hat „Interviews und Aufgaben“ (Aria-Snapshot belegt Sichtbarkeit nach Umschalten). Test korrigiert; Lauf 2 Ergebnis offen (siehe HANDOFF Punkt 4).
+- Nebenbei: Hand-Listen 8/9 vorbereitet und vom Nutzer gespeichert (Details nur privat).
+
 ## 2026-12-04 – Claude – Paket A „verworfene Sitemap-Seiten merken“ (PR #34, Merge 74ed6ac, Migration 034)
 - Zweig `live-verworfene` aus main 37097cb, 9 Commits d5192d8..69c136a; Helfer je Task (Sonnet), je Task-Prüfung, Endprüfung Opus (C1/I1/I2/M1/M3/T1), eine Nachbesserung (Opus), Nachprüfung Sonnet sauber.
 - Tests: `python -m pytest -q` → 1474 passed, 5 skipped (vorher 1466); C1-Regressionstest `test_einrichtung.py::test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle` vor dem Fix rot. CI PR #34: Python offline, Website offline, Vercel grün.
