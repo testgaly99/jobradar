@@ -2,7 +2,14 @@
 
 Zuletzt aktualisiert: 2026-12-03 spät (Europe/Berlin). Zweig: `entwurf-ui` (lokal, nicht hochgeladen; `main` = 9461deb nach PR #28; Zweig `groq-probe` auf GitHub = Stand 86f9c29), Arbeitsbaum sauber. Letzter Agent: Claude.
 
-**NÄCHSTE SITZUNG NACH /clear (Nutzer: „Wir machen weiter mit der nächsten Liste nachdem ich clear mache“):** Hand-Listen 1 und 2 sind gespeichert. Der Nutzer fügt die nächste Hand-Liste in den Chat ein. Ablauf je Liste:
+**AUFTRAG 04.12. NACHTS (Nutzer einige Stunden weg, Claude arbeitet allein; Q487–Q494, Wortlaut im Fragenprotokoll). Reihenfolge, Stand je Punkt hier abhaken:**
+- [ ] A. Link-Fix „✓ eingetragen“ statt Einfügen-Link (`web/app/admin/ranglisten/page.tsx`, Klicktest `web/scripts/offline/browser.py`): auf entwurf-ui geändert, tsc grün; Browser-Klicktest war rot (Ursache noch offen, Log Scratchpad `klick.log`). Dann Zweig aus origin/main, PR, **Merge nur bei grünen Prüfungen (Q489)**.
+- [ ] B. Ranglisten-Ansicht (live, `web/app/stellen/listen-ansicht.tsx`): ausgeklappte Stellen **exakt wie Karten bei „Empfohlen“** (Q493); einzeln gefilterte Liste (z. B. DAX) zeigt genauen Platz und sortiert danach (Entscheidung 28.11. sagt das schon, live offenbar nicht); Indizes DAX/MDAX/SDAX/TecDAX bekommen Plätze nach **Börsenwert aus Wikidata** (Q492, `scraper/ranglisten_holen.py`, nur auf GitHub Actions abfragen, nie lokal). PR, **Merge bei Grün (Q494)**.
+- [ ] C. Nächste 3 Pakete lokal auf entwurf-ui: 11b Rest (Klicktest, Task 4 Doku, 🛑 Migration 031), 11c Task 4/5 (Oberfläche, 🛑 Migration 032), Phase 5 Task 6/7 (Q490: vor Groq-Abnahme lokal; Q491: `f_kundenbranche` null bei Nicht-Beratungen = sichtbar mit Hinweis).
+- [ ] D. Nach 04.12. 03:30 UTC Groq-Probe auswerten (Punkt 0 unten), Ergebnis dem Nutzer vorlegen, nicht selbst abnehmen.
+- Hand-Listen: 3 gespeichert (nicht 2; Sicherung 04.12. per Hand gestartet, 4e7c9b3 in jobradar-privat). Nutzer macht morgen mit den nächsten Listen weiter.
+
+**NÄCHSTE SITZUNG NACH /clear (Nutzer: „Wir machen weiter mit der nächsten Liste nachdem ich clear mache“):** Hand-Listen 1–3 sind gespeichert. Der Nutzer fügt die nächste Hand-Liste in den Chat ein. Ablauf je Liste:
 1. Rohtext im Scratchpad ablegen (Write-Werkzeug) und per Skript zerlegen, mit Strukturprüfung. Höchstens Top 200, nur Firmenname und Rang. Ohne Ränge und alphabetisch: nur Namen, eine je Zeile (Regel aus #28 → Rang leer).
 2. Firmenbestand aus `jobradar-privat` (`git show origin/main:backup/jobradar.sql`, `COPY public.companies`, erste Spalte) laden, plus die Firmen der zuletzt gespeicherten Listen, falls die Sicherung älter ist.
 3. Namen an den Bestand angleichen: `normFirma`-Treffer und ähnliche Namen auf den exakten Bestandsnamen setzen; Teile derselben Firma mit gleichem Portal weglassen (Q43).
