@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert: **2026-12-05 ~00:35 (Europe/Berlin)**, letzter Agent: **Claude**. ⚠ Zeitangaben „05.12. ~00:30–02:15“ in diesem Dokument sind falsch datiert: `date` zeigte nach dem Clear 04.12. 22:49 UTC (= 23:49 Berlin); sie meinen den Abend des 04.12. Zweig Hauptordner: `entwurf-ui` (lokal, nicht hochgeladen). `main` auf GitHub = 74ed6ac. Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze dieser Datei: 20.000 Zeichen (Regel CLAUDE.md/AGENTS.md, Q525).
+Zuletzt aktualisiert: **2026-12-05 ~00:40 (Europe/Berlin)**, letzter Agent: **Claude** (nach /clear: P65(a) ✅, Rulings gemeldet, Ranglisten-Lauf wartet auf Einrichtung). ⚠ Zeitangaben „05.12. ~00:30–02:15“ in diesem Dokument sind falsch datiert: `date` zeigte nach dem Clear 04.12. 22:49 UTC (= 23:49 Berlin); sie meinen den Abend des 04.12. Zweig Hauptordner: `entwurf-ui` (lokal, nicht hochgeladen). `main` auf GitHub = 74ed6ac. Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze dieser Datei: 20.000 Zeichen (Regel CLAUDE.md/AGENTS.md, Q525).
 
 ## ▶ STAND / NACH /clear ZUERST (05.12. ~00:15 Berlin, Claude)
 
@@ -8,9 +8,10 @@ Zuletzt aktualisiert: **2026-12-05 ~00:35 (Europe/Berlin)**, letzter Agent: **Cl
 
 1. ✅ **Q533/Q535 fertig:** Helfer f79a745 (Studium „oder Ausbildung“, Führungs-Standardtext/Graduate, KI_VERSION 3; Befund 3 leer war korrekt, Nr. 13 „Ausbildung UND Studium“ = „ja“ korrekt) – von Claude geprüft (Diff, Python 1704/5); Nutzer Q535 „Sichtbar lassen“ → 0987f5b: solche Fälle „unklar“ statt „nein“. **Offen:** neue echte Groq-Probe erst nach Veröffentlichung (Probe-Workflow braucht Code auf `main`), Klick-OK; `scraper/ki_prompt_qwen.md` hat noch alte Regel (Modell nicht im Einsatz, bewusst nicht geändert).
 2. ✅ Graphify aktualisiert 05.12. ~00:30 (2200 Knoten, 6184 Verbindungen).
-3. Ranglisten-Lauf 47443358939 prüfen → neuer PR „Offene Ranglisten aktualisieren“ prüfen (Diff `data/companies.csv`, `data/ranglisten/*`), Merge nur nach Klick-OK.
-4. Nachtläufe: Einrichtung 47431805748 (Start 04.12. 21:46 UTC, lief 22:49 UTC noch im Schritt „Firmen einrichten“), Täglicher Lauf 05.12. 04:00 UTC → P56/P57 (Befehle Abschnitt 2).
-5. Nach nächstem /clear: P65 nachweisen (weder CLAUDE.md noch AGENTS.md aus `.pruefung/wt-*` laden; Kontext-Wächter aktiv?).
+3. Ranglisten-Lauf 47443358939 prüfen → neuer PR „Offene Ranglisten aktualisieren“ prüfen (Diff `data/companies.csv`, `data/ranglisten/*`), Merge nur nach Klick-OK. **05.12. 00:30 Berlin: „pending“ ohne Jobs, weil gleiche concurrency-Gruppe `firmen-dateien` wie die noch laufende Einrichtung** → startet von selbst danach (Einrichtung Schritt-Timeout 300 Min. → spätestens ~02:50 UTC).
+4. Nachtläufe: Einrichtung 47431805748 (Start 04.12. 21:46 UTC, 23:26 UTC noch „in_progress“), Täglicher Lauf 05.12. 04:00 UTC → P56/P57 (Befehle Abschnitt 2).
+5. ✅ P65(a) nachgewiesen 05.12. 00:30 (nach /clear Datei in `.pruefung/wt-pendel-anbindung/` gelesen: weder CLAUDE.md noch AGENTS.md von dort geladen). P65(b) offen bis zum nächsten Design/Plan. SQL-Probe 036 war schon fertig (89f2d38, grün; Abschnitt 2 „LÄUFT“ veraltet).
+5a. ✅ Rulings-Listen (Pendel Task 2, Phase 5) dem Nutzer am 05.12. gemeldet; Pendel-Ruling 1 (6:00) ist inzwischen auch im Entwurf so (Zeile 63), kein Widerspruch mehr.
 6. **Empfehlung: jetzt /clear** (Kontext ≈ 85 %). Offene Klickfragen fürs nächste Rundenende: Veröffentlichung von `entwurf-ui` vorbereiten (031/032/033/036 gemeinsam mit Anleitung); Skill `fewer-permission-prompts` (Nutzen klein); privaten Workflow `pendelzeiten.yml` erst nach Veröffentlichung + 036 live.
 
 Uncommittet: privat `jobradar-privat/.github/workflows/pendelzeiten.yml` (untracked, korrigiert, erst committen wenn Code öffentlich + 036 live).
@@ -42,7 +43,7 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 **Browserlauf 4 rot (erwartet):** `web/scripts/offline/pendeln.py:12` erwartete 8 Treffer, jetzt 9 – Remote-Stelle 64 bleibt nach Q526 sichtbar. Claude hat die Erwartung auf 9 gesetzt + Prüfung „Pendelstelle 64 sichtbar“ ergänzt (jetzt committet). Browserlauf 5 grün, committet 36a96f9. Nutzerfrage 05.12. „Was muss ich bei Supabase einspielen?“ beantwortet: aktuell nichts; 031/032/033 gemeinsam nach Veröffentlichung mit einer Anleitung.
 
-**LÄUFT seit ~01:30 (Ergebnis NICHT gelesen):** Sonnet-SQL-Probe 036 mit pgserver im Scratchpad (Q262; 001–035, 036 ×2, `tests/sql/pendelzeit.sql` erweitert um Statusfilter/Remote/RLS, Gegenprobe). Fehlt ein Ergebnis nach Abbruch: neu starten.
+✅ SQL-Probe 036 fertig und grün (89f2d38, 4 Gegenproben rot; STATUS P62).
 
 **Gesammelte Fragen fürs Rundenende (Q528, jede einzeln als Klickfrage):** (1) ✅ beantwortet Q529, (2) ✅ beantwortet+eingerichtet Q530. (3) ✅ Q532 eingerichtet – **Kontext-Wächter (Nutzerwunsch: bei 10 % Rest Übergabe vorbereiten):** Modell sieht Füllstand nicht, statusLine im VS-Code-Panel unsichtbar – ABER von Claude 05.12. ~02:00 nachgewiesen: Hooks bekommen `transcript_path`; letzter Assistant-Eintrag hat `message.usage` (`input_tokens` + `cache_read_input_tokens` + `cache_creation_input_tokens` = Kontext, gemessen 343.478 ≈ 86 % von 400k). Vorschlag: eigenes kleines Python-Hook-Skript (UserPromptSubmit/PostToolUse), das ab 90 % einmal „HANDOFF jetzt abschließen, /clear empfehlen“ einspeist (Flag-Datei gegen Wiederholung), kein Fremdcode; Ausnahme von „Übergabe ohne Hooks“ → Nutzerfreigabe, Einrichtung mit Skill `update-config`. Fenstergröße 400k vom Nutzer genannt, Auto-Compact-Schwelle nicht geprüft. (4) Skill `fewer-permission-prompts` (Nutzen klein im Auto-Modus)? (5) ✅ Q531 übernommen, (6) Veröffentlichung vorbereiten/Klick-OK. Recherche-Quellen: code.claude.com docs `memory.md`, `hooks.md`, `statusline.md`, `model-config.md`, `prompt-caching.md`; GitHub-Werkzeuge alle ~0 Sterne → nur Ideen, nichts installieren.
 
@@ -54,7 +55,7 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 - P41 Stichprobe Website-Suche „Zusteller“; Telegram (To-do 42, Secrets fehlen in beiden Repos); Migrationen 031/032/033 nach Veröffentlichung; P59 Industrie-Link (Q498 „Später“); gemeinsame Durchsicht Modern Web Guidance/Skill-Erkennung (Termin 01.12. verstrichen).
 - Leerer Ordner `../wt-probe` (Löschen von Werkzeug-Sicherung blockiert; Nutzer kann ihn löschen).
 
-**Noch nicht gemeldet / zu prüfen, ob gemeldet:** „Rulings“-Listen an den Nutzer: (a) Pendel Task 2 (Ledger `.superpowers/sdd/2026-11-19-pendelzeit/progress.md`: früheste Abfahrt 6:00 laut Plan statt 7:00 laut Entwurf; Co-Authored-By-Zeile; keine echten Downloads in Tests; Laufzeit nur synthetisch), danach STATUS-Zeile Pendelzeit Task 2; (b) Phase 5 nach der Fix-Welle (Ledger `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`).
+✅ „Rulings“-Listen Pendel Task 2 und Phase 5 am 05.12. ~00:35 gemeldet (Ledger `.superpowers/sdd/2026-11-19-pendelzeit/progress.md`, `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`).
 
 **Nicht geprüft:** PostgREST-Stufe der neuen Pendel-RPCs (Einbettung companies über `pendel_stellen`); Laufzeit des Pendellaufs auf GitHub; SQL-Probe 036 nicht selbst wiederholt (Codex-Nachweis); ob der gtfs.de-Feed Elternstationen enthält; Punkte P63.
 
