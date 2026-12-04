@@ -5,8 +5,6 @@ const stop = { id: 'pendel-start', name: 'Beispiel Bahnhof', ort: 'Beispielstadt
 
 exports.bearbeiten = ({ url, mode, claims, body, methode, jobs, loggen }) => {
   if (url.pathname === '/rest/v1/pendel_start' && !mode.startsWith('pendel-')) return antwort({ code: '42P01' }, 404);
-  if (['/rest/v1/sperrliste', '/rest/v1/synonymgruppen', '/rest/v1/suchen'].includes(url.pathname) && !mode.startsWith('pendel-')) return antwort([]);
-  if (url.pathname === '/rest/v1/such_einstellung' && !mode.startsWith('pendel-')) return antwort(null);
   if (!mode.startsWith('pendel-')) return null;
   if (!staende.has(mode)) staende.set(mode, { start: mode.startsWith('pendel-ohne-start-') ? null : { haltestelle_id: stop.id, haltestelle_name: stop.name, fussweg_min: 5 }, berechnet: true, hand: null });
   const s = staende.get(mode), p = url.pathname;
