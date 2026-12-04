@@ -10,6 +10,10 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-04-linksammlung-pruefung-design.md` (freigegeben Q518).
 
+## Umsetzungshinweis Codex – 04.12.2026
+
+Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (286c3ed). Ergänzung zu Task 3 aus Spec §5: Migration 035 enthält `aktualisiere_linksammlung(jsonb,jsonb)` (nur service_role); `db.schreibe_linksammlung` bündelt den ganzen geprüften Lauf in einem REST-Aufruf. Die vorgesehenen Einzelhelfer bleiben verfügbar. SQL-Probe prüft atomaren Rollback und RPC-Rechte. Stand/Commits im lokalen Fortschrittsbuch und Agentenprotokoll; keine echten Aufrufe.
+
 ## Global Constraints
 
 - Keine Listennamen, Hand-Listen-Firmen oder Listen-Adressen in öffentlichen Dateien, Tests, Logs, Commits; Testdaten frei erfunden („Liste A“, „Beispiel GmbH“).
@@ -65,11 +69,11 @@
 - Consumes: Task 1 Spalten.
 - Produces: `export type Markierung = 'neu' | 'unsicher' | null;` `export function markierung(link: {id: number; neue_ausgabe_seit: string | null; neue_ausgabe_jahr: number | null}, ausgaben: {liste_id: string; veroeffentlicht_am: string}[]): Markierung` – `null`, wenn `neue_ausgabe_seit` null oder eine Ausgabe mit `liste_id === 'hand-link-' + id` und `veroeffentlicht_am >= neue_ausgabe_seit` existiert; sonst `'unsicher'` bei `neue_ausgabe_jahr === null`, sonst `'neu'`.
 
-- [ ] **Step 1:** Tests: `markierung` = `'neu'` (Fund 2026-12-01, Ausgabe 2026-11-20); `null` nach Speichern am 2026-12-02; `null` bei Ausgabe gleichen Tages (2026-12-01); `'unsicher'` bei Jahr null; Ausgabe einer anderen Liste (`hand-link-7` bei id 5) zählt nicht.
-- [ ] **Step 2:** `node --require ./scripts/offline/netz-sperre.cjs --test tests/linksammlung.test.ts` → FAIL.
-- [ ] **Step 3:** `markierung` implementieren; `page.tsx`: Select um `neue_ausgabe_seit,neue_ausgabe_jahr`, Ausgaben um `liste_id,veroeffentlicht_am`; bei Fehlercode `42703`/`PGRST204` einmal ohne die zwei Spalten neu laden (keine Markierung). Markierte Links: Klasse `neue-ausgabe`, Text „Neue Ausgabe – eintragen“ (+ „ (Jahr unklar)“), `EinfuegenLink` statt „✓ eingetragen“, in der Kategorie zuerst. Vorher `node werkzeuge/modern_web_guidance.mjs` zu Farbkontrast befragen.
-- [ ] **Step 4:** Tests PASS, `tsc --noEmit` ok; Klickfall: Attrappe liefert einen markierten Link → Text sichtbar und Einfügen-Knopf da; Attrappe ohne Spalten (42703) → Seite lädt. `node scripts/offline/pruefe.cjs --browser --python <Python312>` → „bestanden“.
-- [ ] **Step 5:** Commit „Linksammlung: gelbe Markierung neuer Ausgaben“.
+- [x] **Step 1:** Tests: `markierung` = `'neu'` (Fund 2026-12-01, Ausgabe 2026-11-20); `null` nach Speichern am 2026-12-02; `null` bei Ausgabe gleichen Tages (2026-12-01); `'unsicher'` bei Jahr null; Ausgabe einer anderen Liste (`hand-link-7` bei id 5) zählt nicht.
+- [x] **Step 2:** `node --require ./scripts/offline/netz-sperre.cjs --test tests/linksammlung.test.ts` → FAIL.
+- [x] **Step 3:** `markierung` implementieren; `page.tsx`: Select um `neue_ausgabe_seit,neue_ausgabe_jahr`, Ausgaben um `liste_id,veroeffentlicht_am`; bei Fehlercode `42703`/`PGRST204` einmal ohne die zwei Spalten neu laden (keine Markierung). Markierte Links: Klasse `neue-ausgabe`, Text „Neue Ausgabe – eintragen“ (+ „ (Jahr unklar)“), `EinfuegenLink` statt „✓ eingetragen“, in der Kategorie zuerst. Vorher `node werkzeuge/modern_web_guidance.mjs` zu Farbkontrast befragen.
+- [x] **Step 4:** Tests PASS, `tsc --noEmit` ok; Klickfall: Attrappe liefert einen markierten Link → Text sichtbar und Einfügen-Knopf da; Attrappe ohne Spalten (42703) → Seite lädt. `node scripts/offline/pruefe.cjs --browser --python <Python312>` → „bestanden“.
+- [x] **Step 5:** Commit „Linksammlung: gelbe Markierung neuer Ausgaben“.
 
 ### Task 3: Monatslauf (öffentlicher Code)
 
@@ -82,11 +86,11 @@
 - Produces: `db.links_fuer_lauf() -> list[dict]` (`id,titel,url,art,neue_ausgabe_seit,letztes_jahr`; `letztes_jahr` = max `jahr` der Ausgaben `hand-link-<id>` oder None); `db.setze_link(id: int, felder: dict) -> None` (erlaubt: `url,titel,geprueft_am,neue_ausgabe_seit,neue_ausgabe_jahr`; `insert` für neue `art='stoebern'` über `db.neuer_stoebern_link(titel, url)`).
 - Produces in `scraper/linksammlung.py`: `MAX_EINTRAEGE = 40`; `pruefe_antwort(antwort: object, links: list[dict], katalog: list[str], heute: date) -> list[dict]` (wirft `ValueError` bei jedem Verstoß gegen: Liste, ≤ 40, bekannte `id` oder `titel` aus `katalog`, `url` beginnt `https://`, kein `ist_portal`, `jahr` None oder 2000…heute.year+1, `neu` in `True/False/'unsicher'`); `titel_mit_jahr(titel: str, jahr: int | None) -> str` (ersetzt genau ein `\b20\d{2}\b`, sonst unverändert); `aenderungen(link: dict, eintrag: dict, heute: date) -> dict`; `main(frage=claude_cli.frage, db=db, senden=telegram.sende, katalog_pfad=os.environ.get('LINKSAMMLUNG_KATALOG'), heute=None) -> int` (Exitcode).
 
-- [ ] **Step 1:** Tests mit Attrappen (`frage`, `db`, `senden`): neue Ausgabe → `setze_link(5, {url, titel '… 2026', neue_ausgabe_seit heute, neue_ausgabe_jahr 2026, geprueft_am})`; `neue_ausgabe_seit` schon gesetzt → bleibt alt; `neu=False` → `neue_ausgabe_seit` None (zurücksetzen); „unsicher“ → Jahr None, Titel gleich; `test_titel_ohne_jahr`; `test_ungueltige_antwort_schreibt_nichts` (je ein Fall: fremde id, http, Jobportal, Jahr 1999, 41 Einträge) → kein `setze_link`, Exitcode 1; neuer Katalogtitel → `neuer_stoebern_link`; ohne `TELEGRAM_BOT_TOKEN` → `senden` nicht aufgerufen, Exitcode 0, Log „Telegram nicht eingerichtet“; mit Token → eine Nachricht, „neu“ und „unsicher“ getrennt; `AboLimit` → nichts geschrieben, Exitcode 1; Log enthält keine Titel/Adressen (nur Zahlen). `test_claude_cli`: `websuche=True` setzt die zwei Schalter.
-- [ ] **Step 2:** `python -m pytest tests/test_linksammlung.py tests/test_claude_cli.py -q` → FAIL.
-- [ ] **Step 3:** Implementieren. Prompt nennt je Link `id`, Titel, Adresse, `letztes_jahr` und verlangt nur das JSON-Array der Spec (keine Ränge, keine Firmennamen). Schreiben erst nach erfolgreicher Prüfung aller Einträge.
-- [ ] **Step 4:** Tests PASS; volle Suite `python -m pytest -q` grün.
-- [ ] **Step 5:** Commit „Linksammlung: Monatslauf (Code)“.
+- [x] **Step 1:** Tests mit Attrappen (`frage`, `db`, `senden`): neue Ausgabe → `setze_link(5, {url, titel '… 2026', neue_ausgabe_seit heute, neue_ausgabe_jahr 2026, geprueft_am})`; `neue_ausgabe_seit` schon gesetzt → bleibt alt; `neu=False` → `neue_ausgabe_seit` None (zurücksetzen); „unsicher“ → Jahr None, Titel gleich; `test_titel_ohne_jahr`; `test_ungueltige_antwort_schreibt_nichts` (je ein Fall: fremde id, http, Jobportal, Jahr 1999, 41 Einträge) → kein `setze_link`, Exitcode 1; neuer Katalogtitel → `neuer_stoebern_link`; ohne `TELEGRAM_BOT_TOKEN` → `senden` nicht aufgerufen, Exitcode 0, Log „Telegram nicht eingerichtet“; mit Token → eine Nachricht, „neu“ und „unsicher“ getrennt; `AboLimit` → nichts geschrieben, Exitcode 1; Log enthält keine Titel/Adressen (nur Zahlen). `test_claude_cli`: `websuche=True` setzt die zwei Schalter.
+- [x] **Step 2:** `python -m pytest tests/test_linksammlung.py tests/test_claude_cli.py -q` → FAIL.
+- [x] **Step 3:** Implementieren. Prompt nennt je Link `id`, Titel, Adresse, `letztes_jahr` und verlangt nur das JSON-Array der Spec (keine Ränge, keine Firmennamen). Schreiben erst nach erfolgreicher Prüfung aller Einträge.
+- [x] **Step 4:** Tests PASS; volle Suite `python -m pytest -q` grün.
+- [x] **Step 5:** Commit „Linksammlung: Monatslauf (Code)“.
 
 ### Task 4: Privater Workflow + Halt B
 
@@ -94,9 +98,9 @@
 - Create: `.github/workflows/linksammlung.yml`, `docs-privat/linksammlung-katalog.json` (Liste der Katalogtitel aus `docs-privat/rankings-privat.md`, nur Titel)
 - Modify: `docs-privat/linksammlung-plan.md` (Teil B Stand)
 
-- [ ] **Step 1:** Workflow nach Muster `cv-abgleich.yml`: `schedule: cron "0 5 1 * *"` + `workflow_dispatch`; Checkout `testgaly99/jobradar` `main` und dieses Repo (Pfad `privat/`); Python 3.12; `npm i -g @anthropic-ai/claude-code@2.1.100`; `python -m scraper.linksammlung` mit `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (dürfen fehlen), `LINKSAMMLUNG_KATALOG=privat/docs-privat/linksammlung-katalog.json`; `permissions: contents: read`.
-- [ ] **Step 2:** Prüfen: `git -C jobradar-privat diff --check`, YAML-Syntax (`python -c "import yaml…"`), Sperrbegriff-Hook greift nicht auf öffentliche Dateien.
-- [ ] **Step 3:** Commit privat.
+- [x] **Step 1:** Workflow nach Muster `cv-abgleich.yml`: `schedule: cron "0 5 1 * *"` + `workflow_dispatch`; Checkout `testgaly99/jobradar` `main` und dieses Repo (Pfad `privat/`); Python 3.12; `npm i -g @anthropic-ai/claude-code@2.1.100`; `python -m scraper.linksammlung` mit `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (dürfen fehlen), `LINKSAMMLUNG_KATALOG=privat/docs-privat/linksammlung-katalog.json`; `permissions: contents: read`.
+- [x] **Step 2:** Prüfen: `git -C jobradar-privat diff --check`, YAML-Syntax (`python -c "import yaml…"`), Sperrbegriff-Hook greift nicht auf öffentliche Dateien.
+- [x] **Step 3:** Commit privat.
 - [ ] 🛑 **Halte-Punkt B:** Klick-OK für PR `linksammlung` → `main` (Tasks 1–3), Merge durch Claude nach Klick-OK (Q449); Nutzer spielt 035 ein; Klick-OK Push privates Repo; erster Lauf von Hand; Claude prüft Ergebnis auf Admin → Ranglisten (Nutzer-Screenshot) und im Log (nur Zahlen). Danach `main` in `entwurf-ui` zusammenführen.
 
 ### Task 5: Stufe 1 – neue Suchregeln

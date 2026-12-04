@@ -661,6 +661,41 @@ def bereinige_ausgaben():
     _req('POST', 'rpc/bereinige_ranking_ausgaben', json={})
 
 
+def links_fuer_lauf():
+    def alle(tabelle, spalten, ordnung):
+        zeilen = []
+        while True:
+            teil = _objektliste(_req('GET', tabelle, params={
+                'select': spalten, 'order': ordnung, 'limit': SEITE, 'offset': len(zeilen)}), 'Linksammlung')
+            zeilen.extend(teil)
+            if len(teil) < SEITE:
+                return zeilen
+    links = alle('stoebern_links', 'id,titel,url,art,neue_ausgabe_seit', 'id')
+    jahre = {}
+    for z in alle('ranking_ausgaben', 'liste_id,jahr', 'liste_id,jahr'):
+        jahre[z['liste_id']] = max(jahre.get(z['liste_id'], 0), z['jahr'])
+    return [{**z, 'letztes_jahr': jahre.get('hand-link-' + str(z['id']))} for z in links]
+
+
+def schreibe_linksammlung(aenderungen, neue):
+    erlaubt = {'id', 'url', 'titel', 'geprueft_am', 'neue_ausgabe_seit', 'neue_ausgabe_jahr'}
+    if any(not z.keys() <= erlaubt or type(z.get('id')) is not int for z in aenderungen):
+        raise ValueError('Ungültige Linkfelder')
+    if any(z.keys() != {'titel', 'url'} for z in neue):
+        raise ValueError('Ungültige neue Links')
+    _req('POST', 'rpc/aktualisiere_linksammlung', json={'p_aenderungen': aenderungen, 'p_neue': neue})
+
+
+def setze_link(id, felder):
+    if 'id' in felder:
+        raise ValueError('Linknummer nicht änderbar')
+    schreibe_linksammlung([{'id': id, **felder}], [])
+
+
+def neuer_stoebern_link(titel, url):
+    schreibe_linksammlung([], [{'titel': titel, 'url': url}])
+
+
 def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     """Gibt (Anzahl neuer, Anzahl geschlossener Stellen) zurueck. `unveraendert`: ext_ids, nur zuletzt_gesehen wird gesetzt.
     `schliessen=False`: nicht gesehene Stellen bleiben offen (Lauf hat Einzelstellen übersprungen)."""

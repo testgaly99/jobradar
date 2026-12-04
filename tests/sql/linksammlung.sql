@@ -59,4 +59,42 @@ do $$ declare r text; op text; begin
     end loop;
   end loop;
 end $$;
+-- (d) API-Rollen haben auch keine indirekten Schreibrechte über den Monatslauf.
+do $$ declare r text; op text; begin
+  foreach r in array array['anon','authenticated'] loop
+    foreach op in array array['SELECT','INSERT','UPDATE','DELETE'] loop
+      if has_table_privilege(r, 'public.firmen_diagnose', op) then
+        raise exception 'Diagnoserechte offen';
+      end if;
+    end loop;
+    if has_function_privilege(r, 'public.aktualisiere_linksammlung(jsonb,jsonb)', 'EXECUTE') then
+      raise exception 'Monatslaufrechte offen';
+    end if;
+  end loop;
+end $$;
+
+-- (e) Nummer/Art bleiben erhalten; ein späterer Fehler rollt das ganze Bündel zurück.
+do $$ declare nummer bigint; begin
+  insert into public.stoebern_links(titel,url,art) values ('Liste A 2025','https://quelle.example.invalid/alt','einfuegen') returning id into nummer;
+  set local role service_role;
+  perform public.aktualisiere_linksammlung(jsonb_build_array(jsonb_build_object('id',nummer,'titel','Liste A 2026',
+    'url','https://quelle.example.invalid/neu','neue_ausgabe_seit','2026-12-04','neue_ausgabe_jahr',2026)),
+    '[{"titel":"Liste B","url":"https://quelle.example.invalid/b"}]');
+  if not exists (select 1 from public.stoebern_links where id=nummer and titel='Liste A 2026' and art='einfuegen') then
+    raise exception 'Zuordnung verloren';
+  end if;
+  begin
+    perform public.aktualisiere_linksammlung(jsonb_build_array(jsonb_build_object('id',nummer,'titel','Nicht speichern'),
+      jsonb_build_object('id',-1,'titel','Unbekannt')), '[]');
+    raise exception 'Unbekannte Nummer akzeptiert' using errcode='P0002';
+  exception when raise_exception then null;
+  end;
+  if not exists (select 1 from public.stoebern_links where id=nummer and titel='Liste A 2026') then
+    raise exception 'Halbes Buendel gespeichert';
+  end if;
+  if not exists (select 1 from public.stoebern_links where titel='Liste B' and art='stoebern') then
+    raise exception 'Neuer Sammlungslink fehlt';
+  end if;
+  reset role;
+end $$;
 rollback;

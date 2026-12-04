@@ -1,5 +1,9 @@
 # Projektweite Fragen und Antworten
 
+## Q521 – 2026-12-04 (Codex)
+
+Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerantwort im Wortlaut: „okay“. Kein Push, Merge, Live-Lauf oder Einspielen von Migrationen freigegeben.
+
 ## Q412 – 2026-12-02 (Claude)
 
 - **Q412** Nutzer im Wortlaut: „Was ist das nächste Arbeitspaket?“ Frage: Womit anfangen? Optionen: „Workday/SmartRecruiters (Recommended)“ / „MWG-Durchsicht nachholen“ / „Nr. 14 abnehmen“. Antwort: „Workday/SmartRecruiters (Recommended)“. Claude prüft beide Systeme für 11a erneut unabhängig (nur gehostete Websuche, keine Nutzer-IP, kein Absenden); Ergebnis in `docs/bewerben-formularpruefung-2026-11-30.md`.

@@ -1,5 +1,12 @@
 # STATUS
 
+## Nr. 15 – Linksammlung Teil B, lokal im Worktree – 04.12.2026
+
+Q521 „okay“: Codex baut Tasks 2–4 auf Zweig `linksammlung` aus `main`, getrennt von Claudes Phase-5-Arbeit. Task 1 (035) geprüft. Neue Ausgaben werden auf Admin → Ranglisten gelb vorgezogen, mit Einfügen-Link; nach gespeicherter Ausgabe verschwindet die Markierung. Ohne 035 lädt die Seite ohne Markierung. Monatslauf prüft die komplette Claude-Websuche-Antwort vor dem atomaren Schreiben; bestehende Linknummern bleiben erhalten. Privater Workflow/Katalog lokal vorbereitet.
+
+**Nächster Schritt / Halt B:** Noch keine Veröffentlichung, kein echter Lauf. Zuerst Claude prüft die Codex-Tasks; danach gesondertes Klick-OK für PR/Merge nach `main`. Nutzer spielt anschließend Migration **035** ein (einschließlich Monatslauf-RPC), privater Workflow braucht eigene Push-Freigabe. Erster Lauf von Hand und Abnahme durch Claude/Nutzer. Telegram wirkt erst nach To-do 42. Tasks 5–9 (Teil C) sind durch Q521 nicht freigegeben. Prüfstand und Grenzen im Agentenprotokoll.
+
+
 ## Nr. 11a – SQL-/RLS-Abnahme Migration 030 grün – 2026-12-03
 
 Auf Nutzerwahl Q440 (paralleles Paket) in lokaler Wegwerf-PostgreSQL geprüft: 001–029, dann 030 zweimal fehlerfrei; `tests/sql/bewerben_helfer.sql` grün, Gegenproben rot. Einzelheiten und Grenzen im Agentenprotokoll 03.12. Damit ist der SQL-Teil des 11a-Übergabehalts erledigt. **Weiter offen für 11a:** PostgREST/echte Supabase-Anmeldung, echte freigegebene Arbeitgeberformulare bis zum Ausfüllen (ohne Absenden), SmartRecruiters-Prüfung (Q422), Merge `entwurf-ui` → `main`.

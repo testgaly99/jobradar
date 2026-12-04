@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Begründung |
 |---|---|---|
+| 2026-12-04 | **Linksammlung Teil B (Q515–Q521):** Markierung aus Funddatum und jüngster gespeicherter Ausgabe; Rückfall ohne 035. Ein service_role-RPC in 035 schreibt den gesamten geprüften Monatslauf atomar, bestehende Links nur je Nummer. Katalog und Workflow ausschließlich privat. | Kein Verlust der Zuordnung `hand-link-<id>` und keine halben Änderungen bei Schreibfehlern; der Transaktions-RPC ergänzt die im Plan genannten Einzelhelfer entsprechend Spec §5. |
 | 2026-12-03 | **Merge durch Claude nach Klick-OK (Q449):** Claude fragt vor jedem Merge per Klick-Frage und übernimmt den PR dann selbst mit `gh`. Ohne Klick-Zustimmung kein Merge; Reparatur-PRs der Action nie automatisch. | Nutzer will sich den Weg zu GitHub sparen; die Zustimmung bleibt beim Nutzer. |
 | 2026-12-03 | **Zeitbudget für den Firmenabruf (Q448, P43):** Nach einer festen Zeit werden die restlichen Firmen auf den nächsten Lauf verschoben (nichts wird geschlossen), damit KI-Schritt und Bericht im 180-Minuten-Limit sicher laufen. | Erster Lauf mit 220 neuen Firmen brauchte über 3 Stunden; höheres Limit garantiert nichts, Abwarten kostet Tage ohne KI und Bericht. |
 | 2026-12-03 | **Groq-Engpass (P41, Q441–Q446):** Titel-Vorprüfung in Bündeln von 100 vor der vollen Auswertung (zählt nicht als Auswertung, CLAUDE.md 3.4), volle Auswertung nur sichtbarer Stellen, München/Umland/Remote zuerst; neue Stellen weiter sofort sichtbar. Grund: ~90 volle Auswertungen/Tag reichen für 236 Firmen nicht, der Titel genügt für eindeutige Fälle. |

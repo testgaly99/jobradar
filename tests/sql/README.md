@@ -1,5 +1,8 @@
 # Migration 035 – Linksammlung-Markierung und Firmen-Diagnose (2026-12-04): lokal ausgeführt
 
+**Codex-Nachtrag Task 3:** 035 ergänzt den nur für service_role ausführbaren RPC `aktualisiere_linksammlung`. Erweiterte Probe erneut lokal mit künstlichem Minimal-Schema grün: 035 zweimal, Erhalt von Nummer/Art, neuer Stöberlink, Rückrollen aller Änderungen bei unbekannter Nummer, Tabellenrechte SELECT/INSERT/UPDATE/DELETE und RPC-EXECUTE für anon/authenticated gesperrt. Gegenprobe mit offenem EXECUTE rot. PostgreSQL 16.2 auf 127.0.0.1:55439 danach gestoppt. Integration sämtlicher Altmigrationen und echte PostgREST-Stufe bleiben ungeprüft.
+
+
 `tests/sql/linksammlung.sql` prüft die neuen Spalten `stoebern_links.neue_ausgabe_jahr/-seit`, den Check (1999 abgelehnt), `firmen_diagnose` (service_role darf schreiben, `current_date`-Vorgabe, unbekannter Diagnose-Code scheitert) und dass `anon`/`authenticated` weder lesen noch schreiben dürfen. Ausgeführt wie bei 034 (nur lokal, 127.0.0.1, künstliche Daten, pgserver/PostgreSQL 16.2, Minimal-Skelett mit Rollen, Default-Grants, `companies` und `stoebern_links` statt Migrationen 001–034, `jobradar.offline_test='linksammlung'`). 035 zweimal fehlerfrei angewendet, Probe ohne Fehler (vorher ohne 035: „Spalten … fehlen“). Gegenprobe: zusätzlicher `grant select … to authenticated` → Probe scheitert mit „authenticated darf select (Rechte offen)“. Skelett-`service_role` mit BYPASSRLS wie in Supabase. Nicht geprüft: Zusammenspiel mit den echten Migrationen 001–034. Wegwerf-Instanz danach gelöscht.
 
 # Migration 034 – Verworfene Sitemap-Seiten (2026-12-04): lokal ausgeführt
