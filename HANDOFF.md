@@ -27,7 +27,7 @@ Nutzer: „Bereite den clear Befehl vor und bereite alles so vor, dass Codex ohn
 - Offen beim Nutzer (erinnern, nicht drängen): Stichprobe „Zusteller“ (P41), Groq-Probe, Migrationen 031/032/033 nach Veröffentlichung, Telegram To-do 42, PR #8.
 - Nicht geprüft: Phase-5-Oberfläche im Browser (kommt mit A), Pendelzeit-Laufzeit mit echtem bundesweitem Fahrplan, Migration 035 (B).
 
-## ▶▶ STAND 04.12. ~18:45 Berlin (Claude, entwurf-ui HEAD 32ecb78 + Fix-Helfer-Commits) – ÄLTER, Details – GILT VOR ALLEN BLÖCKEN DARUNTER
+## ▶▶ STAND 04.12. ~18:45 Berlin (Claude, entwurf-ui HEAD 32ecb78 + Fix-Helfer-Commits) – ÄLTER (Details)
 
 **Neue feste Regel (Nutzer 04.12.):** Bei „Clear vorbereiten“ NICHTS beenden; jede laufende/evtl. abgebrochene Aufgabe hier mit Ergebnis-Pfad und Neustart dokumentieren; nichts als „gut gelaufen“ melden, was nicht gelesen und geprüft ist (Memory `clear-vorbereiten`).
 
