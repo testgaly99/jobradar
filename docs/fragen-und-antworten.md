@@ -121,6 +121,8 @@
 - Nutzer (04.12.): „Sei kreativ bei der Suche nach Karriereseiten. Durchsuche dazu alle Links von gefundenen Karriereseiten nach Regelmäßigkeiten und finde Lösungen wenn du feststeckst. Das kriegst du hin!“ → Claude: Offline-Musteranalyse der 233 aktiven `careers_url` (companies.csv main): 145 Subdomain (jobs. 70, careers. 55, karriere. 7, career. 6), 57 fremde Domain (`<marke>.jobs`, `jobs.<marke>`, `<marke>-jobs.com`, `jobs-<marke>.com`, Konzern-/`-group`-Domains, ATS), 31 Pfad auf der Website; 217 über Sitemap-Adapter. Offen 180, davon 21 DAX/MDAX; vermutete Ursachen: Karriere auf anderer Endung/Marke als die Website, unbekannte JS-Bewerbersysteme, Marken-Domains.
 - **Q514** (04.12.) Wie soll Teil C offene Karriereseiten finden? Optionen „Stufen: Regeln → Diagnose → Claude (Empfohlen)“ / „Direkt Claude-Websuche für alle“ / „Nur Regeln + Diagnose“. Antwort: „Stufen: Regeln → Diagnose → Claude (Empfohlen)“.
 - Nutzer (04.12.): „Ich muss wissen, was ich in welche liste eintragen muss. Das muss unmissverständlich sein.“ → Claude: Zuordnung mit exakten Link-Titeln, je Liste eine Datei mit dem Link-Titel als Namen.
+- **Q515** (04.12., Brainstorming Spur C, Teil B) Wie soll ein Link auf Admin → Ranglisten aussehen, wenn der Monatslauf eine neue Ausgabe gefunden hat? Optionen „Gelb + Text ‚Neue Ausgabe – eintragen‘ (Empfohlen)“ / „Rot + Text“ / „Nur Text, keine Farbe“. Antwort: offen.
+- **Q516** (04.12., Brainstorming Spur C, Teil B) Was soll passieren, wenn der Monatslauf nicht sicher erkennt, ob eine Ausgabe neu ist? Optionen „Eigene Markierung ‚Bitte prüfen‘ + Telegram (Empfohlen)“ / „Nichts markieren, nur Telegram“ / „Wie neue Ausgabe behandeln“. Antwort: offen.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
