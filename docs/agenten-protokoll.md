@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 ~14:10–15:30 – Claude (Helfer Sonnet/Opus) – Spuren A–D (Q510)
+- Codex-Prüfung beim Sitzungsstart nachgeholt: `git log --all --since=2026-12-01 --grep "Agent: Codex"` → keine neuen Codex-Commits, kein Prüfvermerk nötig.
+- **A Phase 5 Task 6** (6e2677a + Fix 959a402): Review Sonnet → 3 Important (033-Rückfall bei jedem Fehler, Verwechslung mit Deutsch-Rückfall 013, doppelte Abfrage) behoben, Nachprüfung sauber. **Task 7** (4988a5f): Review Opus → approved, 0 Critical/Important, 7 Minor (Ledger `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`). Von Claude selbst ausgeführt (Stand 4988a5f): Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 695/695; `tsc --noEmit` ohne Fehler. Isolierter Bau `pruefe.cjs` nur laut Helfer bestanden; **Browser-Klicktest nicht gelaufen**.
+- **B Pendelzeit Task 2** (Zweig `pendel-raptor`, 78abacb + Fix 7a7c013): Review Sonnet → 2 Important (O(n²)-Fußwege, RAPTOR je Abfahrt) behoben (Gitter 450 m, markierte Runden + Bereichs-RAPTOR), Nachprüfung sauber. Von Claude selbst ausgeführt im Worktree `.pruefung/wt-pendel`: `pytest tests/test_raptor.py tests/test_gtfs_region.py` → 23 bestanden; `pytest tests` → 1635 bestanden, 5 übersprungen. Laufzeit künstlich (Helfer, `python -m tests.zeit_raptor_gross`): 15.000 Haltestellen → Auszug 2,3 s, `pendel_minuten` 0,20–0,26 s je Start.
+- **D SmartRecruiters** (Helfer Sonnet, nur WebSearch): bleibt gesperrt (1d753b1). **B-Vorprüfung Transitous** (Helfer Sonnet, nur WebSearch): verworfen (Q511).
+- Nicht geprüft: Browser-Klicktest Task 6/7, echte DB (033 nicht live), Abschlussprüfung über Task 6–8 und über Pendelzeit Task 2, Graphify-Aktualisierung nach den Codeänderungen.
+
 ## 2026-12-04 nachmittags (nach /clear) – Claude – Klicktest Lauf 2, Doku 11b/11c
 - Klicktest `pruefe.cjs --browser --python …Python312` Lauf 2 (Stand 743b1c9 + Testkorrektur `persoenlich.py`): exit 0, 12/12 Fälle 1280px und 12/12 Fälle 390px, darunter „11b Kästen nach Status, Alle Felder zeigen, Stellenkopf mit ✎“ und „Kommentar“ nach `reload` (390px-Restpunkt damit erledigt).
 - Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 679/679; `tsc --noEmit` ohne Fehler; `python -B -m pytest -q` → 1612 bestanden, 5 übersprungen.

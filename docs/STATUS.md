@@ -2,7 +2,7 @@
 
 ## Spuren A–D (Q510) – Stand 04.12.2026 15:15, vor /clear
 
-- **A Phase 5:** Task 6 ✅ (6e2677a, 959a402; Review sauber), Task 7 gebaut (4988a5f, Web 695/695, tsc, isolierter Bau grün) – Review offen; danach Task 8 + Abschlussprüfung. 🛑 Migration 033 erst nach Veröffentlichung.
+- **A Phase 5:** Task 6 ✅ (6e2677a, 959a402; Review sauber), Task 7 ✅ (4988a5f, Review Opus sauber; Web 695/695 und tsc von Claude selbst geprüft); als Nächstes Task 8 inkl. Browser-Klicktest + Abschlussprüfung. 🛑 Migration 033 erst nach Veröffentlichung.
 - **B Pendelzeit:** Transitous verworfen (Q511). Task 2 RAPTOR ✅ auf Zweig `pendel-raptor` (78abacb, 7a7c013; Python 1635 grün; künstl. 15.000 Haltestellen: Auszug 2,3 s, Pendelzeit 0,2 s je Start) – noch nicht in entwurf-ui.
 - **C Linksammlung/Prüflauf:** Brainstorming läuft (Q512–Q514: Teil C sucht Website + Karriereseite, gestuft Regeln → Diagnose → Claude). Kein Bau ohne freigegebenen Entwurf.
 - **D SmartRecruiters:** bleibt gesperrt (1d753b1).
