@@ -1,5 +1,6 @@
 """Sitemap + `JobPosting` als JSON-LD oder Microdata (Stufe 2): eine Anfrage pro Stelle, bekannte Stellen werden nicht
 neu geladen. Höchstens MAX_NEU neue Stellenseiten je Firma und Lauf; der Rest folgt an den nächsten Tagen.
+`verworfen` (ext_ids nie gespeicherter Seiten) werden nicht geladen; neu verworfene meldet der Adapter als {"ext_id", "verworfen": True}.
 
 ats_id = Sitemap-URL, optional mit Fragment als Filter für Stellen-URLs, z. B. ".../sitemap.xml#/offer/".
 """
@@ -25,8 +26,7 @@ _LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.S |
 _DM_TEXT = re.compile(r'data-testid="job-detail-description"[^>]*>(.*?)<[^>]*\bdata-testid=', re.S)
 _TEXTFELDER = ("description", "responsibilities", "qualifications", "skills", "jobBenefits")
 _MAX_FEHLSERIE = 5  # so viele Ausfälle in Folge (siehe _ausfall): Firma abbrechen statt je bis zu 30 s warten
-# shortcut: nie gespeicherte Seiten (Ausland, abgelaufen) werden täglich neu geladen, bis zu MAX_NEU je Firma;
-# Upgrade, wenn der Tägliche Lauf zu lang wird: verworfene ext_ids in der Datenbank merken und als „bekannt“ übergeben.
+# Verworfene Seiten (Ausland, abgelaufen, ohne JobPosting) lädt run.py für VERWORFEN_TAGE nicht neu; sie zählen nicht gegen MAX_NEU.
 MAX_NEU = 300  # neue Stellenseiten je Firma und Lauf (Plan 2026-11-24 Task 2); schont Lauf und Server
 _DE = re.compile(r"/de(?:[/_-]|$)|de[_-]de|germany|deutschland", re.I)
 _META = re.compile(r"<meta\b[^>]*>", re.I)
@@ -193,7 +193,7 @@ def _tag():
 
 def reihenfolge(urls, ist_neu):
     """Deutsche Adressen zuerst. Gibt es mehr neue Adressen als MAX_NEU, wandert der Startpunkt täglich um MAX_NEU:
-    Seiten, die nie gespeichert werden (Ausland, abgelaufen), belegen so nicht jeden Tag dieselben Plätze."""
+    Seiten, die nie gespeichert werden, belegen so nicht jeden Tag dieselben Plätze."""
     gruppen = {}
     for x in urls:
         gruppen.setdefault(_deutsch_zuerst(x[1]), []).append(x)
@@ -274,7 +274,8 @@ def _stelle(seite, url, ext_id, heute):
     }
 
 
-def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[dict]:
+def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
+                verworfen: frozenset[str] = frozenset()) -> list[dict]:
     sitemap, _, filter_ = ats_id.partition("#")  # das Fragment wird nie abgerufen
     heute = date.today().isoformat()
     # Gleiche ID, andere URL: die erste gilt, jede weitere wird gemeldet (run.py schließt dann nichts).
@@ -288,7 +289,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
             continue
         urls[ext_id] = url
     zaehler, fehlserie, neu, vertagt = Counter(), 0, 0, False
-    for ext_id, url in reihenfolge(list(urls.items()), lambda x: x[0] not in bekannte and not _vorgefiltert(x[1])):
+    for ext_id, url in reihenfolge(list(urls.items()), lambda x: x[0] not in bekannte and x[0] not in verworfen and not _vorgefiltert(x[1])):
         if _vorgefiltert(url):
             zaehler["vorgefiltert"] += 1
             continue
@@ -297,6 +298,9 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         if ext_id in bekannte:
             zaehler["unverändert"] += 1
             stellen.append({"ext_id": ext_id, "unveraendert": True})
+            continue
+        if ext_id in verworfen:  # nach „bekannt“: eine gespeicherte Stelle bleibt „unverändert“
+            zaehler["verworfen bekannt"] += 1
             continue
         if vertagt or neu >= MAX_NEU:  # Rest morgen; der Lauf schließt dann nichts
             vertagt = True
@@ -312,6 +316,9 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
                 vertagt = True
                 zaehler["vertagt"] += 1
                 continue
+            if not isinstance(e, requests.RequestException) or (
+                    isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code in (404, 410)):
+                stellen.append({"ext_id": ext_id, "verworfen": True})  # dauerhaft unbrauchbar: run.py merkt es sich
             zaehler[f"übersprungen ({type(e).__name__})"] += 1
             if _ausfall(e):
                 fehlserie += 1
@@ -321,6 +328,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
             continue
         if s is None:
             zaehler["abgelaufen"] += 1
+            stellen.append({"ext_id": ext_id, "verworfen": True})
         else:
             zaehler["geladen"] += 1
             stellen.append(s)
