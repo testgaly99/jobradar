@@ -53,5 +53,6 @@ test('036 hält strukturierte Arbeitsorte und validierende Pendel-RPCs bereit', 
   }
   assert.match(sql, /returns setof public\.stellen_passung/i);
   assert.match(sql, /public\.ranking_stellen\(p_listen, p_kategorien\)/i);
+  assert.match(sql, /select j\.remote from public\.jobs j where j\.id=p_job_id/i);
   assert.match(sql, /from public\.stellen_passung s\s+where s\.status = 'offen' and s\.sichtbar and public\.pendel_passt/i);
 });

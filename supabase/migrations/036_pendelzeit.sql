@@ -211,6 +211,7 @@ returns boolean language sql stable security invoker set search_path = '' as $$
     or coalesce((select case when p.minuten is null then not p_nur_bekannt
                      else p_max is null or p.minuten<=p_max end
                  from public.pendelzeiten p where p.owner_id=auth.uid() and p.job_id=p_job_id),not p_nur_bekannt)
+    or coalesce((select j.remote from public.jobs j where j.id=p_job_id),false) -- Remote: niemand pendelt, bleibt immer sichtbar
 $$;
 revoke all on function public.pendel_passt(text,integer,boolean) from public, anon, authenticated;
 grant execute on function public.pendel_passt(text,integer,boolean) to authenticated, service_role;

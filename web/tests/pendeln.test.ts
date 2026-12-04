@@ -25,6 +25,8 @@ test('Remote hat keinen Pendeltext, fehlende oder ungültige Zeiten bleiben unbe
 });
 
 test('Pendelzeitfilter: Grenze einschließlich, Unbekanntes nach Häkchen', () => {
+  assert.equal(passtPendelFilter(null, 30, true, true), true);
+  assert.equal(passtPendelFilter(null, 30, true, false), false);
   assert.equal(passtPendelFilter(pendeln, 30, false), false);
   assert.equal(passtPendelFilter(pendeln, 35, false), true);
   assert.equal(passtPendelFilter(pendeln, null, true), true);

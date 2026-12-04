@@ -20,7 +20,8 @@ export function pendelText(p: Pendelzeit | null, remote: boolean): string | null
   return text + (p.stadt ? ` nach ${p.stadt}` : '');
 }
 
-export function passtPendelFilter(p: Pendelzeit | null, max: number | null, nurBekannt: boolean): boolean {
+export function passtPendelFilter(p: Pendelzeit | null, max: number | null, nurBekannt: boolean, remote = false): boolean {
+  if (remote) return true; // Remote-Stellen haben keine Pendelzeit und bleiben immer sichtbar
   const m = minutenVon(p);
   return m === null ? !nurBekannt : max === null || m <= max;
 }

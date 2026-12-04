@@ -26,7 +26,7 @@ exports.bearbeiten = ({ url, mode, claims, body, methode, jobs, loggen }) => {
   if (['/rest/v1/jobs', '/rest/v1/stellen_passung', '/rest/v1/rpc/pendel_stellen', '/rest/v1/rpc/ranking_pendel_stellen', '/rest/v1/rpc/ranking_stellen'].includes(p)) {
     if (p.includes('pendel_stellen') && mode.startsWith('pendel-rpcfehlt-')) return antwort({ code: 'PGRST202' }, 404);
     let rows = alle;
-    if (p.includes('pendel_stellen')) rows = rows.filter(j => { const t = zeit(j); return t ? body.p_max === null || t.minuten <= body.p_max : !body.p_nur_bekannt; });
+    if (p.includes('pendel_stellen')) rows = rows.filter(j => { const t = zeit(j); return j.remote || (t ? body.p_max === null || t.minuten <= body.p_max : !body.p_nur_bekannt); });
     const id = url.searchParams.get('id'); if (id?.startsWith('eq.')) rows = rows.filter(j => j.id === id.slice(3));
     if (id?.startsWith('neq.')) rows = rows.filter(j => j.id !== id.slice(4));
     if (url.searchParams.get('dublette_von')?.startsWith('eq.')) rows = [];
