@@ -7,7 +7,7 @@ Q522: Nutzer „Leg los damit“ auf Vorschlag paralleler Pendelzeit-Grundlagen.
 
 ## 2. Where We Are Right Now
 Drei autorisierte Grundlagen lokal gebaut: Task 1/036, Task 3 und reine Funktionen aus Task 5. Text-/Filter- und Schema-Prüfung unabhängig ohne Befund; Bürosuche nach Nachbesserung ebenfalls unabhängig ohne verbleibende notwendige Befunde. Kopierter Stand per SHA256 identisch zum geprüften Stand. Integrierte vollständige Python-/Websuiten, Typprüfung und isolierter Produktionsbau grün. SQL: vorhandene Migrationen 001–034 plus 035 aus Linksammlung auf neuer künstlicher lokaler Instanz angewendet, 036 zweimal, Probe grün, zwei manipulierte Gegenproben rot, danach erneut grün; Testserver gestoppt. Tests mit Zahlen nur im Agentenprotokoll.
-Noch keine öffentlichen Commits für diese Grundlagen; Dateien einzeln gestaged. Commit-Sicherung und Abschlussnachtrag folgen. Keine Integration nach entwurf-ui/main. Keine Live-Abfragen, neue Dienste/Pakete oder echten Daten. Task 2 bleibt unverändert geprüft.
+Lokal gesichert: Schema d6554b5, reine Text-/Filterfunktionen da05375. Bürosuche und Abschlussnachtrag folgen; alle Dateien einzeln gestaged. Keine Integration nach entwurf-ui/main. Keine Live-Abfragen, neue Dienste/Pakete oder echten Daten. Task 2 bleibt unverändert geprüft.
 
 ## 3. Files Being Worked On
 Task 1: supabase/migrations/036_pendelzeit.sql, web/tests/pendel-migration.test.ts, ggf. tests/sql/pendelzeit.sql. Task 3: scraper/standorte.py, tests/test_standorte.py, erfundene Fixtures. Text/Filter: web/lib/pendeln.ts, web/tests/pendeln.test.ts. Keine Änderungen an scraper/db.py/run.py oder Konto/Stellen/Filteroberfläche.
