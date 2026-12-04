@@ -6,6 +6,8 @@
 - Empfehlung Claude: Muster `**/.pruefung/wt-*/CLAUDE.md` in die Nutzer-Einstellungen `~/.claude/settings.json` (gilt egal, ob die Sitzung in „Jobsuche Website“ oder `jobradar-entwurf` startet); nach dem nächsten /clear Wirkung nachweisen.
 - Optionen: Nutzer-Einstellungen (empfohlen) / nur lokal im Projekt (`.claude/settings.local.json`, beide Startordner) / nicht einrichten.
 
+**Antwort auf Q530 im Wortlaut (Klick):** „Nutzer-Einstellungen (Recommended)“. Eingerichtet 2026-12-04 in `~/.claude/settings.json`; Wirkung nach dem nächsten /clear nachweisen (HANDOFF Schritt 1).
+
 ## Q529 – 2026-12-05 (Claude, Projekt-CLAUDE.md aufteilen)
 
 - Anlass: Recherche (code.claude.com `memory.md`): Anthropic empfiehlt unter 200 Zeilen je CLAUDE.md; `@import` lädt sofort mit und spart nichts. Projekt-CLAUDE.md ≈ 600 Zeilen ≈ 30.000 Token je Neustart.
