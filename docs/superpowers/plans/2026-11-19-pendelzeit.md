@@ -4,18 +4,26 @@
 
 **Goal:** ÖPNV-Pendelzeit ab der eigenen Haltestelle zu jedem Büro, angezeigt an jeder Stelle und als Filter, für ganz Deutschland.
 
-**Architecture:** Migration 026 (Standorte, Suchsperre, Start-Haltestelle, Pendelzeiten). Der tägliche Lauf (`scraper/run.py`, Workflow `taeglich.yml`) sucht fehlende Büros (`scraper/standorte.py`) und rechnet je Nutzer-Region mit RAPTOR auf einem Auszug des DELFI-Nahverkehrsfahrplans (`scraper/pendeln.py`, `scraper/raptor.py`). Die Website zeigt und filtert `pendelzeiten`.
+**Architecture:** Migration 036 (Standorte, Suchsperre, Start-Haltestelle, Pendelzeiten). Der tägliche Lauf (`scraper/run.py`, Workflow `taeglich.yml`) sucht fehlende Büros (`scraper/standorte.py`) und rechnet je Nutzer-Region mit RAPTOR auf einem Auszug des DELFI-Nahverkehrsfahrplans (`scraper/pendeln.py`, `scraper/raptor.py`). Die Website zeigt und filtert `pendelzeiten`.
 
 **Tech Stack:** Python 3 (nur Standardbibliothek + `requests`, keine neue Abhängigkeit), GitHub Actions Cache, Next.js 16, Supabase, pytest, `node --test`.
 
 **Spec:** `docs/superpowers/specs/2026-11-19-pendelzeit-design.md`
+
+## Vorgezogene Grundlagen – Q522, 04.12.2026
+
+Nutzer „Leg los damit“: Task 1 und Task 3 parallel sowie nur `pendelText`/`passtPendelFilter` aus Task 5. Separate Worktrees aus b733be4; Task 2 ist bereits gebaut/geprüft (32ecb78), wird nicht erneut gebaut. Nachtlauf-Schritt Task 4, Oberflächen-/API-Einbindung aus Task 5 und Task 6 bleiben offen. 035 ist für Linksammlung reserviert, Pendelzeit nutzt 036. Keine echten Abfragen/Läufe, keine Veröffentlichung/Live-Migration.
+
+Aktuelle Nominatim-Primärprüfung 04.12.: [Usage Policy](https://operations.osmfoundation.org/policies/nominatim/), [Search API](https://nominatim.org/release-docs/latest/api/Search/). Regelmäßige Skripte höchstens vier Anfragen/Minute, einzeln auf einer Maschine, Ergebnisse dauerhaft zwischengespeichert, Betreiber ohne Codeänderung wechselbar. Öffentlicher Dienst stark begrenzt; echter regelmäßiger Betrieb muss vor Integration gesondert abgenommen werden. Task 3 stellt einen lokalen privaten Cache bereit; dessen dauerhafte PRIVATE Bereitstellung über GitHub-Läufe und Einmaschinenbetrieb gehören zwingend zu Task 4. Keine öffentlichen Actions-Caches/Artefakte mit privaten Firmenabfragen.
+
+Sicherheitspräzisierung Task 1: Standort-/Suchdaten nur zu per `firma_sichtbar` sichtbaren Firmen lesen, Admin-Schreiben ebenfalls so eingeschränkt. `pendel_start` nur eigener Datensatz; berechnete `pendelzeiten` für Nutzer nur eigene Zeilen lesen, schreiben nur service_role (alleiniger Produzent ist Task 4).
 
 ## Global Constraints
 
 - Nach Phase 5 (Nr. 12): der Filter kommt in deren Filterleiste.
 - Codex nach `AGENTS.md` (kein `.env`, keine Live-DB, kein Push, Migration nicht einspielen, Protokoll, `Agent: Codex`).
 - Wohnadresse nie in einer Berechnung; Start = `pendel_start`.
-- Abrufe: Nominatim höchstens 1/s, User-Agent `scraper/http.py: USER_AGENT`, Ergebnisse dauerhaft gespeichert; Impressum nur Host von `companies.careers_url`, `robots.txt`, 1/s; Wikidata wie bestehende Wikidata-Abrufe; Fahrplan höchstens 1× im Monat.
+- Abrufe: Nominatim für wiederkehrende Skripte höchstens 4/Minute, User-Agent `scraper/http.py: USER_AGENT`, Ergebnisse dauerhaft gespeichert; Impressum nur Host von `companies.careers_url`, `robots.txt`, 1/s; Wikidata wie bestehende Wikidata-Abrufe; Fahrplan höchstens 1× im Monat.
 - Logs des öffentlichen Workflows nur Zahlen (Anzahl Standorte gefunden/nicht gefunden, Regionen, gerechnete Pendelzeiten, Laufzeit).
 - Werte fest: Region 80 km; Ankunft Dienstag bis 9:00, frühestens Abfahrt 6:00; Fußweg Luftlinie × 1,3 bei 4,5 km/h, höchstens 15 Min. zum Büro; Umsteige-Fußweg ≤ 400 m; Gesamt > 180 Min. → unbekannt; erneute Büro-Suche nach 90 Tagen; Namensähnlichkeit ≥ 0,8.
 - Texte wörtlich: „🚆 {m} Min. · {u} Umstieg(e)“, „ca. {m} Min.“, „Pendelzeit unbekannt“, „nach {Stadt}“ bei mehreren Städten, „Gerechnet für Dienstag, Ankunft bis 9:00; neue Werte ab der nächsten Nacht“, Filter „Pendelzeit höchstens“ mit 15/30/45/60/90 Min. und Häkchen „nur mit bekannter Pendelzeit“.
@@ -36,11 +44,11 @@
 - [ ] `https://download.gtfs.de/germany/nv_free/latest.zip`: ohne Konto ladbar? Lizenz (Seite gtfs.de, NVBW-Lizenzlink) und genaue Quellenangabe hier eintragen; Größe und Gültigkeitszeitraum notieren. Verlangt die Quelle ein Konto: Nutzer fragen (CLAUDE.md 10), Plan anpassen.
 - [ ] Nominatim-Nutzungsregeln und Wikidata-Abfrage (P159, P625, P6375) gegen die aktuelle offizielle Doku prüfen; Ergebnis in `docs/agenten-protokoll.md`.
 
-### Task 1: Migration 026
+### Task 1: Migration 036
 
-**Files:** Create `supabase/migrations/026_pendelzeit.sql`; Test `web/tests/pendel-migration.test.ts`
+**Files:** Create `supabase/migrations/036_pendelzeit.sql`; Test `web/tests/pendel-migration.test.ts`
 **Interfaces — Produces:** Tabellen genau wie im Design Abschnitt 1, dazu `pendel_haltestellen(id text pk, name text, ort text, lat double precision, lon double precision)` (füllt der Nachtlauf aus dem Fahrplan, `select` für `authenticated`). `firmen_standorte`, `firmen_standort_suche`: `select` für `authenticated`, schreiben nur `service_role` und Admin (`istAdmin`-Muster aus Migration 015); `pendel_start`, `pendelzeiten`: RLS `owner_id = auth.uid()`; alle: `revoke all … from anon`.
-- [ ] Step 1: Failing Regex-Test der SQL-Datei (Tabellen, Checks, Policies, revoke, kein `drop table`). Step 2: FAIL. Step 3: Migration (wiederholbar). Step 4: PASS. Step 5: Commit `Migration 026: Pendelzeit`.
+- [x] Step 1: Failing Regex-Test der SQL-Datei (Tabellen, Checks, Policies, revoke, kein `drop table`). Step 2: FAIL. Step 3: Migration (wiederholbar). Step 4: PASS. Step 5: Commit `Migration 036: Pendelzeit`.
 
 ### Task 2: Fahrplan-Auszug und RAPTOR
 
@@ -57,8 +65,8 @@
 
 **Files:** Create `scraper/standorte.py`; Test `tests/test_standorte.py` mit gespeicherten Antworten (`tests/fixtures/standorte/`: Nominatim-JSON, Impressum-HTML, Wikidata-JSON)
 **Interfaces — Produces:** `adresse_aus_anzeige(job: dict) -> str | None`; `suche_osm(firma: str, stadt: str, hole) -> Standort | None`; `suche_impressum(careers_url: str, stadt: str, hole) -> Standort | None`; `suche_wikidata(firma: str, stadt: str, hole) -> Standort | None`; `finde_buero(firma, stadt, job, careers_url, hole) -> Standort | None` (Reihenfolge Anzeige → OSM → Impressum → Wikidata); `Standort = dataclass(adresse, lat, lon, quelle, quelle_url)`; `faellige_suchen(db, regionen, heute) -> list[(firma, stadt)]` (nur in Region, nicht in den letzten 90 Tagen versucht).
-- [ ] Step 1: Failing tests: schema.org `streetAddress` → Quelle `anzeige`; Standortname „Munich – Arnulfstraße 19“ erkannt; OSM-Treffer „Beispiel GmbH“ für „Beispiel“ (Ähnlichkeit ohne Rechtsform) angenommen, „Beispielbau AG“ abgelehnt; Impressum Berlin für Stadt München → None (Review Focus 3); Wikidata gleiche Stadt → `wikidata`; Suchsperre 90 Tage; `robots.txt` verbietet `/impressum` → kein Abruf.
-- [ ] Step 2: FAIL. Step 3: implementieren mit `scraper/http.py` (1/s je Domain). Step 4: PASS. Step 5: Commit `Pendelzeit: Büroadressen finden`.
+- [x] Step 1: Failing tests: schema.org `streetAddress` → Quelle `anzeige`; Standortname „Munich – Arnulfstraße 19“ erkannt; OSM-Treffer „Beispiel GmbH“ für „Beispiel“ (Ähnlichkeit ohne Rechtsform) angenommen, „Beispielbau AG“ abgelehnt; Impressum Berlin für Stadt München → None (Review Focus 3); Wikidata gleiche Stadt → `wikidata`; Suchsperre 90 Tage; `robots.txt` verbietet `/impressum` → kein Abruf.
+- [x] Step 2: FAIL. Step 3: implementieren mit `scraper/http.py` (1/s je Domain). Step 4: PASS. Step 5: Commit `Pendelzeit: Büroadressen finden`.
 
 ### Task 4: Nachtlauf-Schritt Pendelzeiten
 
@@ -69,6 +77,8 @@
 
 ### Task 5: Website
 
+**04.12. Q522:** Nur `web/lib/pendeln.ts` und reine Funktionstests gebaut/geprüft. Oberfläche, Konto, API, Start-Auswahl und Aufrufer bleiben offen; dieser Task ist noch nicht abgeschlossen.
+
 **Files:** Modify `web/app/konto/page.tsx` + `web/app/konto/actions.ts` (Abschnitt „Pendeln“: Haltestellensuche, Fußweg), `web/app/stellen/page.tsx`, `web/app/stellen/[id]/page.tsx`, Filter-Dateien aus Phase 5 (`web/lib/filter*.ts`, `web/app/stellen/filter*.tsx`); Create `web/lib/pendeln.ts`, `web/app/api/haltestellen/route.ts`; Test `web/tests/pendeln.test.ts`
 **Interfaces — Produces:** `pendelText(p: {minuten: number|null; umstiege: number|null; ungefaehr: boolean; stadt: string|null} | null, remote: boolean): string | null`; `passtPendelFilter(p, max: number | null, nurBekannt: boolean): boolean`; `GET /api/haltestellen?q=` → bis 20 `{id, name, ort}` aus `pendel_haltestellen` (Task 1; Task 4 füllt sie).
 - [ ] Step 1: Failing tests: `pendelText` für (35,1) → „🚆 35 Min. · 1 Umstieg“, (35,2) → „· 2 Umstiege“, ungefähr → „ca. 35 Min.“, null → „Pendelzeit unbekannt“, remote → null, Stadt → „… nach Garching“; `passtPendelFilter` unbekannt + `nurBekannt=false` → true, mit `true` → false, 50 Min. bei max 45 → false; ohne Start-Haltestelle wird kein Filter angeboten (Review Focus 5).
@@ -77,4 +87,8 @@
 ### Task 6: Quellen, Datenschutz, Doku, Halt
 
 - [ ] Quellenangaben (Global Constraints) auf der Datenschutz-/Quellenseite; Datenschutz: „Deine Start-Haltestelle wird nur für die Pendelzeit genutzt und nicht weitergegeben.“; `docs/STATUS.md`, `docs/agenten-protokoll.md`, Warteschlange 🛑; `pytest`, `npm test`, `npm run build` grün; Commit `Pendelzeit: Quellen und Doku`.
-- [ ] 🛑 Halt: Nutzer spielt Migration 026 ein und trägt auf der Konto-Seite seine Haltestelle ein. Claude startet den Lauf von Hand, prüft Laufzeit (Log), Trefferquote der Büro-Suche und 5 Pendelzeiten gegen die MVV-Auskunft (± 10 Min.).
+- [ ] 🛑 Halt: Nutzer spielt Migration 036 ein und trägt auf der Konto-Seite seine Haltestelle ein. Claude startet den Lauf von Hand, prüft Laufzeit (Log), Trefferquote der Büro-Suche und 5 Pendelzeiten gegen die MVV-Auskunft (± 10 Min.).
+
+## Task-3-Integrationsvertrag (04.12., vorgezogener Baustein)
+
+`faellige_suchen(db, regionen, heute)` liest `db.standort_kandidaten()` (firma, stadt, lat/lon des Stadtmittelpunkts), `db.standorte()` (firma, stadt), `db.standort_suchen()` (firma, stadt, versucht_am); Regionen sind (lat,lon)-Mittelpunkte. Diese Methoden werden erst in Task 4 an die echte DB angeschlossen. Keine versteckte externe Stadt-Geokodierung. Ein gemeinsamer `Abruf` pro Lauf, eigener privater dauerhafter Cache-Pfad (`.pruefung/nominatim.sqlite` als Standard; `NOMINATIM_URL` für Betreiberwechsel). Positive Ergebnisse bleiben gespeichert, leere Ergebnisse nach 90 Tagen erneuerbar, transiente Fehler werden nicht als Leerergebnis gespeichert. Reguläre Textkörper-/Personalanschriften werden nicht als Arbeitsort gewertet; nur strukturierte jobLocation-Adressen bzw. ein belegtes Ortsfeld mit Straße. Sitemap-Adapter verwirft strukturierte Adressen bisher; Weiterreichen ist Aufgabe der späteren Einbindung. Kein tatsächlicher Anbieterbetrieb geprüft.

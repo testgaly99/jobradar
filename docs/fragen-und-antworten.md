@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q522 – 2026-12-04 (Codex, vorgezogene Pendelzeit-Grundlagen)
+
+Nutzer auf Parallelitätsvorschlag im Wortlaut: „Leg los damit“. Damit Tasks 1/3 und reine Text-/Filterfunktionen aus Task 5 im Plan Pendelzeit vorgezogen freigegeben, in getrennten Arbeitsverzeichnissen, nur lokale synthetische Prüfungen. Migration 036, 035 bleibt Linksammlung. Task 4 und Oberflächenintegration bleiben offen; keine Live-Freigabe. Details der Anfrage/Empfehlung im Hauptcheckout-Fragenprotokoll.
+
+
 ## Q412 – 2026-12-02 (Claude)
 
 - **Q412** Nutzer im Wortlaut: „Was ist das nächste Arbeitspaket?“ Frage: Womit anfangen? Optionen: „Workday/SmartRecruiters (Recommended)“ / „MWG-Durchsicht nachholen“ / „Nr. 14 abnehmen“. Antwort: „Workday/SmartRecruiters (Recommended)“. Claude prüft beide Systeme für 11a erneut unabhängig (nur gehostete Websuche, keine Nutzer-IP, kein Absenden); Ergebnis in `docs/bewerben-formularpruefung-2026-11-30.md`.

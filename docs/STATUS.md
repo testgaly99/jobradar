@@ -1,5 +1,12 @@
 # STATUS
 
+## Pendelzeit-Grundlagen vorgezogen – Q522, 04.12.2026
+
+Nutzer „Leg los damit“: Task 1 (Migration **036**), Task 3 (isolierte Bürosuche) und reine Text-/Filterfunktionen aus Task 5 werden getrennt gebaut. Task 2 (DELFI/RAPTOR) bleibt bereits geprüft. Die Grundlagen liegen im separaten Worktree `.pruefung/wt-pendel-basis`, Zweig `pendel-basis-codex`, aus b733be4; Claudes uncommittete Phase-5-Dateien im Hauptcheckout bleiben unangetastet.
+
+Schema und Text-/Filterfunktionen gebaut und unabhängig ohne Befund geprüft; lokale echte PostgreSQL-Rechte-/Werteprüfung mit künstlichen Daten grün, manipulierte Gegenproben rot. Bürosuche nach Nachbesserung ebenfalls unabhängig geprüft, integrierte Offline-Suiten und Produktionsbau grün. Aktuelle Abrufregeln, Cache-Privatsphäre und Schema-Rechte im Plan/Design dokumentiert. **Nächster Schritt:** Grundlagen lokal sichern; Claude prüft die Codex-Änderungen vor Übernahme in `entwurf-ui`. Nachtlauf-Anbindung (Task 4), Haltestellen-API und Oberfläche aus Task 5 bleiben offen; keine Live-Migration oder Veröffentlichung durch diese Freigabe. Migration 036 erst zusammen mit der späteren Einbindung und gesondertem Einspielauftrag.
+
+
 ## Phase 5 Task 8 (Doku) – 04.12.2026
 
 Phase 5 ist **gebaut (lokal, `entwurf-ui`), nicht eingespielt, nicht veröffentlicht**. Offener Nutzer-Punkt: To-do 64 (Migration 033 erst nach Veröffentlichung). Browser-Klicktest: Ergebnis folgt (Claude trägt nach). Zurückgestellte kleine Funde aus Task 6/7 (offen, klein):
