@@ -89,7 +89,7 @@ test("bewerbungenCsv: eine Zeile, Status deutsch, Aggregation, Dokumentnamen", (
   assert.ok(z[1].includes(";x, y;"));
   assert.ok(z[1].endsWith(";Anna (HR) | Bob, b@x.de;08.11.2026 10:00 Tel | 09.11.2026 10:00 Video – Chef"));
   assert.ok(!z[1].includes("Fremd"));
-  assert.equal(z[1].split(";").length === 36, true);
+  assert.equal(z[1].split(";").length, 37); // inkl. „Antwort bis“ (11c)
 });
 
 test("leerer Export: Kopfzeile bleibt", () => {
