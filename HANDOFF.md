@@ -16,8 +16,7 @@ Nutzer: „Bereite den clear Befehl vor und bereite alles so vor, dass Codex ohn
 
 **B. Linksammlung Task 1 (Migration 035): ✅ gebaut, Commit 286c3ed im Worktree `.pruefung/wt-linksammlung`, Bericht gelesen (19:15)**
 - Probe rot ohne 035, grün mit 035 (zweimal), Gegenprobe rot. Suite im Worktree 1474/5 übersprungen; das ist der Stand von `main`, kein Fehler.
-- **LÄUFT: Task-Prüfung (Claude-Helfer Sonnet), Ergebnis NICHT gelesen** → `.pruefung/wt-linksammlung/.superpowers/sdd/2026-12-04-linksammlung-pruefung/task-1-review.md`. Fehlt die Datei: Prüfung neu starten mit Paket `…/review-433b6d9..286c3ed.diff`, Brief `…/task-1-brief.md`, Bericht `…/task-1-report.md`.
-- „Approved“ → Task 2 darf starten (Codex Nr. 15 oder Claude). „Needs fixes“ → Claude lässt nachbessern, erst danach Task 2.
+- ✅ Task-Prüfung (Sonnet) gelesen 19:25: **Approved**, 0 Critical/Important, 4 Minor im Ledger (für die Abschlussprüfung). **Task 2 darf starten** (Codex Nr. 15 nach „okay“, oder Claude).
 
 **C. Weiterarbeit**
 - **Codex:** `docs/codex-warteschlange.md` **Nr. 15** (neu, oberster offener Eintrag) = Linksammlung ab Task 2 im Worktree. Dort steht die genaue Startprüfung, die verbindlichen Rulings 1–4 (Fortschrittsbuch `progress.md`) und die Halte-Punkte (🛑 nach Task 4 und Task 9). Wie immer erst nach „okay“ des Nutzers. Nr. 12a (Pendelzeit) ist aktualisiert: Task 2 fertig, Migration wird 036.
