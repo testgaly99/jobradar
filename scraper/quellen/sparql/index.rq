@@ -1,6 +1,9 @@
 # Aktuelle Mitglieder eines Börsenindex (Wikidata, CC0). Platzhalter {INDEX}: wd:Q155718 DAX, wd:Q595622 MDAX,
 # wd:Q448445 SDAX, wd:Q378967 TecDAX. Nur Einträge ohne Enddatum und nur Unternehmen (filtert Unterindizes wie DivDAX).
+# Börsenwerte (P2226) als „Datum;Wert;Währung|…“; den neuesten wählt wikidata.index_mit_rang (Q492).
 SELECT ?firma ?name ?website (MAX(?ma) AS ?mitarbeitende)
+       (GROUP_CONCAT(DISTINCT CONCAT(COALESCE(STR(?bwzeit), ""), ";", COALESCE(STR(?bwwert), ""), ";",
+          COALESCE(STRAFTER(STR(?bweinheit), "entity/"), "")); separator="|") AS ?boersenwerte)
        (GROUP_CONCAT(DISTINCT STRAFTER(STR(?branche), "entity/"); separator="|") AS ?branchen)
        (SAMPLE(?sitzname) AS ?hauptsitz) WHERE {
   ?firma p:P361 ?st . ?st ps:P361 {INDEX} .
@@ -8,6 +11,8 @@ SELECT ?firma ?name ?website (MAX(?ma) AS ?mitarbeitende)
   ?firma wdt:P31/wdt:P279* wd:Q4830453 .
   OPTIONAL { ?firma wdt:P856 ?website }
   OPTIONAL { ?firma wdt:P1128 ?ma }
+  OPTIONAL { ?firma p:P2226 ?bw . ?bw psv:P2226 ?bwv . ?bwv wikibase:quantityAmount ?bwwert ; wikibase:quantityUnit ?bweinheit .
+             FILTER NOT EXISTS { ?bw wikibase:rank wikibase:DeprecatedRank } OPTIONAL { ?bw pq:P585 ?bwzeit } }
   OPTIONAL { ?firma wdt:P452 ?branche }
   OPTIONAL { ?firma wdt:P159 ?sitz . ?sitz rdfs:label ?sitzname FILTER(lang(?sitzname) = "de") }
   ?firma rdfs:label ?name FILTER(lang(?name) = "de")

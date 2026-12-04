@@ -50,7 +50,7 @@ QUELLEN = {'scoreboard-world': (SCOREBOARD_URL, _scoreboard), 'epa-patente': (EP
            'top200-arbeitgeber': (_url(wikidata.vorlage('arbeitgeber')), _arbeitgeber)}
 for _liste, _q in [('dax', 'Q155718'), ('mdax', 'Q595622'), ('sdax', 'Q448445'), ('tecdax', 'Q378967')]:
     QUELLEN[_liste] = (_url(wikidata.vorlage('index').replace('{INDEX}', 'wd:' + _q)),
-                       lambda b, liste=_liste: wikidata.lies(json.loads(b), liste))
+                       lambda b, liste=_liste: wikidata.index_mit_rang(json.loads(b), liste))
 
 
 def lies_json(pfad, standard):

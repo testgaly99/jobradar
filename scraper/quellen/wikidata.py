@@ -13,7 +13,8 @@ ENDPUNKT = 'https://qlever.dev/api/wikidata'
 PRAEFIXE = ''.join(f'PREFIX {k}: <{v}>\n' for k, v in {
     'wd': 'http://www.wikidata.org/entity/', 'wdt': 'http://www.wikidata.org/prop/direct/',
     'p': 'http://www.wikidata.org/prop/', 'ps': 'http://www.wikidata.org/prop/statement/',
-    'pq': 'http://www.wikidata.org/prop/qualifier/', 'rdfs': 'http://www.w3.org/2000/01/rdf-schema#',
+    'pq': 'http://www.wikidata.org/prop/qualifier/', 'psv': 'http://www.wikidata.org/prop/statement/value/',
+    'wikibase': 'http://wikiba.se/ontology#', 'rdfs': 'http://www.w3.org/2000/01/rdf-schema#',
     'skos': 'http://www.w3.org/2004/02/skos/core#'}.items())
 _RECHTSFORM = re.compile(r'[\s,]+(?:AG|SE|GmbH|KGaA|Inc\.?|Ltd\.?|Corp\.?|PLC|S\.?\s?A\.?|N\.?\s?V\.?)$', re.I)
 LAENDER = {'DE': 'Q183', 'US': 'Q30', 'GB': 'Q145', 'UK': 'Q145', 'FR': 'Q142',
@@ -56,6 +57,31 @@ def lies(antwort, liste_id='dax'):
             k[feld] = sorted(set(k.get(feld, [])) | {s.rsplit('/', 1)[-1] for s in re.split(r'[|\s]+', z.get(feld, '')) if s})
         k['branche_wd'] = k['branchen'][0] if k['branchen'] else None
     return list(firmen.values())
+
+
+# shortcut: fester Kurs nur für Euro und US-Dollar (reicht für die Reihenfolge), andere Währungen bleiben ohne Platz;
+# genauer erst mit einer offenen Kursquelle.
+EUR_JE_EINHEIT = {'Q4916': 1.0, 'Q4917': 0.92}
+
+
+def _boersenwert(text):
+    """Neuester Börsenwert in Euro aus „Datum;Wert;Währung|…“ (Einträge ohne Datum zählen als älteste)."""
+    werte = []
+    for teil in (text or '').split('|'):
+        zeit, wert, einheit = (teil.split(';') + ['', '', ''])[:3]
+        if wert and einheit in EUR_JE_EINHEIT:
+            werte.append((zeit, float(wert) * EUR_JE_EINHEIT[einheit]))
+    return max(werte)[1] if werte else None
+
+
+def index_mit_rang(antwort, liste_id):
+    """Indexmitglieder mit Platz nach Börsenwert (Q492): Platz 1 = höchster Wert, ohne Wert kein Platz."""
+    firmen = lies(antwort, liste_id)
+    werte = {z['firma'].rsplit('/', 1)[-1]: _boersenwert(z.get('boersenwerte')) for z in _rows(antwort)}
+    mit_wert = sorted((k for k in firmen if werte.get(k['wikidata_id'])), key=lambda k: (-werte[k['wikidata_id']], k['name']))
+    for rang, k in enumerate(mit_wert, 1):
+        k['rang'] = rang
+    return firmen
 
 
 def top_arbeitgeber(antwort, ausschluss, anzahl=200):
