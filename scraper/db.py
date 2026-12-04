@@ -519,7 +519,17 @@ def setze_einrichtung(name, felder):
     patch={k:v for k,v in felder.items() if k in erlaubt}
     if 'aktiv' in patch:
         patch['aktiv']=patch['aktiv'] in ('ja',True)
-    _req('PATCH','companies',params={'name':'eq.'+name,'herkunft':'neq.datei'},json=patch)
+    if 'wikidata_id' in patch:
+        patch['wikidata_id']=patch['wikidata_id'] or None  # '' ist nicht null: verletzte companies_wikidata_id_unique
+    params={'name':'eq.'+name,'herkunft':'neq.datei'}
+    try:
+        _req('PATCH','companies',params=params,json=patch)
+    except DatenbankFehler as e:
+        # Wikidata-ID gehört schon einer anderen Firma (wie sync_companies): ohne sie speichern statt den Lauf zu kippen
+        if e.code!='23505' or not patch.get('wikidata_id'):
+            raise
+        patch.pop('wikidata_id')
+        _req('PATCH','companies',params=params,json=patch)
 
 
 def sync_companies(firmen):

@@ -359,3 +359,29 @@ def test_mehrere_regionale_sitemaps_deutsche_zuerst():
               'https://careers.firma.example/africa/ar/job/X1/Mudir': _jp()}
     r = e.richte_ein(firma(), holen=_web(seiten), adapter=PROBE)
     assert r['ats_id'].startswith('https://careers.firma.example/de/de/sitemap.xml')
+
+
+def test_speicherfehler_einer_firma_kippt_die_einrichtung_nicht(tmp_path, monkeypatch):
+    # Nachtlauf 03.12.: ein 409 bei einer Handlisten-Firma brach die ganze Nacht ab. Jetzt: Firma überspringen, Rest weiter.
+    from scraper import db
+    from scraper.fehler import DatenbankFehler
+    from scraper.ranglisten_holen import schreibe_firmen
+    schreibe_firmen(tmp_path / 'companies.csv', [dict(name='Datei AG', website='https://datei.example', status='offen')])
+    datenbank = [dict(name='Kaputt GmbH', website='', status='offen', status_grund=''),
+                 dict(name='Gut GmbH', website='', status='offen', status_grund='')]
+    monkeypatch.setattr(db, 'db_firmen', lambda status=None: [dict(f) for f in datenbank])
+    gesetzt = []
+
+    def setzen(name, felder):
+        if name == 'Kaputt GmbH':
+            raise DatenbankFehler('PATCH', 'companies', 409, '23505')
+        gesetzt.append(name)
+    monkeypatch.setattr(db, 'setze_einrichtung', setzen)
+    reihenfolge = []
+    monkeypatch.setattr(e, 'richte_ein', lambda f: reihenfolge.append(f['name']) or dict(f, status='aktiv', aktiv='ja', status_grund=''))
+    finden = lambda namen: {n: {'website': 'https://' + n[:4].lower() + '.example', 'wikidata_id': 'Q' + str(len(n))} for n in namen}
+    e.lauf(tmp_path, finden=finden)
+    assert 'Gut GmbH' in gesetzt and 'Datei AG' in reihenfolge  # Rest der Nacht läuft weiter
+    monkeypatch.setattr(db, 'setze_einrichtung', lambda *a: (_ for _ in ()).throw(DatenbankFehler('PATCH', 'companies', 503)))
+    with pytest.raises(DatenbankFehler):  # Ausfall der Datenbank bleibt ein Abbruch
+        e.lauf(tmp_path, finden=finden)
