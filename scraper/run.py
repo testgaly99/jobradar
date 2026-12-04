@@ -340,7 +340,7 @@ def lauf(heute, datenordner="data"):
             ausgaben.append((pfad, a))
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
-    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None

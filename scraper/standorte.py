@@ -1,7 +1,7 @@
 """Öffentliche Büroadressen finden; unbekannt ist besser als ein fremdes Büro.
 
-Noch kein Nachtlauf-Einstieg. Task 4 muss öffentliche Kandidaten liefern und den
-privaten SQLite-Cache über Läufe erhalten; niemals in öffentliche Actions-Caches.
+Der private Pendellauf liefert öffentliche Geschäftsadressen als Kandidaten und
+erhält den SQLite-Cache privat über Läufe; niemals in öffentliche Actions-Caches.
 """
 from dataclasses import dataclass
 from datetime import date

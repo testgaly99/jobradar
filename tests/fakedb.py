@@ -72,6 +72,8 @@ class FakeDB:
                 if self.ohne_deutsch:
                     assert "deutsch_stufe" not in z
                 self.t[pfad].setdefault(z[key], {}).update(z)  # merge wie PostgREST
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "arbeitsorte":
+            return []  # Migration 036 vorhanden
         elif method == "GET" and pfad == "jobs" and params.get("select") == "deutsch_stufe":
             if self.ohne_deutsch:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.deutsch_stufe does not exist")
