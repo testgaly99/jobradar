@@ -103,6 +103,8 @@
 - **Q502** (04.12.) Paket A: Plan `docs/superpowers/plans/2026-12-04-verworfene-sitemap-seiten.md` umsetzen – Optionen „Selbst, Prüfung am Ende (Empfohlen)“ / „Helfer je Schritt“ / „Erst Plan selbst lesen“. Antwort: „Helfer je Schritt“ (= Plan freigegeben, subagent-driven).
 - **Q503** (04.12.) Paket A fertig geprüft (Endprüfung + Nachprüfung sauber): Zweig `live-verworfene` hochladen + PR nach main? Optionen „Ja, hochladen + PR (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, hochladen + PR (Empfohlen)“.
 - **Q504** (04.12.) PR Paket A bei grüner CI selbst mergen? Optionen „Ja, bei Grün mergen (Empfohlen)“ / „Erst nach Rückfrage“. Antwort: „Ja, bei Grün mergen (Empfohlen)“.
+- Nutzer (04.12., nach /clear): „Was kannst du sonst noch abarbeiten?“
+- **Q505** (04.12.) Was parallel zum laufenden Klicktest? Optionen „Doku 11b/11c (Empfohlen)“ / „Groq-Probe vorlegen“ / „Phase 5 Task 6/7 beginnen“ / „Nichts, nur warten“. Antwort: „Doku 11b/11c (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 

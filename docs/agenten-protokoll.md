@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 nachmittags (nach /clear) – Claude – Klicktest Lauf 2, Doku 11b/11c
+- Klicktest `pruefe.cjs --browser --python …Python312` Lauf 2 (Stand 743b1c9 + Testkorrektur `persoenlich.py`): exit 0, 12/12 Fälle 1280px und 12/12 Fälle 390px, darunter „11b Kästen nach Status, Alle Felder zeigen, Stellenkopf mit ✎“ und „Kommentar“ nach `reload` (390px-Restpunkt damit erledigt).
+- Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 679/679; `tsc --noEmit` ohne Fehler; `python -B -m pytest -q` → 1612 bestanden, 5 übersprungen.
+- P50: `node werkzeuge/modern_web_guidance.mjs retrieve search-hidden-content` gelesen; ✎ (`stellenkopf.tsx`: aria-expanded + aria-controls + hidden) und Kästen-Umschalter (`kaesten-umschalter.tsx`: aria-expanded, CSS display:none) passen; `hidden="until-found"` bewusst nicht, weil nur Eingabefelder verborgen sind, deren Inhalt darüber als Text steht. Keine Codeänderung.
+- Nicht geprüft: Migration 031/032 live (🛑 Nutzer), Wegwerf-Konto-Prüfung 11c (Anzeige, „Erledigt“, Einstellung „aus“, Digest-Testlauf ohne Senden) erst nach 032.
+
 ## 2026-12-04 nachmittags – Claude – Merge main → entwurf-ui (ff2935b), 11c Testfix (109fa1b), Konto „Erinnerungen“ (743b1c9)
 - Merge: 5 Konflikte (run.py, fakedb.py, test_run.py, utilitaer.css, listen-import.ts), Auflösung siehe Commit-Text. Danach `python -m pytest -q` → 1612 bestanden, 5 übersprungen; `tsc --noEmit` ohne Fehler; Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 669/679 (10 rot = bekannte WIP-Tests 11c, nicht durch den Merge).
 - Testfix 109fa1b: Gehalt-Allowlist 7 Felder, Export 37 Spalten, Attrappe `@/lib/erinnerungen` in `offline-sperre.test.ts`/`zug.test.ts` → Web 679/679.
