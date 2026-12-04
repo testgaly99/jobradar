@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 – Claude – Phase 5 Task 8 (Doku und Halt)
+- Doku zu Phase 5 in STATUS (To-do 64, zurückgestellte kleine Funde Task 6/7), ENTSCHEIDUNGEN, phasen-vorarbeit und Warteschlange Nr. 12 (🛑) ergänzt; keine Migration, kein Netz, kein Live-Lauf.
+- Von Claude selbst ausgeführt (Controller-Prüfung 04.12. 15:25): Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 695/695; `tsc --noEmit` ohne Fehler; Python 1635 bestanden, 5 übersprungen.
+- Browser-Klicktest: Ergebnis folgt (Claude trägt nach).
+- Nicht geprüft: echte DB (033 nicht live), Live-Stichproben je Filter, Handy-Breite.
+
 ## 2026-12-04 ~14:10–15:30 – Claude (Helfer Sonnet/Opus) – Spuren A–D (Q510)
 - Codex-Prüfung beim Sitzungsstart nachgeholt: `git log --all --since=2026-12-01 --grep "Agent: Codex"` → keine neuen Codex-Commits, kein Prüfvermerk nötig.
 - **A Phase 5 Task 6** (6e2677a + Fix 959a402): Review Sonnet → 3 Important (033-Rückfall bei jedem Fehler, Verwechslung mit Deutsch-Rückfall 013, doppelte Abfrage) behoben, Nachprüfung sauber. **Task 7** (4988a5f): Review Opus → approved, 0 Critical/Important, 7 Minor (Ledger `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`). Von Claude selbst ausgeführt (Stand 4988a5f): Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 695/695; `tsc --noEmit` ohne Fehler. Isolierter Bau `pruefe.cjs` nur laut Helfer bestanden; **Browser-Klicktest nicht gelaufen**.

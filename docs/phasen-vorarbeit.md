@@ -59,6 +59,8 @@ Bereits beschlossen (CLAUDE.md 4.7): Mail nur von Domains laufender Bewerbungen;
 
 ## Phase 5: Datenlage für zusätzliche Filter
 
+**Stand 2026-12-04:** gebaut (lokal, `entwurf-ui`), Migration 033 nicht eingespielt, nichts veröffentlicht; Dokumentation Task 8. Die Tabelle unten ist die ursprüngliche Datenlage vor dem Bau.
+
 **Nutzerwünsche für Phase 5 (2026-11-19, Q79):** „Ich möchte auf der Website in den Filtern auch Firmen ausschließen können. Außerdem möchte ich frühere Suchen speichern können“ (= Sperrliste für Firmen und gespeicherte Suchprofile, CLAUDE.md 4.1).
 
 | Kriterium | Im Code/Schema | Fehlt noch |
