@@ -3,7 +3,7 @@
 ## 2026-12-04 – Claude – Phase 5 Task 8 (Doku und Halt)
 - Doku zu Phase 5 in STATUS (To-do 64, zurückgestellte kleine Funde Task 6/7), ENTSCHEIDUNGEN, phasen-vorarbeit und Warteschlange Nr. 12 (🛑) ergänzt; keine Migration, kein Netz, kein Live-Lauf.
 - Von Claude selbst ausgeführt (Controller-Prüfung 04.12. 15:25): Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 695/695; `tsc --noEmit` ohne Fehler; Python 1635 bestanden, 5 übersprungen.
-- Browser-Klicktest: Ergebnis folgt (Claude trägt nach).
+- Browser-Klicktest `pruefe.cjs --browser` (Claude, 04.12. nach /clear, Stand c8972bd): exit 0, alle Fälle OK bei 1280/390. **Grenze:** Die Klickfälle decken die neuen Phase-5-Oberflächen (Filtergruppen, Sperrliste, Synonyme, gespeicherte Suchen, Mein Abschluss) nicht ab; sie belegen nur, dass bestehende Abläufe weiter laufen.
 - Nicht geprüft: echte DB (033 nicht live), Live-Stichproben je Filter, Handy-Breite.
 
 ## 2026-12-04 ~14:10–15:30 – Claude (Helfer Sonnet/Opus) – Spuren A–D (Q510)
