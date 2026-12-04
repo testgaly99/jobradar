@@ -1,5 +1,20 @@
 # Projektweite Fragen und Antworten
 
+## Q527/Q528 – 2026-12-05 (Claude, selbstständiger arbeiten)
+
+- Nutzerwunsch im Wortlaut: „Können wir uns etwas ausdenken, damit ich dich nicht immer aufs neue anweisen muss, mehrere Aufgaben parallel zu übernehmen? Es geht mir eigenlich nur darum, dass du autonomer arbeiten kannst ohne dauernd so viel Input von mir zu brauchen. Ich bin noch nicht sicher, wie wir das machen wollen, aber schlag was vor“
+- Claudes Vorschlag: feste Regel in CLAUDE.md – standardmäßig durcharbeiten, Unabhängiges selbst parallel starten, feste Stopp-Liste (Hochladen/Merge/Migration live/echte Läufe/Kosten, Halte-Punkte, sichtbare Entscheidungen), Fragen gesammelt; optional `/loop`, `fewer-permission-prompts`.
+- Q527 Klickfrage: Wie weit ohne Nachfrage nach Paket-Halt? Optionen: „Nächstes Paket lokal (Recommended)“ / „Nur innerhalb eines Pakets“ / „Auch neue Pläne vorbereiten“. **Antwort im Wortlaut:** „Nächstes Paket lokal (Recommended)“.
+- Q528 Klickfrage: Wie sollen Entscheidungsfragen kommen? Optionen: „Gesammelt am Ende (Recommended)“ / „Sofort wie bisher“. **Antwort im Wortlaut:** „Gesammelt am Ende (Recommended)“.
+- Umsetzung: CLAUDE.md Abschnitt 7 „Selbstständig arbeiten“; Memory `unterbrechung-nachfragen` angepasst (festhalten ja, „Weitermachen?“ bei freigegebener Arbeit nein).
+
+## Q526 – 2026-12-05 (Claude, Remote bei „nur bekannte Pendelzeit“)
+
+- Anlass: Abschlussprüfung Pendelzeit, Befund M4 (Remote-Stellen haben keine Zeile in `pendelzeiten` und verschwinden beim Häkchen „nur bekannte Pendelzeit“, bei „höchstens N Min.“ bleiben sie sichtbar; Design schweigt).
+- Klickfrage: Remote-Stellen beim Häkchen weiter anzeigen? Optionen: „Remote bleibt sichtbar (Recommended)“ / „Remote ausblenden“.
+
+**Antwort auf Q526 im Wortlaut:** „Remote bleibt sichtbar (Recommended)“. Umsetzung im laufenden Korrektur-Helfer (036 `pendel_passt`, `web/lib/pendeln.ts`, Attrappe, Test).
+
 ## Q525 – 2026-12-05 (Claude, Obergrenze HANDOFF)
 
 - Nutzerfrage im Wortlaut: „Macht es Sinn, den Handoff generell bei einer bestimmten Token Grenze zu cappen?“

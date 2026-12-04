@@ -15,7 +15,9 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 - ✅ Browserlauf 3 (05.12.): alle Fälle 1280 und 390 px OK, exit 0 (Log `.pruefung/wt-pendel-anbindung/.pruefung/claude-browser-3.log`). Python/Web/tsc vor dem Fix grün (Zahlen Agentenprotokoll).
 - ✅ Abschlussprüfung (Opus, nur lesend, 5ab5f3c..828c6a2): **„Mit Korrekturen“**, 0 Critical. Sicherheit/Datenschutz 036 solide. Important (von Claude im Code bestätigt): **I1** `pendel_stellen` filtert Status nicht → liest alle Stellen; **I2** RAPTOR je Büro statt je Start (Laufzeit); **I3** Haltestellen-Katalog nimmt Elternstationen/unbediente Steige → still alles „unbekannt“. Minor: M4 Remote-Stellen fallen bei „nur bekannte Pendelzeit“ raus (**Nutzerfrage offen**); M5 Datenschutztext ohne Impressum-Abruf; M6 Haltestellensuche ohne Index/Dubletten (STATUS-Notiz); M7 Worktree-HANDOFF ist Codex-Fassung → beim Übernehmen `entwurf-ui`-HANDOFF behalten; M8 `arbeitsorte` nur bei neuen/geänderten Stellen (STATUS-Notiz); M9 Stellenseite zeigt Bürobereich trotz Ladefehler.
 - **LÄUFT (Ergebnis NICHT gelesen):** Sonnet-Helfer setzt I1, I2, I3, M5, M9 im Worktree um (getrennte Commits nach aad109c, Python-Suite, `npm test`, tsc, SQL-Probe falls offline möglich). Fertig = neue Commits + Bericht. Fehlt er nach Abbruch: Commits nach aad109c prüfen, Rest mit gleichem Auftrag neu starten (Befundtexte oben).
-- **LÄUFT (Ergebnis NICHT gelesen):** Opus-Prüfung (nur lesend) des privaten Workflows `jobradar-privat/.github/workflows/pendelzeiten.yml` (untracked, von Codex): Datenschutz, Cache, Rechte, Nebenläufigkeit. Fehlt das Ergebnis: neu starten.
+- Q526 „Remote bleibt sichtbar“ (M4) dem Sonnet-Helfer als Zusatzauftrag geschickt (eigener Commit).
+- ✅ Privater Workflow `pendelzeiten.yml` geprüft (Opus, kein Datenleck) und von Claude korrigiert (uncommittet, Details STATUS P64). **Erst committen, wenn Pendel-Code auf öffentlichem `main` und 036 live.**
+- ✅ Q527/Q528: Regel „Selbstständig arbeiten“ in CLAUDE.md Abschnitt 7 (nächstes Paket mit freigegebenem Plan lokal bauen; Fragen gesammelt am Rundenende).
 
 **Andere Spuren:**
 - **Linksammlung Nr. 15:** Codex Task 2–4 gebaut (3be1eb7, fa1cc16 im Worktree `.pruefung/wt-linksammlung`, Zweig `linksammlung`; privat 8c3827a, nicht gepusht), Claude-Codeprüfung ohne Befund (STATUS P62). 🛑 **Halt B:** Push/Merge im privaten Repo + Migration 035 live nur durch Nutzer, dann Claude-Prüfung. Teil C nicht begonnen (🛑 Halt C nach Task 9). Ledger: `.pruefung/wt-linksammlung/.superpowers/sdd/2026-12-04-linksammlung-pruefung/progress.md`.
@@ -66,8 +68,8 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 ## 6. What Comes Next
 
 1. **Sonnet-Helfer-Bericht lesen**, Commits und Testzahlen selbst nachprüfen (Python-Suite, `npm test`, tsc; Browserlauf erneut, da Website-Dateien geändert). Danach EINE Nachprüfung der Korrekturen (Paket ab aad109c), Befunde M6/M8 als STATUS-Notizen.
-2. **Workflow-Prüfung lesen**, ggf. korrigieren (im privaten Repo, uncommittet lassen bis Klick-OK).
-3. Klickfrage M4 an den Nutzer; Umsetzung je Antwort.
+2. (erledigt: Workflow-Prüfung + Korrektur, M4-Frage beantwortet)
+3. Danach laut Regel „Selbstständig arbeiten“ nächstes Paket der Warteschlange mit freigegebenem Plan lokal (Warteschlange prüfen; Linksammlung Teil C erst nach Halt B).
 4. Doku: Agentenprotokoll (Testzahlen), STATUS P62 nachführen, Warteschlange Nr. 12a → „🛑 wartet auf Nutzer (036 + Haltestelle)“, ENTSCHEIDUNGEN, Graphify aktualisieren (`docs/graphify.md`).
 5. Klickfragen: Pendel-Zweig in `entwurf-ui` übernehmen (Konflikt HANDOFF.md: `entwurf-ui`-Fassung behalten, M7)? Privaten Workflow committen (vor Push dort `git pull --rebase`, siehe unten)?
 6. 🛑 Halt Task 6: 036 live + Haltestelle eintragen nur durch Nutzer, danach Claude-Live-Prüfung (Lauf, Büro-Trefferquote, 5 Zeiten gegen MVV-Auskunft ± 10 Min.).
