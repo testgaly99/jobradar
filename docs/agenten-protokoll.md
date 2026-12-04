@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 ~23:50 (nach /clear) – Claude – Pendel-Tests nachgefahren, CLAUDE.md aufgeteilt (Q529)
+- Worktree `.pruefung/wt-pendel-anbindung` (36a96f9), selbst ausgeführt: `python -m pytest -q -p no:cacheprovider --basetemp .pruefung/pt-claude` → 1701 bestanden, 5 übersprungen, 27 Subtests; in `web/` `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 712/712; `tsc --noEmit` ohne Ausgabe. Deckt sich mit der Helfer-Meldung.
+- 8ed7527: CLAUDE.md-Abschnitte 4–6 per Skript wortgleich nach `docs/anforderungen.md`; Abgleich gegen Sicherungskopie: 0 fehlende nichtleere Zeilen außer den 2 bewusst angepassten Sätzen. Kein anderer Zweig ändert CLAUDE.md/AGENTS.md (kein Merge-Konflikt).
+- `claudeMdExcludes` greift für Worktree-CLAUDE.md (nachgewiesen); Worktree-AGENTS.md wurde trotzdem geladen → Muster ergänzt, Nachweis nach nächstem /clear.
+- Nicht geprüft: ob die neuen Lese-Auslöser in künftigen Sitzungen zuverlässig greifen; Wirkung des AGENTS.md-Musters.
+
 ## 2026-12-04 abends – Claude – Linksammlung Task 0: Websuche-Probe (Q520)
 - Privates Repo, nur die Probe hochgeladen (064588e). Lauf 1 rot durch eigenen Fehler: `--tools WebSearch` nahm den Fragetext als weiteren Werkzeugnamen („Input must be provided …“) → Frage über stdin (f3d5e3e). Lauf 47387373758: Exit 0, `is_error` false, Ergebnis `https://www.siemens.com/`, 10,8 s, num_turns 2. Probe-Datei danach gelöscht (a3a20f9).
 - Befund: Mit Websuche steht im `result` ein ```json-Block mit angehängtem „Sources: …“. `claude_cli.frage` entfernt nur Zäune am Anfang und Ende und würde `UngueltigeAntwort` werfen → Ruling 4 im Ledger, Task 3 braucht einen Test genau dafür.
