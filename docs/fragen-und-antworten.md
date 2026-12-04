@@ -105,6 +105,11 @@
 - **Q504** (04.12.) PR Paket A bei grüner CI selbst mergen? Optionen „Ja, bei Grün mergen (Empfohlen)“ / „Erst nach Rückfrage“. Antwort: „Ja, bei Grün mergen (Empfohlen)“.
 - Nutzer (04.12., nach /clear): „Was kannst du sonst noch abarbeiten?“
 - **Q505** (04.12.) Was parallel zum laufenden Klicktest? Optionen „Doku 11b/11c (Empfohlen)“ / „Groq-Probe vorlegen“ / „Phase 5 Task 6/7 beginnen“ / „Nichts, nur warten“. Antwort: „Doku 11b/11c (Empfohlen)“.
+- Nutzer (04.12.): „Kannst du parallel auch weitere Arbeitspakete beginnen, für die du mich nichts brauchst?“ → Claude: Recherche-Helfer für Task 0 von Phase 3 (Limited Use) und Pendelzeit (Fahrplanlizenz, Nominatim, Wikidata) gestartet; Phase 5 Task 6/7 zurückgestellt, weil Hand-Listen Vorrang haben.
+- Nutzer fügte vier Hand-Listen ein (Inhalte und Namen nur privat, `jobradar-privat/docs-privat/linksammlung-plan.md` Teil D, Listen 10–13).
+- **Q506** (04.12.) Hand-Link 1 hat eine ältere, fehlerhafte Ausgabe; alte Einträge per SQL löschen, damit die neue speicherbar wird? Optionen „Ja, alte löschen (Empfohlen)“ / „Nein, Link 1 so lassen“. Antwort: „Ja, alte löschen (Empfohlen)“.
+- **Q507** (04.12.) Die obersten Plätze der alten Ausgabe vorne ergänzen? Optionen „Ja, ohne die insolvente Firma (Empfohlen)“ / „Nein, nur neue Kopie“ / „Ja, alle 10“. Antwort: „Ja, ohne die insolvente Firma (Empfohlen)“ (Wortlaut der Option enthielt den Firmennamen, hier geschwärzt).
+- **Q508** (04.12.) Hand-Liste Link 3 vollständig? Optionen „Vollständig“ / „Unvollständig, ich reiche nach“. Antwort: „Vollständig“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
