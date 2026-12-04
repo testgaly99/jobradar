@@ -167,23 +167,36 @@ def test_transiente_suche_oder_budget_ersetzt_keine_bekannte_zeit(feed):
 def test_start_fussweg_sperrt_abfahrten_vor_6_plus_fuss(feed, monkeypatch):
     daten, abfahrten = DB(), []
     daten.daten['starts'][0]['fussweg_min'] = 10
-    def rechne(*args, **kw):
+    def rechne(fp, start, ziele, **kw):
         abfahrten.append(kw['ab_s'])
-        return (20, 0)
-    monkeypatch.setattr(p.raptor, 'pendel_minuten', rechne)
+        return {k: (20, 0) for k in ziele}
+    monkeypatch.setattr(p.raptor, 'pendel_minuten_alle', rechne)
     p.rechne_alle(daten, feed, HEUTE)
     assert abfahrten == [6 * 3600 + 10 * 60] and daten.zeiten[0]['minuten'] == 30
+
+
+def test_raptor_einmal_je_start_gleiche_ergebnisse(feed, monkeypatch):
+    daten = DB()
+    daten.daten['jobs'].append({**daten.daten['jobs'][0], 'id': 'job-2'})
+    daten.daten['standorte'] = [buero(1), buero(2, stadt='Garching', lat=48.2, lon=11.65)]
+    daten.daten['jobs'][1]['staedte'] = ['Garching']
+    aufrufe = []
+    echt = p.raptor.pendel_minuten_alle
+    monkeypatch.setattr(p.raptor, 'pendel_minuten_alle', lambda *a, **kw: aufrufe.append(1) or echt(*a, **kw))
+    p.rechne_alle(daten, feed, HEUTE)
+    zeiten = {z['job_id']: (z['minuten'], z['umstiege']) for z in daten.zeiten}
+    assert len(aufrufe) == 1 and zeiten['job-2'] == (35, 1) and zeiten[daten.daten['jobs'][0]['id']] == (20, 0)
 
 
 def test_180_minuten_und_zu_langer_ziel_fussweg_bleiben_unbekannt(feed, monkeypatch):
     daten = DB()
     daten.daten['starts'][0]['fussweg_min'] = 2
-    monkeypatch.setattr(p.raptor, 'pendel_minuten', lambda *args, **kw: (179, 0))
+    monkeypatch.setattr(p.raptor, 'pendel_minuten_alle', lambda fp, start, ziele, **kw: {k: (179, 0) for k in ziele})
     p.rechne_alle(daten, feed, HEUTE)
     assert daten.zeiten[0]['minuten'] is None
     daten.zeiten.clear()
     daten.daten['standorte'] = [buero(lat=48.16, lon=11.6)]
-    monkeypatch.setattr(p.raptor, 'pendel_minuten', lambda *args, **kw: pytest.fail('Bürofußweg über15Minuten'))
+    monkeypatch.setattr(p.raptor, 'pendel_minuten_alle', lambda *args, **kw: pytest.fail('Bürofußweg über15Minuten'))
     p.rechne_alle(daten, feed, HEUTE)
     assert daten.zeiten[0]['minuten'] is None
 

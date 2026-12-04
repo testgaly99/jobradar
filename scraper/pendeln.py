@@ -248,7 +248,7 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
     for gruppe in gruppen:
         fp = _auszug(gruppe, fahrten, stops)
         for start in (s0 for s0 in starts if s0['owner_id'] in gruppe['owners']):
-            owner, updates, rechnungen = start['owner_id'], [], {}
+            owner, updates, rechnungen, anstehend = start['owner_id'], [], {}, []
             erlaubt = [j for j in daten['jobs'] if not j.get('remote') and
                        (firmen.get(j['unternehmen'], {}).get('fuer_alle') is True or (owner, j['unternehmen']) in sichtbar)]
             ids = {j['id'] for j in erlaubt}
@@ -261,7 +261,7 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
                                   'buero': sorted(bueros, key=lambda z: z['id']), 'feed': feed, 'tag': tag.isoformat()})
                 if alt.get((owner, job['id']), {}).get('eingaben_hash') == signatur:
                     continue
-                werte, vertagt = [], False
+                vertagt, treffer = False, []
                 for stadt in _staedte(job):
                     if (job['unternehmen'], s._stadt(stadt)) in offen:
                         vertagt = True
@@ -271,12 +271,19 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
                             continue
                         if buero['id'] not in rechnungen:
                             ziel = {sid: math.ceil(g.luftlinie_m(punkt, stop[1:]) * g.UMWEG / g.FUSS_M_S) for sid, stop in fp.haltestellen.items()}
-                            ziel = {sid: sek for sid, sek in ziel.items() if sek <= 15 * 60}
-                            rechnungen[buero['id']] = raptor.pendel_minuten(fp, start['haltestelle_id'], ziel,
-                                ab_s=6 * 3600 + start['fussweg_min'] * 60) if ziel else None
-                        wert = rechnungen[buero['id']]
-                        if wert and wert[0] + start['fussweg_min'] <= 180:
-                            werte.append((wert[0] + start['fussweg_min'], wert[1], stadt, buero['id'], ungefaehr))
+                            rechnungen[buero['id']] = {sid: sek for sid, sek in ziel.items() if sek <= 15 * 60}
+                        treffer.append((stadt, buero['id'], ungefaehr))
+                anstehend.append((job, signatur, vertagt, treffer))
+            # Ein RAPTOR-Lauf je Start für alle benötigten Büros (die Abfahrtsschleife hängt nicht vom Ziel ab).
+            ziele = {bid: ziel for bid, ziel in rechnungen.items() if ziel}
+            rechnungen = {**dict.fromkeys(rechnungen), **(raptor.pendel_minuten_alle(
+                fp, start['haltestelle_id'], ziele, ab_s=6 * 3600 + start['fussweg_min'] * 60) if ziele else {})}
+            for job, signatur, vertagt, treffer in anstehend:
+                werte = []
+                for stadt, bid, ungefaehr in treffer:
+                    wert = rechnungen[bid]
+                    if wert and wert[0] + start['fussweg_min'] <= 180:
+                        werte.append((wert[0] + start['fussweg_min'], wert[1], stadt, bid, ungefaehr))
                 if vertagt:
                     continue  # Keine bekannten Werte durch einen vorübergehenden Abruffehler ersetzen.
                 best = min(werte) if werte else None

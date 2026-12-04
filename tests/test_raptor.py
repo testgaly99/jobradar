@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from scraper.gtfs_region import region_auszug
-from scraper.raptor import fruehste_ankuenfte, pendel_minuten
+from scraper.raptor import fruehste_ankuenfte, pendel_minuten, pendel_minuten_alle
 
 MINI = Path(__file__).parent / "fixtures" / "gtfs_mini"
 
@@ -37,6 +37,13 @@ def test_umstieg_per_fussweg(fp):
 
 def test_ankunft_nach_neun_uhr_ist_none(fp):
     assert pendel_minuten(fp, "S1", {"S2": 0}, bis_s=7 * 3600 + 10 * 60) is None
+
+
+def test_mehrere_ziele_gleich_einzelrechnung(fp):
+    ziele = {"a": {"S2": 0}, "b": {"S3": 120}, "c": {"S4": 0}, "d": {"S6": 0}, "e": {"S1": 0}}
+    erwartet = {k: pendel_minuten(fp, "S1", z) for k, z in ziele.items()}
+    assert pendel_minuten_alle(fp, "S1", ziele) == erwartet
+    assert erwartet["a"] == (20, 0) and erwartet["c"] == (45, 1)
 
 
 def test_fruehste_ankuenfte_zaehlt_umstiege(fp):
