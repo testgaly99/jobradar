@@ -14,10 +14,10 @@ Nutzer: „Bereite den clear Befehl vor und bereite alles so vor, dass Codex ohn
 - Fehlt der Bericht und liegen nur uncommittete Änderungen da: **nichts verwerfen**. Claude startet einen neuen Fix-Helfer mit `.superpowers/sdd/2026-11-19-phase5-filter/final-review.md` als Auftrag und dem Hinweis, die halbfertigen Änderungen zu prüfen und zu vervollständigen. Danach EINE Nachprüfung, dann Liste „Rulings“ an den Nutzer.
 - **Codex: Phase 5 bleibt bei Claude.** Diese Dateien im Hauptordner nicht anfassen und nicht committen.
 
-**B. LÄUFT – Linksammlung Task 1, Migration 035 (Claude-Helfer Sonnet), Ergebnis NICHT gelesen**
-- Worktree `.pruefung/wt-linksammlung` (Zweig `linksammlung`). Stand 19:00: `supabase/migrations/035_linksammlung.sql` und `tests/sql/linksammlung.sql` angelegt, `tests/sql/README.md` geändert, **noch kein Commit**.
-- Fertig = `.pruefung/wt-linksammlung/.superpowers/sdd/2026-12-04-linksammlung-pruefung/task-1-report.md` + Commit „035: …“ nach 433b6d9.
-- Fehlt beides: Task 1 nach `…/task-1-brief.md` fertigstellen (BASE 433b6d9). Das kann Claude per Helfer machen, oder Codex, siehe Warteschlange Nr. 15.
+**B. Linksammlung Task 1 (Migration 035): ✅ gebaut, Commit 286c3ed im Worktree `.pruefung/wt-linksammlung`, Bericht gelesen (19:15)**
+- Probe rot ohne 035, grün mit 035 (zweimal), Gegenprobe rot. Suite im Worktree 1474/5 übersprungen; das ist der Stand von `main`, kein Fehler.
+- **LÄUFT: Task-Prüfung (Claude-Helfer Sonnet), Ergebnis NICHT gelesen** → `.pruefung/wt-linksammlung/.superpowers/sdd/2026-12-04-linksammlung-pruefung/task-1-review.md`. Fehlt die Datei: Prüfung neu starten mit Paket `…/review-433b6d9..286c3ed.diff`, Brief `…/task-1-brief.md`, Bericht `…/task-1-report.md`.
+- „Approved“ → Task 2 darf starten (Codex Nr. 15 oder Claude). „Needs fixes“ → Claude lässt nachbessern, erst danach Task 2.
 
 **C. Weiterarbeit**
 - **Codex:** `docs/codex-warteschlange.md` **Nr. 15** (neu, oberster offener Eintrag) = Linksammlung ab Task 2 im Worktree. Dort steht die genaue Startprüfung, die verbindlichen Rulings 1–4 (Fortschrittsbuch `progress.md`) und die Halte-Punkte (🛑 nach Task 4 und Task 9). Wie immer erst nach „okay“ des Nutzers. Nr. 12a (Pendelzeit) ist aktualisiert: Task 2 fertig, Migration wird 036.
