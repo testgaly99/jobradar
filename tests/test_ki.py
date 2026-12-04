@@ -770,7 +770,7 @@ NEU = {"fuehrung": "ja", "vertrieb": "etwas", "buerotage": 3, "remote_gebiet": "
 def test_pruefe_neue_felder_gueltig():
     r = ki.pruefe({**GUT, **NEU})
     assert {k: r[k] for k in NEU} == NEU
-    assert ki.KI_VERSION == 2
+    assert ki.KI_VERSION == 3  # Q533: Anleitung nachgebessert, Bestand wird nachts neu ausgewertet
 
 
 def test_pruefe_ohne_neue_felder_gilt_und_ist_none():
@@ -813,7 +813,7 @@ def test_warteschlange_gruppe3_nach_neu_und_rueckstand_gemerkte_vorn_begrenzt(mo
     monkeypatch.setattr(ki, "NACHHOL_MAX", 3)
     h = "2026-11-12"
     z = [_zeile("v1", erstmals="2026-10-01"), _zeile("v2", erstmals="2026-11-05"), _zeile("v3", erstmals="2026-10-15"),
-         _zeile("v4", erstmals="2026-10-20"), _zeile("aktuell", version=2),
+         _zeile("v4", erstmals="2026-10-20"), _zeile("aktuell", version=ki.KI_VERSION),
          _zeile("geaendert", hash_ok=False, erstmals="2026-09-01"),
          dict(id="neu", text_hash="x", ki_hash=None, ki_modell=None, erstmals_gesehen=h),
          dict(id="alt", text_hash="y", ki_hash=None, ki_modell=None, erstmals_gesehen="2026-10-01")]
@@ -849,3 +849,30 @@ def test_auswerten_reicht_gemerkte_durch(kidb, monkeypatch):
     reihenfolge = []
     ki.auswerten("2026-11-13", frage=lambda t, m: reihenfolge.append(t) or ki.pruefe(GUT), gemerkt={"2"})
     assert reihenfolge == ["Text 2", "Text 1"]
+
+
+# --- Q533: Anleitung nachgebessert (Probe 2026-12-04: Studium bei „oder Ausbildung“, Führung bei Standardtext) ---
+
+def _prompt_zeile(name):
+    return next(z for z in ki.PROMPTS[ki.GROSS].splitlines() if z.startswith(f"- {name}:"))
+
+
+def test_prompt_beispiele_sind_gueltig_und_studium_folgt_niedrigster_alternative():
+    import re
+    beispiele = re.findall(r"^Beispiel \d+:\n(.*)\n(\{.*\})$", ki.PROMPTS[ki.GROSS], re.M)
+    assert len(beispiele) == 3
+    for anzeige, antwort in beispiele:
+        erg = ki.pruefe(json.loads(antwort))
+        if re.search(r"(Studium|degree)[^.]*(oder|or)[^.]*(Ausbildung|training)", anzeige):
+            assert erg["studium"] == "nein"  # niedrigste Alternative zählt
+
+
+def test_prompt_studium_regel():
+    z = _prompt_zeile("studium")
+    assert "niedrigste" in z and "idealerweise" in z
+    assert 'auch mit "oder Ausbildung"' not in z  # alte Regel hätte Ausbildung-oder-Studium auf "ja" gesetzt
+
+
+def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():
+    z = _prompt_zeile("fuehrung")
+    assert "Graduate" in z and "Standardtext" in z
