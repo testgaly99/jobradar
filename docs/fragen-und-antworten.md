@@ -5,7 +5,9 @@
 - **Q536** Veröffentlichung von `entwurf-ui` lokal vorbereiten (P35/P54-Prüfung, kompletter Klicktest, Anleitung für 031/032/033/036; Hochladen separat)? Optionen: „Ja, vorbereiten (Recommended)“ / „Später“.
 - **Q537** Skill `fewer-permission-prompts` ausführen? Optionen: „Nein, lassen (Recommended)“ / „Ja, ausführen“.
 
-**Antworten im Wortlaut (Klick):** Q536 „Ja, vorbereiten (Recommended)“; Q537 „Nein, lassen (Recommended)“.
+- **Q538** Privater Listenname in 1c74dc5 (Nachricht + Text, später neutralisiert): Optionen: „Verlauf bereinigen (Recommended)“ (wie P35/Q372, lokale Sicherung der alten Kennungen) / „Nur Endstand hochladen“.
+
+**Antworten im Wortlaut (Klick):** Q536 „Ja, vorbereiten (Recommended)“; Q537 „Nein, lassen (Recommended)“; Q538 „Verlauf bereinigen (Recommended)“. Umsetzung STATUS P54.
 
 ## Q535 – 2026-12-05 ~00:25 (Claude, Folge von Q533)
 
