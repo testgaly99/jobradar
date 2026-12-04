@@ -1,5 +1,14 @@
 # Projektweite Fragen und Antworten
 
+## Q531–Q534 – 2026-12-05 ~00:05 (Claude, Rundenende nach /clear, gesammelt laut Q528)
+
+- **Q531** Pendel-Zweig `pendel-anbindung-codex` (36a96f9) lokal in `entwurf-ui` übernehmen? Stand: alle Prüfungen grün (STATUS P62), nichts geht dadurch live; Konflikt HANDOFF.md → `entwurf-ui`-Fassung behalten (M7). Optionen: „Jetzt lokal übernehmen (Recommended)“ / „Noch warten“.
+- **Q532** Kontext-Wächter (Nutzerwunsch: bei knapp werdendem Kontext Übergabe vorbereiten): kleines eigenes Python-Hook-Skript liest den Füllstand aus dem Sitzungsprotokoll und meldet ab 90 % einmal „HANDOFF abschließen, /clear empfehlen“. Kein Fremdcode, Ausnahme von „Übergabe ohne Hooks“. Optionen: „Einrichten (Recommended)“ / „Nicht einrichten“.
+- **Q533** Groq-Probe (Lauf 47268528388, 20 Anzeigen): Studium falsch „ja“ bei 3, Führung falsch „ja“ bei 1, Bürotage/Remote-Gebiet/Workation in allen 20 leer, Rest plausibel. Optionen: „Anleitung nachbessern (Recommended)“ / „Passt so“.
+- **Q534** PR #8 (Ranglisten-Monatslauf 01.12., ändert `companies.csv` 98 Zeilen, älter als PR #30 Börsenwert): Optionen: „Schließen, Lauf neu starten (Recommended)“ / „Prüfen und übernehmen“ / „Liegen lassen“.
+
+**Antworten im Wortlaut (Klick):** Q531 „Jetzt lokal übernehmen (Recommended)“; Q532 „Einrichten (Recommended)“; Q533 „Anleitung nachbessern (Recommended)“; Q534 „Schließen, Lauf neu starten (Recommended)“.
+
 ## Q530 – 2026-12-04 (Claude, `claudeMdExcludes` für Prüf-Arbeitsordner)
 
 - Anlass: Nutzer: „Prüfe ob das wirklich sinnvoll ist und nicht zu unerwarteten problemen und fehlern führen wird/kann“. Prüfergebnis: Die 7 Kopien in `.pruefung/wt-*/CLAUDE.md` sind ältere Teilmengen der Haupt-CLAUDE.md (diff: nur 7 fehlende Zeilen Q525/Q527/Q528, keine abweichenden); sie laden schon beim Lesen einer Worktree-Datei. Die Haupt-CLAUDE.md lädt weiter (Elternordner). Ungeprüft: ob das Muster unter Windows greift (Doku: Abgleich gegen absolute Pfade per Glob).
@@ -13,7 +22,7 @@
 - Anlass: Recherche (code.claude.com `memory.md`): Anthropic empfiehlt unter 200 Zeilen je CLAUDE.md; `@import` lädt sofort mit und spart nichts. Projekt-CLAUDE.md ≈ 600 Zeilen ≈ 30.000 Token je Neustart.
 - Vorschlag Claude: Detailteile (z. B. „Funktionsumfang“, „Phasen“) in eigene, bei Bedarf gelesene Dateien; ≈ 15.000–20.000 Token je Neustart weniger.
 
-**Antwort auf Q529 im Wortlaut:** „Das sollten wir machen, aber nur, wenn dadurch wirklich nichts relevanten verloren geht. Du musst das sicherstellen“. Umsetzung nach dem /clear 05.12. (Kontext beim Beschluss ≈ 90 %), Sicherungsplan in HANDOFF.
+**Antwort auf Q529 im Wortlaut:** „Das sollten wir machen, aber nur, wenn dadurch wirklich nichts relevanten verloren geht. Du musst das sicherstellen“. Umsetzung nach dem /clear 05.12. (Kontext beim Beschluss ≈ 90 %), Sicherungsplan in HANDOFF. **Nachtrag:** erledigt 04.12. 23:55 (8ed7527, Zeilenabgleich 0 fehlend; Datum „05.12.“ oben war falsch, tatsächlich 04.12. abends).
 
 ## Q527/Q528 – 2026-12-05 (Claude, selbstständiger arbeiten)
 
