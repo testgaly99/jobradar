@@ -460,7 +460,7 @@ def test_merken_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
 
     def kaputt(*a):
-        raise db.DatenbankFehler("kaputt")
+        raise db.DatenbankFehler("POST", "verworfene_stellen", 503)
     monkeypatch.setattr(db, "merke_verworfene", kaputt)
     f = run.lauf("2026-12-07", d)["firmen"][0]
     assert f["fehler"] == "" and "Firma:1" in t["jobs"]
@@ -489,5 +489,34 @@ def test_verworfene_pruefung_5xx_kippt_lauf_nicht(aufbau, monkeypatch):
     bericht = run.lauf("2026-12-07", d)
     assert [z["fehler"] for z in bericht["firmen"]] == ["", ""] and "Firma:1" in t["jobs"]
     assert gesehen == [frozenset(), frozenset()] and aufrufe == ["GET"]
-    assert sum("Prüfung fehlgeschlagen" in h for h in bericht["ranglisten_hinweise"]) == 1
+    assert sum(h.startswith("Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen (") and h.endswith("), heute nicht genutzt.")
+               for h in bericht["ranglisten_hinweise"]) == 1
     assert not any("Firma" in h or "Zwei" in h for h in bericht["ranglisten_hinweise"])
+
+
+def test_bereits_verworfene_zaehlen_gleich_und_werden_nicht_neu_gemerkt(aufbau):
+    def adapter(_, bekannte=frozenset(), verworfen=frozenset()):
+        if "aus" in verworfen:  # Lauf 2: fremde Seite nicht mehr geladen, nur gemeldet
+            return [{"ext_id": "gut", "unveraendert": True}, {"ext_id": "aus", "verworfen": True}]
+        return [stelle("gut"), stelle("aus", ort="Austin, TX")]
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    f1 = run.lauf("2026-12-06", d)["firmen"][0]
+    f2 = run.lauf("2026-12-07", d)["firmen"][0]
+    # sonst fiele „gefunden“ und Gesundheitsprüfung/Selbstheilung schlügen fälschlich an
+    assert (f1["gefunden"], f1["gefiltert"]) == (f2["gefunden"], f2["gefiltert"]) == (2, 1)
+    assert f2["gruende"] == {"bereits verworfen": 1} and f2["verworfen"] == 0 and f2["fehler"] == ""
+    # nicht neu gemerkt: sonst liefe die 30-Tage-Frist nie ab
+    assert t["verworfene_stellen"][("Firma", "aus")]["verworfen_am"] == "2026-12-06"
+
+
+def test_verworfene_laden_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+
+    def kaputt(*a):
+        raise db.DatenbankFehler("GET", "verworfene_stellen", 503)
+    monkeypatch.setattr(db, "lade_verworfene", kaputt)
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert f["fehler"] == "" and gesehen == [frozenset()] and "Firma:1" in t["jobs"]
+    hinweis = [z for z in capsys.readouterr().out.splitlines() if "verworfene nicht geladen" in z]
+    assert len(hinweis) == 1 and "Firma" not in hinweis[0]
