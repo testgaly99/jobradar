@@ -4,7 +4,7 @@
 
 **Goal:** Einmalige Nachfass-Erinnerung (Standard 30 Tage, einstellbar, abschaltbar) und Antwortfrist bei Angeboten in „Diese Woche fällig“, für den Admin zusätzlich im Telegram-Digest; Knopf „Mail mit Claude“.
 
-**Architecture:** Migration 027. Die Fälligkeitsregel steht zweimal – `web/lib/erinnerungen.ts` (Website) und `scraper/erinnerungen_faellig.py` (Digest) – und beide prüfen dieselbe gemeinsame Fixture `tests/fixtures/erinnerungen.json`, damit sie nie auseinanderlaufen.
+**Architecture:** Migration 032. Die Fälligkeitsregel steht zweimal – `web/lib/erinnerungen.ts` (Website) und `scraper/erinnerungen_faellig.py` (Digest) – und beide prüfen dieselbe gemeinsame Fixture `tests/fixtures/erinnerungen.json`, damit sie nie auseinanderlaufen.
 
 **Tech Stack:** Next.js 16, Supabase, Python (Digest aus 4f), `node --test`, pytest.
 
@@ -30,11 +30,11 @@
 
 ---
 
-### Task 1: Migration 027
+### Task 1: Migration 032
 
-**Files:** Create `supabase/migrations/027_erinnerungen.sql`; Test `web/tests/erinnerungen-migration.test.ts`
+**Files:** Create `supabase/migrations/032_erinnerungen.sql`; Test `web/tests/erinnerungen-migration.test.ts`
 **Interfaces — Produces:** `erinnerung_einstellungen(owner_id uuid pk default auth.uid() → auth.users on delete cascade, nachfass_an boolean not null default true, nachfass_tage integer not null default 30 check (nachfass_tage between 7 and 90))`, RLS eigene Zeile, `revoke all … from anon`; `applications` + `nachfass_erledigt_am date`, `angebot_antwort_bis date`.
-- [ ] Step 1: Failing Regex-Test der SQL-Datei. Step 2: FAIL. Step 3: Migration (wiederholbar). Step 4: PASS. Step 5: Commit `Migration 027: Erinnerungen`.
+- [ ] Step 1: Failing Regex-Test der SQL-Datei. Step 2: FAIL. Step 3: Migration (wiederholbar). Step 4: PASS. Step 5: Commit `Migration 032: Erinnerungen`.
 
 ### Task 2: Fälligkeitsregel (Website) + gemeinsame Fixture
 
@@ -59,4 +59,4 @@
 ### Task 5: Doku und Halt
 
 - [ ] CLAUDE.md 4.4 „Nachfassen nach 14 Tagen ohne Antwort“ → „Nachfassen: einmal nach 30 Tagen ohne Antwort (einstellbar 7–90, abschaltbar; Q219/Q220)“ ist bereits von Claude geändert – prüfen; `docs/STATUS.md`, `docs/agenten-protokoll.md`, Warteschlange 🛑; `npm test`, `pytest`, `npm run build` grün; Commit `Erinnerungen: Doku`.
-- [ ] 🛑 Halt: Nutzer spielt Migration 027 ein. Claude prüft mit Wegwerf-Konto (Bewerbung mit zurückdatiertem Statusereignis) Anzeige, „Erledigt“, Einstellung „aus“ und den Digest-Text (Testlauf ohne Senden).
+- [ ] 🛑 Halt: Nutzer spielt Migration 032 ein. Claude prüft mit Wegwerf-Konto (Bewerbung mit zurückdatiertem Statusereignis) Anzeige, „Erledigt“, Einstellung „aus“ und den Digest-Text (Testlauf ohne Senden).

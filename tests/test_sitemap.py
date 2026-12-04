@@ -16,7 +16,7 @@ DM = "https://www.dm-jobs.de/job/senior-it-inhouse-consultant-w-m-d/273760/"
 FILIALE = "https://www.dm-jobs.de/job/mitarbeiter-filiale-w-m-d-in-76131-karlsruhe/273761/"
 LEITUNGSRECHT = "https://www.dm-jobs.de/job/consultant-leitungsrecht-w-m-d/273762/"  # liefert die Porsche-Fixture
 SCHLUESSEL = {"ext_id", "titel", "ort", "remote", "url", "beschreibung_kurz", "text",
-              "abteilung", "arbeitsmodell", "vertragsart", "abschnitte"}
+              "abteilung", "arbeitsmodell", "vertragsart", "abschnitte", "arbeitsorte"}
 
 
 def _lies(name):

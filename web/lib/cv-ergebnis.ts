@@ -11,10 +11,14 @@ export type Ergebnis = {
   anforderungen: { id: string; je_cv: Record<string, Eintrag> }[];
 };
 export type Anforderung = { id: string; text: string; muss: boolean };
-export type Markierung = { farbe: Eintrag["farbe"]; label: string; beleg: string | null; begruendung: string; cvName: string };
+// "grau": Schätzung ohne KI, Claude prüft noch (Q465); gespeichert bleibt gelb.
+export type Markierung = { farbe: Eintrag["farbe"] | "grau"; label: string; beleg: string | null; begruendung: string; cvName: string };
 
 export const LABEL = {
   gruen: "belegt",
+  uebertragbar: "übertragbar",
+  zusagbar: "kannst du zusagen",
+  wird_geprueft: "wird noch geprüft",
   teilweise: "teilweise",
   nicht_belegt: "noch nicht belegt",
   nicht_pruefbar: "konnte nicht geprüft werden",
@@ -37,7 +41,7 @@ export function gueltig(ergebnis: Ergebnis | null | undefined, anforderungsHash:
 export const istGeschaetzt = (weg: string | null | undefined) => weg === "schaetzung" || weg === "browser-vorlaeufig";
 
 function label(e: Eintrag): string {
-  if (e.farbe === "gruen") return LABEL.gruen;
+  if (e.farbe === "gruen") return e.grund === "uebertragbar" ? LABEL.uebertragbar : e.grund === "zusagbar" ? LABEL.zusagbar : LABEL.gruen;
   if (e.farbe === "rot") return LABEL.rot;
   return e.grund === "teilweise" ? LABEL.teilweise : e.grund === "nicht_belegt" ? LABEL.nicht_belegt
     : e.grund === "nicht_automatisch" ? LABEL.nicht_automatisch : LABEL.nicht_pruefbar;
@@ -49,6 +53,7 @@ export function markierung(punkt: string, liste: Anforderung[] | null | undefine
   const anforderung = (liste ?? []).find((a) => a.text === punkt);
   const e = anforderung && ergebnis?.anforderungen.find((x) => x.id === anforderung.id)?.je_cv?.[cvId];
   if (!e || !["gruen", "gelb", "rot"].includes(e.farbe)) return null;
+  if (e.farbe === "gelb" && istGeschaetzt(ergebnis?.weg)) return { farbe: "grau", label: LABEL.wird_geprueft, beleg: null, begruendung: "", cvName };
   return { farbe: e.farbe, label: label(e), beleg: e.beleg ?? null, begruendung: e.begruendung ?? "", cvName };
 }
 

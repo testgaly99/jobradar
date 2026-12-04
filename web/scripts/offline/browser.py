@@ -8,6 +8,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from persoenlich import pruefe_persoenlich
 from bewerben import pruefe_bewerben
+from nutzerfilter import pruefe_nutzerfilter
+from pendeln import pruefe_pendeln
 
 expect.set_options(timeout=30000)
 
@@ -21,7 +23,7 @@ def b64(value):
 def session(context, mode="normal"):
     now = int(time.time())
     uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-", "bewerben-")) else "00000000-0000-4000-8000-000000000001"
-    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-")) else "offline@example.invalid"
+    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-", "pendel-admin-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
     context.offline_claims = claims
@@ -57,6 +59,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
     try:
         for width in [1280, 390]:
+            pruefe_pendeln(browser, width, context, session, BASE, LOG)
             guest = context(browser, width)
             page = guest.new_page()
             page.goto(BASE + "/stellen?liste=test-a")
@@ -122,6 +125,7 @@ with sync_playwright() as p:
             print(f"OK {width}px: Entmerken-Fehler, erfolgreiches Entmerken, paralleler Statusfortschritt")
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
             pruefe_bewerben(browser, width, context, session, BASE, LOG)
+            pruefe_nutzerfilter(browser, width, context, session, BASE, LOG)
             hand = context(browser, width)
             session(hand, "handliste-" + str(width))
             hp = hand.new_page()

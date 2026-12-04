@@ -59,3 +59,11 @@ test("fremde Objekt-Schlüssel und doppelte Antworten werden konservativ verworf
   assert.equal(antwortPruefen([{ ...rot, farbe: "toString" }], ziel, texte).a1.cv1.farbe, "gelb");
   assert.equal(antwortPruefen([rot, { ...rot, farbe: "gruen", grund: "belegt" }], ziel, texte).a1.cv1.farbe, "gelb");
 });
+
+test("Chrome-KI: übertragbar ist grün mit Beleg und Begründung, sonst gelb (Q463)", () => {
+  const ueber = { id: "a1", cv: "cv2", farbe: "gruen", grund: "uebertragbar", beleg: "Erfahrung in der Buchhaltung.", begruendung: "übertragbar: Zahlenarbeit" };
+  assert.equal(antwortPruefen([ueber], ziel, texte).a1.cv2.grund, "uebertragbar");
+  assert.equal(antwortPruefen([{ ...ueber, begruendung: "" }], ziel, texte).a1.cv2.farbe, "gelb");
+  assert.equal(antwortPruefen([{ ...ueber, beleg: null }], ziel, texte).a1.cv2.farbe, "gelb");
+  assert.equal(antwortPruefen([{ ...ueber, grund: "zusagbar", beleg: null }], ziel, texte).a1.cv2.farbe, "gelb");
+});

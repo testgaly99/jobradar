@@ -292,11 +292,30 @@ def ki_spalten_da():
         return False
 
 
+_ki_version = None  # None = noch nicht geprueft (run.lauf setzt es pro Lauf zurueck)
+
+
+def ki_version_da():
+    """Einmal pro Lauf: gibt es jobs.ki_version (Migration 033)? Ohne sie kein Nachholen alter Auswertungen."""
+    global _ki_version
+    if _ki_version is None:
+        try:
+            _req("GET", "jobs", params={"select": "ki_version", "limit": 0})
+            _ki_version = True
+        except RuntimeError as e:
+            if ": 400 " not in str(e):
+                raise
+            _ki_version = False
+            print("Hinweis: Spalte jobs.ki_version fehlt (Migration 033 offen), alte Auswertungen werden nicht nachgeholt.")
+    return _ki_version
+
+
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent)."""
-    zeilen = []
+    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
+    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
     while True:
-        teil = _req("GET", "jobs", params={"select": "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote",
+        teil = _req("GET", "jobs", params={"select": spalten,
                                            "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
@@ -309,10 +328,13 @@ def lade_anzeige(job_id):
     return (z[0]["text"], z[0]["abschnitte"]) if z else (None, None)
 
 
-def speichere_ki(job_id, ergebnis, modell, text_hash):
+def speichere_ki(job_id, ergebnis, modell, text_hash, version):
     """ergebnis=None (Fehler): nur Modell/Hash vermerken. studium/taetigkeit liegen in eigenen Spalten.
-    Ausgeblendet wird nur über nein_ausblenden (kennt die Whitelist)."""
+    Ausgeblendet wird nur über nein_ausblenden (kennt die Whitelist). version (Anleitung) auch bei Fehler,
+    sonst holt das Nachholen dieselbe kaputte Anzeige jede Nacht erneut."""
     patch = {"ki": None, "ki_modell": modell, "ki_hash": text_hash}
+    if ki_version_da():
+        patch["ki_version"] = version
     if ergebnis:
         patch["ki"] = {k: v for k, v in ergebnis.items() if k not in ("studium", "taetigkeit")}
         patch["studium"], patch["taetigkeit"] = ergebnis["studium"], ergebnis["taetigkeit"]
@@ -667,6 +689,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     alt = _bestand(firma)
     zeilen, neue_spalten = [], _spalten_da()
     mit_deutsch = neue_spalten and deutsch_spalte_da()
+    mit_arbeitsorten = any('arbeitsorte' in n for n in neue) and arbeitsorte_spalte_da()
     for n in neue:
         id_ = f"{firma}:{n['ext_id']}"
         sbr = n.get("steckbrief")
@@ -683,6 +706,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
             **({"abschnitte": n.get("abschnitte"), "land": n.get("land", ""),
                                                   "steckbrief": sbr} if neue_spalten else {}),
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
+            **({'arbeitsorte': n.get('arbeitsorte', [])} if mit_arbeitsorten else {}),  # Sammel-Upsert: gleiche Felder je Zeile
         })
     gesehen = {z["id"] for z in zeilen}
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
@@ -811,8 +835,69 @@ def _alle_zeilen(tabelle, params):
             return result
 
 
+def gemerkte_job_ids():
+    """Stellen, die irgendein Konto gemerkt hat: beim Nachholen alter Auswertungen zuerst (Q122). Nur Kennungen."""
+    return {a["job_id"] for a in _alle_zeilen("applications", {"select": "job_id", "status": "eq.gemerkt",
+                                                                 "job_id": "not.is.null", "order": "id"})}
+
+
+def filter_stellen(spalten):
+    """Offene, sichtbare Stellen mit allem, was filterwerte/dubletten/schaetze brauchen, und den gespeicherten
+    Filterspalten zum Vergleich (Migration 033). Ausgeblendete zählen nirgends mit, auch nicht als Dublette.
+    shortcut: liest jede Nacht alle Anzeigentexte (wie anforderungen_stellen); Upgrade: Prüfsummen-Spalte, wenn der Datenverkehr knapp wird."""
+    return _alle_zeilen("jobs", {"select": ",".join(("id,unternehmen,titel,status,erstmals_gesehen,staedte,remote,"
+                                                      "erfahrungslevel,land,steckbrief,ki,text", *spalten)),
+                                 "status": "eq.offen", "sichtbar": "eq.true", "order": "id"})
+
+
+def geschlossene_notizen(heute, tage=180):
+    """Geschlossene Stellen (auch Mini-Notizen) der letzten `tage` für den Ghost-Grund wieder_neu;
+    geschlossen_am = zuletzt gesehen (am Tag danach war die Anzeige weg)."""
+    ab = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
+    return _alle_zeilen("jobs", {"select": "unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
+                                 "zuletzt_gesehen": f"gte.{ab}", "order": "id"})
+
+
+def firmen_werte():
+    return _alle_zeilen("companies", {"select": "name,wikidata_id,eigentuemer,geschaeftsmodell", "order": "name"})
+
+
+def schreibe_werte(tabelle, schluessel, patches):
+    """patches: Schlüsselwert -> nur die geänderten Spalten, je Zeile ein PATCH. Lehnt die Datenbank eine Zeile ab
+    (4xx, z. B. Prüfregel aus 033), wird sie gezählt und übersprungen, sonst blockierte sie jede Nacht alle
+    späteren; Netz- und Serverfehler brechen ab. Gibt die Zahl geschriebener Zeilen zurück."""
+    abgelehnt = 0
+    for wert, patch in patches.items():
+        try:
+            _req("PATCH", tabelle, params={schluessel: f"eq.{wert}"}, json=patch)
+        except DatenbankFehler as e:
+            if not (e.status and 400 <= e.status < 500):
+                raise
+            abgelehnt += 1
+    if abgelehnt:  # nur die Anzahl: Firmennamen gehören nicht ins öffentliche Protokoll
+        print(f"Hinweis: {abgelehnt} Zeilen in {tabelle} von der Datenbank abgelehnt, übrige geschrieben.")
+    return len(patches) - abgelehnt
+
+
 def admin_ids():
     return _alle_zeilen('admins',{'select':'user_id,telegram_chat_id','order':'user_id'})
+
+
+def erinnerungs_daten(owner):
+    """(Einstellung oder None, offene Bewerbungen mit Verlauf) dieses Admins; None, wenn Migration 032 fehlt."""
+    try:
+        apps=_alle_zeilen('applications',{'select':'id,firma,titel,status,beworben_am,nachfass_erledigt_am,angebot_antwort_bis',
+                                          'owner_id':'eq.'+owner,'status':'in.(beworben,angebot)','order':'id'})
+        zeilen=_alle_zeilen('erinnerung_einstellungen',{'select':'nachfass_an,nachfass_tage','owner_id':'eq.'+owner,'order':'owner_id'})
+        events=_alle_zeilen('application_events',{'select':'application_id,datum,neuer_status','owner_id':'eq.'+owner,
+                                                  'neuer_status':'eq.beworben','order':'id'})
+    except DatenbankFehler as e:
+        if e.code in ('42703','PGRST204','42P01','PGRST205'):
+            return None
+        raise
+    for a in apps:
+        a['ereignisse']=[z for z in events if z['application_id']==a['id']]
+    return (zeilen[0] if zeilen else None),apps
 
 
 def digest_fenster(owner, initial):
@@ -891,3 +976,88 @@ def snapshot_nachruesten():
             print(f"Hinweis: snapshot_nachruesten fehlgeschlagen: {kurzfehler(e)}")
     except Exception as e:  # Netzwerk o. Ä.: Lauf geht trotzdem weiter
         print(f"Hinweis: snapshot_nachruesten fehlgeschlagen: {kurzfehler(e)}")
+
+
+_arbeitsorte = None  # None = noch nicht geprueft (run.lauf setzt es pro Lauf zurueck)
+
+
+def arbeitsorte_spalte_da():
+    """Einmal pro Lauf: gibt es jobs.arbeitsorte schon (Migration 036)?"""
+    global _arbeitsorte
+    if _arbeitsorte is None:
+        try:
+            _req('GET', 'jobs', params={'select': 'arbeitsorte', 'limit': 0})
+            _arbeitsorte = True
+        except DatenbankFehler as e:
+            if e.code not in ('42703', 'PGRST204'):
+                raise
+            _arbeitsorte = False
+    return _arbeitsorte
+
+
+def pendel_daten():
+    try:
+        _req('GET', 'pendelzeiten', params={'select': 'stadt,eingaben_hash', 'limit': 0})
+        starts = _alle_zeilen('pendel_start', {'select': '*', 'order': 'owner_id'})
+        if not starts:
+            return {k: [] for k in ('starts', 'jobs', 'firmen', 'sichtbarkeit', 'standorte', 'suchen', 'zeiten')}
+        jobs = _alle_zeilen('jobs', {'select': 'id,unternehmen,ort,staedte,remote,url,arbeitsorte',
+                                    'status': 'eq.offen', 'sichtbar': 'eq.true', 'order': 'id'})
+    except DatenbankFehler as e:
+        if e.code in ('42703', 'PGRST204', '42P01', 'PGRST205'):
+            return None
+        raise
+    return {'starts': starts, 'jobs': jobs,
+        'firmen': _alle_zeilen('companies', {'select': 'name,careers_url,fuer_alle,aktiv', 'aktiv': 'eq.true', 'order': 'name'}),
+        'sichtbarkeit': _alle_zeilen('firmen_sichtbar', {'select': 'owner_id,unternehmen', 'order': 'owner_id,unternehmen'}),
+        'standorte': _alle_zeilen('firmen_standorte', {'select': '*', 'order': 'id'}),
+        'suchen': _alle_zeilen('firmen_standort_suche', {'select': '*', 'order': 'firma,stadt'}),
+        'zeiten': _alle_zeilen('pendelzeiten', {'select': '*', 'order': 'owner_id,job_id'})}
+
+
+def schreibe_haltestellen(zeilen):
+    alt = {z['id'] for z in _alle_zeilen('pendel_haltestellen', {'select': 'id', 'order': 'id'})}
+    _upsert('pendel_haltestellen', zeilen, 'id')
+    weg = sorted(alt - {z['id'] for z in zeilen})
+    for i in range(0, len(weg), CHUNK):
+        _req('DELETE', 'pendel_haltestellen', params={'id': _in(weg[i:i + CHUNK])})
+
+
+def pendel_haltestellen_da():
+    return bool(_objektliste(_req('GET', 'pendel_haltestellen', params={'select': 'id', 'limit': 1}), 'Haltestellenantwort'))
+
+
+def speichere_pendel_standort(zeile):
+    rows = _objektliste(_req('POST', 'firmen_standorte', params={'on_conflict': 'firma,stadt,adresse'}, json=zeile,
+        headers={'Prefer': 'resolution=ignore-duplicates,return=representation'}), 'Standortantwort')
+    if not rows:
+        rows = _objektliste(_req('GET', 'firmen_standorte', params={
+            'select': '*', **{k: 'eq.' + zeile[k] for k in ('firma', 'stadt', 'adresse')}, 'limit': 1}), 'Standortantwort')
+    if len(rows) != 1 or 'id' not in rows[0]:
+        raise ValueError('Standort wurde nicht gespeichert')
+    return rows[0]
+
+
+def verorte_hand_standort(standort, lat, lon, tag):
+    rows = _objektliste(_req('PATCH', 'firmen_standorte', params={
+        'id': 'eq.' + str(standort['id']), 'quelle': 'eq.hand', 'lat': 'is.null', 'lon': 'is.null',
+        **{k: 'eq.' + standort[k] for k in ('firma', 'stadt', 'adresse')}},
+        json={'lat': lat, 'lon': lon, 'gefunden_am': tag}, headers={'Prefer': 'return=representation'}), 'Handstandortantwort')
+    return rows[0] if rows else None
+
+
+def speichere_pendel_suche(firma, stadt, ergebnis, tag):
+    _upsert('firmen_standort_suche', [{'firma': firma, 'stadt': stadt, 'versucht_am': tag, 'ergebnis': ergebnis}], 'firma,stadt')
+
+
+def loesche_pendelzeiten(owner, ids):
+    for i in range(0, len(ids), CHUNK):
+        _req('DELETE', 'pendelzeiten', params={'owner_id': 'eq.' + owner, 'job_id': _in(ids[i:i + CHUNK])})
+
+
+def speichere_pendelzeiten(owner, start, standorte, zeilen):
+    antwort = _req('POST', 'rpc/speichere_pendelzeiten', json={
+        'p_owner': owner, 'p_start': start, 'p_standorte': standorte, 'p_zeilen': zeilen})
+    if type(antwort) is not bool:
+        raise ValueError('Ungültige Pendelantwort')
+    return antwort

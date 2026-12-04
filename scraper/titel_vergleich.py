@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from functools import lru_cache
 
 
 GESCHLECHTER = re.compile(
@@ -29,6 +30,7 @@ def _norm_woerter(s: str) -> str:
     return " ".join(" ".join(woerter).split())
 
 
+@lru_cache(maxsize=65536)  # Gehaltsschätzung vergleicht jede Nacht Millionen Titelpaare aus wenigen tausend Titeln
 def norm_titel_streng(s: str) -> str:
     klein = UNICODE_LEERZEICHEN.sub(" ", _kleinschreibung(s))
     klein = GESCHLECHTER.sub(r"\1", re.sub(r" */ *", "/", klein))

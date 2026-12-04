@@ -41,6 +41,12 @@ def fachbegriffe(text, regeln=REGELN):
     return list(dict.fromkeys(re.findall(regeln['fachbegriff'], text or '')))
 
 
+def zusagbar(text, regeln=REGELN):
+    """Haltung/Bereitschaft (Q464): kann man zusagen, braucht keinen CV-Beleg; nicht, wenn zugleich Fachliches verlangt wird."""
+    t = (text or '').lower()
+    return bool(re.search(regeln['zusagbar'], t)) and not re.search(regeln['zusagbar_nicht'], t)
+
+
 def _verneint(text, regeln):
     return {w for w in regeln['verneinung'] if re.search(r'(?<!\w)' + re.escape(w) + r'(?!\w)', text or '', re.I)}
 

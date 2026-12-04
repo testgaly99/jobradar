@@ -65,7 +65,7 @@ test("Claude gewinnt auch zwischen erneutem Lesen und Schreiben", async () => {
   const alt: Gespeichert = { ...daten(), id: 1, erstellt: "alt", anforderungs_hash: "veraltet" };
   const db = port(alt);
   const original = db.p.ersetzen;
-  db.p.ersetzen = async (e, a) => { db.setzen({ ...daten(), weg: "claude", cv_hashes: { cv1: "c1", __profil_fassung: "2" }, id: 2, erstellt: "claude" }); return original(e, a); };
+  db.p.ersetzen = async (e, a) => { db.setzen({ ...daten(), weg: "claude", cv_hashes: { cv1: "c1", __profil_fassung: "3" }, id: 2, erstellt: "claude" }); return original(e, a); };
   const r = await browserSpeichernMit(daten(), db.p);
   assert.equal(r.art, "vorhanden"); assert.equal(db.lesen()?.weg, "claude");
 });
@@ -90,4 +90,14 @@ test("merkAuftraege: höchstens 20, „Neu gemerkt“ und „Gemerkt“ vor „F
   assert.deepEqual(merkAuftraege([{ id: "b1", job_id: null, erstellt_am: tag(1), merk_stufe: "neu" },
     { id: "b2", job_id: "j:1", erstellt_am: tag(2) }, { id: "b3", job_id: "j:1", erstellt_am: tag(0) }]),
   [{ job_id: "j:1" }, { application_id: "b1" }]);
+});
+
+test("Stufe 1 im Browser: Haltung/Bereitschaft grün zusagbar ohne Beleg, Fachliches nicht (Q464)", () => {
+  const a = [{ id: "r", text: "Reisebereitschaft", muss: true }, { id: "p", text: "Leidenschaft für Python-Kenntnisse", muss: true }];
+  const b = { cv1: [{ id: "r", stufe: "nicht_belegt" as const, beleg: null, wert: 0 }, { id: "p", stufe: "nicht_belegt" as const, beleg: null, wert: 0 }] };
+  for (const admin of [true, false]) {
+    const e = ergebnisAusStufe1(a, "h1", [{ id: "cv1", text: "x", hash: "c", standard: true }], b, ["cv1"], admin);
+    assert.deepEqual(e.anforderungen[0].je_cv.cv1, { farbe: "gruen", grund: "zusagbar", beleg: null, begruendung: "kannst du zusagen" });
+    assert.equal(e.anforderungen[1].je_cv.cv1.farbe, "gelb");
+  }
 });

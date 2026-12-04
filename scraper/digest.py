@@ -5,6 +5,7 @@ import re
 from urllib.parse import quote, urlsplit
 
 from scraper import db, telegram
+from scraper.erinnerungen_faellig import faellig_eintraege, faellig_text
 
 
 def passt(stelle, wunsch, woerter):
@@ -32,6 +33,21 @@ def _basis(wert):
         return False
 
 
+LEERZEILE = chr(10) * 2
+
+
+def _faellig(owner, heute, hinweis):
+    try:
+        daten = db.erinnerungs_daten(owner)
+    except Exception:  # Erinnerungen dürfen die neuen Stellen im Digest nie verhindern.
+        print('Hinweis: Erinnerungen konnten nicht geladen werden.')
+        return ''
+    if daten is None:
+        hinweis[0] = True
+        return ''
+    return faellig_text(faellig_eintraege(daten[1], daten[0], date.fromisoformat(heute)))
+
+
 def main(heute=None):
     heute = heute or date.today().isoformat()
     try:
@@ -55,6 +71,7 @@ def main(heute=None):
             return 0
         abgeschlossen=(date.fromisoformat(heute)-timedelta(days=1)).isoformat()
         cache={}
+        hinweis=[False]
         gesendet = 0
         for admin in admins:
             try:
@@ -67,17 +84,23 @@ def main(heute=None):
                     cache[ab]=db.neue_stellen_seit(ab)
                 sichtbar = db.sichtbare_firmen(admin['user_id'])
                 eigene = [s for s in cache[ab] if s['unternehmen'] in sichtbar and s['id'] not in geliefert]
-                if not eigene:
+                faellig = _faellig(admin['user_id'], heute, hinweis)
+                if not eigene and not faellig:
                     db.digest_erfolg(admin['user_id'],[],abgeschlossen)
                     continue
-                wunsch, woerter = db.wunsch_und_stichwoerter(admin['user_id'])
-                treffer = [s for s in eigene if passt(s, wunsch, woerter)]
-                nachricht = text(treffer, len(eigene)-len(treffer), basis)
+                nachricht = ''
+                if eigene:
+                    wunsch, woerter = db.wunsch_und_stichwoerter(admin['user_id'])
+                    treffer = [s for s in eigene if passt(s, wunsch, woerter)]
+                    nachricht = text(treffer, len(eigene)-len(treffer), basis)
+                nachricht = (nachricht + LEERZEILE + faellig) if nachricht and faellig else (nachricht or faellig)
                 if nachricht and telegram.sende(nachricht, chat=admin['telegram_chat_id']):
                     db.digest_erfolg(admin['user_id'],[s['id'] for s in eigene],abgeschlossen)
                     gesendet += 1
             except Exception:
                 print('Hinweis: Ein Digest konnte nicht vollständig abgeschlossen werden.')
+        if hinweis[0]:
+            print('Hinweis: Migration 032 offen, Abschnitt „Fällig heute“ entfällt.')
         print(f'Digests gesendet: {gesendet}')
     except Exception:
         print('Hinweis: Digest konnte nicht vorbereitet werden.')

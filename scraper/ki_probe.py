@@ -11,6 +11,7 @@ from itertools import zip_longest
 import requests
 
 from . import db, ki
+from .companies import lade_unternehmen
 
 GRENZFAELLE = ("werkstudent", "assistenz", "sales")
 
@@ -70,22 +71,27 @@ def _wert(v, weg=False):
     return "null" if v is None else _s(v, weg)
 
 
+def _neu(f):
+    """Filterfelder der Anleitung v2 roh, wie Groq sie lieferte (fehlend = null)."""
+    return "<ul>" + "".join(f"<li>{k}: {html.escape(json.dumps(f.get(k), ensure_ascii=False))}</li>" for k in ki.NEUE_FELDER) + "</ul>"
+
+
 def _zeile(s, erg):
     e = html.escape
     kopf = (f'<td><a href="{e(s.get("url") or "", quote=True)}">{e(s.get("titel") or "")}</a></td>'
             f'<td>{e(s.get("unternehmen") or "")}</td>')
     antworten = erg["antworten"]
     if erg["fehler"]:
-        mitte = f'<td colspan="9"><b>Fehler:</b> {e(erg["fehler"])}</td>'
+        mitte = f'<td colspan="10"><b>Fehler:</b> {e(erg["fehler"])}</td>'
     elif erg["gueltig"]:
         f = erg["felder"]  # unveraendert aus Groqs letzter Antwort, nicht die normalisierte Fassung von pruefe
         g = ki.pruefe(f)  # was die Seite zeigt
         mitte = (f'<td>{_liste(f["aufgaben"])}</td><td>{_liste(f["rahmen"], g["rahmen"])}</td><td>{_wert(f["abschluss"])}</td>'
                  f'<td>{_wert(f["erfahrung"], g["erfahrung"] is None)}</td><td>{_liste(f["muss"], g["muss"])}</td>'
-                 f'<td>{_liste(f["benefits"])}</td>'
+                 f'<td>{_liste(f["benefits"])}</td><td>{_neu(f)}</td>'
                  f'<td>{e(f["studium"])}</td><td>{e(f["taetigkeit"])}</td><td>{e(f["sprache"])}</td>')
     else:
-        mitte = f'<td colspan="9"><b>ungültig</b><pre>{e(antworten[-1][0] if antworten else "")}</pre></td>'
+        mitte = f'<td colspan="10"><b>ungültig</b><pre>{e(antworten[-1][0] if antworten else "")}</pre></td>'
     modell = e(antworten[-1][1]) if antworten else ""
     if len(antworten) > 1:
         modell += "<br><b>nach Rückfrage</b>"
@@ -98,7 +104,7 @@ def _zeile(s, erg):
 
 def baue_html(zeilen) -> str:
     kopf = "".join(f"<th>{h}</th>" for h in ("Titel", "Firma", "Aufgaben", "Rahmen", "Abschluss", "Erfahrung", "Muss",
-                                              "Benefits", "Studium", "Tätigkeit", "Sprache", "Modell", "Zeitpunkt", "Original"))
+                                              "Benefits", "Filterfelder", "Studium", "Tätigkeit", "Sprache", "Modell", "Zeitpunkt", "Original"))
     return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Groq-Probe</title>'
             '<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:1rem}'
             'table{border-collapse:collapse}td,th{border:1px solid #8888;padding:.3rem;vertical-align:top;text-align:left}'
@@ -138,4 +144,7 @@ def probe(stellen, ausgabe, post=requests.post, schlaf=time.sleep, modell=ki.GRO
 if __name__ == "__main__":
     nr = int(sys.argv[sys.argv.index("--stichprobe") + 1]) if "--stichprobe" in sys.argv else 0
     modell = sys.argv[sys.argv.index("--modell") + 1] if "--modell" in sys.argv else ki.GROSS
-    probe(waehle_probe(_lade_offene(), stichprobe=nr), sys.argv[1], modell=modell)
+    # Nur Firmen aus der öffentlichen companies.csv: die Tabelle liegt als Actions-Artefakt im öffentlichen Repo.
+    oeffentlich = {f["name"] for f in lade_unternehmen()}
+    stellen = [s for s in _lade_offene() if s["unternehmen"] in oeffentlich]
+    probe(waehle_probe(stellen, stichprobe=nr), sys.argv[1], modell=modell)

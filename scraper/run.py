@@ -13,8 +13,9 @@ from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
-from scraper import db, ki, nachruesten
-from scraper.companies import lade_unternehmen
+from scraper import db, filterwerte, ki, nachruesten
+from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
+from scraper.quellen import wikidata
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
@@ -205,6 +206,12 @@ def _ki(heute):
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
             erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
+        def gemerkt():  # Reihenfolge beim Nachholen; fehlt sie, wird trotzdem ausgewertet
+            try:
+                return db.gemerkte_job_ids() if db.ki_version_da() else frozenset()
+            except Exception as e:
+                print(f"Hinweis: gemerkte Stellen nicht lesbar: {kurzfehler(e)}")
+                return frozenset()
         def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
             erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
         schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
@@ -213,7 +220,7 @@ def _ki(heute):
         else:
             schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
                          ("ausblenden", ausblenden),
-                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600))),
+                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600, gemerkt=gemerkt()))),
                          ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:
@@ -223,6 +230,32 @@ def _ki(heute):
                 print(f"Hinweis: KI {name} fehlgeschlagen: {kurzfehler(e)}")
     except Exception as e:
         print(f"Hinweis: KI-Schritt fehlgeschlagen: {kurzfehler(e)}")
+    return erg
+
+
+def _filterwerte(heute, firmen, datenordner):
+    """Phase 5 Task 4: Filterwerte, Dubletten und Gehaltsschätzung je offener Stelle, danach Eigentümer und
+    Geschäftsmodell je Firma; nur geänderte Zeilen. Ohne Migration 033 nur ein Hinweis; darf den Lauf nie kippen."""
+    erg = {}
+    try:
+        if not db.ki_version_da():  # gleiche Migration wie die Filterspalten
+            return {"hinweis": "Migration 033 fehlt, Filterwerte übersprungen"}
+        stellen = db.filter_stellen(filterwerte.SPALTEN)
+        erg["stellen"] = db.schreibe_werte("jobs", "id", filterwerte.aenderungen(stellen, db.geschlossene_notizen(heute), heute))
+        firmen_db = db.firmen_werte()
+        offen = [f["wikidata_id"] for f in firmen_db if f.get("eigentuemer") is None and f.get("wikidata_id")]
+        wd = {}
+        for i in range(0, len(offen), 200):  # nur nie gefragte Firmen; bei Fehler morgen erneut
+            try:
+                wd.update(wikidata.suche_eigentuemer(offen[i:i + 200]))
+            except Exception as e:
+                print(f"Hinweis: Wikidata-Eigentümer nicht abrufbar: {kurzfehler(e)}")
+                break
+        korr = {f["name"]: {k: f[k] for k in KORREKTUR_NUR if f.get(k)}
+                for f in wende_korrekturen_an(firmen, datenordner / "firmen_korrekturen.csv")}
+        erg["firmen"] = db.schreibe_werte("companies", "name", filterwerte.firmenwerte(firmen_db, stellen, wd, korr))
+    except Exception as e:
+        print(f"Hinweis: Filterwerte fehlgeschlagen: {kurzfehler(e)}")
     return erg
 
 
@@ -307,7 +340,7 @@ def lauf(heute, datenordner="data"):
             ausgaben.append((pfad, a))
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
-    db._spalten = db._deutsch = db._anforderung = db._verworfene = None  # Spalten-Pruefungen (Migration 005, 013) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None
@@ -391,6 +424,7 @@ def lauf(heute, datenordner="data"):
     bericht["deutsch"] = _deutsch_nachruesten()  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
     bericht["anforderungen"] = _anforderungen_nachruesten()  # Plan 6a, Task 1
     bericht["ki"] = _ki(heute)
+    bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner)  # nach der KI: braucht deren neue Felder
     bericht["nachruesten"] = _nachruesten()
     bericht["original_suche"] = _original_suche()
     bericht['laufzeit_min'] = round((time.monotonic() - start) / 60, 1)

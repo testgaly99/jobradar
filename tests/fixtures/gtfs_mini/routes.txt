@@ -1,0 +1,4 @@
+route_id,route_short_name,route_type
+L1,1,2
+L2,2,2
+L3,3,3

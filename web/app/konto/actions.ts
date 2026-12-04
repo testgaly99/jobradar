@@ -10,10 +10,12 @@ import { bestaetigt } from "@/lib/bestaetigung";
 import { selbstLoeschenErlaubt, begriffPruefen } from "@/lib/nutzerliste";
 import { FELDER } from "@/lib/steckbrief";
 import { spracheEingabe } from "@/lib/sprachniveau";
+import { leseEinstellung } from "@/lib/erinnerungen";
 import { loescheNutzer } from "@/lib/nutzer-loeschen";
 import { fuegeZusatzfirmaHinzu } from '@/lib/zusatzfirma';
 import { darfAbrufen } from '@/lib/seiten-abruf';
 import { stichwortEingabe } from '@/lib/wunschfirmen';
+import { abschlussSetzenMit, firmaEntsperrenMit, sucheLoeschenMit, sucheUmbenennenMit, synonymgruppeLoeschenMit, synonymgruppeSpeichernMit } from '@/lib/nutzerfilter';
 
 export async function stichwortHinzufuegen(form:FormData){
   const n=await aktuellerNutzer();if(!n)redirect('/login');
@@ -134,6 +136,18 @@ export async function spracheSpeichern(formData: FormData) {
   revalidatePath("/konto");
 }
 
+// Nachfass-Erinnerung (Q219/Q220, Migration 032): an/aus und 7–90 Tage.
+export async function erinnerungSpeichern(formData: FormData) {
+  const n = await aktuellerNutzer();
+  if (!n) redirect("/login");
+  const e = leseEinstellung(formData);
+  if ("fehler" in e) zurueck(e.fehler);
+  const { error } = await (await createClient()).from("erinnerung_einstellungen").upsert({ owner_id: n.id, ...e }, { onConflict: "owner_id" });
+  if (error) zurueck(["42P01", "PGRST205"].includes(error.code ?? "") ? "Die Erinnerungen gehen erst nach Migration 032." : "Speichern fehlgeschlagen. Bitte später erneut versuchen.");
+  revalidatePath("/bewerbungen");
+  revalidatePath("/konto");
+}
+
 // Nur Admin: Firma auf die Whitelist setzen oder entfernen; wirkt sofort auf die "nein"-Stellen der Firma (Migration 011).
 export async function whitelistSetzen(formData: FormData) {
   const n = await aktuellerNutzer();
@@ -149,3 +163,20 @@ export async function whitelistSetzen(formData: FormData) {
   revalidatePath("/konto");
   redirect("/konto#whitelist");
 }
+
+// ---- Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss ----
+// Alle: nur angemeldet, Eigentümer aus der Sitzung, Meldung als Fehlerzeile auf /konto.
+async function nutzerfilterAktion(lauf: (sb: Awaited<ReturnType<typeof createClient>>, owner: string) => Promise<string | null>) {
+  const n = await aktuellerNutzer();
+  if (!n) redirect("/login");
+  const m = await lauf(await createClient(), n.id);
+  revalidatePath("/stellen");
+  revalidatePath("/konto");
+  if (m) zurueck(m);
+}
+export async function firmaEntsperren(name: string) { await nutzerfilterAktion((sb, o) => firmaEntsperrenMit(sb, o, name)); }
+export async function synonymgruppeSpeichern(id: string | null, begriffe: string) { await nutzerfilterAktion((sb, o) => synonymgruppeSpeichernMit(sb, o, id, begriffe)); }
+export async function synonymgruppeLoeschen(id: string) { await nutzerfilterAktion((sb, o) => synonymgruppeLoeschenMit(sb, o, id)); }
+export async function sucheLoeschen(id: string) { await nutzerfilterAktion((sb, o) => sucheLoeschenMit(sb, o, id)); }
+export async function sucheUmbenennen(id: string, name: string) { await nutzerfilterAktion((sb, o) => sucheUmbenennenMit(sb, o, id, name)); }
+export async function abschlussSetzen(stufe: string | null) { await nutzerfilterAktion((sb, o) => abschlussSetzenMit(sb, o, stufe)); }

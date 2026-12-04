@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ERGEBNIS_LABEL, istStatus, istUuid, type Status } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
+import { nachfassErledigtMit } from "@/lib/erinnerungen";
 import { ladeZugZeile, spaltenFehlen } from "@/lib/tracker-daten";
 import { MERK_STUFEN, type MerkStufe } from "@/lib/tracker-karte";
 import { bewerbenGesperrt, OFFLINE_GESPERRT } from "@/lib/offline";
@@ -139,6 +140,15 @@ export async function kommentarSpeichern(id: string, text: string): Promise<{ ok
   if (!data?.length) return nein("Bewerbung nicht gefunden.");
   neuLaden(id);
   return { ok: true };
+}
+
+// Nachfassen erledigt (11c): Erinnerung verschwindet, bis die Bewerbung erneut auf „beworben“ wechselt.
+export async function nachfassErledigt(id: string): Promise<{ ok: true } | Fehler> {
+  const { sb, fehler } = await start(id);
+  if (fehler) return nein(fehler);
+  const r = await nachfassErledigtMit(sb, id, heuteLokal());
+  neuLaden(id);
+  return "ok" in r ? r : nein(r.fehler);
 }
 
 export async function schrittErledigt(id: string): Promise<{ ok: true } | Fehler> {

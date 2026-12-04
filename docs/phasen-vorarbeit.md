@@ -32,6 +32,17 @@ Das Firmenschema hat keine bestätigte Mail-Domain-Zuordnung; eine ATS-Domain is
 - **Verifizierung:** Ausnahme für persönliche Nutzung unter 100 Nutzern; Richtlinien gelten trotzdem, Restricted-Scopes mit Serververarbeitung haben Zusatzanforderungen. [Ausnahmen](https://support.google.com/cloud/answer/13464323?hl=en), [Restricted scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
 - **Kalender:** `calendar.events.readonly` liest; `calendar.events.owned` darf alle Termine in eigenen Kalendern ändern (nicht nur von Jobradar angelegte); `calendar.app.created` betrifft von der App erstellte Zweitkalender. Die Regel „nur eigene Termine ändern“ braucht passende Architektur; noch keinen Scope wählen. [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth).
 
+### Limited Use (Recherche Task 0, 2026-12-04)
+
+Quellen: [User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), [Gmail API policy](https://developers.google.com/workspace/gmail/api/policy). Wiedergabe sinngemäß über das Abrufwerkzeug, **nicht wortgenau gegengelesen**.
+
+- **Zweck:** Daten nur für nutzersichtbare Funktionen. **Weitergabe** verboten außer für nutzersichtbare Funktionen mit Einwilligung, Sicherheit, Recht, Firmenverkauf. **Menschen lesen nicht mit**, außer ausdrückliche Zustimmung/Sicherheit/Recht/anonymisiert. Kein Verkauf, keine Werbung, keine Bonitätsbewertung.
+- **KI-Regel (Gmail):** Kein Training/Verbessern von KI-Modellen mit Nutzerdaten, außer dem persönlichen Modell dieses Nutzers. Gmail-Zusammenfassungen per KI sind als erlaubter Fall genannt.
+- **Restricted Scope `gmail.readonly`:** jährliche Sicherheitsprüfung durch Dritte „depending on the API and number of grants“; ob das im Eigengebrauch/Testmodus greift: nicht geprüft.
+- **Offenlegung:** Pflichtsatz „…will adhere to the Google API Services User Data Policy, including the Limited Use requirements“ muss **zusätzlich in der App/Website** sichtbar sein, nicht nur in der Datenschutzerklärung.
+- **Risiko Briefing an Claude:** Weitergabe an Anthropic nur als nutzersichtbare Funktion mit Einwilligung vertretbar (Auslegungsfrage), und nur wenn Anthropic die Auszüge nicht zum Training nutzt.
+- **Vor dem Bau offen (STATUS P63):** exakter Pflichtsatz auf der Originalseite; Anthropic-Trainingsregeln für den Abo-Token; nur minimale Mailauszüge senden.
+
 Bereits beschlossen (CLAUDE.md 4.7): Mail nur von Domains laufender Bewerbungen; Status nur vorschlagen; Terminzuordnung über Teilnehmerdomain, Firma im Titel oder Anlage aus Bewerbung; Briefing 24 h und 1 h vorher.
 
 **Vor dem Bau fragen:** Was zuerst – Kalender, Statusvorschläge oder Erinnerungen? Welche Mailinhalte anzeigen/speichern? Welche Kalender, eigene Termine erstellen? Mehrdeutige Zuordnung? Aufbewahrung der Sync-Daten? Automatik läuft im Hintergrund; einmalige Verbindungsfreigabe ist keine tägliche Bedienarbeit, Token-Erneuerung muss geplant werden.
@@ -59,6 +70,8 @@ Bereits beschlossen (CLAUDE.md 4.7): Mail nur von Domains laufender Bewerbungen;
 
 ## Phase 5: Datenlage für zusätzliche Filter
 
+**Stand 2026-12-04:** gebaut (lokal, `entwurf-ui`), Migration 033 nicht eingespielt, nichts veröffentlicht; Dokumentation Task 8. Die Tabelle unten ist die ursprüngliche Datenlage vor dem Bau.
+
 **Nutzerwünsche für Phase 5 (2026-11-19, Q79):** „Ich möchte auf der Website in den Filtern auch Firmen ausschließen können. Außerdem möchte ich frühere Suchen speichern können“ (= Sperrliste für Firmen und gespeicherte Suchprofile, CLAUDE.md 4.1).
 
 | Kriterium | Im Code/Schema | Fehlt noch |
@@ -74,6 +87,12 @@ Bereits beschlossen (CLAUDE.md 4.7): Mail nur von Domains laufender Bewerbungen;
 | Suchprofile, Muss/Soll, Gewichte | `leseFilter`, `filterZuUrl`, `formZuUrl` | Keine gespeicherten Profile/Gewichte im Schema. |
 
 **Anschlussfolge nach Freigabe:** `web/lib/filter.ts` → `web/lib/stellen.ts` **und** `ranking_stellen` (Migration 010; Änderungen als neue Migration) → Facetten → `web/app/stellen/page.tsx` → Tests. Sonst funktioniert ein Filter nur ohne Ranking-Auswahl. Quellbasis: `scraper/steckbrief.py`, `leseSteckbrief`, `leseKi`, Migrationen 001/005/009. **Gastschutz:** Migration 007 vergibt Spaltenrechte einzeln; neue KI-Spalten sind für Gäste gesperrt und dürfen nicht über Freitext oder breite RPCs umgangen werden; ob ein Kriterium Gästen angeboten wird, ist eine spätere Entscheidung. Bereits gebaut: `web/lib/stellendaten.ts` (siehe [Codex-Pakete](plans/2026-11-16-codex-pakete.md)).
+
+## Phase 6 Teil 2: Pendelzeit – Datenquellen (Recherche Task 0, 2026-12-04)
+
+- **Fahrplan [gtfs.de de_nv](https://gtfs.de/en/feeds/de_nv/)** (`nv_free/latest.zip`): CC BY 4.0, Quelle „DELFI e.V.“, 320 MB, gilt 30 Tage, Download ohne erkennbaren Login. Quellenangabe-Vorschlag: „Fahrplandaten: DELFI e.V. (gtfs.de), CC BY 4.0, bearbeitet.“ Eigene NVBW/DELFI-Lizenzseite nicht gefunden.
+- **[Nominatim](https://operations.osmfoundation.org/policies/nominatim/):** absolut höchstens 1 Anfrage/s; **regelmäßige oder über einen Tag laufende Skripte höchstens 4/Minute**; eigener User-Agent; Ergebnisse cachen, gleiche Anfrage nie wiederholen; regelmäßiges Geocoding aus Apps „strongly discouraged“ (Graubereich). OSM-Quellenangabe Pflicht. Folge: Plan-Angabe „1/s“ (Pendelzeit-Plan, Globale Regeln) gilt für den Nachtlauf als 4/min.
+- **[Wikidata Query Service](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual):** 60 s je Abfrage, 60 s Rechenzeit je Minute und Client, 5 parallel je IP, bei 429 `Retry-After` beachten; beschreibender User-Agent mit Kontakt Pflicht. Daten CC0. **WDQS v1 laut Seite nur bis Juni 2027, ab Feb. 2027 evtl. schlechter** – betrifft auch die Ranglisten-Abrufe (STATUS P63).
 
 ## Künstliche Beispiele (aus `docs/beispiele/spaetere-phasen.json`)
 

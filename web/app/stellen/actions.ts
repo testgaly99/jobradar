@@ -16,8 +16,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { firmendatenIssue } from '@/lib/firmendaten-issue';
 import { wunschfirmaMit } from '@/lib/wunschfirmen';
 import { firmenStellenMit } from '@/lib/listen-ansicht';
+import { ladeAbfrageOpt } from "@/lib/stellen";
 import { createElement, type ReactNode } from "react";
 import StellenKarten, { type Job } from "./stellen-karten";
+import { adresseGueltig, firmaSperrenMit, sucheSpeichernMit } from "@/lib/nutzerfilter";
+import { ladePendelStand } from '@/lib/pendel-daten';
 
 export async function wunschfirmaUmschalten(form:FormData){
   const n=await aktuellerNutzer();if(!n)redirect('/login');
@@ -147,11 +150,32 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
 // Gibt die fertigen Stellenkarten zurück (dieselbe Server-Komponente wie bei „Empfohlen“, Q493).
 export async function firmenStellen(firma: string, query: string): Promise<{ karten: ReactNode; anzahl: number; alle?: string } | { fehler: string }> {
   const sb = await createClient(); const nutzer = await aktuellerNutzer();
+  const pendel = nutzer ? await ladePendelStand(sb) : null;
+  const basis = await ladeAbfrageOpt(sb, !!nutzer); // dieselben Nutzerfilter wie die Zaehlung in der Listenansicht
+  const opt = pendel?.start ? { ...(basis ?? { angemeldet: false, sperrliste: [], synonyme: [] }), pendel: true } : basis;
   const [r, erster] = await Promise.all([
-    firmenStellenMit<Job>(sb, nutzer, firma, query),
+    firmenStellenMit<Job>(sb, nutzer, firma, query, opt),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
   ]);
   if ("fehler" in r) return r;
-  const karten = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true });
+  const liste = createElement(StellenKarten, { jobs: r.stellen, nutzer, f: r.f, deutsch: r.f.deutsch, ersterLauf: erster.data?.datum ?? null, ranking: true, pendel: r.pendel ?? !!pendel?.start, neu: !!basis, abschluss: basis?.abschluss ?? null });
+  const karten = r.hinweis ? createElement('div', null, createElement('p', { className: 'meldung hinweis', role: 'status' }, r.hinweis), liste) : liste;
   return { karten, anzahl: r.stellen.length, ...(r.alle ? { alle: r.alle } : {}) };
+}
+
+// ---- Phase 5: Sperrliste und gespeicherte Suchen (Migration 033). Eigentümer immer aus der Sitzung, nie vom Client. ----
+// „Firma nie mehr zeigen“: wirkt sofort in Liste und Facetten (revalidatePath).
+export async function firmaSperren(name: string) {
+  const n = await aktuellerNutzer(); if (!n) redirect("/login");
+  const m = await firmaSperrenMit(await createClient(), n.id, name);
+  revalidatePath("/stellen"); revalidatePath("/konto");
+  if (m) redirect(`/stellen?fehler=${encodeURIComponent(m)}`);
+}
+
+// Speichert die aktuelle Suche; bei Fehler zurück auf dieselbe Suche (nur wenn die Adresse gültig ist) mit Meldung.
+export async function sucheSpeichern(name: string, adresse: string) {
+  const n = await aktuellerNutzer(); if (!n) redirect("/login");
+  const m = await sucheSpeichernMit(await createClient(), n.id, name, adresse);
+  revalidatePath("/stellen"); revalidatePath("/konto");
+  if (m) redirect(`${adresseGueltig(adresse) ? adresse + (adresse.includes("?") ? "&" : "?") : "/stellen?"}fehler=${encodeURIComponent(m)}`);
 }

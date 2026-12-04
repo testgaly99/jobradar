@@ -89,6 +89,8 @@ Die Dateien in `supabase/migrations/` bauen die Tabellen und den Zugriffsschutz 
 
 Eine tägliche Kopie aller Daten liegt im privaten Repo `jobradar-privat` (*warum privat:* die Kopie enthält deine persönlichen Daten, dieses Repo ist öffentlich). Einrichtung und Wiederherstellung stehen in dessen `README.md`. Dokumente (PDFs) sind nicht im Backup: Behalte die Originale deiner Dokumente bei dir: Weder Export noch Backup enthalten die Dateien selbst, nur ihre Namen.
 
+Sicherungen vor Migration 031 enthalten `portal_hinweis` und `gehalt_aktuell_vergleich`; vor dem Einspielen die zwei Spalten wieder anlegen oder die Spalten aus der Sicherung entfernen.
+
 ## Lokal starten
 
 ```powershell

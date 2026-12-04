@@ -151,6 +151,7 @@
 .cv-gruen { background: var(--cv-gruen-bg); color: var(--cv-gruen-ink); }
 .cv-gelb { background: var(--cv-gelb-bg); color: var(--cv-gelb-ink); }
 .cv-rot { background: var(--cv-rot-bg); color: var(--cv-rot-ink); }
+.cv-grau { background: var(--color-paper); color: var(--color-muted); box-shadow: inset 0 0 0 1px var(--color-muted); }
 /* Nachtschätzung ohne KI: gleiche Farben, nur blasser; dazu das Wort "geschätzt" an der Überschrift */
 /* Blass nur über den Hintergrund (50 % zur Seitenfarbe), Schrift bleibt voll: Kontrast Schrift/Hintergrund (Text, Ziel >= 4,5:1)
    hell: grün 8,95 · gelb 9,75 · rot 6,39; dunkel: grün 11,74 · gelb 12,25 · rot 8,83 (zum Vergleich "fertig": 8,38/9,25/6,12 hell, 9,24/9,81/7,41 dunkel) */
@@ -224,3 +225,32 @@
 
 /* Ranglisten: eingetragene Liste ganz grau, auch die Links (sonst gewinnt die Linkfarbe aus globals.css) */
 .eingetragen a { color: var(--color-muted); }
+
+/* 11b Bewerbungsformular */
+.kaesten[data-alle="false"] .kasten-extra { display: none; }
+
+/* Phase 5: neue Filtergruppen, Markierungen und Gehaltsschätzung (nur Angemeldete) */
+.neue-gruppe > label:not(.option), .neue-gruppe .untergruppe > label { display: grid; gap: var(--space-2xs); margin-block: var(--space-xs); }
+.untergruppe { border: 0; padding: 0; margin: var(--space-xs) 0 0; min-width: 0; }
+.untergruppe legend { padding: 0; font-weight: var(--weight-strong); font-size: var(--text-sm); }
+.zahlenpaar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); }
+.neue-gruppe input[type="number"] { width: 100%; }
+/* Ghost-Ampel gelb wie „neu“ (Warnhinweis, kein Fehler); Vermittler neutral */
+.chip-ghost { background: var(--color-neu); color: var(--color-neu-ink); white-space: normal; }
+.chip-vermittler { background: var(--color-paper-2); color: var(--color-ink); border: 1px solid var(--color-rule); }
+/* Geschätzte Spanne optisch von echten Angaben getrennt: kursiv, gestrichelte Linie links */
+.geschaetzt { font-style: italic; border-inline-start: 2px dashed var(--color-rule); padding-inline-start: var(--space-xs); }
+.gehalt-treffer { font-weight: var(--weight-strong); }
+
+/* Phase 5: Meine Suchen, Suche speichern, „…“-Menü an der Stelle, Konto-Abschnitte */
+.meine-suchen { margin-block-end: var(--space-sm); }
+.meine-suchen h2 { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }
+.meine-suchen ul { margin: 0 0 var(--space-xs); padding-inline-start: var(--space-sm); }
+.suche-speichern { display: grid; gap: var(--space-2xs); }
+.stellen-menue { position: relative; }
+.stellen-menue summary { cursor: pointer; list-style: none; }
+.stellen-menue summary::-webkit-details-marker { display: none; }
+.stellen-menue[open] > form { position: absolute; z-index: 20; left: 0; top: calc(100% + 2px); white-space: nowrap; background: var(--color-surface); border: 1px solid var(--color-field-edge); border-radius: 4px; padding: var(--space-2xs); box-shadow: 0 4px 12px rgb(0 0 0 / 0.12); }
+.nutzerliste { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; gap: var(--space-2xs); }
+.nutzerliste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.nutzerliste form { display: inline-flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }

@@ -151,3 +151,16 @@ def name_zu_id(name, land, suche=None):
         if ids:
             return ids.pop() if len(ids) == 1 else None
     return None
+
+
+def eigentuemer(antwort):
+    """wikidata_id -> Eigentümer-Arten (boersennotiert, konzerntochter, oeffentlich) aus eigentuemer.rq; [] = Wikidata
+    belegt keine. "familie" kommt nicht von Wikidata, sondern aus den Anzeigen (filterwerte.familie_ergaenzen)."""
+    arten = (('boerse', 'boersennotiert'), ('mutter', 'konzerntochter'), ('staat', 'oeffentlich'))
+    return {z['firma'].rsplit('/', 1)[-1]: [art for spalte, art in arten if z.get(spalte)] for z in _rows(antwort)}
+
+
+def suche_eigentuemer(ids, holen=None):
+    """Eine Abfrage für alle Kennungen (nur gültige Q-Nummern gelangen in die Abfrage)."""
+    ids = [i for i in ids if re.fullmatch(r'Q\d+', i)]
+    return eigentuemer(abfrage(vorlage('eigentuemer').replace('{FIRMEN}', ' '.join(f'wd:{i}' for i in ids)), holen)) if ids else {}

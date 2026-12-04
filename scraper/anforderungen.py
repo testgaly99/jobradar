@@ -6,6 +6,7 @@ from pathlib import Path
 
 REGELN = json.loads((Path(__file__).resolve().parents[1] / 'web/lib/cv-regeln.json').read_text(encoding='utf-8'))
 _SOLL = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(w) for w in REGELN['soll_woerter']) + r')(?!\w)', re.I)
+_RAHMEN_ANFORDERUNG = re.compile(REGELN['rahmen_anforderung'], re.I)
 _ANFORDERUNGS_VERB = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(w) for w in REGELN['anforderungs_verben']) + r')(?!\w)', re.I)
 
 
@@ -44,7 +45,10 @@ def zerlege(abschnitte):
                     aktiv = True
                 continue
             schluessel, trenner, _ = text.partition(':')
-            if not aktiv or (trenner and schluessel.strip().lower() in REGELN['rahmen_schluessel']):
+            if trenner and schluessel.strip().lower() in REGELN['rahmen_schluessel']:
+                continue
+            # Sprache und Reisebereitschaft stehen oft unter „Wissenswertes“, sind aber Anforderungen (Q463–Q465).
+            if not aktiv and not _RAHMEN_ANFORDERUNG.search(text):
                 continue
             muss = not (abschnitt_soll or einleitung_soll or _SOLL.search(punkt))
             if punkt in gesehen:

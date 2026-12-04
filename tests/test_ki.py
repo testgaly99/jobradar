@@ -11,9 +11,9 @@ GUT = {"aufgaben": ["a", "b", "c"], "rahmen": ["Befristet auf 2 Jahre"], "abschl
 
 
 class Antwort:
-    def __init__(self, status=200, content=None, header=None, text="", modell="openai/gpt-oss-120b-0"):
+    def __init__(self, status=200, content=None, header=None, text="", modell="openai/gpt-oss-120b-0", finish="stop"):
         self.status_code, self.headers, self.text = status, header or {}, text
-        self._body = {"model": modell, "choices": [{"message": {"content": content}}]}
+        self._body = {"model": modell, "choices": [{"message": {"content": content}, "finish_reason": finish}]}
 
     def json(self):
         return self._body
@@ -45,7 +45,7 @@ def test_pruefe_gueltig_und_trimmt():
     assert ki.pruefe({**GUT, "abschluss": None, "muss": []})["abschluss"] is None
     r = ki.pruefe({**GUT, "rahmen": [" Reisen ", "Sicherheitsüberprüfung"], "benefits": []})
     assert r["rahmen"] == ["Reisen", "Sicherheitsüberprüfung"] and r["benefits"] == []
-    assert list(r) == list(ki.SCHLUESSEL) and len(ki.SCHLUESSEL) == 9
+    assert list(r) == list(ki.SCHLUESSEL) + list(ki.NEUE_FELDER) and len(ki.SCHLUESSEL) == 9
 
 
 @pytest.mark.parametrize("kaputt", [
@@ -147,7 +147,7 @@ def test_kuerze_faellt_auf_ganzen_text_zurueck(abschn):
 
 def test_frage_groq_gueltig():
     post = poster(Antwort(content=json.dumps(GUT)))
-    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None) == GUT
+    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None) == {**GUT, **dict.fromkeys(ki.NEUE_FELDER)}
 
 
 def test_frage_groq_wartet_bei_minutengrenze():
@@ -208,7 +208,7 @@ def test_frage_groq_rueckfrage_repariert():
     sechs = json.dumps({**GUT, "aufgaben": ["a"] * 6})
     post = poster(Antwort(content=sechs), Antwort(content=json.dumps(GUT)))
     protokoll = []
-    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None, protokoll=protokoll) == GUT
+    assert ki.frage_groq("Text", ki.GROSS, post=post, schlaf=lambda s: None, protokoll=protokoll) == {**GUT, **dict.fromkeys(ki.NEUE_FELDER)}
     assert len(post.aufrufe) == 2 and [r for r, _ in protokoll] == [sechs, json.dumps(GUT)]
     m = post.aufrufe[1]["json"]["messages"]
     assert [x["role"] for x in m] == ["system", "user", "assistant", "user"]
@@ -317,6 +317,17 @@ def test_probe_html_unveraendert_und_ungueltig(tmp_path):
     assert "<th>Abschluss</th>" in h and "<th>Erfahrung</th>" in h and "Studium Informatik o. ä." in h
     assert "<th>Rahmen</th>" in h and "<th>Benefits</th>" in h
     assert "<li>Befristet auf 2 Jahre</li>" in h and "<li>4-Tage-Woche</li>" in h
+    assert "<th>Filterfelder</th>" in h and "<li>buerotage: null</li>" in h  # fehlendes Feld sichtbar als null
+
+
+def test_probe_zeigt_filterfelder_roh(tmp_path):
+    from scraper.ki_probe import probe
+    roh = json.dumps({**GUT, "fuehrung": "ja", "kundenbranche": ["Bank", "Asset Management & Investment"], "workation": True})
+    out = tmp_path / "p.html"
+    probe([_stelle(1)], out, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
+    h = out.read_text(encoding="utf-8")
+    assert '<li>fuehrung: &quot;ja&quot;</li>' in h and "<li>workation: true</li>" in h
+    assert '<li>kundenbranche: [&quot;Bank&quot;, &quot;Asset Management &amp; Investment&quot;]</li>' in h
 
 
 def test_probe_sendet_gekuerzten_text(tmp_path):
@@ -435,6 +446,7 @@ def kidb(monkeypatch):
     from tests.fakedb import FakeDB
     fake = FakeDB()
     monkeypatch.setattr(db, "_req", fake)
+    monkeypatch.setattr(db, "_ki_version", None)
 
     def stelle(id_, erstmals="2026-11-12", **kw):
         fake.t["jobs"][id_] = {"id": id_, "unternehmen": "acme", "status": "offen", "sichtbar": True, "text": f"Text {id_}",
@@ -660,6 +672,32 @@ def test_titel_buendel_ungueltig(roh):
         ki.titel_buendel(TITEL, post=poster(Antwort(content=roh)), schlaf=lambda s: None)
 
 
+def test_titel_buendel_abgeschnitten_meldet_nur_zahlen():
+    abgeschnitten = '{"1": "nein", "2": "GEHEIMTEXT'
+    with pytest.raises(ki.Ungueltig) as e:
+        ki.titel_buendel(TITEL, post=poster(Antwort(content=abgeschnitten, finish="length")), schlaf=lambda s: None)
+    assert e.value.diagnose == f"finish_reason=length, Antwort {len(abgeschnitten)} Zeichen"
+    assert "GEHEIMTEXT" not in e.value.diagnose
+
+
+def test_titel_vorpruefung_hinweis_mit_abbruchgrund(kidb, capsys):
+    kidb.stelle("1", titel="A")
+    e = ki.Ungueltig("x GEHEIMTEXT", "GEHEIMTEXT")
+    e.diagnose = "finish_reason=length, Antwort 5 Zeichen"
+
+    def frage(eintraege):
+        raise e
+    ki.titel_vorpruefung(frage=frage)
+    ausgabe = capsys.readouterr().out
+    assert "ungültig" in ausgabe and "finish_reason=length, Antwort 5 Zeichen" in ausgabe and "GEHEIMTEXT" not in ausgabe
+
+
+def test_titel_vorpruefung_buendel_klein_genug_fuer_tokenbudget():
+    import inspect
+    p = inspect.signature(ki.titel_vorpruefung).parameters
+    assert (p["groesse"].default, p["max_buendel"].default) == (50, 30)  # weiterhin 1500 Titel je Nacht
+
+
 def test_titel_buendel_zu_lang():
     with pytest.raises(ValueError):
         ki.titel_buendel([("x" * 200, "y")] * 100, post=poster(), schlaf=lambda s: None)
@@ -720,3 +758,123 @@ def test_titel_vorpruefung_teilt_lange_buendel(kidb):
     groessen = []
     ki.titel_vorpruefung(frage=lambda e: groessen.append(len(e)) or ["ja"] * len(e))
     assert groessen == [2, 1]
+
+
+# --- Anleitung Version 2: neue Filterfelder, Nachholen (Phase 5, Task 1) ---
+
+NEU = {"fuehrung": "ja", "vertrieb": "etwas", "buerotage": 3, "remote_gebiet": "eu", "workation": True, "variabel": True,
+       "vermittler": False, "familienunternehmen": True, "geschaeftsmodell": "beratung",
+       "kundenbranche": ["Bank", "Versicherung"]}
+
+
+def test_pruefe_neue_felder_gueltig():
+    r = ki.pruefe({**GUT, **NEU})
+    assert {k: r[k] for k in NEU} == NEU
+    assert ki.KI_VERSION == 3  # Q533: Anleitung nachgebessert, Bestand wird nachts neu ausgewertet
+
+
+def test_pruefe_ohne_neue_felder_gilt_und_ist_none():
+    r = ki.pruefe(GUT)  # alte Antworten (und das qwen-Modell) kennen die Felder nicht
+    assert all(r[k] is None for k in ki.NEUE_FELDER)
+    assert ki.pruefe({**GUT, "fuehrung": None, "buerotage": 0, "kundenbranche": []})["buerotage"] == 0
+
+
+@pytest.mark.parametrize("kaputt", [
+    {"fuehrung": "vielleicht"}, {"vertrieb": "viel"}, {"buerotage": 6}, {"buerotage": -1}, {"buerotage": 2.5},
+    {"buerotage": True}, {"buerotage": "3"}, {"remote_gebiet": "asien"}, {"workation": False}, {"variabel": "ja"},
+    {"vermittler": "ja"}, {"familienunternehmen": False}, {"geschaeftsmodell": "bank"},
+    {"kundenbranche": ["Raumschiffe"]}, {"kundenbranche": "Bank"}, {"kundenbranche": ["Bank"] * 4},
+])
+def test_pruefe_neue_felder_ungueltig(kaputt):
+    with pytest.raises(ki.Ungueltig):
+        ki.pruefe({**GUT, **kaputt})
+
+
+def test_anleitung_nennt_alle_neuen_felder_und_kategorien():
+    text = ki.PROMPTS[ki.GROSS]
+    assert all(f'"{f}"' in text for f in ki.NEUE_FELDER)
+    assert all(k in text for k in ki.KATEGORIEN) and len(ki.KATEGORIEN) == 30
+
+
+def test_beispiele_der_anleitung_sind_gueltig():
+    beispiele = [json.loads(z) for z in ki.PROMPTS[ki.GROSS].splitlines()
+                 if z.startswith('{"sprache": "') and z.endswith("}") and "[3 bis 5" not in z]
+    assert len(beispiele) == 3
+    for b in beispiele:
+        assert all(k in ki.pruefe(b) for k in ki.NEUE_FELDER) and all(k in b for k in ki.NEUE_FELDER)
+
+
+def _zeile(id_, hash_ok=True, version=1, erstmals="2026-11-01", **kw):
+    return dict(id=id_, text_hash="h", ki_hash="h" if hash_ok else "alt", ki_modell=ki.GROSS, ki_version=version,
+                erstmals_gesehen=erstmals, **kw)
+
+
+def test_warteschlange_gruppe3_nach_neu_und_rueckstand_gemerkte_vorn_begrenzt(monkeypatch):
+    monkeypatch.setattr(ki, "NACHHOL_MAX", 3)
+    h = "2026-11-12"
+    z = [_zeile("v1", erstmals="2026-10-01"), _zeile("v2", erstmals="2026-11-05"), _zeile("v3", erstmals="2026-10-15"),
+         _zeile("v4", erstmals="2026-10-20"), _zeile("aktuell", version=ki.KI_VERSION),
+         _zeile("geaendert", hash_ok=False, erstmals="2026-09-01"),
+         dict(id="neu", text_hash="x", ki_hash=None, ki_modell=None, erstmals_gesehen=h),
+         dict(id="alt", text_hash="y", ki_hash=None, ki_modell=None, erstmals_gesehen="2026-10-01")]
+    # Gruppe 1 und 2 zuerst; dann Gruppe 3 mit gemerkter v1 vorn, danach neueste zuerst; nur 3 von 4
+    assert ki.warteschlange(z, h, gemerkt={"v1"}) == [("neu", 1), ("geaendert", 1), ("alt", 2),
+                                                      ("v1", 3), ("v2", 3), ("v4", 3)]
+
+
+def test_warteschlange_gruppe3_bleibt_auch_in_muenchen_hinter_gruppe_1_und_2():
+    h = "2026-11-12"
+    z = [_zeile("muc", ort="München", remote=False),
+         dict(id="berlin", text_hash="b", ki_hash=None, ki_modell=None, erstmals_gesehen=h, ort="Berlin", remote=False)]
+    assert ki.warteschlange(z, h) == [("berlin", 1), ("muc", 3)]
+
+
+def test_warteschlange_gruppe3_gemerkte_vor_muenchen(monkeypatch):
+    # Plan Q122: im Nachholen zählen gemerkte vor dem München-Vorrang, sonst schneidet NACHHOL_MAX sie ab
+    monkeypatch.setattr(ki, "NACHHOL_MAX", 1)
+    z = [_zeile("muc", ort="München", remote=False), _zeile("hamburg", ort="Hamburg", remote=False)]
+    assert ki.warteschlange(z, "2026-11-12", gemerkt={"hamburg"}) == [("hamburg", 3)]
+
+
+def test_warteschlange_ohne_ki_version_unveraendert():
+    h = "2026-11-12"  # heutiger Lauf: db.ki_kandidaten liefert noch keine ki_version
+    z = [dict(id="fertig", text_hash="5", ki_hash="5", ki_modell=ki.GROSS, erstmals_gesehen=h)]
+    assert ki.warteschlange(z, h) == []
+    assert ki.warteschlange([_zeile("null", version=None)], h) == [("null", 3)]  # NULL in der Datenbank = Version 1
+
+
+def test_auswerten_reicht_gemerkte_durch(kidb, monkeypatch):
+    kidb.stelle("1", ki_hash="h1", ki_version=1)
+    kidb.stelle("2", ki_hash="h2", ki_version=1)
+    reihenfolge = []
+    ki.auswerten("2026-11-13", frage=lambda t, m: reihenfolge.append(t) or ki.pruefe(GUT), gemerkt={"2"})
+    assert reihenfolge == ["Text 2", "Text 1"]
+
+
+# --- Q533: Anleitung nachgebessert (Probe 2026-12-04: Studium bei „oder Ausbildung“, Führung bei Standardtext) ---
+
+def _prompt_zeile(name):
+    return next(z for z in ki.PROMPTS[ki.GROSS].splitlines() if z.startswith(f"- {name}:"))
+
+
+def test_prompt_beispiele_sind_gueltig_und_studium_folgt_niedrigster_alternative():
+    import re
+    beispiele = re.findall(r"^Beispiel \d+:\n(.*)\n(\{.*\})$", ki.PROMPTS[ki.GROSS], re.M)
+    assert len(beispiele) == 3
+    for anzeige, antwort in beispiele:
+        erg = ki.pruefe(json.loads(antwort))
+        if re.search(r"(Studium|degree)[^.]*(oder|or)[^.]*(Ausbildung|training)", anzeige):
+            assert erg["studium"] == "unklar"  # Ausbildung genügt gleichwertig: sichtbar lassen (Q535)
+
+
+def test_prompt_studium_regel():
+    z = _prompt_zeile("studium")
+    assert "idealerweise" in z
+    assert 'auch mit "oder Ausbildung"' not in z  # alte Regel hätte Ausbildung-oder-Studium auf "ja" gesetzt
+    # Q535: Ausbildung-oder-Studium und nur wünschenswertes Studium → "unklar" (sichtbar), nicht "nein"
+    assert '"Ausbildung oder B.Sc.": dann "unklar"' in z and 'dann "nein"' not in z
+
+
+def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():
+    z = _prompt_zeile("fuehrung")
+    assert "Graduate" in z and "Standardtext" in z

@@ -8,7 +8,19 @@ export const SEIT_WERTE = ["heute", "3", "7", "30"] as const;
 export type Seit = (typeof SEIT_WERTE)[number];
 export const SORTIERUNG = ["passung", "neu", "groesse", "rangliste"] as const;
 export type Sortierung = (typeof SORTIERUNG)[number];
-export type Filter = Record<Gruppe, string[]> & { q: string; ohne: string; volltext: boolean; seit: Seit | ""; seite: number; sort: Sortierung; richtung: Richtung; deutsch: string; rangliste: string };
+export type Filter = Record<Gruppe, string[]> & { q: string; ohne: string; volltext: boolean; seit: Seit | ""; seite: number; sort: Sortierung; richtung: Richtung; deutsch: string; rangliste: string } & NeuerFilter;
+// Phase 5 (nur Angemeldete): Zahlen = null ohne Wert; "" = aus. abschluss "" = gespeicherte Wahl, "alle" = aus.
+export type NeuerFilter = {
+  ma_von: number | null; ma_bis: number | null; eigentuemer: string[]; geschaeft: string[]; kunde: string[]; erf_max: number | null;
+  fuehrung: "" | "mit" | "ohne"; vertrieb: string[]; abschluss: string; gehalt_min: number | null; befristet: "" | "ja" | "nein";
+  urlaub_min: number | null; variabel: boolean; buero_max: number | null; remote_gebiet: string[]; workation: boolean;
+  ohne_ghost: boolean; ohne_vermittler: boolean; ohne_firma: string[]; nur_angabe: boolean; schaetzung: boolean;
+  pendel_max: number | null; pendel_bekannt: boolean;
+};
+const EIGENTUEMER = ["boersennotiert", "konzerntochter", "oeffentlich", "familie"];
+const GESCHAEFT = ["hersteller", "zulieferer", "dienstleister", "beratung", "handel", "software", "finanz"];
+const VERTRIEB = ["kein", "etwas", "ueberwiegend"];
+const REMOTE_GEBIET = ["de", "eu", "welt"];
 // "ab" = Standardrichtung der Sortierung (beste/neueste/größte zuerst, Platz 1 zuerst), "auf" = umgekehrt.
 export type Richtung = "auf" | "ab";
 type Params = Record<string, string | string[] | undefined>;
@@ -26,6 +38,12 @@ export function seitenBereich(seite: number): { seite: number; von: number; bis:
 const liste = (v: string | string[] | undefined) =>
   [...new Set((Array.isArray(v) ? v : v === undefined ? [] : [v]).map((s) => s.trim()).filter(Boolean))];
 
+const zahl = (v: string | string[] | undefined, max = Number.MAX_SAFE_INTEGER): number | null => {
+  const t = liste(v)[0];
+  return t !== undefined && /^\d+$/.test(t) && Number(t) <= max ? Number(t) : null;
+};
+const nur = (v: string | string[] | undefined, erlaubt: string[]) => liste(v).filter((x) => erlaubt.includes(x));
+
 export function leseFilter(p: Params): Filter {
   const f = { q: liste(p.q)[0] ?? "", ohne: liste(p.ohne)[0] ?? "", volltext: liste(p.volltext)[0] === "1", seit: "", seite: 1, sort: "neu", richtung: liste(p.dir)[0] === "auf" ? "auf" : "ab", deutsch: "", rangliste: liste(p.rl)[0] || "alle" } as Filter;
   for (const g of GRUPPEN) f[g] = liste(p[g]);
@@ -37,6 +55,21 @@ export function leseFilter(p: Params): Filter {
   // Stufe oder "alle" (= gespeicherte Wahl für diesen Aufruf aus); Unsinn wird verworfen
   const de = liste(p.deutsch)[0] ?? "";
   if (de === "alle" || stufenRang(de) !== null) f.deutsch = de;
+  const a = liste(p.abschluss)[0] ?? "";
+  f.abschluss = a === "alle" || /^[1-4]$/.test(a) ? a : "";
+  f.ma_von = zahl(p.ma_von); f.ma_bis = zahl(p.ma_bis); f.erf_max = zahl(p.erf_max); f.gehalt_min = zahl(p.gehalt_min);
+  f.urlaub_min = zahl(p.urlaub_min); f.buero_max = zahl(p.buero_max, 5);
+  f.eigentuemer = nur(p.eigentuemer, EIGENTUEMER); f.geschaeft = nur(p.geschaeft, GESCHAEFT); f.vertrieb = nur(p.vertrieb, VERTRIEB);
+  f.remote_gebiet = nur(p.remote_gebiet, REMOTE_GEBIET);
+  f.kunde = liste(p.kunde).filter((x) => x.length <= 100); f.ohne_firma = liste(p.ohne_firma).filter((x) => x.length <= 100);
+  const fu = liste(p.fuehrung)[0]; f.fuehrung = fu === "mit" || fu === "ohne" ? fu : "";
+  const be = liste(p.befristet)[0]; f.befristet = be === "ja" || be === "nein" ? be : "";
+  const an = (k: string) => liste(p[k])[0] === "1";
+  f.variabel = an("variabel"); f.workation = an("workation"); f.ohne_ghost = an("ohne_ghost"); f.ohne_vermittler = an("ohne_vermittler");
+  f.nur_angabe = an("nur_angabe"); f.schaetzung = an("schaetzung");
+  const pendel = zahl(p.pendel_max);
+  f.pendel_max = pendel !== null && [15, 30, 45, 60, 90].includes(pendel) ? pendel : null;
+  f.pendel_bekannt = an('pendel_bekannt');
   return f;
 }
 
@@ -51,6 +84,26 @@ export function filterZuUrl(f: Filter): string {
   if (f.deutsch) u.set("deutsch", f.deutsch);
   if (f.richtung === "auf") u.set("dir", "auf");
   if (f.rangliste !== "alle") u.set("rl", f.rangliste);
+  for (const [k, v] of [["ma_von", f.ma_von], ["ma_bis", f.ma_bis]] as const) if (v !== null) u.set(k, String(v));
+  for (const v of f.eigentuemer) u.append("eigentuemer", v);
+  for (const v of f.geschaeft) u.append("geschaeft", v);
+  for (const v of f.kunde) u.append("kunde", v);
+  if (f.erf_max !== null) u.set("erf_max", String(f.erf_max));
+  if (f.fuehrung) u.set("fuehrung", f.fuehrung);
+  for (const v of f.vertrieb) u.append("vertrieb", v);
+  if (f.abschluss) u.set("abschluss", f.abschluss);
+  if (f.gehalt_min !== null) u.set("gehalt_min", String(f.gehalt_min));
+  if (f.befristet) u.set("befristet", f.befristet);
+  if (f.urlaub_min !== null) u.set("urlaub_min", String(f.urlaub_min));
+  if (f.variabel) u.set("variabel", "1");
+  if (f.buero_max !== null) u.set("buero_max", String(f.buero_max));
+  for (const v of f.remote_gebiet) u.append("remote_gebiet", v);
+  for (const k of ["workation", "ohne_ghost", "ohne_vermittler"] as const) if (f[k]) u.set(k, "1");
+  for (const v of f.ohne_firma) u.append("ohne_firma", v);
+  if (f.nur_angabe) u.set("nur_angabe", "1");
+  if (f.schaetzung) u.set("schaetzung", "1");
+  if (f.pendel_max !== null) u.set('pendel_max', String(f.pendel_max));
+  if (f.pendel_bekannt) u.set('pendel_bekannt', '1');
   const { seite } = seitenBereich(f.seite);
   if (seite > 1) u.set("seite", String(seite));
   const s = u.toString();
