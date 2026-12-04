@@ -6,7 +6,7 @@ import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbr
 import { ladeListenKategorien, ladeRankingKategorien, ladeRankingZuordnungen } from "@/lib/rankings";
 import { deutschText, leseDeutsch } from "@/lib/sprachniveau";
 import { fehlendeAngaben, gehaltSpanneText, ghostText, schaetzText, weitereOrte, type NeueJobFelder } from "@/lib/stellendaten";
-import { merken, entmerken, bewerbungAnlegen } from "./actions";
+import { merken, entmerken, bewerbungAnlegen, firmaSperren } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
 import { MerkenForm } from "../cv-abgleich-start";
 import { SendeKnopf } from "../bewerbungen/knoepfe";
@@ -121,6 +121,12 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
                 </MerkenForm>
               )}
               {nutzer&&(!app||st==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
+              {nutzer && mitNeuen && (
+                <details className="stellen-menue">
+                  <summary className="knopf knopf-rand knopf-schmal" aria-label={"Weitere Aktionen zu " + j.titel}>…</summary>
+                  <form action={firmaSperren.bind(null, j.unternehmen)}><SendeKnopf text="Firma nie mehr zeigen" klasse="knopf knopf-leise knopf-schmal" /></form>
+                </details>
+              )}
               </div>
             </li>
           );

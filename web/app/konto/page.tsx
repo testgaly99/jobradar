@@ -14,6 +14,8 @@ import { FELDER, FELD_TITEL, waehleFelder } from "@/lib/steckbrief";
 import { STUFEN, sprachenZeigen } from "@/lib/sprachniveau";
 import { begriffHinzufuegen, spracheSpeichern, erinnerungSpeichern,felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
 import { wunschfirmaUmschalten } from '../stellen/actions';
+import { firmaEntsperren, synonymgruppeLoeschen, synonymgruppeSpeichern, sucheLoeschen, sucheUmbenennen, abschlussSetzen } from "./actions";
+import { neueSpaltenFehlen } from "@/lib/stellendaten";
 import { ZUSATZFIRMA_HINWEIS } from '@/lib/zusatzfirma';
 
 export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string;hinweis?:string }> }) {
@@ -42,6 +44,12 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const seFehlt = !!se.error && ["42P01", "PGRST205"].includes(se.error.code);
   const er = await sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle();
   const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
+  // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
+  const [kSperr, kSyn, kSuch, kAbs] = n
+    ? await Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()])
+    : [null, null, null, null];
+  const nfFehlt = !!kSperr?.error && neueSpaltenFehlen(kSperr.error.code);
+  const nfGeht = !!n && !kSperr?.error && !kSyn?.error && !kSuch?.error && !kAbs?.error;
   // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).
   let ki: { stand: ReturnType<typeof kiStand>; weg: { id: string; unternehmen: string | null; titel: string | null; url: string | null }[]; wegAnzahl: number } | "fehler" | null = null;
   if (n?.admin) {
@@ -96,6 +104,74 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         </form>
         <p className="gedaempft klein">Unterstützt werden Greenhouse, Ashby, Personio und Recruitee. Bis zu 50 eigene Firmen; für Admin-Konten gilt kein Limit.</p>
       </section>}
+      {n && !nfGeht && (
+        <section className="abschnitt">
+          <h2>Gesperrte Firmen, Synonyme, Suchen</h2>
+          <p className="gedaempft">{nfFehlt ? "Gesperrte Firmen, Synonymgruppen, gespeicherte Suchen und „Mein Abschluss“ gehen erst nach Migration 033." : "Diese Einstellungen konnten gerade nicht geladen werden."}</p>
+        </section>
+      )}
+      {nfGeht && (
+        <>
+          <section className="abschnitt">
+            <h2>Gesperrte Firmen</h2>
+            {kSperr?.data?.length ? (
+              <ul className="nutzerliste">{kSperr.data.map((s: { unternehmen: string }) => (
+                <li key={s.unternehmen}>{s.unternehmen}
+                  <form action={firmaEntsperren.bind(null, s.unternehmen)}><button className="knopf knopf-leise knopf-schmal" type="submit">Wieder zeigen</button></form>
+                </li>
+              ))}</ul>
+            ) : <p className="gedaempft">Keine Firma gesperrt. In der Stellenliste sperrst du eine Firma im „…“-Menü einer Stelle.</p>}
+            <p className="gedaempft klein">Bis zu 200 Firmen. Gesperrte Firmen fehlen in Liste und Trefferzahlen.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Synonymgruppen</h2>
+            <p>Wer nach einem Begriff sucht, findet auch die anderen der Gruppe (z. B. „Controller, Finance Analyst“).</p>
+            <ul className="nutzerliste">{(kSyn?.data ?? []).map((g: { id: number; begriffe: string[] }) => (
+              <li key={g.id}>
+                <form action={async (fd: FormData) => { "use server"; await synonymgruppeSpeichern(String(g.id), String(fd.get("begriffe") ?? "")); }}>
+                  <input aria-label="Begriffe der Gruppe" name="begriffe" defaultValue={g.begriffe.join(", ")} required maxLength={700} />
+                  <button className="knopf knopf-rand knopf-schmal" type="submit">Speichern</button>
+                </form>
+                <form action={synonymgruppeLoeschen.bind(null, String(g.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+              </li>
+            ))}</ul>
+            <form className="formular" action={async (fd: FormData) => { "use server"; await synonymgruppeSpeichern(null, String(fd.get("begriffe") ?? "")); }}>
+              <label>Neue Gruppe (2 bis 10 Begriffe, durch Komma getrennt)<input name="begriffe" required maxLength={700} placeholder="z. B. Controller, Finance Analyst" /></label>
+              <SendeKnopf text="Gruppe hinzufügen" klasse="knopf knopf-rand knopf-schmal" />
+            </form>
+            <p className="gedaempft klein">Bis zu 50 Gruppen. Gilt für das Stichwort in der Stellenliste.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Meine Suchen</h2>
+            {kSuch?.data?.length ? (
+              <ul className="nutzerliste">{kSuch.data.map((x: { id: number; name: string; adresse: string }) => (
+                <li key={x.id}>
+                  <a href={x.adresse}>{x.name}</a>
+                  <form action={async (fd: FormData) => { "use server"; await sucheUmbenennen(String(x.id), String(fd.get("name") ?? "")); }}>
+                    <input aria-label={"Neuer Name für " + x.name} name="name" defaultValue={x.name} required maxLength={60} />
+                    <button className="knopf knopf-rand knopf-schmal" type="submit">Umbenennen</button>
+                  </form>
+                  <form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+                </li>
+              ))}</ul>
+            ) : <p className="gedaempft">Noch keine Suche gespeichert. In der Stellenliste speicherst du die aktuellen Filter mit „Suche speichern“.</p>}
+            <p className="gedaempft klein">Bis zu 30 Suchen.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Mein Abschluss</h2>
+            <form className="formular" action={async (fd: FormData) => { "use server"; await abschlussSetzen(String(fd.get("abschluss") ?? "") || null); }}>
+              <label>Mein höchster Abschluss (Filter in der Stellenliste)
+                <select name="abschluss" defaultValue={kAbs?.data?.abschluss ? String(kAbs.data.abschluss) : ""}>
+                  <option value="">Kein Filter</option>
+                  {["Ausbildung", "Bachelor", "Master", "Promotion"].map((t, i) => <option key={t} value={String(i + 1)}>{t}</option>)}
+                </select>
+              </label>
+              <p className="gedaempft klein">Zeigt Stellen, deren niedrigste akzeptierte Alternative höchstens diesem Abschluss entspricht, dazu Stellen ohne Angabe. In der Stellenliste lässt sich die Wahl jederzeit ändern.</p>
+              <SendeKnopf text="Speichern" klasse="knopf knopf-rand knopf-schmal" />
+            </form>
+          </section>
+        </>
+      )}
       {z && (
         <dl className="angaben">
           {z.name && <><dt>Name</dt><dd>{z.name}</dd></>}
@@ -238,6 +314,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <p>Wir empfehlen dir, deine Bewerbungen vorher zu exportieren. Nach dem Löschen sind sie nicht wiederherstellbar.</p>
         <p className="knopfreihe"><a className="knopf knopf-rand knopf-schmal" href="/export">Als Excel-Tabelle herunterladen</a> <a className="knopf knopf-rand knopf-schmal" href="/export/cv">CV-Daten exportieren</a></p>
         <p><a className="knopf knopf-rand knopf-schmal" href="/export/bewerben">Profilwerte und Konto-Merker exportieren</a></p>
+        {nfGeht && <p><a className="knopf knopf-rand knopf-schmal" href="/export/filter">Gesperrte Firmen, Synonyme und Suchen exportieren</a></p>}
         {verboten ? (
           <p className="klein gedaempft">{verboten}{n?.admin && " Es endet erst, wenn die Website und die Datenbank entfernt werden."}</p>
         ) : (

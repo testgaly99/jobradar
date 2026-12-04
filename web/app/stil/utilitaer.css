@@ -241,3 +241,16 @@
 /* Geschätzte Spanne optisch von echten Angaben getrennt: kursiv, gestrichelte Linie links */
 .geschaetzt { font-style: italic; border-inline-start: 2px dashed var(--color-rule); padding-inline-start: var(--space-xs); }
 .gehalt-treffer { font-weight: var(--weight-strong); }
+
+/* Phase 5: Meine Suchen, Suche speichern, „…“-Menü an der Stelle, Konto-Abschnitte */
+.meine-suchen { margin-block-end: var(--space-sm); }
+.meine-suchen h2 { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }
+.meine-suchen ul { margin: 0 0 var(--space-xs); padding-inline-start: var(--space-sm); }
+.suche-speichern { display: grid; gap: var(--space-2xs); }
+.stellen-menue { position: relative; }
+.stellen-menue summary { cursor: pointer; list-style: none; }
+.stellen-menue summary::-webkit-details-marker { display: none; }
+.stellen-menue[open] > form { position: absolute; z-index: 20; right: 0; top: calc(100% + 2px); white-space: nowrap; background: var(--color-surface); border: 1px solid var(--color-field-edge); border-radius: 4px; padding: var(--space-2xs); box-shadow: 0 4px 12px rgb(0 0 0 / 0.12); }
+.nutzerliste { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; gap: var(--space-2xs); }
+.nutzerliste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.nutzerliste form { display: inline-flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }

@@ -183,7 +183,7 @@ function stellenAktionen({ vorhanden, kollidiert, migrationFehlt }: {
     "@/lib/fehler": { fehlerText: () => "Künstlicher allgemeiner Fehler" },
     "@/lib/filter": { heuteLokal: () => "2026-11-21", ID_FORM: /^[^\s/?#]{1,300}$/ },
     "@/lib/tracker-daten": { ladeZugZeile: async () => ({ alt: { status: "gemerkt" }, offline: false, fehler: false }) }, "@/lib/offline": offline,
-    "@/lib/bewerbung-schutz": {}, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},
+    "@/lib/bewerbung-schutz": {}, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/nutzerfilter": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},
   };
   const exports = {} as Record<"merken" | "beworben" | "bewerbungAnlegen", (id: string) => Promise<void>>;
   runInNewContext(stellenActions, { exports, require: (name: string) => imports[name] ?? assert.fail(name) });

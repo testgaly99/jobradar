@@ -7,6 +7,7 @@ import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
 import { PRO_SEITE, stellenAbfrage, type AbfrageOpt } from "@/lib/stellen";
 import { neueSpaltenFehlen, rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
+import { sucheSpeichern } from "./actions";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import CvAbgleichStart from "../cv-abgleich-start";
@@ -69,9 +70,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const katalog = await ladeRankingKatalog(sb, !!nutzer);
   // Phase 5 (nur Angemeldete): Nutzerdaten laden. Schlägt schon das fehl (Migration 033 fehlt), laufen Liste und Filter wie früher.
   // Die Probe auf eine 033-Spalte (jobs.f_abschluss) entscheidet, ob es 033 gibt; andere Fehler zählen nicht als „fehlt“.
-  const [sperr, syn, such, probe] = nutzer
-    ? await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)])
-    : [null, null, null, null];
+  const [sperr, syn, such, probe, suchen] = nutzer
+    ? await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1), sb.from("suchen").select("id,name,adresse").order("name")])
+    : [null, null, null, null, null];
   let neu = !!nutzer && !neueSpaltenFehlen(probe?.error?.code);
   const neueAngefragt = zaehleNeueFilter(roh) > 0;
   let opt: AbfrageOpt | undefined = neu ? { angemeldet: true, sperrliste: (sperr?.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn?.error ? [] : (syn?.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such?.error ? null : such?.data?.abschluss ?? null } : undefined;
@@ -119,6 +120,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
   const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0);
+  const adresseSpeichern = filterZuUrl({ ...f, seite: 1 });
   const stoebern = await ladeStoebernLinks(sb, !!nutzer);
 
   return (
@@ -142,6 +144,21 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       {ergebnis.error && ergebnis.error.code !== "PGRST103" && <p className="meldung fehler">Stellen konnten nicht geladen werden.</p>}
       <div className="stellen-layout">
         <aside className="filterleiste">
+          {neu && !suchen?.error && (
+            <section className="meine-suchen" aria-label="Meine Suchen">
+              {(suchen?.data ?? []).length > 0 && (
+                <>
+                  <h2>Meine Suchen</h2>
+                  <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link></li>)}</ul>
+                </>
+              )}
+              {/* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */}
+              <form className="suche-speichern" action={async (fd: FormData) => { "use server"; await sucheSpeichern(String(fd.get("name") ?? ""), adresseSpeichern); }}>
+                <label>Name für diese Suche<input name="name" required maxLength={60} autoComplete="off" /></label>
+                <button className="knopf knopf-rand knopf-schmal" type="submit">Suche speichern</button>
+              </form>
+            </section>
+          )}
           <FilterBlock titel={aktiv ? `Filter (${aktiv} aktiv)` : "Filter"}>
             <FilterClient aktion="/stellen" listeId="stellenliste">
               <div className="suchzeile">
