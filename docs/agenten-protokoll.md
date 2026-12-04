@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-05 ~00:15 – Claude – Q531 Merge Pendel, Q532 Kontext-Wächter, Q534 PR #8
+- 967f600 Merge `pendel-anbindung-codex` → `entwurf-ui`: Code-Diff gegen 36a96f9 leer (nur Doku-Konflikte aufgelöst, Pendel-Zeilen per Abgleich vollständig übernommen). Hauptordner danach: `python -B -m pytest -q -p no:cacheprovider` → 1701 bestanden, 5 übersprungen, 27 Subtests; Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 712/712; `tsc --noEmit` ohne Fehler. Browserlauf nicht wiederholt (Code identisch mit Browserlauf 5).
+- Q534: PR #8 geschlossen (Kommentar mit Begründung), `gh workflow run ranglisten.yml --ref main` → Lauf 47443358939.
+- Q532: Kontext-Wächter (eigenes Skript, Nutzer-Einstellungen), Probe siehe STATUS P66.
+- Q533: Sonnet-Helfer gestartet (Groq-Anleitung), Ergebnis offen.
+
 ## 2026-12-04 ~23:50 (nach /clear) – Claude – Pendel-Tests nachgefahren, CLAUDE.md aufgeteilt (Q529)
 - Worktree `.pruefung/wt-pendel-anbindung` (36a96f9), selbst ausgeführt: `python -m pytest -q -p no:cacheprovider --basetemp .pruefung/pt-claude` → 1701 bestanden, 5 übersprungen, 27 Subtests; in `web/` `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 712/712; `tsc --noEmit` ohne Ausgabe. Deckt sich mit der Helfer-Meldung.
 - 8ed7527: CLAUDE.md-Abschnitte 4–6 per Skript wortgleich nach `docs/anforderungen.md`; Abgleich gegen Sicherungskopie: 0 fehlende nichtleere Zeilen außer den 2 bewusst angepassten Sätzen. Kein anderer Zweig ändert CLAUDE.md/AGENTS.md (kein Merge-Konflikt).
