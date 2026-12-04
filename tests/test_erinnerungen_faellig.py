@@ -38,6 +38,7 @@ def test_eintraege_nur_heute_fällige():
 
 def _admins(monkeypatch, daten):
     monkeypatch.setenv('SEITE_URL', 'https://example.invalid')
+    monkeypatch.delenv('GITHUB_RUN_ID', raising=False)  # auf GitHub gesetzt: main() prüft sonst die Lauf-Zuordnung
     monkeypatch.setattr(db, 'letzte_laeufe', lambda n: [{'stand': '2026-12-03'}, {'stand': '2026-12-02'}], raising=False)
     monkeypatch.setattr(db, 'admin_ids', lambda: [{'user_id': 'a', 'telegram_chat_id': 'chat-a'},
                                                   {'user_id': 'b', 'telegram_chat_id': 'chat-b'}], raising=False)
