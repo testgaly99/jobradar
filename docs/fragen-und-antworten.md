@@ -89,6 +89,15 @@
 - **Q492** Indizes ohne Platz: wonach ranken? Optionen: „Börsenwert aus Wikidata (Recommended)“ / „Keine Plätze bei Indizes“. Antwort: „Börsenwert aus Wikidata (Recommended)“.
 - **Q493** Stellen unter einer Firma in „Nach Rangliste“: Optionen: „Wie Empfohlen, ohne Doppeltes (Recommended)“ / „Exakt wie Empfohlen“. Antwort: „Exakt wie Empfohlen“.
 - **Q494** Ranglisten-Ansicht-Änderungen bei Grün selbst live bringen? Optionen: „Ja, bei Grün mergen (Recommended)“ / „Nur PR, Merge später“. Antwort: „Ja, bei Grün mergen (Recommended)“.
+- Nutzer (04.12., zum Einrichtungs-Absturz 409): „Wenn du sicher bist, dass alles behoben ist, dann darfst du hochladen. Das darf aber nicht wieder vorkommen“ → PR #31 (zusätzlich Einzelfirmen-Fehler überspringen).
+- Nutzer (04.12.): „Mein Limit für den Nachtlauf ist auf 75min gesetzt worden. Ich möchte, dass du prüfst, ob hier noch Optimierungsbedarf ist. Bei 10 Firmen pro Nacht werden wir ja erst in 6 Monaten fertig. Können wir den Lauf vllt. mehrmals am Tag schedulen? Macht das Sinn?“
+- **Q495** PR #30 (Paket B) in main übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, übernehmen (Empfohlen)“ → Merge d01bcd8. (Der Auto-Modus hatte den Merge auf Grundlage von Q494 blockiert.)
+- **Q496** PR #31 (Einrichtung 409) bei Grün übernehmen? Optionen: „Ja, bei Grün übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, bei Grün übernehmen (Empfohlen)“ → Merge 7a1b51b.
+- **Q497** Nachtlauf (~10 Firmen/Nacht): Optionen „Verworfene merken (Empfohlen)“ / „Nur Zeitgrenze erhöhen“ / „Mehrmals am Tag laufen“. Antwort (Freitext): „Ich möchte die Hintergründe und Optionen besser verstehen“ → Erklärung mit Zahlen im Chat.
+- **Q498** Industrie-Fassung der Liste 4 als Link (Adresse per Websuche nicht gefunden): Optionen „Ich schicke dir den Link“ / „Liste direkt einfügen“ / „Später“. Antwort: „Später“.
+- **Q499** Nachtlauf, Weg nach Erklärung: Optionen „A + B als Sofort-Schritt (Empfohlen)“ / „Nur A“ / „Nur B“ / „Mehrere Läufe pro Tag“. Antwort: „A + B als Sofort-Schritt (Empfohlen)“ → B: Firmen-Budget 75 → 180 Min., Workflow-Grenze 180 → 330 Min.; A: verworfene Sitemap-Seiten merken (Paket mit Plan, Migration), danach Budget zurück.
+- **Q500** PR #32 (Budget 180/330 Min.) bei Grün übernehmen? Optionen: „Ja, bei Grün übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, bei Grün übernehmen (Empfohlen)“.
+- Nutzer (04.12., nach Q500): „Warum hatten wir uns davor auf 75min geeinigt?“ → Claude: Q448 entschied nur „Zeitbudget statt höheres Limit“; die Zahl 75 hat Claude selbst gewählt (180 − Rest nach dem Abruf, bisher < 45 Min.), unter der falschen Annahme, der Rückstand sei einmalig und baue sich in wenigen Tagen ab.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
