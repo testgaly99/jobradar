@@ -5,7 +5,7 @@
 - Tests: `python -m pytest -q` → 1474 passed, 5 skipped (vorher 1466); C1-Regressionstest `test_einrichtung.py::test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle` vor dem Fix rot. CI PR #34: Python offline, Website offline, Vercel grün.
 - SQL: `tests/sql/verworfene_stellen.sql` in Wegwerf-PostgreSQL 16.2 (pgserver, Minimal-Gerüst mit Supabase-Default-Grants), 034 zweimal, Gegenprobe ohne `revoke` rot. Nutzer hat 034 live eingespielt (04.12.).
 - Entscheidungen ohne Rückfrage: Marker nur für geladene Seiten ohne JobPosting/abgelaufen/404/410 (andere Abruffehler ohne Marker, Kosten: einige Dauerfehler weiter täglich geladen); Marker nur, wenn der Aufrufer `verworfen` übergibt (Einrichtung/Original-Suche unverändert); bereits Verworfene zählen weiter in gefunden/gefiltert und werden nicht neu gespeichert (sonst kein Verfall); „ohne JobPosting“ nur, wenn dieselbe Firma in der Nacht mind. eine lesbare Stelle hatte; Ladefehler → leere Menge + Hinweis statt Firmenfehler. Geparkt: Frühausstieg „alle N übersprungen“ zählt bereits Verworfene nicht; doppelte H1 in `tests/sql/README.md`.
-- Nicht geprüft: echter Nachtlauf mit 034 (05.12. 04:00 UTC), Live-Rechte von anon/authenticated (SQL-Abfrage durch Nutzer, siehe STATUS To-do 63).
+- Nicht geprüft: echter Nachtlauf mit 034 (05.12. 04:00 UTC), (Live-Rechte nachgeholt: `has_table_privilege` anon/authenticated SELECT false, anon INSERT false, `relrowsecurity` true; Nutzer-Screenshot 04.12.).
 
 ## 2026-12-03 abends – Claude – CV-Check Q463–Q465 (2b0f7e6), P44 (ff71a60), 11b Task 2 (427b18c, b7e5cd1)
 
