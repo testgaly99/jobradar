@@ -144,6 +144,12 @@ with sync_playwright() as p:
             expect(hp.locator(".listen-block")).to_have_count(1)
             expect(hp.locator(".kachel-stufen").first).to_contain_text("Innovation · Top 3")
             expect(hp.locator(".kachel-name").first).to_have_text("Testfirma A")
+            # Aufgeklappte Firma zeigt dieselben Karten wie „Empfohlen“ (Q493)
+            hp.locator(".kachel > summary").first.click()
+            karte = hp.locator(".kachel .stellenliste .stelle").first
+            expect(karte.locator("h2 a")).to_be_visible()
+            expect(karte.get_by_role("button", name="Merken", exact=True)).to_be_visible()
+            expect(karte.get_by_role("button", name="Bewerbung anlegen", exact=True)).to_be_visible()
             assert hp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Kacheln erzeugen horizontalen Überlauf"
             hand.close()
             print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")

@@ -97,8 +97,9 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
 const MAX_FIRMA_STELLEN = 100;
 
 // Stellen einer Firma unter den aktuellen Filtern (query = Adressteil nach "?"); nur fuer Angemeldete. Nach Passung, sonst neueste zuerst.
-export async function firmenStellenMit(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown):
-  Promise<{ stellen: { id: string; titel: string; ort: string | null }[]; alle?: string } | { fehler: string }> {
+// Liest dieselben Spalten wie die Stellenliste, damit die Karten gleich aussehen (Q493).
+export async function firmenStellenMit<J extends { id: string } = { id: string; titel: string; ort: string | null }>(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown):
+  Promise<{ stellen: J[]; f: Filter; alle?: string } | { fehler: string }> {
   if (!nutzer) return { fehler: "Bitte anmelden." };
   if (typeof firma !== "string" || !firma || firma.length > 200 || typeof query !== "string" || query.length > 4000) return { fehler: "Ungültige Anfrage." };
   const u = new URLSearchParams(query);
@@ -106,11 +107,11 @@ export async function firmenStellenMit(sb: SupabaseClient, nutzer: { admin: bool
   for (const k of new Set(u.keys())) params[k] = u.getAll(k);
   const f = rankingFilter(leseFilter(params), true);
   f.sort = (await passungVerfuegbar(sb, nutzer)) ? "passung" : "neu"; f.richtung = "ab";
-  const q = stellenFilter(sb, f, { tabelle: "id,titel,ort,companies!inner(aktiv,groesse_klasse,kategorie)", rpc: "id,titel,ort" }).eq("unternehmen", firma);
+  const q = stellenFilter(sb, f).eq("unternehmen", firma);
   const { data, error } = await (f.sort === "passung" ? q.order("passung_sortwert", { ascending: true, nullsFirst: false }) : q)
     .order("erstmals_gesehen", { ascending: false }).order("id").limit(MAX_FIRMA_STELLEN + 1); // eine mehr: zeigt, ob es weitere gibt
   if (error) return { fehler: "Stellen konnten nicht geladen werden." };
-  const zeilen = (data ?? []) as unknown as { id: string; titel: string; ort: string | null }[];
-  const stellen = zeilen.slice(0, MAX_FIRMA_STELLEN).map((j) => ({ id: j.id, titel: j.titel, ort: j.ort }));
-  return zeilen.length > MAX_FIRMA_STELLEN ? { stellen, alle: filterZuUrl({ ...f, firma: [firma], seite: 1 }) } : { stellen };
+  const zeilen = (data ?? []) as unknown as J[];
+  const stellen = zeilen.slice(0, MAX_FIRMA_STELLEN);
+  return zeilen.length > MAX_FIRMA_STELLEN ? { stellen, f, alle: filterZuUrl({ ...f, firma: [firma], seite: 1 }) } : { stellen, f };
 }

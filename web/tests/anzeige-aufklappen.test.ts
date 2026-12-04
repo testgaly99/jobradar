@@ -32,7 +32,7 @@ function modul(nutzer: object | null, abgleich: object | null = { zustand: "fert
     "@/lib/nutzer": { aktuellerNutzer: async () => nutzer },
     "@/lib/filter": { ID_FORM: /^[^:]{1,100}:\S{1,200}$/ },
     "@/lib/anzeige": { leseAbschnitte: (x: unknown) => x },
-    "../cv-abgleich": { ladeAbgleich: async () => abgleich },
+    "../cv-abgleich": { ladeAbgleich: async () => abgleich }, "react": {}, "./stellen-karten": {},
   };
   runInNewContext(lade("../app/stellen/actions.ts"), {
     exports, require: (n: string) => imports[n] ?? new Proxy({}, { get: () => () => {} }),

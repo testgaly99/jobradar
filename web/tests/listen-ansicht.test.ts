@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { firmenStellenMit, gruppiere, ladeListenAnsicht } from "../lib/listen-ansicht.ts";
 import { ladeRankingZuordnungen, type RankingZuordnung } from "../lib/rankings.ts";
 import { leseFilter } from "../lib/filter.ts";
+import { SPALTEN } from "../lib/stellen.ts";
 
 const z = (unternehmen: string, liste_id: string, rang: number | null, name = liste_id.toUpperCase()): RankingZuordnung =>
   ({ unternehmen, liste_id, name, jahr: 2026, rang, quelle_url: "https://beispiel.example/", lizenz: "test" });
@@ -106,7 +107,11 @@ test("firmenStellen ohne Anmeldung: Fehler, keine Abfrage", async () => {
 test("firmenStellen: Filter aus der Adresse und die Firma werden angewendet, ohne Passung neueste zuerst", async () => {
   const { sb, calls } = attrappe({ data: [{ id: "a:1", titel: "T", ort: "München", companies: {} }], error: null });
   const r = await firmenStellenMit(sb, { admin: false }, "SAP", "modell=Remote&seit=7&sort=rangliste");
-  assert.deepEqual(r, { stellen: [{ id: "a:1", titel: "T", ort: "München" }] });
+  // Ganze Zeilen wie in der Stellenliste (Karten wie bei „Empfohlen“, Q493) und der Filter für die Karten
+  assert.ok("stellen" in r);
+  assert.deepEqual(r.stellen, [{ id: "a:1", titel: "T", ort: "München", companies: {} }]);
+  assert.deepEqual(r.f.modell, ["Remote"]);
+  assert.ok(calls.some(([n, a]) => n === "select" && a[0] === SPALTEN));
   assert.ok(calls.some(([n, a]) => n === "in" && a[0] === "arbeitsmodell" && (a[1] as string[])[0] === "Remote"));
   assert.ok(calls.some(([n, a]) => n === "gte" && a[0] === "erstmals_gesehen"));
   assert.ok(calls.some(([n, a]) => n === "eq" && a[0] === "unternehmen" && a[1] === "SAP"));
