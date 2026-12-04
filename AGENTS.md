@@ -51,7 +51,7 @@ Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sit
 5. Ist kein Eintrag `offen`: das sagen und nichts bauen.
 
 ## 1. Bevor du irgendetwas tust
-1. Lies **vollständig**: `CLAUDE.md` (Anforderungen, harte Regeln, Arbeitsweise), `docs/STATUS.md` (Stand, offene To-dos, „Nächster Schritt“ mit Halte-Punkten), `docs/ENTSCHEIDUNGEN.md` (warum etwas so ist), `docs/fragen-und-antworten.md` (Fragenprotokolle und bereits gegebene Antworten).
+1. Lies **vollständig**: `CLAUDE.md` (harte Regeln, Arbeitsweise) und `docs/anforderungen.md` (Funktionsumfang, Architektur, Phasen = CLAUDE.md-Abschnitte 4–6, Q529; Verweise wie „`CLAUDE.md` 4.8“ meinen diese Datei), `docs/STATUS.md` (Stand, offene To-dos, „Nächster Schritt“ mit Halte-Punkten), `docs/ENTSCHEIDUNGEN.md` (warum etwas so ist), `docs/fragen-und-antworten.md` (Fragenprotokolle und bereits gegebene Antworten).
 2. Arbeitet gerade ein Paket nach Plan, lies dessen Plan und Design (`docs/superpowers/plans/…`, `docs/superpowers/specs/…`). Das Design geht dem Plan vor; Abschnitte wie „Änderungen nach der Probe“ gehen älteren Abschnitten vor. Abgeschlossene Codex-Pakete stehen gesammelt in `docs/plans/2026-11-16-codex-pakete.md`; Testzahlen nur in `docs/agenten-protokoll.md`.
 3. Lokal (nicht im Repo) liegt das Arbeitsprotokoll unter `.superpowers/sdd/<plan>/progress.md`. Lesen erlaubt, **nie** committen, nie löschen.
 4. Arbeite **nur** im Ordner `jobradar-entwurf` auf dem Zweig `entwurf-ui`. Nie gleichzeitig mit Claude Code im selben Ordner arbeiten.
