@@ -331,3 +331,30 @@ def test_feed_ohne_dienstag_erhaelt_bekannte_werte(feed, tmp_path):
     daten.daten['zeiten'] = [{'owner_id': 'konto-a', 'job_id': 'job-a', 'minuten': 37, 'eingaben_hash': 'alt'}]
     result = p.rechne_alle(daten, ziel, HEUTE, finde=lambda *a: pytest.fail('AbgelaufenerFahrplan'))
     assert result['fahrplan_ungueltig'] == 1 and not daten.zeiten
+
+
+def _feed_mit_stops(tmp_path, zeilen):
+    ziel = tmp_path / 'f2.zip'
+    with zipfile.ZipFile(ziel, 'w') as z:
+        for datei in (Path(__file__).parent / 'fixtures/gtfs_mini').iterdir():
+            text = datei.read_text(encoding='utf-8')
+            if datei.name == 'stops.txt':
+                text = 'stop_id,stop_name,stop_lat,stop_lon,location_type\n' + ''.join(
+                    r.strip() + ',\n' for r in text.splitlines()[1:]) + zeilen
+            z.writestr(datei.name, text)
+    return ziel
+
+
+def test_katalog_ignoriert_bahnhofs_und_eingangszeilen(tmp_path):
+    f = _feed_mit_stops(tmp_path, 'P1,Parent Bahnhof,48.1,11.5,1\nE1,Eingang,48.1,11.5,2\nH1,Halt,48.1,11.5,0\n')
+    with zipfile.ZipFile(f) as z:
+        ids = {r['id'] for r in p._stopps(z)}
+    assert 'H1' in ids and 'S1' in ids and not ({'P1', 'E1'} & ids)
+
+
+def test_unbedienter_start_nutzt_fussweg_zu_nachbarhalt(tmp_path):
+    f = _feed_mit_stops(tmp_path, 'S8,Start Steig 2,48.1013,11.5,0\n')  # ~145 m von S1, ohne Fahrten
+    daten = DB()
+    daten.daten['starts'][0].update(haltestelle_id='S8', lat=48.1013)
+    p.rechne_alle(daten, f, HEUTE)
+    assert 20 < daten.zeiten[0]['minuten'] <= 25 and daten.zeiten[0]['umstiege'] == 0

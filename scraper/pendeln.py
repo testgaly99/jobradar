@@ -45,7 +45,8 @@ def _stopps(z):
     rows = []
     for r in g._zeilen(z, 'stops.txt'):
         punkt = s._koordinaten(r.get('stop_lat'), r.get('stop_lon'))
-        if punkt and r.get('stop_id') and r.get('stop_name'):
+        # Nur echte Haltepunkte; Bahnhöfe (1), Eingänge (2) usw. haben keine Fahrten und würden Fußwege verfälschen.
+        if r.get('location_type') in (None, '', '0') and punkt and r.get('stop_id') and r.get('stop_name'):
             name = r['stop_name'].strip()
             rows.append({'id': r['stop_id'], 'name': name,
                          'ort': name.split(',', 1)[0].strip() if ',' in name else None,
@@ -91,10 +92,11 @@ def _gruppen(stops, starts):
         gruppe = next((gruppe for gruppe in gruppen
                        if all(g.luftlinie_m(p, q) <= 40000 for q in gruppe['punkte'])), None)
         if gruppe is None:
-            gruppe = {'punkte': [], 'owners': [], 'halte': set()}
+            gruppe = {'punkte': [], 'owners': [], 'halte': set(), 'starts': set()}
             gruppen.append(gruppe)
         gruppe['punkte'].append(p)
         gruppe['owners'].append(start['owner_id'])
+        gruppe['starts'].add(start['haltestelle_id'])
         gruppe['halte'].update(z['id'] for z in stops if g.luftlinie_m(p, (z['lat'], z['lon'])) <= 80000)
     return gruppen
 
@@ -116,7 +118,7 @@ def _fahrten(z, gruppen, stops, dienste):
 def _auszug(gruppe, fahrten, stops):
     fs = [[halt for halt in f if halt[0] in gruppe['halte']] for f in fahrten]
     fs = [f for f in fs if len(f) > 1]
-    bedient = {h for f in fs for h, _, _ in f}
+    bedient = {h for f in fs for h, _, _ in f} | gruppe['starts']  # unbediente Starthalte brauchen trotzdem Fußwege
     halte = {z['id']: (z['name'], z['lat'], z['lon']) for z in stops if z['id'] in bedient}
     return g.Fahrplan(halte, fs, g._umstiege(halte))
 
