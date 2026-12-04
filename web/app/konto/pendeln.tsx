@@ -39,7 +39,7 @@ export default function Pendeln({ start }: { start: PendelStart | null }) {
     </form></search>
     {meldung && <p role="status">{meldung}</p>}
     <form className="formular" action={pendelnSpeichern} aria-label="Pendeln einstellen">
-      <label>Start-Haltestelle<select name="haltestelle_id" value={wahl} onChange={e => setWahl(e.target.value)} required>
+      <label>Start-Haltestelle<select aria-label="Start-Haltestelle" name="haltestelle_id" value={wahl} onChange={e => setWahl(e.target.value)} required>
         <option value="">Bitte auswählen</option>
         {treffer.map(t => <option key={t.id} value={t.id}>{t.name}{t.ort ? ` · ${t.ort}` : ''}</option>)}
       </select></label>

@@ -205,7 +205,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
               )}
               {pendel?.start && <fieldset className="gruppe">
                 <legend>Pendeln</legend>
-                <label>Pendelzeit höchstens<select name="pendel_max" defaultValue={f.pendel_max ?? ''}>
+                <label>Pendelzeit höchstens<select aria-label="Pendelzeit höchstens" name="pendel_max" defaultValue={f.pendel_max ?? ''}>
                   <option value="">Egal</option>
                   {[15, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m} Min.</option>)}
                 </select></label>

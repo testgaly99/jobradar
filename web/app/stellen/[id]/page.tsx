@@ -130,7 +130,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
           {s.quelle_url && /^https:\/\//.test(s.quelle_url) && <> · <a href={s.quelle_url} target="_blank" rel="noopener noreferrer">Quelle</a></>}
         </li>)}</ul> : <p>Büroadresse unbekannt.</p>}
         {nutzer?.admin && staedte.length > 0 && <form className="formular" action={pendelStandortSpeichern.bind(null, id)}>
-          <label>Stadt des Büros<select name="stadt" required>{staedte.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
+          <label>Stadt des Büros<select aria-label="Stadt des Büros" name="stadt" required>{staedte.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
           <label>Büroadresse<input name="adresse" required maxLength={300} autoComplete="off" /></label>
           <SendeKnopf text="Büroadresse eintragen/ändern" klasse="knopf knopf-rand" />
           <p className="gedaempft klein">Die Adresse wird heute Nacht verortet; Pendelzeiten werden dann neu gerechnet.</p>
