@@ -112,6 +112,8 @@
 - **Q508** (04.12.) Hand-Liste Link 3 vollständig? Optionen „Vollständig“ / „Unvollständig, ich reiche nach“. Antwort: „Vollständig“.
 - Nutzer (04.12.): „Schreibe eine Liste aller offenen Arbeitspakete und erarbeite einen Plan, was davon du parallel abarbeiten kannst. Version 1 hat prio, aber es ist auch okay schon Funktionen für Version 2 zu erarbeiten, wenn sich einiges aus Version1 nicht parallelisieren lässt“ → Claude: Liste V1-1…V1-11, V2-1…V2-3, Spuren A (Phase 5), B (Studiums-Regel P41 → Pendelzeit RAPTOR), C (Linksammlung Teil B, privates Repo), D (SmartRecruiters-Prüfung); 6b-Reste und P22 nach Spur A (gleiche CSS-Datei).
 - **Q509** (04.12.) Welche Spuren jetzt parallel starten (Mehrfachauswahl: B / C / D)? Antwort (Freitext): „Frag mich gleich nach dem Clear Befehl nochmal“.
+- Nutzer (04.12., nach /clear): „Warum has du nicht die Handover Datei gelesen“ → Claude: zuerst im falschen Checkout `jobradar` gesucht (veraltete HANDOFF vom 03.12.) und STATUS vor HANDOFF geöffnet; danach `jobradar-entwurf/HANDOFF.md` vollständig gelesen, nichts geändert.
+- **Q510** (04.12., Wiederholung von Q509 nach /clear) Welche Zusatzspuren parallel zu Spur A? Optionen „B: Studium + Pendelzeit“ / „C: Linksammlung Teil B“ / „D: SmartRecruiters-Prüfung“ / „Keine Zusatzspur“ (Mehrfachauswahl, keine Empfehlung). Antwort: „B: Studium + Pendelzeit, C: Linksammlung Teil B, D: SmartRecruiters-Prüfung“.
 - Nutzer (04.12.): „Ich muss wissen, was ich in welche liste eintragen muss. Das muss unmissverständlich sein.“ → Claude: Zuordnung mit exakten Link-Titeln, je Liste eine Datei mit dem Link-Titel als Namen.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
