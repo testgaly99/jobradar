@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q530 – 2026-12-04 (Claude, `claudeMdExcludes` für Prüf-Arbeitsordner)
+
+- Anlass: Nutzer: „Prüfe ob das wirklich sinnvoll ist und nicht zu unerwarteten problemen und fehlern führen wird/kann“. Prüfergebnis: Die 7 Kopien in `.pruefung/wt-*/CLAUDE.md` sind ältere Teilmengen der Haupt-CLAUDE.md (diff: nur 7 fehlende Zeilen Q525/Q527/Q528, keine abweichenden); sie laden schon beim Lesen einer Worktree-Datei. Die Haupt-CLAUDE.md lädt weiter (Elternordner). Ungeprüft: ob das Muster unter Windows greift (Doku: Abgleich gegen absolute Pfade per Glob).
+- Empfehlung Claude: Muster `**/.pruefung/wt-*/CLAUDE.md` in die Nutzer-Einstellungen `~/.claude/settings.json` (gilt egal, ob die Sitzung in „Jobsuche Website“ oder `jobradar-entwurf` startet); nach dem nächsten /clear Wirkung nachweisen.
+- Optionen: Nutzer-Einstellungen (empfohlen) / nur lokal im Projekt (`.claude/settings.local.json`, beide Startordner) / nicht einrichten.
+
 ## Q529 – 2026-12-05 (Claude, Projekt-CLAUDE.md aufteilen)
 
 - Anlass: Recherche (code.claude.com `memory.md`): Anthropic empfiehlt unter 200 Zeilen je CLAUDE.md; `@import` lädt sofort mit und spart nichts. Projekt-CLAUDE.md ≈ 600 Zeilen ≈ 30.000 Token je Neustart.
