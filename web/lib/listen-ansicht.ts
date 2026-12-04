@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RANKING_KATEGORIEN, filterZuUrl, leseFilter, type Filter, type Richtung } from "./filter.ts";
 import { ladeRankingZuordnungen, rankingFilter, rankingWerte, rankingStufenText, vergleicheRanking, type RankingZuordnung } from "./rankings.ts";
-import { stellenFilter } from "./stellen.ts";
+import { stellenFilter, type AbfrageOpt } from "./stellen.ts";
 import { passungVerfuegbar } from "./passung.ts";
 
 // Kategorie -> Listen in fester Reihenfolge. Die Kategorie ist nur Ordnungshilfe; unbekannte Listen folgen danach nach Name.
@@ -52,7 +52,7 @@ export function gruppiere(
 
 const FEHLER = "Die Listenansicht konnte nicht geladen werden.";
 
-export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false): Promise<{ bloecke: ListeBlock[]; fehler: string | null }> {
+export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt): Promise<{ bloecke: ListeBlock[]; fehler: string | null }> {
   // Gleiche Filter wie die Stellenliste (stellenFilter), nur Spalte unternehmen, alle Seiten. Sortierung "passung" würde die View brauchen.
   const stellenJeFirma = new Map<string, number>();
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
@@ -60,7 +60,7 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
   for (let von = 0; ; von += SEITE) {
     // Tabellenweg: Größe und Logo kommen aus companies mit; der RPC-Weg liefert kein Logo (siehe firmaDaten).
-    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" })
+    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" }, opt)
       .order("id").range(von, von + SEITE - 1);
     if (error) return { bloecke: [], fehler: FEHLER };
     const teil = (data ?? []) as unknown as { unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];

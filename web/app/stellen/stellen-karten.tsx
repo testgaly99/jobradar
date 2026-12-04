@@ -5,6 +5,7 @@ import { AUSGEBLENDET_BRANCHE, istNeu, stadtAnzeige, type Filter } from "@/lib/f
 import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbrief, waehleFelder } from "@/lib/steckbrief";
 import { ladeListenKategorien, ladeRankingKategorien, ladeRankingZuordnungen } from "@/lib/rankings";
 import { deutschText, leseDeutsch } from "@/lib/sprachniveau";
+import { fehlendeAngaben, gehaltSpanneText, ghostText, schaetzText, weitereOrte, type NeueJobFelder } from "@/lib/stellendaten";
 import { merken, entmerken, bewerbungAnlegen } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
 import { MerkenForm } from "../cv-abgleich-start";
@@ -16,15 +17,17 @@ export type Job = {
   id: string; unternehmen: string; titel: string; ort: string | null; staedte: string[] | null; remote: boolean | null;
   arbeitsmodell: string | null; vertragsart: string | null; abteilung: string | null; erfahrungslevel: string | null;
   url: string | null; erstmals_gesehen: string | null;
-  companies: { groesse_klasse: string | null; kategorie: string[] | null };
-};
+  companies: { groesse_klasse: string | null; kategorie: string[] | null; mitarbeitende_ca?: number | null; eigentuemer?: string[] | null; geschaeftsmodell?: string | null };
+} & Omit<NeueJobFelder, "companies">;
 
 const bekannt = (s: string | null) => (s && s.toLowerCase() !== "unbekannt" ? s : null);
 
 // Stellenkarten wie bei „Empfohlen“; auch für die aufgeklappte Firma in der Ranglisten-Ansicht (Q493: exakt gleich).
 // listenId nur auf der Stellenseite: in der Ranglisten-Ansicht können mehrere Firmen gleichzeitig offen sein (keine doppelten IDs).
-export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLauf, ranking, listenId }: {
+export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLauf, ranking, listenId, neu: mitNeuen = false, abschluss = null }: {
   jobs: Job[]; nutzer: { admin: boolean } | null; f: Filter; deutsch: string; ersterLauf: string | null; ranking: boolean; listenId?: string;
+  // Phase 5: Markierungen und „nicht angegeben“ nur für Angemeldete und nur mit Migration 033; abschluss = gespeichertes „Mein Abschluss“
+  neu?: boolean; abschluss?: number | null;
 }) {
   const sb = await createClient();
   const jetzt = new Date();
@@ -67,6 +70,10 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
             erstmalsGesehen: j.erstmals_gesehen, steckbrief: leseSteckbrief(steckbriefe.get(j.id)),
             branchen: (j.companies?.kategorie ?? []).filter((k) => k !== AUSGEBLENDET_BRANCHE),
           }, felder);
+          const fehlt = mitNeuen ? fehlendeAngaben(f, j, abschluss) : [];
+          const weitere = mitNeuen ? weitereOrte(j.staedte, j.gruppe_staedte ?? null) : 0;
+          const schaetz = mitNeuen && j.f_gehalt_max == null && j.f_schaetz_min != null && j.f_schaetz_max != null
+            ? schaetzText(j.f_schaetz_min, j.f_schaetz_max, j.f_schaetz_quelle ?? "", j.f_schaetz_anzahl ?? 0) : null;
           const app = status.get(j.id);
           const st = app?.status;
           // Bei aktivem Deutsch-Filter ausdrücklich sagen, warum eine Stelle trotz Filter erscheint
@@ -81,6 +88,9 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
                   <span className="firma">{j.unternehmen}</span>
                   {bekannt(j.abteilung) && <span className="gedaempft">{j.abteilung}</span>}
                   {neu && <span className="chip chip-neu" title="Seit höchstens 3 Tagen online">Neu</span>}
+                  {mitNeuen && j.f_vermittler === true && <span className="chip chip-vermittler" title="Anzeige eines Vermittlers („für unseren Kunden“)">Vermittler</span>}
+                  {mitNeuen && (j.f_ghost ?? []).map((g) => { const t = ghostText(g, j.erstmals_gesehen, jetzt); return t && <span key={g} className="chip chip-ghost" title="Ghost-Job-Verdacht, aus gespeicherten Daten berechnet">Verdächtig: {t}</span>; })}
+                  {weitere > 0 && <span className="gedaempft klein">+{weitere} weitere Orte</span>}
                 </p>
                 <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} bereich={f.rangkategorie} einzelliste={f.liste.length===1?f.liste[0]:undefined} zuordnungen={ranglisten.zuordnungen.filter((z) => z.unternehmen === j.unternehmen)} />
                 {(!nutzer?.admin||!listenKategorien.size)&&rankingKategorien.kategorien.filter((z) => z.unternehmen === j.unternehmen).map((z) =>
@@ -91,6 +101,9 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
                   </ul>
                 )}
                 {deHinweis && <p className="gedaempft klein">{deHinweis}</p>}
+                {mitNeuen && f.gehalt_min !== null && j.f_gehalt_min != null && j.f_gehalt_max != null && <p className="klein gehalt-treffer">Gehalt: {gehaltSpanneText(j.f_gehalt_min, j.f_gehalt_max)}</p>}
+                {schaetz && <p className="geschaetzt gedaempft klein" title="Schätzung aus anderen Anzeigen, keine Angabe der Firma">{schaetz}</p>}
+                {fehlt.map((t) => <p key={t} className="gedaempft klein">{t}</p>)}
                 {nutzer && <AnzeigeAufklappen jobId={j.id} />}
               </div>
               <div className="stellen-aktionen">{!nutzer ? (
