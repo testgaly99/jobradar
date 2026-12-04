@@ -43,3 +43,70 @@ def test_fruehste_ankuenfte_zaehlt_umstiege(fp):
     ank = fruehste_ankuenfte(fp, "S1", 6 * 3600, 9 * 3600)
     assert ank["S2"] == (7 * 3600 + 20 * 60, 0)
     assert ank["S3"] == (7 * 3600 + 35 * 60, 1)
+
+
+def _fp(fahrten, umstiege=None):
+    from scraper.gtfs_region import Fahrplan
+    halte = {s: (s, 48.0, 11.0) for f in fahrten for s, _, _ in f}
+    return Fahrplan(halte, fahrten, umstiege or {})
+
+
+def _h(stunde, minute):
+    return stunde * 3600 + minute * 60
+
+
+def test_spaetere_abfahrt_ist_kuerzer():
+    # beide Fahrten kommen um 7:50 an; die um 7:30 ist kürzer (20 statt 50 Min.)
+    fp = _fp([[("A", _h(7, 0), _h(7, 0)), ("X", _h(7, 50), _h(7, 50))],
+              [("A", _h(7, 30), _h(7, 30)), ("X", _h(7, 50), _h(7, 50))]])
+    assert pendel_minuten(fp, "A", {"X": 0}) == (20, 0)
+
+
+def test_fruehere_abfahrt_gewinnt_wenn_kuerzer():
+    fp = _fp([[("A", _h(7, 0), _h(7, 0)), ("X", _h(7, 10), _h(7, 10))],
+              [("A", _h(7, 30), _h(7, 30)), ("X", _h(8, 30), _h(8, 30))]])
+    assert pendel_minuten(fp, "A", {"X": 0}) == (10, 0)
+
+
+def test_max_umstiege_grenze():
+    kette = [[("A", 0, _h(7, 0)), ("B", _h(7, 5), _h(7, 5))],
+             [("B", 0, _h(7, 10)), ("C", _h(7, 15), _h(7, 15))],
+             [("C", 0, _h(7, 20)), ("D", _h(7, 25), _h(7, 25))]]
+    fp = _fp(kette)
+    assert pendel_minuten(fp, "A", {"D": 0}, max_umstiege=1) is None
+    assert pendel_minuten(fp, "A", {"D": 0}, max_umstiege=2) == (25, 2)
+
+
+def test_fussweg_ketten_werden_nicht_verkettet():
+    fp = _fp([[("A", _h(7, 0), _h(7, 0)), ("B", _h(7, 1), _h(7, 1))]],
+             {"B": [("C", 100)], "C": [("B", 100), ("D", 100)], "D": [("C", 100)]})
+    ank = fruehste_ankuenfte(fp, "A", _h(7, 0), 9 * 3600)
+    assert "C" in ank and "D" not in ank
+
+
+def test_zeiten_ueber_24_uhr(tmp_path):
+    z = _zip(tmp_path, stop_times_ersatz=("07:20:00", "25:10:00"))
+    fp = region_auszug(z, (48.14, 11.58), 80, date(2026, 12, 8))
+    assert fp.fahrten[0][1][1] == 25 * 3600 + 10 * 60
+
+
+def _zip(tmp_path, stop_times_ersatz=None, stops_zusatz=""):
+    quelle = tmp_path / "q"
+    shutil.copytree(MINI, quelle)
+    if stop_times_ersatz:
+        t = (quelle / "stop_times.txt").read_text()
+        (quelle / "stop_times.txt").write_text(t.replace(*stop_times_ersatz))
+    if stops_zusatz:
+        with open(quelle / "stops.txt", "a") as f:
+            f.write(stops_zusatz)
+    return Path(shutil.make_archive(str(tmp_path / "z"), "zip", quelle))
+
+
+def test_leere_koordinaten_und_leere_zeiten_brechen_nichts(tmp_path):
+    z = _zip(tmp_path, stops_zusatz="E1,Eingang,,\n")
+    t = tmp_path / "q" / "stop_times.txt"
+    t.write_text(t.read_text() + "t1,,,S3,4\n")
+    z = Path(shutil.make_archive(str(tmp_path / "z2"), "zip", tmp_path / "q"))
+    fp = region_auszug(z, (48.14, 11.58), 80, date(2026, 12, 8))
+    assert "E1" not in fp.haltestellen
+    assert len(fp.fahrten) == 3

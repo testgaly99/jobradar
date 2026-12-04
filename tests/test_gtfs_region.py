@@ -75,3 +75,49 @@ def test_frische_datei_wird_nicht_neu_geladen(tmp_path):
         raise AssertionError("darf nicht laden")
 
     assert lade_fahrplan(ziel, "http://x.invalid", date.today(), opener=verboten) == ziel
+
+
+def test_calendar_dates_typ_1_fuegt_fahrt_hinzu(tmp_path):
+    quelle = tmp_path / "q"
+    shutil.copytree(MINI, quelle)
+    (quelle / "calendar_dates.txt").write_text(
+        "service_id,date,exception_type\nSO,20261208,1\n", encoding="utf-8")
+    z = Path(shutil.make_archive(str(tmp_path / "x"), "zip", quelle))
+    assert len(region_auszug(z, MUENCHEN, 80, DIENSTAG).fahrten) == 4
+
+
+def test_haltestelle_ohne_fahrt_wird_verworfen(tmp_path):
+    quelle = tmp_path / "q"
+    shutil.copytree(MINI, quelle)
+    (quelle / "stops.txt").open("a").write("S7,Leer,48.15,11.59\n")
+    z = Path(shutil.make_archive(str(tmp_path / "x"), "zip", quelle))
+    assert "S7" not in region_auszug(z, MUENCHEN, 80, DIENSTAG).haltestellen
+
+
+def test_fehlversuch_sperrfrist(tmp_path):
+    ziel = tmp_path / "gtfs.zip"
+    ziel.write_bytes(b"alt")
+    aufrufe = []
+
+    def kaputt(anfrage, timeout=None):
+        aufrufe.append(1)
+        raise OSError("kein Netz")
+
+    jetzt = date(2100, 1, 1)
+    assert lade_fahrplan(ziel, "http://x.invalid", jetzt, opener=kaputt) == ziel
+    assert lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 5), opener=kaputt) == ziel
+    assert len(aufrufe) == 1  # Sperrfrist: kein zweiter Versuch
+    lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 9), opener=kaputt)
+    assert len(aufrufe) == 2  # nach 7 Tagen wieder
+
+
+def test_antwort_kein_zip_behaelt_alte_datei(tmp_path):
+    import io
+    ziel = tmp_path / "gtfs.zip"
+    ziel.write_bytes(b"alt")
+
+    def html(anfrage, timeout=None):
+        return io.BytesIO(b"<html>Fehlerseite</html>")
+
+    assert lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 1), opener=html) == ziel
+    assert ziel.read_bytes() == b"alt"
