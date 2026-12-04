@@ -307,8 +307,10 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
             zaehler["vertagt"] += 1
             continue
         neu += 1
+        geladen = False
         try:
             seite = _seitentext(http.hole(url))
+            geladen = True
             fehlserie = 0  # Seite geladen: der Host lebt
             s = _stelle(seite, url, ext_id, heute)
         except Exception as e:  # eine Anzeige darf nie die ganze Firma kippen
@@ -316,8 +318,9 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
                 vertagt = True
                 zaehler["vertagt"] += 1
                 continue
-            if not isinstance(e, requests.RequestException) or (
-                    isinstance(e, requests.HTTPError) and e.response is not None and e.response.status_code in (404, 410)):
+            # Marker nur: Seite geladen, aber ohne brauchbares JobPosting, oder HTTP 404/410; Abruffehler sonst nie
+            if geladen or (isinstance(e, requests.HTTPError) and e.response is not None
+                           and e.response.status_code in (404, 410)):
                 stellen.append({"ext_id": ext_id, "verworfen": True})  # dauerhaft unbrauchbar: run.py merkt es sich
             zaehler[f"übersprungen ({type(e).__name__})"] += 1
             if _ausfall(e):

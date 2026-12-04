@@ -388,12 +388,12 @@ def test_bekannt_vor_verworfen(monkeypatch):
 
 
 def test_verworfene_belegen_keine_rotation(monkeypatch):
-    urls = [_job(i) for i in range(4)]
+    urls = [_job(i) for i in range(5)]
     abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **{u: _seite() for u in urls}})
-    monkeypatch.setattr(sitemap, "MAX_NEU", 2)
-    monkeypatch.setattr(sitemap, "_tag", lambda: 0)
+    monkeypatch.setattr(sitemap, "MAX_NEU", 3)
+    monkeypatch.setattr(sitemap, "_tag", lambda: 1)  # zählten Verworfene mit (5 > 3), würde der Startpunkt auf Index 3 rücken
     stellen = sitemap.hole_stellen(ATS_ID, verworfen=frozenset(sitemap._ext_id(u) for u in urls[:2]))
-    assert abgerufen == [SITEMAP] + urls[2:]
+    assert abgerufen == [SITEMAP] + urls[2:]  # nur 3 neue = MAX_NEU: keine Rotation, Reihenfolge bleibt
     assert {"uebersprungen": "vertagt"} not in stellen
 
 
@@ -410,4 +410,12 @@ def test_kein_marker_bei_sperre_oder_ausfall(monkeypatch):
     urls = [_job(i) for i in range(3)]
     _fake(monkeypatch, {SITEMAP: _sitemap(*urls), urls[0]: _http_fehler(403),
                         urls[1]: _http_fehler(500), urls[2]: requests.Timeout()})
+    assert sitemap.hole_stellen(ATS_ID) == []
+
+
+@pytest.mark.parametrize("fehler", [http.RobotsNichtErreichbar("robots.txt 503", 503), http.VerbotenDurchRobots("x"),
+                                    ValueError("Unvollständige HTTP-Antwort")])
+def test_kein_marker_bei_abruffehlern_ausserhalb_requests(monkeypatch, fehler):
+    url = _job(1)
+    _fake(monkeypatch, {SITEMAP: _sitemap(url), url: fehler})
     assert sitemap.hole_stellen(ATS_ID) == []
