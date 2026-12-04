@@ -1,6 +1,17 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert: **2026-12-05 ~01:00 (Europe/Berlin)**, letzter Agent: **Claude**. Zweig Hauptordner: `entwurf-ui` (lokal, nicht hochgeladen). `main` auf GitHub = 74ed6ac. Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze dieser Datei: 20.000 Zeichen (Regel CLAUDE.md/AGENTS.md, Q525).
+Zuletzt aktualisiert: **2026-12-05 ~02:15 (Europe/Berlin)**, letzter Agent: **Claude**. Zweig Hauptordner: `entwurf-ui` (lokal, nicht hochgeladen). `main` auf GitHub = 74ed6ac. Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze dieser Datei: 20.000 Zeichen (Regel CLAUDE.md/AGENTS.md, Q525).
+
+## ▶ NACH /clear ZUERST (Clear vorbereitet 05.12. ~02:15 Berlin, Claude; nichts beendet)
+
+1. **Browserlauf 5** (lief beim Clear): Log `.pruefung/wt-pendel-anbindung/.pruefung/claude-browser-5.log`, letzte Zeile `exit N`. Fehlt sie/abgebrochen: neu starten (in `…/wt-pendel-anbindung/web`: `node scripts/offline/pruefe.cjs --browser --python <Python312>` → Log `claude-browser-5.log`). Grün → `web/scripts/offline/pendeln.py` (uncommittet, Erwartung 9 statt 8 wegen Q526) committen.
+2. **SQL-Probe 036** (Sonnet-Helfer lief beim Clear, Bericht geht durch /clear verloren): fertig = Commit nach e736b03 im Worktree, der `tests/sql/pendelzeit.sql` erweitert (Statusfilter, Remote bei `p_nur_bekannt`/`p_max`, auch `ranking_pendel_stellen`, keine fremden privaten Jobs über den Remote-Lookup, Gegenprobe). Kein Commit → Helfer neu starten (Auftrag: Q262, pgserver 0.1.4 nur im Scratchpad, 127.0.0.1:5433, 001–035, 036 ×2, Probe erweitern, Gegenprobe, Server stoppen/Daten löschen, 036 selbst nicht ändern). Vorher prüfen, ob noch ein Postgres auf 5433 läuft (Reste stoppen).
+3. **Selbst nachfahren** (Helferzahlen ungeprüft): im Worktree Python-Suite (`--basetemp` unter `.pruefung/`), in `web/` `npm test`/Unit-Tests und `tsc`; Zahlen ins Agentenprotokoll.
+4. Dann Doku: STATUS-Notizen (M6 Haltestellensuche ohne Index/Dubletten, M8 `arbeitsorte` nur neue/geänderte Stellen, `passtPendelFilter` nur von Tests benutzt, `companies.aktiv` nach `pendel_stellen`), P62 nachführen, Warteschlange Nr. 12a, Graphify.
+5. Nachtläufe (Einrichtung 47431805748 lief um 02:00 noch nach 46 Min. – länger als der Absturz am 03.12. nach 19 Min.; Täglicher Lauf 04:00 UTC) prüfen.
+6. **Rundenende: gesammelte Klickfragen stellen** (Liste unten in Abschnitt 2, jede einzeln).
+
+Uncommittet beim Clear: Worktree `web/scripts/offline/pendeln.py`; privat `.github/workflows/pendelzeiten.yml` (untracked, korrigiert, erst committen wenn Code öffentlich + 036 live).
 
 ## 1. The Goal
 
@@ -27,7 +38,9 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 **Korrekturen aad109c..e736b03** (fbf49c1, 2763173, 6269a8a, 0023a1e, e736b03; Helfer meldete Python 1701/5 übersprungen, Web 712/712, tsc grün – **von Claude selbst noch nicht nachgefahren**): ✅ Nachprüfung (Sonnet) „Ready: Ja“, alle 6 Punkte behoben. Minor (nur STATUS-Notiz): `passtPendelFilter` (`web/lib/pendeln.ts:23`) nur von Tests benutzt (SQL ist maßgeblich); `companies.aktiv` wird erst nach `pendel_stellen` gefiltert; Test `test_mehrere_ziele_gleich_einzelrechnung` teils tautologisch.
 
-**LÄUFT seit ~01:30 (Ergebnisse NICHT gelesen):** Browserlauf 4 (Log `.pruefung/wt-pendel-anbindung/.pruefung/claude-browser-4.log`, letzte Zeile `exit N`), Sonnet-SQL-Probe 036 mit pgserver im Scratchpad (Q262; 001–035, 036 ×2, `tests/sql/pendelzeit.sql` erweitert um Statusfilter/Remote/RLS, Gegenprobe). Fehlt ein Ergebnis nach Abbruch: neu starten.
+**Browserlauf 4 rot (erwartet):** `web/scripts/offline/pendeln.py:12` erwartete 8 Treffer, jetzt 9 – Remote-Stelle 64 bleibt nach Q526 sichtbar. Claude hat die Erwartung auf 9 gesetzt + Prüfung „Pendelstelle 64 sichtbar“ ergänzt (**uncommittet im Worktree**). **LÄUFT:** Browserlauf 5 (Log `…/.pruefung/claude-browser-5.log`, letzte Zeile `exit N`); grün → `pendeln.py` committen. Nutzerfrage 05.12. „Was muss ich bei Supabase einspielen?“ beantwortet: aktuell nichts; 031/032/033 gemeinsam nach Veröffentlichung mit einer Anleitung.
+
+**LÄUFT seit ~01:30 (Ergebnis NICHT gelesen):** Sonnet-SQL-Probe 036 mit pgserver im Scratchpad (Q262; 001–035, 036 ×2, `tests/sql/pendelzeit.sql` erweitert um Statusfilter/Remote/RLS, Gegenprobe). Fehlt ein Ergebnis nach Abbruch: neu starten.
 
 **Gesammelte Fragen fürs Rundenende (Q528, jede einzeln als Klickfrage):** (1) Projekt-CLAUDE.md nach Anthropic-Empfehlung (<200 Zeilen) aufteilen, Details in bei Bedarf gelesene Dateien (≈15–20k Token je Neustart)? (2) `claudeMdExcludes` für `.pruefung/**/CLAUDE.md` in `.claude/settings.local.json`? (3) **Kontext-Wächter (Nutzerwunsch: bei 10 % Rest Übergabe vorbereiten):** Modell sieht Füllstand nicht, statusLine im VS-Code-Panel unsichtbar – ABER von Claude 05.12. ~02:00 nachgewiesen: Hooks bekommen `transcript_path`; letzter Assistant-Eintrag hat `message.usage` (`input_tokens` + `cache_read_input_tokens` + `cache_creation_input_tokens` = Kontext, gemessen 343.478 ≈ 86 % von 400k). Vorschlag: eigenes kleines Python-Hook-Skript (UserPromptSubmit/PostToolUse), das ab 90 % einmal „HANDOFF jetzt abschließen, /clear empfehlen“ einspeist (Flag-Datei gegen Wiederholung), kein Fremdcode; Ausnahme von „Übergabe ohne Hooks“ → Nutzerfreigabe, Einrichtung mit Skill `update-config`. Fenstergröße 400k vom Nutzer genannt, Auto-Compact-Schwelle nicht geprüft. (4) Skill `fewer-permission-prompts` (Nutzen klein im Auto-Modus)? (5) Pendel-Zweig in `entwurf-ui` übernehmen, (6) Veröffentlichung vorbereiten/Klick-OK. Recherche-Quellen: code.claude.com docs `memory.md`, `hooks.md`, `statusline.md`, `model-config.md`, `prompt-caching.md`; GitHub-Werkzeuge alle ~0 Sterne → nur Ideen, nichts installieren.
 
