@@ -114,6 +114,7 @@
 - **Q509** (04.12.) Welche Spuren jetzt parallel starten (Mehrfachauswahl: B / C / D)? Antwort (Freitext): „Frag mich gleich nach dem Clear Befehl nochmal“.
 - Nutzer (04.12., nach /clear): „Warum has du nicht die Handover Datei gelesen“ → Claude: zuerst im falschen Checkout `jobradar` gesucht (veraltete HANDOFF vom 03.12.) und STATUS vor HANDOFF geöffnet; danach `jobradar-entwurf/HANDOFF.md` vollständig gelesen, nichts geändert.
 - **Q510** (04.12., Wiederholung von Q509 nach /clear) Welche Zusatzspuren parallel zu Spur A? Optionen „B: Studium + Pendelzeit“ / „C: Linksammlung Teil B“ / „D: SmartRecruiters-Prüfung“ / „Keine Zusatzspur“ (Mehrfachauswahl, keine Empfehlung). Antwort: „B: Studium + Pendelzeit, C: Linksammlung Teil B, D: SmartRecruiters-Prüfung“.
+- **Q511** (04.12.) Nach Transitous-Recherche (nur Websuche: one-to-all vorhanden, arriveBy/MVV-Abdeckung ungeklärt, nicht-kommerziell/„best effort“, Kontakt im User-Agent Pflicht): Pendelzeit bei eigener Rechnung (DELFI + RAPTOR, Q208) bleiben oder Transitous erst per GitHub-Actions-Probe testen? Optionen „Eigene Rechnung (Empfohlen)“ / „Erst Transitous testen“. Antwort: „Eigene Rechnung (Empfohlen)“. Transitous nur als späterer Gegencheck (Backlog).
 - Nutzer (04.12.): „Ich muss wissen, was ich in welche liste eintragen muss. Das muss unmissverständlich sein.“ → Claude: Zuordnung mit exakten Link-Titeln, je Liste eine Datei mit dem Link-Titel als Namen.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
