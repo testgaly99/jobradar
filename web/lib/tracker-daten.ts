@@ -74,7 +74,7 @@ export async function ladeZugZeile(sb: SupabaseClient, id: string): Promise<{ al
 // "Diese Woche": offene Bewerbungen mit Schritt, Terminen und Erinnerungen (Migration 032; fehlt sie, entfallen die Erinnerungen).
 export async function ladeWoche(sb: SupabaseClient) {
   const lade = (neu: boolean) => sb.from("applications")
-    .select(`id,firma,status,naechster_schritt,naechster_schritt_faellig,${neu ? "beworben_am,nachfass_erledigt_am,angebot_antwort_bis," : ""}interviews(datum,aufgabe,aufgabe_frist)`)
+    .select(`id,firma,status,naechster_schritt,naechster_schritt_faellig,${neu ? "titel,beworben_am,nachfass_erledigt_am,angebot_antwort_bis,contacts(name,anrede,art)," : ""}interviews(datum,aufgabe,aufgabe_frist)`)
     .neq("status", "abgeschlossen").limit(500);
   let { data, error } = await lade(true);
   const ohne032 = spaltenFehlen(error);

@@ -7,7 +7,7 @@ const REIHE: Kasten[] = ["kopf", "ablauf", "vorbereiten", "einschaetzung", "kont
 // Felder je Kasten (nur die, die „gefüllt bleibt sichtbar“ auslösen).
 const FELD_KASTEN: Partial<Record<Kasten, string[]>> = {
   bewerbung: [...Object.keys(FELDER.bewerbung), "anschreiben_dokument_id", "gehalt_wunsch"],
-  angebot: ["angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits", ...Object.keys(FELDER.rahmen)],
+  angebot: ["angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits", "angebot_antwort_bis", ...Object.keys(FELDER.rahmen)],
   ergebnis: Object.keys(FELDER.ergebnis),
 };
 // Status, in dem ein Kasten von selbst erscheint.

@@ -23,7 +23,7 @@ export const FELDER: Record<Abschnitt, Record<string, Typ>> = {
   neu: { ...STELLE, status: "status", snapshot_text: "text" },
   stelle: STELLE,
   bewerbung: { beworben_am: "datum", bewerbungsweg: "text", referenznummer: "text", cv_dokument_id: "uuid" }, // Anschreiben setzt nur anschreibenSetzen (räumt das alte auf)
-  gehalt: { gehalt_spanne_anzeige: "text", gehalt_wunsch: "text", angebot_fix: "text", angebot_variabel: "text", angebot_urlaub: "text", angebot_benefits: "text" },
+  gehalt: { gehalt_spanne_anzeige: "text", gehalt_wunsch: "text", angebot_fix: "text", angebot_variabel: "text", angebot_urlaub: "text", angebot_benefits: "text", angebot_antwort_bis: "datum" },
   rahmen: { starttermin: "datum", kuendigungsfrist: "text", referenzen: "text" },
   ergebnis: { ergebnis: "ergebnis", absagegrund: "text", feedback: "text", rueckzug_grund: "text" },
   einschaetzung: { interesse: "int15", tags: "tags", notizen: "text" },

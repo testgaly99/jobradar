@@ -276,7 +276,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
             anlagen={docs.filter((d) => d.art === "anlage").map((d) => ({ id: d.id, name: d.name, art: (d.anlage_art && Object.hasOwn(ANLAGE_ARTEN, d.anlage_art) ? ANLAGE_ARTEN[d.anlage_art] : "") }))} />
         </details>
 
-        <details className={`karte kein-druck${extra("bewerbung", "angebot")}`} open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits")}>
+        <details className={`karte kein-druck${extra("bewerbung", "angebot")}`} open={hat("gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits", "angebot_antwort_bis")}>
           <summary><h2>Gehalt</h2></summary>
           <form action={speichern("gehalt")} className="formular">
           <Text a={row} name="gehalt_spanne_anzeige" label="Spanne laut Anzeige" />
@@ -285,6 +285,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
           <Text a={row} name="angebot_variabel" label="Angebot: variabel" />
           <Text a={row} name="angebot_urlaub" label="Angebot: Urlaub" />
           <Text a={row} name="angebot_benefits" label="Angebot: Benefits" />
+          <Text a={row} name="angebot_antwort_bis" label="Antwort bis" type="date" />
           <SendeKnopf text="Gehalt speichern" />
         </form>
         </details>

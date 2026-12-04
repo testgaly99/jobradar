@@ -1,14 +1,14 @@
 "use client";
 import { useActionState } from "react";
-import { schrittErledigt } from "./zug-actions";
+import { nachfassErledigt, schrittErledigt } from "./zug-actions";
 
 const FEHLER = "Das hat leider nicht geklappt. Bitte versuche es erneut.";
 
-// Meldet Fehler von schrittErledigt; bei Erfolg verschwindet die Zeile durch die Revalidierung.
-export default function ErledigtForm({ id, label }: { id: string; label: string }) {
+// Meldet Fehler von schrittErledigt bzw. nachfassErledigt; bei Erfolg verschwindet die Zeile durch die Revalidierung.
+export default function ErledigtForm({ id, label, nachfassen = false }: { id: string; label: string; nachfassen?: boolean }) {
   const [fehler, aktion, laeuft] = useActionState(async (): Promise<string | null> => {
     try {
-      const r = await schrittErledigt(id);
+      const r = await (nachfassen ? nachfassErledigt : schrittErledigt)(id);
       return r.ok ? null : r.fehler;
     } catch { return FEHLER; }
   }, null);

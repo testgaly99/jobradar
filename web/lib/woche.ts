@@ -7,6 +7,7 @@ import { antwortfristFaellig, beworbenSeit, nachfassFaellig, type Einstellung } 
 export type WochenEintrag = { id: string; firma: string; datum: string; zeit: string | null; text: string; art: "schritt" | "interview" | "aufgabe" | "nachfassen" | "antwortfrist"; ueberfaellig: boolean };
 type B = { id: string; firma: string | null; status: Status; naechster_schritt: string | null; naechster_schritt_faellig: string | null; interviews: { datum: string | null; aufgabe: string | null; aufgabe_frist: string | null }[];
   // Felder aus Migration 032; fehlen sie, gibt es keine Erinnerungen.
+  titel?: string | null; contacts?: { name: string | null; anrede: string | null; art: string | null }[];
   beworben_am?: string | null; ereignisse?: { datum: string; neuer_status: string | null }[]; nachfass_erledigt_am?: string | null; angebot_antwort_bis?: string | null };
 
 export function wochenListe(bewerbungen: B[], heute: string, einstellung: Einstellung | null = null): WochenEintrag[] {
