@@ -1,5 +1,21 @@
 # Projektweite Fragen und Antworten
 
+## Q525 – 2026-12-05 (Claude, Obergrenze HANDOFF)
+
+- Nutzerfrage im Wortlaut: „Macht es Sinn, den Handoff generell bei einer bestimmten Token Grenze zu cappen?“
+- Claudes Antwort (gekürzt): weiche Grenze statt hartem Schnitt; in Zeichen messen (deutscher Text ≈ 2 Zeichen je Token); Regel in CLAUDE.md und AGENTS.md (Codex pflegt dieselbe Datei); kein Hook, weil CLAUDE.md die Übergabepflege ohne Automatismus verlangt.
+- Klickfrage: weiche Obergrenze? Optionen: „20.000 Zeichen (Recommended)“ / „10.000 Zeichen“ / „40.000 Zeichen“ / „Keine feste Grenze“.
+
+**Antwort auf Q525 im Wortlaut:** „20k Zeichen, aber nur, wenn du sicher bist, dass trotzdem alle relevanten Daten weitergegeben werden“. Umsetzung: Grenze in CLAUDE.md/AGENTS.md mit Vorrang der Vollständigkeit (offene Punkte bleiben, Grenze darf dafür überschritten werden), Verschieben nur wortgleich ins Archiv, Zeilenprüfung danach (05.12.: 0 von 210 Zeilen fehlen; neue HANDOFF 13.370 Zeichen).
+
+## Q524 – 2026-12-05 (Claude, HANDOFF verschlanken)
+
+- Nutzerfrage im Wortlaut: „Wenn du bedenkst, wie viel Kontext du immer abrufen musst nach einem clear: Macht es überhaupt Sinn ein 400k Kontextwindow zu haben, wenn du dann jedes mal so viel abrufen musst? Sparen wir mit diesen clear Befehlen wirklich viele Token?“
+- Claudes Antwort (gekürzt): /clear spart erst, wenn der Kontext deutlich über die Neustartkosten (~110.000 Token: Grundausstattung, CLAUDE.md, wegen Worktree-Wechsel CLAUDE.md doppelt, halbe HANDOFF) wächst, Faustregel ab ~200.000 oder bei Themenwechsel; Anrechnung auf das Abo-Kontingent nicht geprüft. Hebel: HANDOFF.md (~46.000 Token) verschlanken; nicht per `cd` in Worktrees wechseln.
+- Klickfrage: HANDOFF.md verschlanken, alte Blöcke unverändert in Archivdatei? Optionen: „Ja, archivieren (Recommended)“ / „Nein, so lassen“.
+
+**Antwort auf Q524 im Wortlaut:** „Ja, archivieren (Recommended)“. Umsetzung nach Abschluss von Browserlauf 3 und Abschlussprüfung Pendel.
+
 ## Q523 – 2026-12-04 (Codex, nächstes Arbeitspaket)
 
 - Nutzerfrage im Wortlaut: „Was ist das nächste Arbeitspaket?“
