@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q536–Q537 – 2026-12-05 ~00:40 (Claude, Rundenende nach /clear, gesammelt laut Q528)
+
+- **Q536** Veröffentlichung von `entwurf-ui` lokal vorbereiten (P35/P54-Prüfung, kompletter Klicktest, Anleitung für 031/032/033/036; Hochladen separat)? Optionen: „Ja, vorbereiten (Recommended)“ / „Später“.
+- **Q537** Skill `fewer-permission-prompts` ausführen? Optionen: „Nein, lassen (Recommended)“ / „Ja, ausführen“.
+
+**Antworten im Wortlaut (Klick):** Q536 „Ja, vorbereiten (Recommended)“; Q537 „Nein, lassen (Recommended)“.
+
 ## Q535 – 2026-12-05 ~00:25 (Claude, Folge von Q533)
 
 - Anlass: Helfer-Korrektur f79a745: „Studium oder Ausbildung“ / „Ausbildung oder B.Sc.“ / Studium nur „idealerweise“ → studium „nein“ (niedrigste Alternative). Folge: solche Stellen werden ausgeblendet (nicht gelöscht; Whitelist-Firmen ausgenommen).
