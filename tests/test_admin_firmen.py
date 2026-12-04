@@ -79,3 +79,28 @@ def test_alte_epa_datei_wird_nur_als_admin_importiert(monkeypatch):
     row=calls[0]['p_daten']['ranking_ausgaben'][0]
     assert row['sichtbarkeit']=='admin' and row['freigegeben']
     assert 'sichtbarkeit' not in a['ausgabe']  # Eingabe bleibt unangetastet.
+
+
+def test_einrichtung_schreibt_leere_wikidata_id_als_null(monkeypatch):
+    # Nachtlauf 03.12.: '' ist nicht null -> zweite Firma ohne Wikidata verletzt companies_wikidata_id_unique (409 23505)
+    calls = []
+    monkeypatch.setattr(db, '_req', lambda *a, **kw: calls.append(kw['json']))
+    db.setze_einrichtung('A', {'website': 'https://a.example', 'wikidata_id': ''})
+    assert calls == [{'website': 'https://a.example', 'wikidata_id': None}]
+
+
+def test_einrichtung_laesst_vergebene_wikidata_id_weg(monkeypatch):
+    # Hand-Listen-Name trifft per Wikidata eine Firma, die schon unter anderem Namen gespeichert ist: Website behalten
+    from scraper.fehler import DatenbankFehler
+    calls = []
+
+    def req(*a, **kw):
+        calls.append(kw['json'])
+        if kw['json'].get('wikidata_id'):
+            raise DatenbankFehler('PATCH', 'companies', 409, '23505')
+    monkeypatch.setattr(db, '_req', req)
+    db.setze_einrichtung('A', {'website': 'https://a.example', 'wikidata_id': 'Q1', 'status': 'aktiv'})
+    assert calls[-1] == {'website': 'https://a.example', 'status': 'aktiv'}
+    monkeypatch.setattr(db, '_req', lambda *a, **kw: (_ for _ in ()).throw(DatenbankFehler('PATCH', 'companies', 409, '23505')))
+    with pytest.raises(DatenbankFehler):  # ohne wikidata_id im Patch bleibt der Fehler sichtbar
+        db.setze_einrichtung('A', {'website': 'https://a.example'})
