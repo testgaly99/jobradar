@@ -15,6 +15,7 @@ export type NeuerFilter = {
   fuehrung: "" | "mit" | "ohne"; vertrieb: string[]; abschluss: string; gehalt_min: number | null; befristet: "" | "ja" | "nein";
   urlaub_min: number | null; variabel: boolean; buero_max: number | null; remote_gebiet: string[]; workation: boolean;
   ohne_ghost: boolean; ohne_vermittler: boolean; ohne_firma: string[]; nur_angabe: boolean; schaetzung: boolean;
+  pendel_max: number | null; pendel_bekannt: boolean;
 };
 const EIGENTUEMER = ["boersennotiert", "konzerntochter", "oeffentlich", "familie"];
 const GESCHAEFT = ["hersteller", "zulieferer", "dienstleister", "beratung", "handel", "software", "finanz"];
@@ -66,6 +67,9 @@ export function leseFilter(p: Params): Filter {
   const an = (k: string) => liste(p[k])[0] === "1";
   f.variabel = an("variabel"); f.workation = an("workation"); f.ohne_ghost = an("ohne_ghost"); f.ohne_vermittler = an("ohne_vermittler");
   f.nur_angabe = an("nur_angabe"); f.schaetzung = an("schaetzung");
+  const pendel = zahl(p.pendel_max);
+  f.pendel_max = pendel !== null && [15, 30, 45, 60, 90].includes(pendel) ? pendel : null;
+  f.pendel_bekannt = an('pendel_bekannt');
   return f;
 }
 
@@ -98,6 +102,8 @@ export function filterZuUrl(f: Filter): string {
   for (const v of f.ohne_firma) u.append("ohne_firma", v);
   if (f.nur_angabe) u.set("nur_angabe", "1");
   if (f.schaetzung) u.set("schaetzung", "1");
+  if (f.pendel_max !== null) u.set('pendel_max', String(f.pendel_max));
+  if (f.pendel_bekannt) u.set('pendel_bekannt', '1');
   const { seite } = seitenBereich(f.seite);
   if (seite > 1) u.set("seite", String(seite));
   const s = u.toString();

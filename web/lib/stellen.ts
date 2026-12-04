@@ -18,7 +18,7 @@ const NEUE_SPALTEN = "f_gehalt_min,f_gehalt_max,f_erfahrung,f_abschluss,f_fuehru
 export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_SPALTEN},companies!inner(mitarbeitende_ca,eigentuemer,geschaeftsmodell,`);
 
 // Nutzerdaten für die Abfrage. abschluss = gespeichertes "Mein Abschluss" (such_einstellung), gilt nur ohne abschluss in der Adresse.
-export type AbfrageOpt = { angemeldet: boolean; sperrliste: string[]; synonyme: string[][]; abschluss?: number | null };
+export type AbfrageOpt = { angemeldet: boolean; sperrliste: string[]; synonyme: string[][]; abschluss?: number | null; pendel?: boolean };
 const GAST: AbfrageOpt = { angemeldet: false, sperrliste: [], synonyme: [] };
 
 // Suchbegriff plus alle Begriffe seiner Synonymgruppen (ODER).
@@ -29,12 +29,13 @@ const begriffe = (q: string, gruppen: string[][]) => [q, ...gruppen.filter((g) =
 export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle: string; rpc: string }, opt: AbfrageOpt = GAST) {
   const basis = opt.angemeldet ? SPALTEN_ANGEMELDET : SPALTEN;
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
+  const pendel = opt.pendel && (f.pendel_max !== null || f.pendel_bekannt);
   // Die Funktion liefert eine Zeile je Stelle. PostgREST filtert, zählt und sortiert global, erst dann folgt range().
   let q = mitListe
-    ? sb.rpc("ranking_stellen", { p_listen: f.liste, ...(f.rangkategorie.length ? { p_kategorien: f.rangkategorie } : {}) }, { count: "exact" })
+    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}) }, { count: "exact" })
       .select(spalten?.rpc ?? basis.slice(0, basis.indexOf("companies!inner")) + "companies")
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
-    : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs").select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "exact" })
+    : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'exact' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "exact" })
       .eq("status", "offen").eq("sichtbar", true).eq("companies.aktiv", true);
   if (f.groesse.length) q = q.in(mitListe ? "groesse_klasse" : "companies.groesse_klasse", f.groesse);
   if (f.kategorie.length) q = q.overlaps(mitListe ? "kategorie" : "companies.kategorie", arr(f.kategorie));

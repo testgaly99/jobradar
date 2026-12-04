@@ -12,6 +12,8 @@ import { MerkenForm } from "../cv-abgleich-start";
 import { SendeKnopf } from "../bewerbungen/knoepfe";
 import FirmenLogo from "../firmenlogo";
 import Ranglisten from "../ranglisten";
+import { ladePendelStand, ladePendelzeiten } from '@/lib/pendel-daten';
+import { pendelText } from '@/lib/pendeln';
 
 export type Job = {
   id: string; unternehmen: string; titel: string; ort: string | null; staedte: string[] | null; remote: boolean | null;
@@ -24,12 +26,14 @@ const bekannt = (s: string | null) => (s && s.toLowerCase() !== "unbekannt" ? s 
 
 // Stellenkarten wie bei „Empfohlen“; auch für die aufgeklappte Firma in der Ranglisten-Ansicht (Q493: exakt gleich).
 // listenId nur auf der Stellenseite: in der Ranglisten-Ansicht können mehrere Firmen gleichzeitig offen sein (keine doppelten IDs).
-export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLauf, ranking, listenId, neu: mitNeuen = false, abschluss = null }: {
+export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLauf, ranking, listenId, neu: mitNeuen = false, abschluss = null, pendel }: {
   jobs: Job[]; nutzer: { admin: boolean } | null; f: Filter; deutsch: string; ersterLauf: string | null; ranking: boolean; listenId?: string;
   // Phase 5: Markierungen und „nicht angegeben“ nur für Angemeldete und nur mit Migration 033; abschluss = gespeichertes „Mein Abschluss“
-  neu?: boolean; abschluss?: number | null;
+  neu?: boolean; abschluss?: number | null; pendel?: boolean;
 }) {
   const sb = await createClient();
+  const pendelAktiv = !!nutzer && (pendel ?? !!(await ladePendelStand(sb)).start);
+  const pendelzeiten = pendelAktiv ? await ladePendelzeiten(sb, jobs.map(j => j.id)) : new Map();
   const jetzt = new Date();
   const status = new Map<string, { status: string; id: string }>();
   const steckbriefe = new Map<string, unknown>();
@@ -75,6 +79,9 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
           const schaetz = mitNeuen && j.f_gehalt_max == null && j.f_schaetz_min != null && j.f_schaetz_max != null
             ? schaetzText(j.f_schaetz_min, j.f_schaetz_max, j.f_schaetz_quelle ?? "", j.f_schaetz_anzahl ?? 0) : null;
           const app = status.get(j.id);
+          const zeit = pendelzeiten.get(j.id) ?? null;
+          const mehrereStaedte = new Set([...(j.staedte ?? []), ...(j.gruppe_staedte ?? [])]).size > 1;
+          const pendelZeile = pendelAktiv ? pendelText(zeit ? { ...zeit, stadt: mehrereStaedte ? zeit.stadt : null } : null, !!j.remote) : null;
           const st = app?.status;
           // Bei aktivem Deutsch-Filter ausdrücklich sagen, warum eine Stelle trotz Filter erscheint
           const de = deutsch ? leseDeutsch((steckbriefe.get(j.id) as { deutsch?: unknown } | null)?.deutsch) : null;
@@ -101,6 +108,7 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
                   </ul>
                 )}
                 {deHinweis && <p className="gedaempft klein">{deHinweis}</p>}
+                {pendelZeile && <p className="klein pendelzeit">{pendelZeile}</p>}
                 {mitNeuen && f.gehalt_min !== null && j.f_gehalt_min != null && j.f_gehalt_max != null && <p className="klein gehalt-treffer">Gehalt: {gehaltSpanneText(j.f_gehalt_min, j.f_gehalt_max)}</p>}
                 {schaetz && <p className="geschaetzt gedaempft klein" title="Schätzung aus anderen Anzeigen, keine Angabe der Firma">{schaetz}</p>}
                 {fehlt.map((t) => <p key={t} className="gedaempft klein">{t}</p>)}

@@ -6,6 +6,7 @@ const log = path.join(process.cwd(), 'anfragen.jsonl');
 const bewerbungen = new Map();
 let handlisteAktiv=false;
 const persoenlich = require('./persoenlich.cjs');
+const pendeln = require('./pendeln.cjs');
 const heute = new Date().toISOString().slice(0, 10);
 const jobs = [
   ['Testfirma A:1', 'Testfirma A', 'Datenanalyse'],
@@ -46,6 +47,8 @@ globalThis.fetch = async (input, init = {}) => {
   try { claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url')); mode = claims.mode ?? 'normal'; } catch {}
   const body = typeof init.body === 'string' && init.body ? JSON.parse(init.body) : {};
   const methode = init.method ?? 'GET';
+  const pendel = pendeln.bearbeiten({ url, mode, claims, body, methode, jobs, loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
+  if (pendel) return pendel;
   if(claims.mode) handlisteAktiv=mode.startsWith('handliste-');
   if(mode.startsWith('handliste-') || (handlisteAktiv && headers.get('authorization')==='Bearer synthetischer-offline-service-schluessel' && ['/rest/v1/companies','/rest/v1/rpc/speichere_handliste'].includes(url.pathname))) {
     if(url.pathname==='/auth/v1/user') return antwort({id:claims.sub,email:claims.email,aud:'authenticated',role:'authenticated',created_at:heute});

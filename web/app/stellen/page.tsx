@@ -18,6 +18,7 @@ import ListenAnsicht from "./listen-ansicht";
 import StellenKarten, { type Job } from "./stellen-karten";
 import { ladeRankingKatalog, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
 import { STUFEN, deutschWirksam } from "@/lib/sprachniveau";
+import { ladePendelStand, pendelFehlt } from '@/lib/pendel-daten';
 
 // Spalte jobs.deutsch_stufe fehlt (Migration 013 offen): Postgres 42703, PostgREST PGRST204
 const OHNE_DEUTSCH_SPALTE = ["42703", "PGRST204"];
@@ -55,6 +56,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   let roh = leseFilter(sp);
   const sb = await createClient();
   const nutzer = await aktuellerNutzer();
+  let pendel = nutzer ? await ladePendelStand(sb) : null;
   const passung = await passungVerfuegbar(sb, nutzer);
   // Gemerkte Sortierung (Cookie) gilt ohne gültiges sort in der Adresse (auch alte Adressen mit sort=firma/titel).
   const s0 = [sp.sort].flat()[0];
@@ -76,7 +78,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   let neu = !!nutzer && !neueSpaltenFehlen(probe?.error?.code);
   const neueAngefragt = zaehleNeueFilter(roh) > 0;
   let opt: AbfrageOpt | undefined = neu ? { angemeldet: true, sperrliste: (sperr?.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn?.error ? [] : (syn?.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such?.error ? null : such?.data?.abschluss ?? null } : undefined;
+  if (pendel?.start) opt = { ...(opt ?? { angemeldet: false, sperrliste: [], synonyme: [] }), pendel: true };
   const f = rankingFilter(landNurMitFacette(neu ? roh : ohneNeue(roh), !!fa.land), !!nutzer);
+  if (!pendel?.start) { f.pendel_max = null; f.pendel_bekannt = false; }
   // Nur angebotene Sortierungen gelten: ein nicht verfügbares ?sort=passung oder Cookie sortiert nie und zeigt kein falsches Feld.
   const sortOptionen: Sortierung[] = [...(passung ? ["passung" as const] : []), "neu", "groesse", ...(nutzer && katalog.verfuegbar ? ["rangliste" as const] : [])];
   if (!sortOptionen.includes(f.sort)) f.sort = "neu";
@@ -95,12 +99,19 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
     listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt) : null,
   ]);
+  let pendelRueckfall = false;
+  if (opt?.pendel && (f.pendel_max !== null || f.pendel_bekannt) && pendelFehlt(ergebnis.error?.code ?? listen?.quelle?.code)) {
+    pendelRueckfall = true; pendel = null; opt = { ...opt, pendel: false };
+    f.pendel_max = null; f.pendel_bekannt = false;
+    if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length === 1 ? f.liste[0] : f.rangliste, !!nutzer?.admin, opt);
+    else ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
+  }
   // Neue Spalten fehlen doch (033 nur teilweise live): alte Abfrage ohne neue Filter, keine neuen Gruppen, kein Absturz.
   if (neu && (rueckfall(ergebnis.error) === "neu" || (listenAnsicht && rueckfall(listen?.quelle) === "neu"))) {
-    neu = false; opt = undefined;
+    neu = false; opt = pendel?.start ? { angemeldet: false, sperrliste: [], synonyme: [], pendel: true } : undefined;
     Object.assign(f, ohneNeue(f));
-    if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin);
-    else ergebnis = await stellenAbfrage(sb, { ...f, deutsch });
+    if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt);
+    else ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
   }
   // View fehlt (Migration 027) oder nicht lesbar: Liste nach neu statt Fehlerseite.
   if (f.sort === "passung" && ergebnis.error && PASSUNG_FEHLT.includes(ergebnis.error.code ?? "")) {
@@ -119,7 +130,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
-  const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0);
+  const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0) + Number(f.pendel_max !== null) + Number(f.pendel_bekannt);
   const adresseSpeichern = filterZuUrl({ ...f, seite: 1 });
   const stoebern = await ladeStoebernLinks(sb, !!nutzer);
 
@@ -135,6 +146,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
         </p>
       </div>
       {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
+      {pendelRueckfall && <p className="meldung hinweis" role="status">Der Pendelfilter ist erst nach vollständiger Migration 036 verfügbar. Die Auswahl wird ohne Pendelfilter angezeigt.</p>}
+      {pendel?.fehler && <p className="meldung hinweis" role="status">Pendeln konnte gerade nicht geladen werden.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {nutzer && <CvAbgleichStart />}
       {listenHinweis && <p className="meldung hinweis" role="status">{listenHinweis} <Link href={filterZuUrl({ ...f, liste: [], sort: f.sort === "rangliste" ? "neu" : f.sort, seite: 1 })}>Listenfilter zurücksetzen</Link></p>}
@@ -193,6 +206,15 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                   <span className="gedaempft klein">Zeigt Stellen bis zu diesem Niveau, dazu solche ohne Deutsch-Pflicht oder ohne Angabe. Dauerhaft unter Konto.</span>
                 </label>
               )}
+              {pendel?.start && <fieldset className="gruppe">
+                <legend>Pendeln</legend>
+                <label>Pendelzeit höchstens<select name="pendel_max" defaultValue={f.pendel_max ?? ''}>
+                  <option value="">Egal</option>
+                  {[15, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m} Min.</option>)}
+                </select></label>
+                <label className="option"><input type="checkbox" name="pendel_bekannt" value="1" defaultChecked={f.pendel_bekannt} /><span>nur mit bekannter Pendelzeit</span></label>
+                <p className="gedaempft klein">Ab {pendel.start.haltestelle_name}. Unbekannte Zeiten bleiben ohne Häkchen sichtbar.</p>
+              </fieldset>}
               <fieldset className="gruppe">
                 <legend>Online seit</legend>
                 <div className="optionen">
@@ -345,7 +367,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {!listeGesperrt && !listenAnsicht && (!ergebnis.error || ergebnis.error.code === "PGRST103") && jobs.length === 0 && <p className="leer">Keine Stellen für diese Auswahl.</p>}
           <SortierAuswahl filter={f} optionen={sortOptionen} listen={katalog.listen} />
           {listen && <ListenAnsicht bloecke={listen.bloecke} query={filterZuUrl({ ...f, deutsch, seite: 1 }).split("?")[1] ?? ""} />}
-          {!listenAnsicht && <StellenKarten jobs={jobs} nutzer={nutzer} f={f} deutsch={deutsch} ersterLauf={ersterLauf} ranking={katalog.verfuegbar} listenId="stellenliste" neu={neu} abschluss={opt?.abschluss ?? null} />}
+          {!listenAnsicht && <StellenKarten jobs={jobs} nutzer={nutzer} f={f} deutsch={deutsch} ersterLauf={ersterLauf} ranking={katalog.verfuegbar} listenId="stellenliste" neu={neu} abschluss={opt?.abschluss ?? null} pendel={!!pendel?.start} />}
           {!listenAnsicht && <nav className="seiten" aria-label="Seiten">
             {f.seite > 1 ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite - 1 })}>Zurück</Link> : <span />}
             <span className="gedaempft">Seite {f.seite} von {seiten}</span>
