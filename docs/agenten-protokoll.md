@@ -1,5 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-04 abends – Claude – Linksammlung Task 0: Websuche-Probe (Q520)
+- Privates Repo, nur die Probe hochgeladen (064588e). Lauf 1 rot durch eigenen Fehler: `--tools WebSearch` nahm den Fragetext als weiteren Werkzeugnamen („Input must be provided …“) → Frage über stdin (f3d5e3e). Lauf 47387373758: Exit 0, `is_error` false, Ergebnis `https://www.siemens.com/`, 10,8 s, num_turns 2. Probe-Datei danach gelöscht (a3a20f9).
+- Befund: Mit Websuche steht im `result` ein ```json-Block mit angehängtem „Sources: …“. `claude_cli.frage` entfernt nur Zäune am Anfang und Ende und würde `UngueltigeAntwort` werfen → Ruling 4 im Ledger, Task 3 braucht einen Test genau dafür.
+- Nicht geprüft: ob jede Websuche-Antwort so aussieht (nur ein Lauf).
+
 ## 2026-12-04 – Claude – Phase 5 Task 8 (Doku und Halt)
 - Doku zu Phase 5 in STATUS (To-do 64, zurückgestellte kleine Funde Task 6/7), ENTSCHEIDUNGEN, phasen-vorarbeit und Warteschlange Nr. 12 (🛑) ergänzt; keine Migration, kein Netz, kein Live-Lauf.
 - Von Claude selbst ausgeführt (Controller-Prüfung 04.12. 15:25): Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 695/695; `tsc --noEmit` ohne Fehler; Python 1635 bestanden, 5 übersprungen.
