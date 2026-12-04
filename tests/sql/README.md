@@ -1,3 +1,7 @@
+# Migration 034 – Verworfene Sitemap-Seiten (2026-12-04): lokal ausgeführt
+
+`tests/sql/verworfene_stellen.sql` prüft Insert/Select als Admin, `current_date`-Vorgabe, Dublette (scheitert) und Upsert sowie, dass `anon` und `authenticated` weder lesen noch schreiben dürfen. Tatsächlich ausgeführt (nur lokal, 127.0.0.1, künstliche Daten): PostgreSQL 16.2 (pip-Paket pgserver) mit Minimal-Skelett statt Migrationen 001–033 (Rollen `anon`, `authenticated`, `service_role` plus `alter default privileges … grant all on tables` zur Nachbildung der Supabase-Vorgaben), Datenbank `jobradar_ranking_test` mit Testkennung, `jobradar.offline_test='verworfene'`. 034 zweimal fehlerfrei angewendet, Probe ohne Fehler. Gegenprobe: 034 ohne die `revoke`-Zeile → Probe scheitert mit „anon darf select (Rechte offen)“. Nicht geprüft: Zusammenspiel mit den echten Migrationen 001–033 und echtem Supabase-Basisschema. Wegwerf-Instanz danach gelöscht.
+
 # Vorbereitete Datenbankabnahme – noch nicht ausgeführt
 
 ## Migration 030 – Bewerben-Helfer-Grundlagen (2026-11-30)

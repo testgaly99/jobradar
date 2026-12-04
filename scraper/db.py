@@ -486,6 +486,46 @@ def zusatzfirmen_da():
     return _zusatzfirmen
 
 
+_verworfene = None
+
+
+def verworfene_da():
+    """Einmal pro Lauf: gibt es verworfene_stellen schon (Migration 034)? PostgREST meldet eine fehlende Tabelle mit 404 (PGRST205)."""
+    global _verworfene
+    if _verworfene is None:
+        try:
+            _req("GET", "verworfene_stellen", params={"select": "ext_id", "limit": 0})
+            _verworfene = True
+        except RuntimeError as e:
+            if ": 400 " not in str(e) and ": 404 " not in str(e):
+                raise
+            _verworfene = False
+    return _verworfene
+
+
+def lade_verworfene(firma, seit):
+    ids = []
+    while True:
+        teil = _objektliste(_req("GET", "verworfene_stellen", params={
+            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "ext_id",
+            "order": "ext_id", "limit": SEITE, "offset": len(ids),
+        }), "Verworfene-Antwort")
+        ids += [z["ext_id"] for z in teil]
+        if len(teil) < SEITE:
+            return frozenset(ids)
+
+
+def merke_verworfene(firma, ext_ids, heute):
+    ids = sorted(set(ext_ids))
+    if ids:
+        _upsert("verworfene_stellen", [{"firma": firma, "ext_id": i, "verworfen_am": heute} for i in ids], "firma,ext_id")
+    return len(ids)
+
+
+def bereinige_verworfene(vor):
+    _req("DELETE", "verworfene_stellen", params={"verworfen_am": f"lt.{vor}"})
+
+
 def privatisiere_bestand(namen):
     return _req('POST', 'rpc/bestand_privatisieren', json={'p_firmen': namen}) is True
 
