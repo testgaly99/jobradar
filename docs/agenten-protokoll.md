@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-05 ~00:35 – Claude (Helfer Sonnet) – Q533/Q535 Groq-Anleitung
+- Helfer f79a745: `scraper/ki_prompt.md` studium/fuehrung präzisiert, Beispiel 1 ohne „oder Ausbildung“, `KI_VERSION` 3, `tests/test_ki.py` (+3 Regeltests, 2 angepasst; rot 4 → grün). Claude-Prüfung: Diff gelesen, `python -B -m pytest -q` → 1704 bestanden, 5 übersprungen. Probe-Auswertung des Helfers: Befund 3 (Bürotage/Remote/Workation leer) korrekt, Nr. 13 „ja“ korrekt.
+- 0987f5b (Claude, Q535): „oder Ausbildung“/nur wünschenswert → „unklar“; Test zuerst rot (1 failed), dann Suite 1704/5 grün.
+- Graphify: `werkzeuge/graphify_jobradar.py` → 2200 Knoten, 6184 Verbindungen.
+- Nicht geprüft: echte Groq-Antworten mit v3 (P67).
+
 ## 2026-12-05 ~00:15 – Claude – Q531 Merge Pendel, Q532 Kontext-Wächter, Q534 PR #8
 - 967f600 Merge `pendel-anbindung-codex` → `entwurf-ui`: Code-Diff gegen 36a96f9 leer (nur Doku-Konflikte aufgelöst, Pendel-Zeilen per Abgleich vollständig übernommen). Hauptordner danach: `python -B -m pytest -q -p no:cacheprovider` → 1701 bestanden, 5 übersprungen, 27 Subtests; Web `node --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` → 712/712; `tsc --noEmit` ohne Fehler. Browserlauf nicht wiederholt (Code identisch mit Browserlauf 5).
 - Q534: PR #8 geschlossen (Kommentar mit Begründung), `gh workflow run ranglisten.yml --ref main` → Lauf 47443358939.
