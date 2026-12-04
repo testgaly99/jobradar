@@ -2,25 +2,19 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { aktuellerNutzer } from "@/lib/nutzer";
-import { firmenFarbe } from "@/lib/farbe";
 import { datumDe } from "@/lib/bewerbung";
-import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, istNeu, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, stadtAnzeige, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
-import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbrief, waehleFelder } from "@/lib/steckbrief";
+import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
 import { PRO_SEITE, stellenAbfrage } from "@/lib/stellen";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
-import { merken, entmerken, bewerbungAnlegen } from "./actions";
-import AnzeigeAufklappen from "./anzeige-aufklappen";
-import CvAbgleichStart, { MerkenForm } from "../cv-abgleich-start";
+import CvAbgleichStart from "../cv-abgleich-start";
 import FilterBlock from "./filterblock";
 import FilterClient from "./filter-client";
 import SortierAuswahl from "./sortierung";
 import ListenAnsicht from "./listen-ansicht";
-import { SendeKnopf } from "../bewerbungen/knoepfe";
-import FirmenLogo from "../firmenlogo";
-import Ranglisten from "../ranglisten";
-import { ladeListenKategorien, ladeRankingKatalog, ladeRankingKategorien, ladeRankingZuordnungen, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
-import { STUFEN, deutschText, deutschWirksam, leseDeutsch } from "@/lib/sprachniveau";
+import StellenKarten, { type Job } from "./stellen-karten";
+import { ladeRankingKatalog, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
+import { STUFEN, deutschWirksam } from "@/lib/sprachniveau";
 
 // Spalte jobs.deutsch_stufe fehlt (Migration 013 offen): Postgres 42703, PostgREST PGRST204
 const OHNE_DEUTSCH_SPALTE = ["42703", "PGRST204"];
@@ -35,14 +29,6 @@ const TITEL: Record<Gruppe, string> = {
   vertrag: "Vertragsart", bereich: "Funktion", firma: "Unternehmen", stadt: "Stadt", land: "Land",
 };
 type Facetten = Partial<Record<Gruppe, Record<string, number>>>;
-type Job = {
-  id: string; unternehmen: string; titel: string; ort: string | null; staedte: string[] | null; remote: boolean | null;
-  arbeitsmodell: string | null; vertragsart: string | null; abteilung: string | null; erfahrungslevel: string | null;
-  url: string | null; erstmals_gesehen: string | null;
-  companies: { groesse_klasse: string | null; kategorie: string[] | null };
-};
-
-const bekannt = (s: string | null) => (s && s.toLowerCase() !== "unbekannt" ? s : null);
 
 export default async function Seite({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -97,34 +83,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const gesamt = ergebnis.count ?? 0;
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
-  const jetzt = new Date();
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
   const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch ? 1 : 0);
-  // Eine Abfrage für alle angezeigten Stellen: welche sind schon gemerkt oder beworben? (RLS liefert nur eigene Zeilen)
-  const status = new Map<string, { status: string; id: string }>();
-  const steckbriefe = new Map<string, unknown>();
-  // Steckbrief-Spalte und Felder-Tabelle gibt es erst nach Migration 005: Fehler ergibt leeren Steckbrief bzw. Standardfelder.
-  const felderZeile = nutzer ? await sb.from("listen_felder").select("felder").maybeSingle() : { data: null, error: null };
-  const felder = waehleFelder(felderZeile.error ? null : felderZeile.data?.felder);
-  const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer?.admin && katalog.verfuegbar, jobs.map((j) => j.unternehmen));
-  const [rankingKategorien, stoebern,listenKategorien] = await Promise.all([
-    ladeRankingKategorien(sb, !!nutzer, jobs.map((j) => j.unternehmen)),
-    ladeStoebernLinks(sb, !!nutzer),
-    ladeListenKategorien(sb,!!nutzer?.admin),
-  ]);
-  const logos = new Map<string, string>();
-  if (jobs.length) {
-    const ids = jobs.map((j) => j.id);
-    const [apps, sbr, lg] = await Promise.all([
-      nutzer ? sb.from("applications").select("id,job_id,status").in("job_id", ids) : { data: [] },
-      sb.from("jobs").select("id,steckbrief").in("id", ids),
-      // Besucher ohne Konto dürfen logo_url nicht lesen (Migration 007): dann Fehler, also nur Buchstaben-Kreise.
-      sb.from("companies").select("name,logo_url").not("logo_url", "is", null),
-    ]);
-    for (const c of lg.error ? [] : (lg.data ?? [])) logos.set(c.name, c.logo_url);
-    for (const a of apps.data ?? []) status.set(a.job_id, { status: a.status, id: a.id });
-    for (const s of sbr.error ? [] : (sbr.data ?? [])) steckbriefe.set(s.id, s.steckbrief);
-  }
+  const stoebern = await ladeStoebernLinks(sb, !!nutzer);
 
   return (
     <>
@@ -141,8 +102,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {nutzer && <CvAbgleichStart />}
       {listenHinweis && <p className="meldung hinweis" role="status">{listenHinweis} <Link href={filterZuUrl({ ...f, liste: [], sort: f.sort === "rangliste" ? "neu" : f.sort, seite: 1 })}>Listenfilter zurücksetzen</Link></p>}
-      {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}
-      {rankingKategorien.fehler && <p className="meldung hinweis" role="status">{rankingKategorien.fehler}</p>}
       {deutschFehlt && <p className="meldung hinweis" role="status">Deutsch-Filter geht erst nach Migration 013.</p>}
       {listen?.fehler && <p className="meldung fehler" role="alert">{listen.fehler}</p>}
       {ergebnis.error && ergebnis.error.code !== "PGRST103" && <p className="meldung fehler">Stellen konnten nicht geladen werden.</p>}
@@ -256,62 +215,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {!listeGesperrt && !listenAnsicht && (!ergebnis.error || ergebnis.error.code === "PGRST103") && jobs.length === 0 && <p className="leer">Keine Stellen für diese Auswahl.</p>}
           <SortierAuswahl filter={f} optionen={sortOptionen} listen={katalog.listen} />
           {listen && <ListenAnsicht bloecke={listen.bloecke} query={filterZuUrl({ ...f, deutsch, seite: 1 }).split("?")[1] ?? ""} />}
-          {!listenAnsicht && <ul className="stellenliste" id="stellenliste">
-            {jobs.map((j) => {
-              const ort = j.staedte?.length ? stadtAnzeige(j.staedte, f.stadt) : j.ort;
-              const neu = !!(j.erstmals_gesehen && istNeu(j.erstmals_gesehen, jetzt, ersterLauf));
-              const kurz = kurzzeile({
-                groesse: j.companies?.groesse_klasse ?? null, level: j.erfahrungslevel,
-                modell: modellText(j.arbeitsmodell, j.remote), vertrag: j.vertragsart, ort,
-                erstmalsGesehen: j.erstmals_gesehen, steckbrief: leseSteckbrief(steckbriefe.get(j.id)),
-                branchen: (j.companies?.kategorie ?? []).filter((k) => k !== AUSGEBLENDET_BRANCHE),
-              }, felder);
-              const app = status.get(j.id);
-              const st = app?.status;
-              // Bei aktivem Deutsch-Filter ausdrücklich sagen, warum eine Stelle trotz Filter erscheint
-              const de = deutsch ? leseDeutsch((steckbriefe.get(j.id) as { deutsch?: unknown } | null)?.deutsch) : null;
-              const deHinweis = de && (de.status === "vorteil" || de.status === "ohne_niveau") ? deutschText(de) : null;
-              return (
-                <li key={j.id} className="stelle" style={{ "--firma-h": firmenFarbe(j.unternehmen) } as React.CSSProperties}>
-                  <FirmenLogo firma={j.unternehmen} url={logos.get(j.unternehmen)} gross />
-                  <div className="stelle-text">
-                    <h2><Link href={"/stellen/" + encodeURIComponent(j.id)}>{j.titel}</Link></h2>
-                    <p className="meta">
-                      <span className="firma">{j.unternehmen}</span>
-                      {bekannt(j.abteilung) && <span className="gedaempft">{j.abteilung}</span>}
-                      {neu && <span className="chip chip-neu" title="Seit höchstens 3 Tagen online">Neu</span>}
-                    </p>
-                    <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} bereich={f.rangkategorie} einzelliste={f.liste.length===1?f.liste[0]:undefined} zuordnungen={ranglisten.zuordnungen.filter((z) => z.unternehmen === j.unternehmen)} />
-                    {(!nutzer?.admin||!listenKategorien.size)&&rankingKategorien.kategorien.filter((z) => z.unternehmen === j.unternehmen).map((z) =>
-                      <span className="chip" key={z.kategorie}>{z.kategorie}</span>)}
-                    {kurz.length > 0 && (
-                      <ul className="kurz" aria-label="Kurzbeschreibung">
-                        {kurz.map((e) => <li key={e.feld} title={e.feld === "gehalt" && istUmgerechnet(e.text) ? UMGERECHNET_HINWEIS : undefined}>{e.text}</li>)}
-                      </ul>
-                    )}
-                    {deHinweis && <p className="gedaempft klein">{deHinweis}</p>}
-                    {nutzer && <AnzeigeAufklappen jobId={j.id} />}
-                  </div>
-                  <div className="stellen-aktionen">{!nutzer ? (
-                    <Link className="knopf knopf-rand knopf-schmal" href="/login">Anmelden zum Merken</Link>
-                  ) : st === "gemerkt" ? (
-                    <form action={entmerken.bind(null, j.id)}>
-                      <SendeKnopf text="Gemerkt ✓" klasse="knopf knopf-zustand knopf-schmal ist-gemerkt" gedrueckt title="Klicken, um nicht mehr zu merken" />
-                    </form>
-                  ) : app ? (
-                    // Ab "beworben" kein Umschalter mehr: ein Klick würde Status zurücksetzen, ein zweiter die Bewerbung samt Eingaben löschen.
-                    <Link className="knopf knopf-zustand knopf-schmal" href={`/bewerbung/${app.id}`} title="Zur Bewerbung">Beworben ✓</Link>
-                  ) : (
-                    <MerkenForm action={merken.bind(null, j.id)} jobId={j.id}>
-                      <SendeKnopf text="Merken" klasse="knopf knopf-rand knopf-schmal" />
-                    </MerkenForm>
-                  )}
-                  {nutzer&&(!app||st==='gemerkt')&&<form action={bewerbungAnlegen.bind(null,j.id)}><SendeKnopf text="Bewerbung anlegen" klasse="knopf knopf-rand knopf-schmal" /></form>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>}
+          {!listenAnsicht && <StellenKarten jobs={jobs} nutzer={nutzer} f={f} deutsch={deutsch} ersterLauf={ersterLauf} ranking={katalog.verfuegbar} listenId="stellenliste" />}
           {!listenAnsicht && <nav className="seiten" aria-label="Seiten">
             {f.seite > 1 ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite - 1 })}>Zurück</Link> : <span />}
             <span className="gedaempft">Seite {f.seite} von {seiten}</span>
