@@ -22,12 +22,15 @@ import { ladeRankingZuordnungen,ladeListenKategorien } from "@/lib/rankings";
 import { AbgleichKopf, ladeAbgleich } from "../../cv-abgleich";
 import CvAbgleichStart from "../../cv-abgleich-start";
 import { hatAbgleich } from "@/lib/cv-ergebnis";
+import { ladePendelStand, ladePendelzeiten } from '@/lib/pendel-daten';
+import { pendelText } from '@/lib/pendeln';
+import { pendelStandortSpeichern } from '../pendel-actions';
 
 const sicher = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
-export default async function Seite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string }> }) {
+export default async function Seite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string; hinweis?: string }> }) {
   const { id: roh } = await params;
-  const { fehler } = await searchParams;
+  const { fehler, hinweis } = await searchParams;
   let id: string;
   try { id = decodeURIComponent(roh); } catch { notFound(); }
   if (!ID_FORM.test(id)) notFound();
@@ -35,12 +38,17 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const nutzer = await aktuellerNutzer();
   // Ohne "text": Besucher dürfen ihn nicht lesen (Migration 007), die Datenbank würde die ganze Abfrage ablehnen.
   const { data: j } = await sb.from("jobs")
-    .select("id,unternehmen,titel,url,ort,remote,arbeitsmodell,vertragsart,erfahrungslevel,erstmals_gesehen,companies(groesse_klasse,kategorie)")
+    .select("id,unternehmen,titel,url,ort,staedte,remote,arbeitsmodell,vertragsart,erfahrungslevel,erstmals_gesehen,companies(groesse_klasse,kategorie)")
     .eq("id", id).maybeSingle();
   if (!j) notFound();
   // Alles Folgende toleriert fehlende Migration 005: Fehler ergibt leere Daten statt Absturz.
   // Anzeigentext, wichtige Punkte, Merk-Status und "Über <Firma>" nur für Angemeldete.
   const firma = j.unternehmen ?? "";
+  const pendel = nutzer ? await ladePendelStand(sb) : null;
+  const pendelzeiten = pendel?.start ? await ladePendelzeiten(sb, [id]) : new Map();
+  const staedte = [...new Set<string>((j.staedte?.length ? j.staedte : j.ort ? [j.ort] : []).filter((s: unknown): s is string => typeof s === 'string' && !!s.trim()))];
+  const standorte = nutzer && pendel?.verfuegbar && !pendel.fehler ? await sb.from('firmen_standorte').select('stadt,adresse,lat,lon,quelle,quelle_url').eq('firma', firma).order('stadt') : { data: [], error: null };
+  const passendeStandorte = (standorte.data ?? []).filter(s => staedte.includes(s.stadt));
   const firmaMeta=nutzer?await sb.from('companies').select('name,herkunft').eq('name',firma).maybeSingle():{data:null,error:null};
   const wunsch=nutzer?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',nutzer.id).eq('unternehmen',firma).maybeSingle():{data:null,error:null};
   // Alle Angemeldeten: die Datenbank liefert nur erlaubte Listen, die Anzeige zeigt Nicht-Admins nur Kategorien.
@@ -77,6 +85,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     ]);
     dubletten = [...(kopf.data ? [kopf.data as Dublette] : []), ...((gleiche.error ? [] : gleiche.data ?? []) as Dublette[])];
   }
+  const zeit = pendelzeiten.get(id) ?? null;
+  const mehrereStaedte = new Set([...staedte, ...dubletten.flatMap(d => d.staedte ?? [])]).size > 1;
+  const pendelZeile = pendel?.start ? pendelText(zeit ? { ...zeit, stadt: mehrereStaedte ? zeit.stadt : null } : null, !!j.remote) : null;
   const cv = nutzer && al.data ? await ladeAbgleich(sb, { job_id: id }, al.data.anforderungsliste, al.data.anforderungs_hash) : null;
   const text: string | null = tx.data?.text ?? null;
   const heute = heuteLokal();
@@ -110,6 +121,21 @@ export default async function Seite({ params, searchParams }: { params: Promise<
         <Ueberblick ki={ki} ohne={kr.data?.ki_modell === "fehler" ? "Für diese Anzeige gibt es keine Zusammenfassung." : "Zusammenfassung folgt."} sprachen={sprachen} />
       )}
       <SteckbriefKarte eintraege={eintraege} />
+      {pendelZeile && <p className="pendelzeit">{pendelZeile}</p>}
+      {hinweis && <p className="meldung" role="status">{hinweis}</p>}
+      {pendel?.verfuegbar && !pendel.fehler && !j.remote && <section className="karte block" aria-labelledby="pendel-buero-titel">
+        <h2 id="pendel-buero-titel">Bürostandort</h2>
+        {passendeStandorte.length ? <ul>{passendeStandorte.map(s => <li key={s.stadt + s.adresse}>
+          {s.adresse} · {s.stadt}{s.lat === null || s.lon === null ? ' – wird heute Nacht verortet' : ''}
+          {s.quelle_url && /^https:\/\//.test(s.quelle_url) && <> · <a href={s.quelle_url} target="_blank" rel="noopener noreferrer">Quelle</a></>}
+        </li>)}</ul> : <p>Büroadresse unbekannt.</p>}
+        {nutzer?.admin && staedte.length > 0 && <form className="formular" action={pendelStandortSpeichern.bind(null, id)}>
+          <label>Stadt des Büros<select aria-label="Stadt des Büros" name="stadt" required>{staedte.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
+          <label>Büroadresse<input name="adresse" required maxLength={300} autoComplete="off" /></label>
+          <SendeKnopf text="Büroadresse eintragen/ändern" klasse="knopf knopf-rand" />
+          <p className="gedaempft klein">Die Adresse wird heute Nacht verortet; Pendelzeiten werden dann neu gerechnet.</p>
+        </form>}
+      </section>}
       {nutzer && firma && (
         <section className="karte block" aria-labelledby="firma-titel">
           <h2 id="firma-titel">Über {firma}</h2>

@@ -1,6 +1,6 @@
 # Pendelzeit (Phase 6 Teil 2) – Design
 
-Stand 2026-11-19 · Fragen Q203–Q210 · Bau durch Codex nach Phase 5 (Filter), Migration **026**.
+Stand 2026-11-19; Grundlagen-Freigabe Q522 am 04.12.2026 (Task 1/3 und reine Funktionen aus Task 5) · Fragen Q203–Q210 · Bau durch Codex nach Phase 5 (Filter), Migration **036**.
 
 ## Wozu
 
@@ -24,7 +24,7 @@ Passungs-Score, Skill-Lücken, Gehaltsbenchmark (Q204); Sofort-Alarm, monatliche
 
 - Wohnadresse geht in keine Berechnung (Q207).
 - Keine Jobportale, keine kununu/Glassdoor-Adressen; Impressum nur von der offiziellen Firmen-Website mit `robots.txt`, 1 Anfrage/s, eigener User-Agent (CLAUDE.md 3.5).
-- Nominatim höchstens 1 Anfrage/s, Ergebnisse dauerhaft zwischengespeichert, eigener User-Agent (Nominatim-Nutzungsregeln).
+- Nominatim bei regelmäßigen Skripten höchstens 4 Anfragen/Minute, einzelner Ablauf auf einer Maschine, Ergebnisse dauerhaft PRIVAT zwischengespeichert, eigener User-Agent, Betreiber wechselbar ([Nominatim-Nutzungsregeln, geprüft 04.12.2026](https://operations.osmfoundation.org/policies/nominatim/)). Echter Betrieb separat abnehmen.
 - Logs des öffentlichen Workflows nur mit Zahlen (keine Haltestellen, keine Nutzer).
 
 ## Bauweise (Q208)
@@ -37,13 +37,13 @@ Passungs-Score, Skill-Lücken, Gehaltsbenchmark (Q204); Sofort-Alarm, monatliche
 
 ## Entwurf
 
-### 1. Daten (Migration 026)
+### 1. Daten (Migration 036)
 
-- `firmen_standorte(id, firma text references companies(name) on delete cascade, stadt text, adresse text, lat double precision, lon double precision, quelle text check in ('anzeige','osm','impressum','wikidata','hand'), quelle_url text, gefunden_am date, unique (firma, stadt, adresse))`; lesbar für Angemeldete (Firmendaten sind gemeinsam, CLAUDE.md 4.6), schreiben nur Nachtlauf und Admin.
+- `firmen_standorte(id, firma text references companies(name) on delete cascade, stadt text, adresse text, lat double precision, lon double precision, quelle text check in ('anzeige','osm','impressum','wikidata','hand'), quelle_url text, gefunden_am date, unique (firma, stadt, adresse))`; lesbar nur für Angemeldete mit `firma_sichtbar(firma)`, schreiben nur Nachtlauf und Admin mit sichtbarer Firma. Private Firmen bleiben privat (Migration 016).
 - `firmen_standort_suche(firma, stadt, versucht_am date, ergebnis text check in ('gefunden','nicht_gefunden'), primary key (firma, stadt))` – damit nichts täglich neu gesucht wird (erneut nach 90 Tagen).
 - `pendel_haltestellen(id, name, ort, lat, lon)` aus dem Fahrplan, lesbar für Angemeldete (Haltestellensuche).
 - `pendel_start(owner_id pk → auth.users on delete cascade, haltestelle_id text, haltestelle_name text, lat, lon, fussweg_min integer check between 0 and 60)`; RLS nur eigene Zeile.
-- `pendelzeiten(owner_id → auth.users on delete cascade, job_id text → jobs on delete cascade, minuten integer, umstiege integer, standort_id → firmen_standorte, ungefaehr boolean, berechnet_am date, primary key (owner_id, job_id))`; RLS nur eigene Zeilen. `minuten null` = unbekannt.
+- `pendelzeiten(owner_id → auth.users on delete cascade, job_id text → jobs on delete cascade, minuten integer, umstiege integer, standort_id → firmen_standorte, ungefaehr boolean, berechnet_am date, primary key (owner_id, job_id))`; RLS nur eigene Zeilen lesen; schreiben nur service_role, da Task 4 alleiniger Produzent berechneter Werte ist. `minuten null` = unbekannt.
 - Büroadressen von Hand (`quelle 'hand'`) trägt nur der Admin ein (Firmendaten sind gemeinsam, Claude-Entscheidung 3).
 
 ### 2. Büro finden (Nachtlauf, `scraper/standorte.py`)
@@ -60,7 +60,7 @@ Mehrere Büros einer Firma in einer Stadt: Stelle nutzt das, dessen Straße im A
 ### 3. Fahrzeit rechnen (Nachtlauf, `scraper/pendeln.py`)
 
 - Fahrplan: DELFI-Nahverkehrsfahrplan über den direkten Download `https://download.gtfs.de/germany/nv_free/latest.zip` (gtfs.de, Daten von DELFI e.V.; opendata-oepnv.de selbst verlangt ein Konto). Lizenz und Download ohne Konto prüft Claude vor dem Bau (Plan Task 0); verlangt er doch ein Konto, entscheidet der Nutzer (CLAUDE.md 10). Monatlich laden (Zwischenspeicher im Actions-Cache), daraus je Region (80 km um jede Start-Haltestelle, Regionen mit Überlappung zusammengelegt) einen kleinen Auszug für einen Dienstag bauen.
-- RAPTOR rückwärts (späteste Abfahrt für Ankunft bis 9:00) bzw. vorwärts ab 7:00 mit Ankunft ≤ 9:00, eine Rechnung je Start-Haltestelle zu allen Haltestellen; Fußwege Haltestelle → Büro über Luftlinie × 1,3 bei 4,5 km/h, höchstens 15 Min.; Umstiege zwischen Haltestellen ≤ 400 m zu Fuß.
+- RAPTOR rückwärts (späteste Abfahrt für Ankunft bis 9:00) bzw. vorwärts ab 6:00 mit Ankunft ≤ 9:00, eine Rechnung je Start-Haltestelle zu allen Haltestellen; Fußwege Haltestelle → Büro über Luftlinie × 1,3 bei 4,5 km/h, höchstens 15 Min.; Umstiege zwischen Haltestellen ≤ 400 m zu Fuß.
 - Pendelzeit = Fußweg zur Start-Haltestelle + Fahrt + Fußweg zum Büro; höchstens 180 Min., sonst unbekannt. Hat eine Stelle mehrere Städte (`jobs.staedte`), zählt die kürzeste Pendelzeit; angezeigt mit der Stadt („35 Min. nach Garching“).
 - Neu gerechnet, wenn sich Start-Haltestelle, Büro oder Fahrplan ändert; sonst Ergebnis behalten.
 
@@ -95,3 +95,7 @@ RAPTOR-Umsetzung (reines Python mit `pandas`/`numpy` oder ohne, nach Messung), F
 6. Bau nach Phase 5, weil der Filter in die neue Filterleiste von Phase 5 gehört.
 7. Mehrere Städte je Stelle: die kürzeste Pendelzeit zählt.
 8. Fahrplan über den direkten Download von gtfs.de statt opendata-oepnv.de (dort Konto nötig).
+
+## Integrationspräzisierung Q523 (04.12.2026)
+
+Tasks4–6 lokal autorisiert, keine Übernahme/Veröffentlichung/Live-Migration. Ein privater Workflow ersetzt den öffentlichen Rechenschritt, um Starts und Firmenabfragen privat zu halten. Dauerhafter privaterSQLitecache in privatemGit statt flüchtigemActionsCache; GTFS separatActions. Browserrechte für Start/Standorte nur Lesen; eigene Start- und Admin-Büro-RPCs prüfen Katalog/Firmensichtbarkeit/Jobstadt und invalidieren Zeiten atomar. Service-Snapshot-RPC lehnt nachträglich veränderte Starts/Büros ohne Schreiben ab. Globale Filter vor Pagination auch in Ranglisten. Strukturierte JobLocation-Arbeitsorte werden als begrenzte Allowlist weitergereicht, unabhängig vom KI-Steckbrief. 036 setzt033 voraus; handkorrigierte Büros dürfen bis zum Nachtlauf koordinatenlos sein. Initialer Kataloglauf nötig, bevor der erste Start gewählt werden kann. Vollständige Betriebsabnahme und Quellen-/Downloadprüfung durch Claude bleiben offen.

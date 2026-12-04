@@ -72,6 +72,8 @@
 
 **Nachtrag Q522 (04.12., Codex):** Nutzer „Continue“ während der Abschlussprüfung, gleicher Auftrag fortgesetzt. Vorgezogene Grundlagen lokal fertig: d6554b5 (036), da05375 (reine Funktionen), 248fd37 (Bürosuche). Claude-Prüfung vor Übernahme; Task 4 und vollständige Task-5-Einbindung bleiben offen. Keine Live-Freigabe.
 
+**Nachtrag Q522 (Fassung aus Zweig `pendel-anbindung-codex`, wortgleich übernommen beim Merge):** Nutzer auf Parallelitätsvorschlag im Wortlaut: „Leg los damit“. Damit Tasks 1/3 und reine Text-/Filterfunktionen aus Task 5 im Plan Pendelzeit vorgezogen freigegeben, in getrennten Arbeitsverzeichnissen, nur lokale synthetische Prüfungen. Migration 036, 035 bleibt Linksammlung. Task 4 und Oberflächenintegration bleiben offen; keine Live-Freigabe. Details der Anfrage/Empfehlung im Hauptcheckout-Fragenprotokoll.
+
 ## Q521 – 2026-12-04 (Codex, Wiederaufnahme)
 
 - Nutzer im Wortlaut: „Continue“. Nächster offener Eintrag ist Nr. 15; Startbedingung geprüft: Worktree bei 286c3ed sauber, Task-1-Prüfung „Approved“. Frage gemäß AGENTS.md Abschnitt 0: „Soll ich mit Nr. 15 ab Aufgabe 2 loslegen? Ein ‚okay‘ genügt.“ Empfehlung: Tasks 2–4 des Plans `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md` lokal umsetzen, danach Halt B vor Veröffentlichung und Live-Migration. Optionen: „okay“ / „noch nicht“. Antwort im Wortlaut: „okay“. Damit Nr. 15 Tasks 2–4 freigegeben; Halt B bleibt verbindlich. Kein Push oder Live-Lauf.

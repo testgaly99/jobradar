@@ -34,6 +34,9 @@ export default function Seite() {
         <li>Löschen: Löschst du einen Lebenslauf unter „Unterlagen“, sind Datei, Text und alle Abgleich-Ergebnisse dazu sofort entfernt. Das ist zugleich der Widerruf deiner Einwilligung. Lebenslauf-Daten sind nicht im täglichen Backup.</li>
         <li>Export: unter „Konto“ mit „CV-Daten exportieren“.</li>
       </ul>
+      <h2>Pendelzeiten</h2>
+      <p>Deine Start-Haltestelle wird nur für die Pendelzeit genutzt und nicht weitergegeben. Gespeichert werden die Haltestelle, der Fußweg dorthin und die berechneten Zeiten in deinem Konto. Eine Wohnadresse wird dafür nicht abgefragt. Die Rechnung läuft mit Fahrplandaten in einem privaten GitHub-Ablauf; deine Haltestelle wird an keinen Karten- oder Routendienst gesendet. Supabase und der private Ablauf verarbeiten die Angaben für Jobradar.</p>
+      <p>Zur Bürosuche gehen ausschließlich öffentliche Firmennamen und Geschäftsadressen an OpenStreetMap/Nominatim beziehungsweise Wikidata; zusätzlich wird die Impressum-Seite auf der Firmenwebsite (Host der Karriereseite) abgerufen. Die Suchantworten werden privat zwischengespeichert. Änderst oder deaktivierst du deinen Start, werden die bisherigen Fahrzeiten sofort entfernt. Beim Löschen deines Kontos werden auch Start und Fahrzeiten gelöscht; für das tägliche Backup gilt die unten beschriebene Aufbewahrung.</p>
       <h2>Bewerben-Helfer</h2>
       <p>Gehaltswunsch, Kündigungsfrist und Konto-Merker mit Hostname und E-Mail liegen in deinem Konto. Passwörter werden nicht gespeichert. Die Werte und Konto-Merker kannst du unter „Konto“ exportieren; Merker lassen sich unter „Unterlagen“ löschen und werden beim Löschen des Kontos mit entfernt.</p>
       <p>Die Browser-Erweiterung benötigt Zugriff auf HTTPS-Websites. Sie füllt nur in von Jobradar geöffneten und höchstens zwei Stunden freigegebenen Bewerbungstabs aus, einschließlich zugelassener eingebetteter Formulare. Jobportale und nicht freigegebene Systeme bleiben ausgeschlossen. Profilwerte und Unterlagen-Links bleiben im geschützten Sitzungsspeicher der Erweiterung, Dateien nur vorübergehend im Arbeitsspeicher.</p>
@@ -46,7 +49,7 @@ export default function Seite() {
       <p>Jederzeit unter „Konto“. Alles wird sofort entfernt. Ausgenommen ist nur das Konto des Betreibers. Aus dem Backup verschwindet es mit dem nächsten täglichen Lauf, die Git-Historie des privaten Backups behält ältere Stände.</p>
       <h2>Sonstiges</h2>
       <p>Keine Werbung, kein Tracking. Bewerbungsdaten werden nur mit deinem bewussten Start an die ausgewählte Karriereseite weitergegeben.</p>
-      <p>Stand: 2026-11-30</p>
+      <p>Stand: 2026-12-04</p>
     </div>
   );
 }

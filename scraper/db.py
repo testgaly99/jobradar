@@ -689,6 +689,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     alt = _bestand(firma)
     zeilen, neue_spalten = [], _spalten_da()
     mit_deutsch = neue_spalten and deutsch_spalte_da()
+    mit_arbeitsorten = any('arbeitsorte' in n for n in neue) and arbeitsorte_spalte_da()
     for n in neue:
         id_ = f"{firma}:{n['ext_id']}"
         sbr = n.get("steckbrief")
@@ -705,6 +706,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
             **({"abschnitte": n.get("abschnitte"), "land": n.get("land", ""),
                                                   "steckbrief": sbr} if neue_spalten else {}),
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
+            **({'arbeitsorte': n.get('arbeitsorte', [])} if mit_arbeitsorten else {}),  # Sammel-Upsert: gleiche Felder je Zeile
         })
     gesehen = {z["id"] for z in zeilen}
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
@@ -974,3 +976,88 @@ def snapshot_nachruesten():
             print(f"Hinweis: snapshot_nachruesten fehlgeschlagen: {kurzfehler(e)}")
     except Exception as e:  # Netzwerk o. Ä.: Lauf geht trotzdem weiter
         print(f"Hinweis: snapshot_nachruesten fehlgeschlagen: {kurzfehler(e)}")
+
+
+_arbeitsorte = None  # None = noch nicht geprueft (run.lauf setzt es pro Lauf zurueck)
+
+
+def arbeitsorte_spalte_da():
+    """Einmal pro Lauf: gibt es jobs.arbeitsorte schon (Migration 036)?"""
+    global _arbeitsorte
+    if _arbeitsorte is None:
+        try:
+            _req('GET', 'jobs', params={'select': 'arbeitsorte', 'limit': 0})
+            _arbeitsorte = True
+        except DatenbankFehler as e:
+            if e.code not in ('42703', 'PGRST204'):
+                raise
+            _arbeitsorte = False
+    return _arbeitsorte
+
+
+def pendel_daten():
+    try:
+        _req('GET', 'pendelzeiten', params={'select': 'stadt,eingaben_hash', 'limit': 0})
+        starts = _alle_zeilen('pendel_start', {'select': '*', 'order': 'owner_id'})
+        if not starts:
+            return {k: [] for k in ('starts', 'jobs', 'firmen', 'sichtbarkeit', 'standorte', 'suchen', 'zeiten')}
+        jobs = _alle_zeilen('jobs', {'select': 'id,unternehmen,ort,staedte,remote,url,arbeitsorte',
+                                    'status': 'eq.offen', 'sichtbar': 'eq.true', 'order': 'id'})
+    except DatenbankFehler as e:
+        if e.code in ('42703', 'PGRST204', '42P01', 'PGRST205'):
+            return None
+        raise
+    return {'starts': starts, 'jobs': jobs,
+        'firmen': _alle_zeilen('companies', {'select': 'name,careers_url,fuer_alle,aktiv', 'aktiv': 'eq.true', 'order': 'name'}),
+        'sichtbarkeit': _alle_zeilen('firmen_sichtbar', {'select': 'owner_id,unternehmen', 'order': 'owner_id,unternehmen'}),
+        'standorte': _alle_zeilen('firmen_standorte', {'select': '*', 'order': 'id'}),
+        'suchen': _alle_zeilen('firmen_standort_suche', {'select': '*', 'order': 'firma,stadt'}),
+        'zeiten': _alle_zeilen('pendelzeiten', {'select': '*', 'order': 'owner_id,job_id'})}
+
+
+def schreibe_haltestellen(zeilen):
+    alt = {z['id'] for z in _alle_zeilen('pendel_haltestellen', {'select': 'id', 'order': 'id'})}
+    _upsert('pendel_haltestellen', zeilen, 'id')
+    weg = sorted(alt - {z['id'] for z in zeilen})
+    for i in range(0, len(weg), CHUNK):
+        _req('DELETE', 'pendel_haltestellen', params={'id': _in(weg[i:i + CHUNK])})
+
+
+def pendel_haltestellen_da():
+    return bool(_objektliste(_req('GET', 'pendel_haltestellen', params={'select': 'id', 'limit': 1}), 'Haltestellenantwort'))
+
+
+def speichere_pendel_standort(zeile):
+    rows = _objektliste(_req('POST', 'firmen_standorte', params={'on_conflict': 'firma,stadt,adresse'}, json=zeile,
+        headers={'Prefer': 'resolution=ignore-duplicates,return=representation'}), 'Standortantwort')
+    if not rows:
+        rows = _objektliste(_req('GET', 'firmen_standorte', params={
+            'select': '*', **{k: 'eq.' + zeile[k] for k in ('firma', 'stadt', 'adresse')}, 'limit': 1}), 'Standortantwort')
+    if len(rows) != 1 or 'id' not in rows[0]:
+        raise ValueError('Standort wurde nicht gespeichert')
+    return rows[0]
+
+
+def verorte_hand_standort(standort, lat, lon, tag):
+    rows = _objektliste(_req('PATCH', 'firmen_standorte', params={
+        'id': 'eq.' + str(standort['id']), 'quelle': 'eq.hand', 'lat': 'is.null', 'lon': 'is.null',
+        **{k: 'eq.' + standort[k] for k in ('firma', 'stadt', 'adresse')}},
+        json={'lat': lat, 'lon': lon, 'gefunden_am': tag}, headers={'Prefer': 'return=representation'}), 'Handstandortantwort')
+    return rows[0] if rows else None
+
+
+def speichere_pendel_suche(firma, stadt, ergebnis, tag):
+    _upsert('firmen_standort_suche', [{'firma': firma, 'stadt': stadt, 'versucht_am': tag, 'ergebnis': ergebnis}], 'firma,stadt')
+
+
+def loesche_pendelzeiten(owner, ids):
+    for i in range(0, len(ids), CHUNK):
+        _req('DELETE', 'pendelzeiten', params={'owner_id': 'eq.' + owner, 'job_id': _in(ids[i:i + CHUNK])})
+
+
+def speichere_pendelzeiten(owner, start, standorte, zeilen):
+    antwort = _req('POST', 'rpc/speichere_pendelzeiten', json={
+        'p_owner': owner, 'p_start': start, 'p_standorte': standorte, 'p_zeilen': zeilen})
+    if type(antwort) is not bool:
+        raise ValueError('Ungültige Pendelantwort')
+    return antwort

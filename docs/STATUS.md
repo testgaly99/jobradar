@@ -1,5 +1,21 @@
 # STATUS
 
+## Pendelzeit-Anbindung – Q523, 04.12.2026 (lokaler Bau)
+
+Nutzer „Mach weiter mit dem nächsten Arbeitspaket“ autorisiert Tasks4–6 lokal aus6e4ddef im separaten Worktree `.pruefung/wt-pendel-anbindung`, Zweig `pendel-anbindung-codex`. Backend und Oberfläche in getrennten Helfer-Worktrees, SQL/Integration unabhängig geprüft. Hauptcheckout und Claudes uncommittete Phase-5-Arbeit bleiben unangetastet.
+
+036 wird vor Veröffentlichung erweitert: strukturierte Arbeitsorte, eigene Start-/Admin-Büro-RPCs, sofortige Cacheinvalidierung und globale Pendelfilter vor Zählung/Pagination. Berechnete Zeiten schreibt nur der private Nachtlauf nach atomarem Start-/Bürosnapshot-Vergleich; private Firmen bleiben auch bei service_role pro Konto begrenzt. Privater Workflow `pendelzeiten.yml` separat im privaten Repo vorbereitet, öffentlicher `taeglich.yml` bleibt unverändert. Adresscache dauerhaft privatGit, GTFS-Cache privatActions. Noch keine Übernahme/Veröffentlichung/Live-Migration/echte Ausführung.
+
+**Nächster Schritt:** Zusammenführung, Gesamtprüfungen und lokale Sicherung abschließen; anschließend 🛑 Claude-Abnahme einschließlich Abgleich mit neueren Phase-5-Änderungen. Betrieb erst nach Veröffentlichung kompatiblen Codes und Migration033 vor036. Danach initialer Handlauf für den Haltestellenkatalog, Start im Konto wählen, weiterer Handlauf; Claude prüft Laufzeit, Büro-Trefferquote und fünf Zeiten gegen echte Auskunft. Diese Nutzerfreigabe erlaubt keine Live-Aktionen.
+
+
+## Pendelzeit-Grundlagen vorgezogen – Q522, 04.12.2026
+
+Nutzer „Leg los damit“: Task 1 (Migration **036**), Task 3 (isolierte Bürosuche) und reine Text-/Filterfunktionen aus Task 5 werden getrennt gebaut. Task 2 (DELFI/RAPTOR) bleibt bereits geprüft. Die Grundlagen liegen im separaten Worktree `.pruefung/wt-pendel-basis`, Zweig `pendel-basis-codex`, aus b733be4; Claudes uncommittete Phase-5-Dateien im Hauptcheckout bleiben unangetastet.
+
+Schema und Text-/Filterfunktionen gebaut und unabhängig ohne Befund geprüft; lokale echte PostgreSQL-Rechte-/Werteprüfung mit künstlichen Daten grün, manipulierte Gegenproben rot. Bürosuche nach Nachbesserung ebenfalls unabhängig geprüft, integrierte Offline-Suiten und Produktionsbau grün. Aktuelle Abrufregeln, Cache-Privatsphäre und Schema-Rechte im Plan/Design dokumentiert. **Nächster Schritt:** Grundlagen lokal gesichert (Schema d6554b5, Texte/Filter da05375, Bürosuche 248fd37); Claude prüft die Codex-Änderungen vor Übernahme in `entwurf-ui`. Nachtlauf-Anbindung (Task 4), Haltestellen-API und Oberfläche aus Task 5 bleiben offen; keine Live-Migration oder Veröffentlichung durch diese Freigabe. Migration 036 erst zusammen mit der späteren Einbindung und gesondertem Einspielauftrag.
+
+
 ## Phase 5 Task 8 (Doku) – 04.12.2026
 
 Phase 5 ist **gebaut (lokal, `entwurf-ui`), nicht eingespielt, nicht veröffentlicht**. Offener Nutzer-Punkt: To-do 64 (Migration 033 erst nach Veröffentlichung). Browser-Klicktest: Fälle **gebaut und grün** (`web/scripts/offline/nutzerfilter.py`: ohne 033 als Gast und angemeldet, mit 033 Gruppen/Zahlenfeld/Firma sperren/Suche speichern/Konto-Aktionen/„…“-Menü bei 390 px/aufgeklappte Firma; bei 1280 und 390 px). Schlussprüfung der Zweigänderungen behoben: Ranglisten-Ansicht wendet beim Aufklappen einer Firma jetzt dieselben Nutzerfilter an, „…“-Menü und Chips erscheinen auch dort, Konto-Löschtext nennt die Filterdaten, „…“-Menü bleibt bei 390 px im Bild. Zurückgestellte kleine Funde aus Task 6/7 (offen, klein):
