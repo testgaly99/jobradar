@@ -1,5 +1,13 @@
 # STATUS
 
+## Spuren A–D (Q510) – Stand 04.12.2026 15:15, vor /clear
+
+- **A Phase 5:** Task 6 ✅ (6e2677a, 959a402; Review sauber), Task 7 gebaut (4988a5f, Web 695/695, tsc, isolierter Bau grün) – Review offen; danach Task 8 + Abschlussprüfung. 🛑 Migration 033 erst nach Veröffentlichung.
+- **B Pendelzeit:** Transitous verworfen (Q511). Task 2 RAPTOR ✅ auf Zweig `pendel-raptor` (78abacb, 7a7c013; Python 1635 grün; künstl. 15.000 Haltestellen: Auszug 2,3 s, Pendelzeit 0,2 s je Start) – noch nicht in entwurf-ui.
+- **C Linksammlung/Prüflauf:** Brainstorming läuft (Q512–Q514: Teil C sucht Website + Karriereseite, gestuft Regeln → Diagnose → Claude). Kein Bau ohne freigegebenen Entwurf.
+- **D SmartRecruiters:** bleibt gesperrt (1d753b1).
+- Details und nächste Aktionen: `HANDOFF.md` Block „▶ START NACH /clear“.
+
 ## 11b und 11c fertig gebaut – 2026-12-04 nachmittags (lokal `entwurf-ui`, nicht veröffentlicht)
 
 **Was jetzt geht (nur lokal):** Bewerbungsformular mit Kästen je Status, „Alle Felder zeigen“, Stellendaten als Text mit ✎ (11b); Erinnerungen mit Konto-Einstellung (Nachfassen an/aus, 7–90 Tage), Feld „Antwort bis“ im Angebot, Knöpfe „Erledigt“ und „Mail mit Claude“ im Wochenblick, Digest „Fällig heute“ (11c). Klicktest 12/12 je Breite, alle Tests grün (Zahlen im Agentenprotokoll 04.12.). P49/P50 erledigt.
