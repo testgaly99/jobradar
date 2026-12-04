@@ -52,12 +52,20 @@ globalThis.fetch = async (input, init = {}) => {
     if(url.pathname==='/rest/v1/rpc/ist_admin') return antwort(true);
     if(url.pathname==='/rest/v1/cv_einwilligung') return antwort(null);
     if(url.pathname==='/rest/v1/stoebern_links') {
+      if(mode.startsWith('handliste-ohne-035-') && url.searchParams.get('select')?.includes('neue_ausgabe_seit')) return antwort({code:'42703'},400);
       const links=[{id:7,titel:'Beispiel-Liste 2026',url:'https://quelle.example.invalid/neu',kategorie:'Innovation',herausgeber:'Beispiel-Herausgeber',geprueft_am:heute},
         {id:8,titel:'Ohne Metadaten',url:'https://quelle.example.invalid/offen',kategorie:null,herausgeber:null,geprueft_am:heute},
-        {id:9,titel:'Eingetragene Beispiel-Liste',url:'https://quelle.example.invalid/alt',kategorie:'Innovation',herausgeber:null,geprueft_am:heute}];
+        {id:9,titel:'Eingetragene Beispiel-Liste',url:'https://quelle.example.invalid/alt',kategorie:'Innovation',herausgeber:null,geprueft_am:heute},
+        ...(!mode.startsWith('handliste-ohne-035-')?[
+          {id:10,titel:'Neue Beispiel-Liste 2027',url:'https://quelle.example.invalid/neu-2027',kategorie:'Innovation',herausgeber:null,geprueft_am:heute,neue_ausgabe_seit:heute,neue_ausgabe_jahr:2027},
+          {id:11,titel:'Unsichere Beispiel-Liste',url:'https://quelle.example.invalid/unsicher',kategorie:'Innovation',herausgeber:null,geprueft_am:heute,neue_ausgabe_seit:heute,neue_ausgabe_jahr:null},
+          {id:12,titel:'Schon aktualisierte Beispiel-Liste',url:'https://quelle.example.invalid/erledigt',kategorie:'Innovation',herausgeber:null,geprueft_am:heute,neue_ausgabe_seit:heute,neue_ausgabe_jahr:2027}]:[])];
       const id=url.searchParams.get('id'); return antwort(id?links.find(l=>id==='eq.'+l.id):links);
     }
-    if(url.pathname==='/rest/v1/ranking_ausgaben') return antwort([{quelle_url:'https://quelle.example.invalid/alt'}]);
+    if(url.pathname==='/rest/v1/ranking_ausgaben') return antwort([
+      {quelle_url:'https://quelle.example.invalid/alt',liste_id:'hand-link-9',veroeffentlicht_am:'2026-11-20'},
+      {quelle_url:'https://quelle.example.invalid/neu-2027',liste_id:'hand-link-10',veroeffentlicht_am:'2026-11-20'},
+      {quelle_url:'https://quelle.example.invalid/erledigt',liste_id:'hand-link-12',veroeffentlicht_am:heute}]);
     if(url.pathname==='/rest/v1/companies') return antwort([]);
     if(url.pathname==='/rest/v1/rpc/speichere_handliste') {
       fs.appendFileSync(log,JSON.stringify({mode:'handliste-synthetisch',ereignis:'handliste-gespeichert',daten:body.p_daten})+'\n');

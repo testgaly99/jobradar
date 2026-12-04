@@ -224,3 +224,5 @@
 
 /* Ranglisten: eingetragene Liste ganz grau, auch die Links (sonst gewinnt die Linkfarbe aus globals.css) */
 .eingetragen a { color: var(--color-muted); }
+.neue-ausgabe { background: var(--color-hinweis-bg); color: var(--color-hinweis-ink); }
+.neue-ausgabe a { color: inherit; }
