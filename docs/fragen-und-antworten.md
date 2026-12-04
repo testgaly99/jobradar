@@ -1,5 +1,26 @@
 # Projektweite Fragen und Antworten
 
+## Q523 – 2026-12-04 (Codex, nächstes Arbeitspaket)
+
+- Nutzerfrage im Wortlaut: „Was ist das nächste Arbeitspaket?“
+- Antwort: nächstes Baupaket nach Abnahme ist die Pendelzeit-Anbindung (Task 4, restlicher Task 5 und Task 6): Bürosuche/Fahrzeitberechnung im Nachtlauf, Start-Haltestelle im Konto, Pendelzeit-Anzeige/Filter, Quellen/Datenschutz und gemeinsame Tests. Vor Übernahme/Einbindung prüft Claude die fertig gebauten Grundlagen; offene Phase-5-Nachbesserungen und Linksammlung-Halt B bleiben bestehen. Migration 036 erst nach späterer Veröffentlichung und gesondertem Einspielauftrag. Diese Statusfrage ist keine neue Bau-, Merge-, Live- oder Uploadfreigabe.
+
+**Antwort auf Q523 im Wortlaut:** „Mach weiter mit dem nächsten Arbeitspaket“. Damit Task 4 + restlicher Task 5 + Task 6 lokal im getrennten Zweig vorbauen. Claude-Abnahme fehlt weiterhin; keine Übernahme in entwurf-ui/main und keine Veröffentlichung/Live-Aktionen durch diese Startfreigabe.
+
+## Q522 – 2026-12-04 (Codex, Parallelitätsprüfung)
+
+- Nutzerfrage im Wortlaut: „Prüfe welche Arbeitspakete du parallel abarbeiten kannst, ohne die Qualität der Ausgabe zu beeinträchtigen“.
+- Ergebnis: getrennt vorziehbar sind Pendelzeit Task 1 (Schema, nächste freie Migration voraussichtlich 036) und Task 3 (isolierte Bürosuche mit Attrappen); als kleiner Zusatz die reinen Text-/Filterfunktionen aus Task 5. Vor Task 3 muss der Widerspruch zwischen Abrufrhythmus im Plan und der Task-0-Recherche geklärt werden; Recherche ist keine bestätigte aktuelle Nutzungsfreigabe. Gemeinsame Einbindung in db.py/run.py/Konto/Stellen/Filter erst nacheinander nach Abnahme der Basismodule. Neue Arbeitsverzeichnisse müssen getrennt sein, Browserprüfungen wegen Port 3002 nacheinander, anschließend gemeinsame Integrationsprüfung. Google vorerst zurückstellen: Task 0 nicht als vollständig abgeschlossen belegt, neue Kryptografie-Abhängigkeit, Überschneidungen bei Konto/Bewerbungen/Export. Phase-5-Abschluss und unabhängige Linksammlungsprüfung bleiben bei Claude; Linksammlung Teil C bleibt hinter Halt B.
+- Empfehlung: zwei Bauspuren (Pendelzeit-Schema und – nach Regelabgleich – Bürosuche) parallel zu Claudes Abnahmen. Dies ist eine Prüfung/Empfehlung, keine Startfreigabe: Nr. 12a darf laut Warteschlange erst nach Nr. 15 und neuem „okay“ beginnen; ein Vorziehen braucht daher ausdrückliche Freigabe. Keine Helfer gestartet, kein Produktcode geändert, kein echter Abruf ausgeführt.
+
+**Antwort auf Q522 im Wortlaut (04.12., 19:43 Europe/Berlin): „Leg los damit“.** Freigabe zum Vorziehen der Pendelzeit-Grundlagen: Task 1 (Migration jetzt 036), Task 3 (Bürosuche nach Regelabgleich) und reine Text-/Filterfunktionen aus Task 5 parallel in getrennten Arbeitsverzeichnissen, jeweils mit Tests/Prüfung. Keine Freigabe für Nachtlauf-/Oberflächenintegration, Google, Linksammlung Teil C, Push/Merge oder Live-Daten.
+
+**Nachtrag Q522 (04.12., Codex):** Nutzer „Continue“ während der Abschlussprüfung, gleicher Auftrag fortgesetzt. Vorgezogene Grundlagen lokal fertig: d6554b5 (036), da05375 (reine Funktionen), 248fd37 (Bürosuche). Claude-Prüfung vor Übernahme; Task 4 und vollständige Task-5-Einbindung bleiben offen. Keine Live-Freigabe.
+
+## Q521 – 2026-12-04 (Codex, Wiederaufnahme)
+
+- Nutzer im Wortlaut: „Continue“. Nächster offener Eintrag ist Nr. 15; Startbedingung geprüft: Worktree bei 286c3ed sauber, Task-1-Prüfung „Approved“. Frage gemäß AGENTS.md Abschnitt 0: „Soll ich mit Nr. 15 ab Aufgabe 2 loslegen? Ein ‚okay‘ genügt.“ Empfehlung: Tasks 2–4 des Plans `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md` lokal umsetzen, danach Halt B vor Veröffentlichung und Live-Migration. Optionen: „okay“ / „noch nicht“. Antwort im Wortlaut: „okay“. Damit Nr. 15 Tasks 2–4 freigegeben; Halt B bleibt verbindlich. Kein Push oder Live-Lauf.
+
 ## Q412 – 2026-12-02 (Claude)
 
 - **Q412** Nutzer im Wortlaut: „Was ist das nächste Arbeitspaket?“ Frage: Womit anfangen? Optionen: „Workday/SmartRecruiters (Recommended)“ / „MWG-Durchsicht nachholen“ / „Nr. 14 abnehmen“. Antwort: „Workday/SmartRecruiters (Recommended)“. Claude prüft beide Systeme für 11a erneut unabhängig (nur gehostete Websuche, keine Nutzer-IP, kein Absenden); Ergebnis in `docs/bewerben-formularpruefung-2026-11-30.md`.

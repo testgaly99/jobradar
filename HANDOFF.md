@@ -1,5 +1,54 @@
 # Verbindliche Projektübergabe
 
+## ▶ START NACH /clear – Claude, 04.12.2026 ~23:30 (Europe/Berlin)
+
+Letzter Agent: Claude. Zweige: `entwurf-ui` (Hauptordner, lokal, nicht hochgeladen) = **5ab5f3c**; Pendel-Integration auf `pendel-anbindung-codex` im Worktree `.pruefung/wt-pendel-anbindung` = **828c6a2**. Git in den Codex-Worktrees nur mit `git -c safe.directory=*` (Ordner gehören dem Benutzer CodexSandboxOffline; globale Git-Einstellung NICHT ändern). Python: `C:/Users/markg/AppData/Local/Programs/Python/Python312/python.exe`.
+
+**1. The Goal:** Nutzer 04.12. ~22:50: „Codex wird heute nicht mehr daran arbeiten. Kannst du seine Arbeit einfach fortführen?“ → Claude führt Codex' Pendelzeit-Anbindung Q523 (Plan `docs/superpowers/plans/2026-11-19-pendelzeit.md` Tasks 4–6) lokal zu Ende. Grenzen unverändert: kein Push/Merge nach main, 036 NICHT live, kein echter Lauf/Abruf, private Standortdaten nur im privaten Repo.
+
+**2. Where We Are Right Now (verifiziert):**
+- Phase-5-Nachbesserung (abgebrochener Helfer) **erledigt**: Commit 5ab5f3c auf entwurf-ui; Web 696/696, tsc, isolierter Build + vollständiger Offline-Browserlauf exit 0 (Log `.pruefung/phase5-fixwelle-browser.log`). P61 erledigt.
+- Claude-Prüfung Codex-Arbeit (nur Code gelesen, P62): Linksammlung Task 2–4 (3be1eb7, fa1cc16, privat 8c3827a) und Pendel-Grundlagen (d6554b5/da05375/248fd37) ohne Befund. Linksammlung wartet an Halt B.
+- Pendel-Anbindung auf `pendel-anbindung-codex`: ff92698 Task 4 Nachtlauf, e9b255f Task 5 Website, 577f881 Task 6 (036+RPCs, Quellen, Datenschutz), fd7bbb3 Codex-Doku, 7843778 Merge entwurf-ui (Konflikte gelöst: ladeAbfrageOpt + Pendel-Flag), 828c6a2 aria-label-Fix. Claude-Korrektur in Task 4: Spaltenprobe `arbeitsorte` einmal pro Lauf (`db._arbeitsorte`, Reset in run.py), gleiche Felder je Upsert-Zeile, fakedb/test_sitemap ergänzt.
+- Tests im Integrationsordner: Python 1697 grün; Web 712/712; tsc grün. Browser (Log `.pruefung/wt-pendel-anbindung/.pruefung/claude-browser-2.log`): **Pendel-Fälle 1280 px OK**, danach **rot** beim Phase-5-Fall „Filter ohne Migration 033“ (`waiting for get_by_text("gehen erst nach Migration 033")`). 390 px noch nicht erreicht.
+- Privater Workflow `jobradar-privat/.github/workflows/pendelzeiten.yml` liegt **untracked** (von Codex), nicht committet/gepusht.
+
+**3. Files:** `web/scripts/offline/pendeln.cjs` (Verdacht), `web/scripts/offline/antworten.cjs`, `web/scripts/offline/nutzerfilter.py`, `web/scripts/offline/browser.py` (ruft pruefe_pendeln zuerst je Breite).
+
+**4. What Changed / Entscheidungen:** Aufgeklappte Firmen nutzen Claudes `ladeAbfrageOpt` (unterscheidet „033 fehlt“ von anderen Fehlern) statt Codex' Inline-Version (jeder Fehler = aus). Auswahllisten bekommen `aria-label` (Hausmuster wie briefkopf.tsx).
+
+**5. Tried and Failed:** Codex-Browserlauf 2× rot: (a) `get_by_label("Start-Haltestelle", exact=True)` fand Select nicht – Ursache: eingebettete Optionstexte zählen zum Label → mit aria-label behoben; (b) Stellenliste 0 Einträge – trat bei Claudes Läufen nicht mehr auf.
+
+**6. What Comes Next:**
+1. Ursache „Filter ohne 033“ prüfen. **Hypothese (ungeprüft):** `pendeln.cjs` beantwortet für Nicht-pendel-Modi `sperrliste/synonymgruppen/suchen` mit `[]` und `such_einstellung` mit `null`, bevor die Phase-5-Attrappe ihre „033 fehlt“-Antwort geben kann → diese Zeilen entfernen/auf pendel-Modi beschränken, dann `node web/scripts/offline/pruefe.cjs --browser --python <Python>` im Worktree, Ziel exit 0 bei 1280 und 390 px.
+2. Danach Abschlussprüfung des Gesamtpakets (Review), Agentenprotokoll/STATUS/Warteschlange (Nr. 12a → 🛑 Halt nach Task 6), Graphify aktualisieren.
+3. Nutzer per Klickfrage: Pendel-Zweig in `entwurf-ui` übernehmen? Privaten Workflow committen? (beides erst nach grünem Browserlauf).
+4. 🛑 Halt Task 6 bleibt: 036 live + Haltestelle eintragen nur durch Nutzer, danach Claude-Live-Prüfung (MVV ± 10 Min.).
+Nicht geprüft: echte PostgREST-Stufe der neuen RPCs (Einbettung companies über pendel_stellen), Laufzeit des Pendellaufs auf GitHub, SQL-Probe nicht selbst wiederholt (Codex-Nachweis).
+
+## Pendelzeit-Anbindung in Arbeit – Q523, 04.12.2026
+
+Nutzer „Mach weiter mit dem nächsten Arbeitspaket“: Tasks 4–6 lokal vorbauen. Claude-Abnahme/Phase-5-Fix-Bericht weiter nicht dokumentiert; daher ausschließlich neue getrennte Worktrees aus 6e4ddef: wt-pendel-anbindung (Integration), wt-pendel-lauf (Backend), wt-pendel-ui (Website). Keine Hauptcheckout-Dateien/Übernahme/Veröffentlichung. Runtime personenbezogener Standorte mit privatem täglichem Workflow statt öffentlichem Actions-Cache vorbereiten; nur öffentliche GTFS-Daten dürfen in öffentlichen Caches liegen. Kein echter Abruf/Lauf, keine Migration live. Aktuelles Arbeitsgedächtnis im HANDOFF von wt-pendel-anbindung.
+
+
+**Nächster Bauvorschlag (Q523, 04.12.2026):** Pendelzeit-Anbindung, Task 4 + restlicher Task 5 + Task 6: Nachtlauf, Konto-Haltestelle, Anzeige/Filter, Quellen/Datenschutz und gemeinsame Prüfung. Vorher Claude-Abnahme der Grundlagen und Abgleich mit den Phase-5-Nachbesserungen; Linksammlung bleibt Halt B. Nutzer fragte nur nach dem nächsten Paket, noch kein neuer Bauauftrag. 036 weiterhin nicht live einspielen.
+
+## Pendelzeit-Grundlagen abgeschlossen – Codex, 04.12.2026 20:25 Europe/Berlin
+
+Q522 Nutzer „Leg los damit“ (durch „Continue“ während der Prüfung bestätigt): vorgezogene Tasks 1/036, 3 und reine Funktionen aus Task 5 lokal gebaut. Maßgeblicher Worktree `.pruefung/wt-pendel-basis`, Zweig `pendel-basis-codex`, Basis b733be4. Commits: d6554b5 (Schema), da05375 (Texte/Filter), 248fd37 (Bürosuche), reiner Abschlussnachtrag folgt. Alle Grundlagen unabhängig geprüft; Bürosuche nach Nachbesserung ohne verbleibende notwendige Befunde, übernommene Dateien per Hash identisch. Vollständige lokale Suiten, Typprüfung, isolierter Produktionsbau und echte Wegwerf-SQL-Probe grün; manipulierte Rechte-Gegenproben rot. Genaue Nachweise/Grenzen und aktuelle nächste Schritte im HANDOFF/Agentenprotokoll von wt-pendel-basis. Graphify aktualisiert.
+
+**Nächster Schritt:** Claude prüft diese Commits vor Übernahme in entwurf-ui. Task 4 und vollständige Website-/API-Einbindung aus Task 5 noch offen; brauchen neuen Bauauftrag. 036 NICHT jetzt live einspielen, kein Push/Merge/echter Lauf freigegeben. Spätere Einbindung muss belastbare Stadtkoordinaten/strukturierte Arbeitsortdaten liefern, einen privaten Cache dauerhaft über Läufe erhalten und eine gemeinsame Abrufinstanz/eine Maschine absichern (Nominatim periodisch max.4/min). Keine öffentlichen Cache-Artefakte mit privaten Firmenabfragen. Private Firmen-RLS bleibt gewahrt, berechnete Zeiten schreibt nur service_role.
+
+Helfer-Worktrees `.pruefung/wt-pendel-schema`/`wt-pendel-standorte` enthalten ihre uncommitteten Kopien und Notizen; maßgebliche gesicherte Ergebnisse sind in wt-pendel-basis. Diese Ordner und Junctions nicht pauschal rekursiv löschen. Hauptcheckout-Phase-5-Dateien nicht angefasst/gestaged/committet; dort nur eigene HANDOFF-/Q522-Nachträge weitergeführt. Linksammlung bleibt unabhängig bei Halt B, Google nicht begonnen.
+
+## Parallelitätsprüfung Codex – 04.12.2026 19:36 (Europe/Berlin)
+
+Nutzerauftrag Q522: geeignete parallele Arbeitspakete prüfen, noch kein neuer Bauauftrag. Pläne, betroffene Dateien, tatsächliche Arbeitsbäume und vorhandene Berichte abgeglichen; ältere Graphify-Karte nur als Orientierung verwendet. Empfehlung: Pendelzeit Task 1 (Schema, voraussichtlich 036) und Task 3 (Bürosuche) in getrennten Arbeitsverzeichnissen, parallel zu Claudes Phase-5-/Linksammlungsprüfung. Vor Bürosuche erst Widerspruch Plan-Abrufrhythmus vs. Task-0-Recherche klären; aktuelle Bedingungen hier nicht erneut recherchiert. Reine Darstellungs-/Filterfunktionen aus Task 5 wären zusätzlich isolierbar, die Oberfläche noch nicht. Gemeinsame db.py/run.py/Konto/Stellen/Filter-Einbindung und Browserprüfungen auf Port 3002 nacheinander, danach Gesamtabnahme. Google Task 0 nicht vollständig belegt; Google-Bau derzeit nicht empfohlen. Linksammlung Teil C bleibt hinter Halt B; Nr. 12a braucht eigene ausdrückliche Vorzieh-Freigabe (Warteschlange). Keine Helfer/Baupakete gestartet. Phase-5-Fix-Bericht weiterhin nicht vorhanden, Hauptcheckout weiterhin mit fremden uncommitteten Änderungen. Details/Antwort in Q522.
+
+## Wiederaufnahme Codex – Abschluss 04.12.2026 19:34 (Europe/Berlin)
+
+Q521: Nutzer „okay“ für Nr. 15 ab Task 2 bis Task 4. **Lokal fertig, Halt B:** Task 2 `3be1eb7`, Task 3 `fa1cc16` auf `linksammlung` im Worktree `.pruefung/wt-linksammlung`; Task 4 privat `8c3827a` (kein Push). Lokale Prüfungen einschließlich Produktionsbau, Typen, vollständigem Browserlauf, Sicht-/Kontrastprobe und SQL-Wegwerf-Probe grün; Nachweise/Zahlen im Agentenprotokoll des Worktrees. Die bestehende Migration 035 enthält zusätzlich einen nur für service_role ausführbaren Transaktions-RPC; diese Erweiterung muss Claude mitprüfen. Keine Veröffentlichung, kein echter Lauf, keine Live-Migration; Teil C nicht begonnen. Claude prüft als Nächstes jeden Codex-Task, dann Halt-B-Freigaben nach Plan. Aktuelle Details und sechs Pflichtabschnitte im Worktree-HANDOFF, Fortschrittsbuch dort aktualisiert. Phase-5-Dateien im Hauptcheckout nicht angefasst/gestaged/committet. Nur dieser Wiederaufnahmeblock und Q521 wurden hier ergänzt, beide Nachträge bleiben uncommittet; Claudes Warteschlangen-/STATUS-Änderungen bleiben bei Claude.
+
 Zuletzt aktualisiert: 2026-12-04 15:15 (Europe/Berlin), Claude, vor /clear auf Nutzerwunsch (Spuren A–D, siehe Block „▶ START NACH /clear“). Zweig: `entwurf-ui` (lokal, nicht hochgeladen), Arbeitsbaum sauber nach Übergabe-Commit (Merge main ff2935b enthalten). `main` = 74ed6ac (PR #30, #31, #32, #34 heute gemergt). Letzter Agent: Claude.
 
 **✅ PAKET A ERLEDIGT (04.12.):** „verworfene Sitemap-Seiten merken“ – PR #34 gemergt 74ed6ac (Q503/Q504), Migration 034 live eingespielt, Live-Rechte geprüft (anon/authenticated ohne Rechte, RLS an; Nutzer-Screenshot). Worktree, Zweig `live-verworfene` und Ledger entfernt; Entscheidungen + Testzahlen im Agentenprotokoll 04.12., Rücksetz-SQL je Firma in STATUS P56. **Rest:** Nachtlauf-Prüfung (Punkt 1), Budget zurück auf 75 Min. erst nach Lauf mit „verschoben: 0“ UND nicht vor Tag 31 nach 034 (≈ 04.01.2027, M2), PR nur nach Klick-OK.
