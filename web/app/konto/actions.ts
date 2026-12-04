@@ -10,6 +10,7 @@ import { bestaetigt } from "@/lib/bestaetigung";
 import { selbstLoeschenErlaubt, begriffPruefen } from "@/lib/nutzerliste";
 import { FELDER } from "@/lib/steckbrief";
 import { spracheEingabe } from "@/lib/sprachniveau";
+import { leseEinstellung } from "@/lib/erinnerungen";
 import { loescheNutzer } from "@/lib/nutzer-loeschen";
 import { fuegeZusatzfirmaHinzu } from '@/lib/zusatzfirma';
 import { darfAbrufen } from '@/lib/seiten-abruf';
@@ -131,6 +132,18 @@ export async function spracheSpeichern(formData: FormData) {
   const { error } = await (await createClient()).from("sprach_einstellung").upsert({ owner_id: n.id, ...e }, { onConflict: "owner_id" });
   if (error) zurueck(["42P01", "PGRST205"].includes(error.code ?? "") ? "Die Spracheinstellung geht erst nach Migration 013." : "Speichern fehlgeschlagen. Bitte später erneut versuchen.");
   revalidatePath("/stellen");
+  revalidatePath("/konto");
+}
+
+// Nachfass-Erinnerung (Q219/Q220, Migration 032): an/aus und 7–90 Tage.
+export async function erinnerungSpeichern(formData: FormData) {
+  const n = await aktuellerNutzer();
+  if (!n) redirect("/login");
+  const e = leseEinstellung(formData);
+  if ("fehler" in e) zurueck(e.fehler);
+  const { error } = await (await createClient()).from("erinnerung_einstellungen").upsert({ owner_id: n.id, ...e }, { onConflict: "owner_id" });
+  if (error) zurueck(["42P01", "PGRST205"].includes(error.code ?? "") ? "Die Erinnerungen gehen erst nach Migration 032." : "Speichern fehlgeschlagen. Bitte später erneut versuchen.");
+  revalidatePath("/bewerbungen");
   revalidatePath("/konto");
 }
 

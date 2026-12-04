@@ -12,7 +12,7 @@ import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
 import { STATUS, STATUS_LABEL } from "@/lib/bewerbung";
 import { FELDER, FELD_TITEL, waehleFelder } from "@/lib/steckbrief";
 import { STUFEN, sprachenZeigen } from "@/lib/sprachniveau";
-import { begriffHinzufuegen, spracheSpeichern, felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
+import { begriffHinzufuegen, spracheSpeichern, erinnerungSpeichern,felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
 import { wunschfirmaUmschalten } from '../stellen/actions';
 import { ZUSATZFIRMA_HINWEIS } from '@/lib/zusatzfirma';
 
@@ -40,6 +40,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const gewaehlt = waehleFelder(fz.error ? null : fz.data?.felder);
   const se = await sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle();
   const seFehlt = !!se.error && ["42P01", "PGRST205"].includes(se.error.code);
+  const er = await sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle();
+  const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
   // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).
   let ki: { stand: ReturnType<typeof kiStand>; weg: { id: string; unternehmen: string | null; titel: string | null; url: string | null }[]; wegAnzahl: number } | "fehler" | null = null;
   if (n?.admin) {
@@ -162,6 +164,23 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
             </label>
             <p className="gedaempft klein">Gezeigt werden dann Stellen bis zu diesem Niveau, dazu Stellen ohne Deutsch-Pflicht oder ohne Angabe; diese tragen einen Hinweis. In der Stellenliste lässt sich die Wahl jederzeit ändern.</p>
             {seFehlt && <p className="gedaempft klein">Geht erst nach Migration 013.</p>}
+            <SendeKnopf text="Speichern" klasse="knopf knopf-rand knopf-schmal" />
+          </form>
+        )}
+      </section>
+      <section className="abschnitt">
+        <h2>Erinnerungen</h2>
+        {er.error && !erFehlt ? <p className="gedaempft">Die Einstellung konnte gerade nicht geladen werden.</p> : (
+          <form action={erinnerungSpeichern} className="formular">
+            <label className="option">
+              <input type="checkbox" name="nachfass_an" defaultChecked={er.data?.nachfass_an ?? true} />
+              <span>Ans Nachfassen erinnern, wenn auf eine Bewerbung keine Antwort kam</span>
+            </label>
+            <label>Nach wie vielen Tagen (7 bis 90)
+              <input type="number" name="nachfass_tage" min={7} max={90} required defaultValue={er.data?.nachfass_tage ?? 30} />
+            </label>
+            <p className="gedaempft klein">Die Erinnerung erscheint in „Meine Bewerbungen“ unter „Diese Woche fällig“, bis du sie als erledigt markierst. Antwortfristen bei Angeboten werden immer 2 Tage vorher angezeigt.</p>
+            {erFehlt && <p className="gedaempft klein">Geht erst nach Migration 032.</p>}
             <SendeKnopf text="Speichern" klasse="knopf knopf-rand knopf-schmal" />
           </form>
         )}
