@@ -32,13 +32,16 @@ class FakeDB:
         self.ohne_deutsch = False
         self.ohne_ki_version = False
         self.pruefungen_ki_version = 0
+        self.ohne_verworfene = False
         self.rpc_nein = 0
         self.nachgeruestet = 0
         self.pruefungen = 0
-        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": []}
+        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_stellen": {}}
 
     def __call__(self, method, pfad, params=None, json=None, headers=None):
         params = params or {}
+        if pfad == "verworfene_stellen":
+            return self._verworfene(method, params, json)
         if method == 'GET' and pfad == 'jobs' and params.get('select') == 'anforderungs_hash':
             raise RuntimeError('Supabase GET jobs: 400 column anforderungs_hash does not exist')
         if method=='GET' and pfad=='companies' and params.get('select') in ('herkunft', 'fuer_alle'):
@@ -187,3 +190,25 @@ class FakeDB:
                 self.t["jobs"][i].update(json)
         else:
             raise AssertionError((method, pfad))
+
+    def _verworfene(self, method, params, json):
+        if self.ohne_verworfene:
+            raise RuntimeError(f"Supabase {method} verworfene_stellen: 404 PGRST205")
+        t = self.t["verworfene_stellen"]
+        if method == "POST":
+            assert params["on_conflict"] == "firma,ext_id"
+            schluessel = [(z["firma"], z["ext_id"]) for z in json]
+            if len(set(schluessel)) < len(schluessel):  # wie PostgREST: ON CONFLICT trifft eine Zeile zweimal
+                raise RuntimeError("Supabase POST verworfene_stellen: 500 21000")
+            for k, z in zip(schluessel, json):
+                t[k] = dict(z)
+        elif method == "DELETE":
+            grenze = params["verworfen_am"].removeprefix("lt.")
+            for k in [k for k, z in t.items() if z["verworfen_am"] < grenze]:
+                del t[k]
+        else:
+            rows = [z for z in t.values() if z["firma"] == params.get("firma", "eq." + z["firma"])[3:]
+                    and z["verworfen_am"] >= params.get("verworfen_am", "gte.").removeprefix("gte.")]
+            rows.sort(key=lambda z: z["ext_id"])
+            o = params.get("offset", 0)
+            return [{"ext_id": z["ext_id"]} for z in rows[o:o + params.get("limit", len(rows))]]

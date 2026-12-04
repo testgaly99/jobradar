@@ -33,11 +33,16 @@ export function leseBloecke(zeilen: string[]): Eintrag[] {
     return arten.slice(start,start+form.length).join('')===form?[{rang:werte[i],firma:zeilen[start]}]:[];
   });
 }
+// Erst ab 10 Namen: ein kurzer Nachtrag ist sonst oft zufällig alphabetisch und verlöre seine Reihenfolge
+const alphabetisch=(namen:string[])=>namen.length>=10 && namen.every((z,i)=>i===0||namen[i-1].localeCompare(z,'de',{sensitivity:'base'})<=0);
 export async function leseListe(text: string, groq = erkenneListe, warten=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms)), jetzt=()=>Date.now()): Promise<{eintraege:Eintrag[];hinweis:string|null;reihenfolge?:boolean}> {
   const start=jetzt();
   if(text.length>200000) return {eintraege:[],hinweis:'Bitte in kleineren Teilen einfügen.'};
   const bereinigt=text.replace(/<\/(?:tr|p|li|div)>|<br\s*\/?\s*>/gi,'\n').split(/\r?\n/).map(z=>htmlZuText(z)).filter(z=>z && !/ logo$|^\d{4}$|^[\d.,\s]+%$|^(?:[$€£]\s*[\d.,]+|[\d.,]+\s*[$€£])\s*(?:[MBKT]|Mio\.?|Mrd\.?)?$|^(?:Technology|Technologie|Finance|Finanzen|Industry|Industrie|Healthcare|Gesundheit|Software)\s+[\d.,\s]+$/i.test(z)).join('\n');
-  const direkt=leseRangZeilen(bereinigt).length?leseRangZeilen(bereinigt):leseBloecke(bereinigt.split('\n'));
+  const zeilen=bereinigt.split('\n');
+  // Alphabetische Namenszeilen tragen keinen Rang: direkt übernehmen statt Groq (das nummeriert sonst selbst und scheitert an der Prüfung)
+  const namen=alphabetisch(zeilen)&&new Set(zeilen).size===zeilen.length&&zeilen.every(z=>z.length<=200)?zeilen.map(firma=>({rang:null,firma})):[];
+  const direkt=leseRangZeilen(bereinigt).length?leseRangZeilen(bereinigt):leseBloecke(zeilen).length?leseBloecke(zeilen):namen;
   const stuecke:string[]=[];
   let teil='';
   for(const zeile of bereinigt.split('\n')) {
@@ -81,9 +86,7 @@ export async function leseListe(text: string, groq = erkenneListe, warten=(ms:nu
   if(!eintraege.length) return {eintraege:[],hinweis:'Keine verlässlichen Einträge erkannt. Bitte Rang und Firma zeilenweise einfügen.'};
   let reihenfolge=false;
   if(eintraege.every(z=>z.rang===null)) {
-    // Erst ab 10 Namen: ein kurzer Nachtrag ist sonst oft zufällig alphabetisch und verlöre seine Reihenfolge
-    const alphabetisch=eintraege.length>=10 && eintraege.every((z,i)=>i===0||eintraege[i-1].firma.localeCompare(z.firma,'de',{sensitivity:'base'})<=0);
-    if(!alphabetisch) {reihenfolge=true;eintraege=eintraege.map((z,i)=>({...z,rang:i+1}));}
+    if(!alphabetisch(eintraege.map(z=>z.firma))) {reihenfolge=true;eintraege=eintraege.map((z,i)=>({...z,rang:i+1}));}
   }
   return {eintraege,reihenfolge,hinweis:abbruch?`Nur ein Teil erkannt (${eintraege.length} Firmen). Bitte den Rest später erneut einfügen.`:null};
 }

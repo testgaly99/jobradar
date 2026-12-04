@@ -19,7 +19,7 @@ from scraper import http
 from scraper.ats import ADAPTER, liste, sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
-from scraper.fehler import kurzfehler
+from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.filter import ist_relevant
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.quellen import websites as _websites
@@ -556,6 +556,16 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
     nur_neue: nur noch nie versuchte (leerer Grund) – jede Nacht; sonst alle offenen (sonntags, von Hand)."""
     from scraper import db
     privat = []
+
+    def speichern(name, felder):
+        # Fehler nur dieser Firma (4xx, z. B. 409 am 03.12.) überspringen; Datenbank- oder Netzausfall bricht weiter ab
+        try:
+            db.setze_einrichtung(name, felder)
+            return True
+        except DatenbankFehler as e:
+            if not (e.status and 400 <= e.status < 500):
+                raise
+            return False
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         firmen = [f for f in db.db_firmen('offen')
                   if not (f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0)
@@ -565,7 +575,7 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
         if websites_ergaenzen([f for f in firmen if not f.get('website')], finden):
             for f in firmen:
                 if f.get('website'):
-                    db.setze_einrichtung(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or ''})
+                    speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
         for f in firmen:
             if time.monotonic() - start >= max(0, budget_s - 60):
                 break
@@ -573,8 +583,9 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
                 ergebnis = dict(f, status='offen', aktiv='nein', status_grund='keine Website bekannt')
             else:
                 ergebnis = richte_ein(f)
-            db.setze_einrichtung(f['name'], ergebnis)
-            if ergebnis.get('status') != 'aktiv':
+            if not speichern(f['name'], ergebnis):
+                privat.append((f['name'], 'Speichern fehlgeschlagen'))
+            elif ergebnis.get('status') != 'aktiv':
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
     return privat
 

@@ -207,11 +207,10 @@
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; margin-top: 0.75rem; align-items: start; }
 .kachel { border: 1px solid var(--color-rule); border-radius: 4px; padding: 0.6rem 0.75rem; background: var(--color-surface); min-width: 0; }
 .kachel > summary { cursor: pointer; }
+.kachel > .stellenliste { margin-top: 0.6rem; } /* aufgeklappte Firma: Karten wie bei „Empfohlen“ (Q493) */
 .kachel-kopf { display: inline-grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: center; vertical-align: middle; max-width: calc(100% - 1.5rem); }
 .kachel-kopf > :last-child { grid-column: 2; }
 .kachel-name { font-weight: 700; overflow-wrap: anywhere; }
-.kachel-stellen { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.6rem; }
-.kachel-stellen li { overflow-wrap: anywhere; }
 
 /* Listenansicht: eine Firma je Zeile über die ganze Breite (nur im .listen-block, andere Kacheln bleiben) */
 .listen-block .kacheln { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--color-rule); }
@@ -221,10 +220,6 @@
 .listen-block .kachel-kopf > .kachel-stufen { white-space: normal; max-width: min(30vw, 28rem); text-align: right; }
 @media (max-width: 40rem) { .listen-block .kachel-kopf > :last-child { grid-column: 2; grid-row: 2; white-space: normal; } }
 @media (max-width: 40rem) { .listen-block .kachel-kopf > .kachel-stufen { max-width: none; text-align: left; } }
-.listen-block .kachel-stellen li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--color-rule); }
-.listen-block .kachel-stellen li .stelle-anzeige { margin: 0 0 0 auto; }
-.listen-block .kachel-stellen li .stelle-anzeige[open] { flex-basis: 100%; margin-top: 0.5rem; }
-.listen-block .kachel-stellen li .stelle-anzeige[open] > summary { width: fit-content; margin-left: auto; }
 .vorbereiten-dialog { border: var(--karte-rand); color: var(--color-ink); background: var(--color-paper); }
 .vorbereiten-dialog::backdrop { background: var(--dialog-hintergrund); }
 

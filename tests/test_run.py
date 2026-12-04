@@ -442,3 +442,131 @@ def test_schreibe_werte_ueberspringt_abgelehnte_zeile_bricht_bei_serverfehler_ab
     assert geschrieben == ["eq.a", "eq.b"] and "1 Zeilen in jobs" in capsys.readouterr().out
     with pytest.raises(DatenbankFehler):
         db.schreibe_werte("jobs", "id", {"weg": {}})
+
+
+# --- verworfene Sitemap-Seiten (Q501) ---
+def _spion(ergebnis):
+    gesehen = []
+
+    def adapter(_, bekannte=frozenset(), verworfen=frozenset()):
+        gesehen.append(verworfen)
+        return list(ergebnis)
+    return adapter, gesehen
+
+
+def _alt_uralt(t):
+    t["verworfene_stellen"][("Firma", "alt")] = {"firma": "Firma", "ext_id": "alt", "verworfen_am": "2026-11-27"}
+    t["verworfene_stellen"][("Firma", "uralt")] = {"firma": "Firma", "ext_id": "uralt", "verworfen_am": "2026-11-06"}
+
+
+def test_firma_sitemap_reicht_verworfene_durch(aufbau):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    _alt_uralt(t)
+    run.lauf("2026-12-07", d)
+    assert gesehen == [frozenset({"alt"})]
+
+
+def test_firma_merkt_filter_und_adapter_verworfene(aufbau):
+    adapter, _ = _spion([stelle("gut"), stelle("aus", ort="Austin, TX"), {"ext_id": "weg", "verworfen": True}])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert set(t["verworfene_stellen"]) == {("Firma", "aus"), ("Firma", "weg")}
+    assert f["verworfen"] == 2 and f["fehler"] == "" and f["gefunden"] == 2
+    assert "Firma:gut" in t["jobs"] and f["geschlossen"] == 0 and f["uebersprungen"] == {}
+
+
+def test_marker_kippt_schliessen_nicht(aufbau):
+    a1, _ = _spion([stelle("1"), stelle("2")])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": a1})
+    run.lauf("2026-12-06", d)
+    run.ADAPTER["sitemap"], _ = _spion([stelle("1"), {"ext_id": "weg", "verworfen": True}])
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert f["geschlossen"] == 1 and f["fehler"] == ""
+
+
+def test_nicht_sitemap_ohne_verworfene(aufbau, monkeypatch):
+    aufrufe = []
+    d, t = aufbau([firma("A", "greenhouse")], {"greenhouse": lambda _, bekannte=frozenset(): [stelle("1")]})
+    orig = db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append(p) or orig(m, p, *a, **k))
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert f["fehler"] == "" and f["verworfen"] == 0
+    assert aufrufe.count("verworfene_stellen") == 2  # nur die einmalige Prüfung und Bereinigung des Laufs
+
+
+def test_ohne_migration_034(aufbau, monkeypatch):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    monkeypatch.setattr(db, "_req", fake := FakeDB())
+    fake.ohne_verworfene = True
+    bericht = run.lauf("2026-12-07", d)
+    assert bericht["firmen"][0]["fehler"] == "" and gesehen == [frozenset()]
+    assert bericht["ranglisten_hinweise"].count("Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.") == 1
+
+
+def test_merken_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
+    adapter, _ = _spion([stelle("1"), {"ext_id": "weg", "verworfen": True}])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+
+    def kaputt(*a):
+        raise db.DatenbankFehler("POST", "verworfene_stellen", 503)
+    monkeypatch.setattr(db, "merke_verworfene", kaputt)
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert f["fehler"] == "" and "Firma:1" in t["jobs"]
+    assert "verworfene nicht gemerkt" in capsys.readouterr().out
+
+
+def test_lauf_bereinigt_einmal(aufbau):
+    adapter, _ = _spion([])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    _alt_uralt(t)
+    run.lauf("2026-12-07", d)
+    assert set(t["verworfene_stellen"]) == {("Firma", "alt")}
+
+
+def test_verworfene_pruefung_5xx_kippt_lauf_nicht(aufbau, monkeypatch):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap"), firma("Zwei", "sitemap")], {"sitemap": adapter})
+    orig, aufrufe = db._req, []
+
+    def req(m, p, *a, **k):
+        if p == "verworfene_stellen":
+            aufrufe.append(m)
+            raise RuntimeError("Supabase GET verworfene_stellen: 503")
+        return orig(m, p, *a, **k)
+    monkeypatch.setattr(db, "_req", req)
+    bericht = run.lauf("2026-12-07", d)
+    assert [z["fehler"] for z in bericht["firmen"]] == ["", ""] and "Firma:1" in t["jobs"]
+    assert gesehen == [frozenset(), frozenset()] and aufrufe == ["GET"]
+    assert sum(h.startswith("Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen (") and h.endswith("), heute nicht genutzt.")
+               for h in bericht["ranglisten_hinweise"]) == 1
+    assert not any("Firma" in h or "Zwei" in h for h in bericht["ranglisten_hinweise"])
+
+
+def test_bereits_verworfene_zaehlen_gleich_und_werden_nicht_neu_gemerkt(aufbau):
+    def adapter(_, bekannte=frozenset(), verworfen=frozenset()):
+        if "aus" in verworfen:  # Lauf 2: fremde Seite nicht mehr geladen, nur gemeldet
+            return [{"ext_id": "gut", "unveraendert": True}, {"ext_id": "aus", "verworfen": True}]
+        return [stelle("gut"), stelle("aus", ort="Austin, TX")]
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+    f1 = run.lauf("2026-12-06", d)["firmen"][0]
+    f2 = run.lauf("2026-12-07", d)["firmen"][0]
+    # sonst fiele „gefunden“ und Gesundheitsprüfung/Selbstheilung schlügen fälschlich an
+    assert (f1["gefunden"], f1["gefiltert"]) == (f2["gefunden"], f2["gefiltert"]) == (2, 1)
+    assert f2["gruende"] == {"bereits verworfen": 1} and f2["verworfen"] == 0 and f2["fehler"] == ""
+    # nicht neu gemerkt: sonst liefe die 30-Tage-Frist nie ab
+    assert t["verworfene_stellen"][("Firma", "aus")]["verworfen_am"] == "2026-12-06"
+
+
+def test_verworfene_laden_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
+    adapter, gesehen = _spion([stelle("1")])
+    d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
+
+    def kaputt(*a):
+        raise db.DatenbankFehler("GET", "verworfene_stellen", 503)
+    monkeypatch.setattr(db, "lade_verworfene", kaputt)
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert f["fehler"] == "" and gesehen == [frozenset()] and "Firma:1" in t["jobs"]
+    hinweis = [z for z in capsys.readouterr().out.splitlines() if "verworfene nicht geladen" in z]
+    assert len(hinweis) == 1 and "Firma" not in hinweis[0]

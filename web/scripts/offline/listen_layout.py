@@ -1,6 +1,6 @@
 """CSS-Abnahme der Listenansicht ohne Server, Anmeldung oder Netzwerk.
 
-DOM nach listen-ansicht.tsx/firma-aufklappen.tsx/anzeige-aufklappen.tsx;
+DOM nach listen-ansicht.tsx/firma-aufklappen.tsx/stellen-karten.tsx (Karten wie bei „Empfohlen“);
 nur künstliche Inhalte, die tatsächlichen Styles aus app/ werden geladen.
 Aufruf: python -B web/scripts/offline/listen_layout.py
 """
@@ -14,11 +14,15 @@ CSS = '\n'.join((WEB / 'app' / p).read_text(encoding='utf-8')
 FIRMA = '''<details class="kachel" open><summary><span class="kachel-kopf">
 <span class="firmenlogo firmenlogo-kreis">P</span><span class="kachel-name">Prüffirma mit sehr langem Unternehmensnamen</span>
 <span class="gedaempft klein">Platz 12 · 123 Stellen</span></span></summary>
-<ul class="kachel-stellen"><li><a href="#">Fiktive Datenanalyse</a><span> · Berlin</span>
+<ul class="stellenliste"><li class="stelle"><span class="firmenlogo firmenlogo-kreis">P</span>
+<div class="stelle-text"><h2><a href="#">Fiktive Datenanalyse mit sehr langem Stellentitel</a></h2>
+<p class="meta"><span class="firma">Prüffirma</span></p><ul class="kurz"><li>1.000+ Mitarbeitende</li><li>Berlin</li></ul>
 <details class="stelle-anzeige"><summary>Anzeige lesen</summary><div class="anzeige">
 <h3>Anforderungen</h3><ul><li>Sehr langer künstlicher Anzeigentext ohne Leerzeichen:
 abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz</li></ul>
-</div></details></li></ul></details>'''
+</div></details></div>
+<div class="stellen-aktionen"><button class="knopf knopf-rand knopf-schmal">Merken</button>
+<button class="knopf knopf-rand knopf-schmal">Bewerbung anlegen</button></div></li></ul></details>'''
 HTML = '''<main class="seite"><div class="stellen-layout"><aside>Filter</aside><section>
 <div class="listen-ansicht"><details class="listen-block" open><summary><h2>Künstliche Testliste</h2></summary>
 <div class="kacheln">''' + FIRMA * 2 + '''</div></details></div></section></div>
@@ -48,8 +52,7 @@ def pruefe(page, breite):
     knopf.click()
     assert anzeige.get_attribute('open') is not None
     assert abs(text_rechts(knopf) - rechts_zu) <= 2, 'Anzeige lesen rutscht beim Öffnen nach links'
-    assert anzeige.bounding_box()['width'] >= kacheln.first.bounding_box()['width'] - 12, 'Anzeigentext nicht volle Breite'
-    for element in page.locator('.kachel-kopf, .kachel-name, .stelle-anzeige, .anzeige').all():
+    for element in page.locator('.kachel-kopf, .kachel-name, .stelle-anzeige, .anzeige, .stellen-aktionen').all():
         if not element.is_visible():
             continue
         box = element.bounding_box()

@@ -1,15 +1,38 @@
-# Lauf vom 2026-12-01
+# Lauf vom 2026-12-04
 
 | Unternehmen | gefunden | gefiltert | neu | geschlossen | Fehler |
 |---|---|---|---|---|---|
-| dm-drogerie markt | 92 | 1 | 0 | 2 |  |
-| Deutsche Bundesbank | 34 | 22 | 0 | 0 |  |
-| Porsche | 239 | 80 | 1 | 0 |  |
+| AMGEN INCORPORATED | 301 | 296 | 4 | 0 |  |
+| TAKEDA PHARMACEUTICAL COMPANY LIMITED | 298 | 258 | 39 | 0 |  |
+| Adobe | 213 | 213 | 0 | 0 |  |
+| Tata Motors | 144 | 144 | 0 | 0 |  |
+| BOEING COMPANY (THE) | 300 | 291 | 8 | 0 |  |
+| Applied Materials | 301 | 285 | 15 | 0 |  |
+| ZF FRIEDRICHSHAFEN AG | 299 | 259 | 39 | 0 |  |
+| AB VOLVO | 301 | 300 | 0 | 0 |  |
+| INTUIT INC | 300 | 299 | 0 | 0 |  |
+| ABBOTT LABORATORIES | 282 | 272 | 9 | 0 |  |
 
-- dm-drogerie markt gefiltert: Stellenart: teilzeit: 1
-- Deutsche Bundesbank gefiltert: Stellenart: praktikum: 12, Stellenart: duales studium: 1, Stellenart: internship: 3, Stellenart: ausbildung: 2, Stellenart: werkstudent: 4
-- Porsche gefiltert: Stellenart: ausbildung: 14, Stellenart: mechatroniker: 22, Ausland: 23, Stellenart: intern: 4, Stellenart: schülerpraktikant: 1, Stellenart: auszubildenden: 1, Stellenart: auszubildender: 3, Stellenart: auszubildende: 4, Stellenart: duales studium: 2, Stellenart: azubi: 1, Stellenart: praktikum: 4, Stellenart: werkstudent: 1
-- Porsche: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- KI: ausgeblendet: 35, ausgewertet: 20, fehler: 0, wartend: 0, nachgefuellt: 0
+- AMGEN INCORPORATED gefiltert: Ausland: 296
+- AMGEN INCORPORATED: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- TAKEDA PHARMACEUTICAL COMPANY LIMITED gefiltert: Ausland: 258
+- TAKEDA PHARMACEUTICAL COMPANY LIMITED: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Adobe gefiltert: Ausland: 213
+- Tata Motors gefiltert: Ausland: 144
+- BOEING COMPANY (THE) gefiltert: Ausland: 291
+- BOEING COMPANY (THE): 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Applied Materials gefiltert: Ausland: 285
+- Applied Materials: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- ZF FRIEDRICHSHAFEN AG gefiltert: Ausland: 259
+- ZF FRIEDRICHSHAFEN AG: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- AB VOLVO gefiltert: Ausland: 300
+- AB VOLVO: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- INTUIT INC gefiltert: Ausland: 299
+- INTUIT INC: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- ABBOTT LABORATORIES gefiltert: Ausland: 272
+- ABBOTT LABORATORIES: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- KI: titel_ausgeblendet: 0, ausgeblendet: 123, titel_geprueft: 837, titel_nein: 123, ausgewertet: 2, fehler: 0, wartend: 1691, nachgefuellt: 0
 - Bewerbungen nachgerüstet: nachgeruestet: 0, uebersprungen: 0
-- Laufzeit: 19.6 min
+- Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: 35 (mit Claude prüfen).
+- Zeitbudget: 197 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
+- Laufzeit: 82.3 min

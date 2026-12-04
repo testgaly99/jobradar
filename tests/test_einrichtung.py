@@ -136,3 +136,27 @@ def test_jobportal_als_website_wird_nie_abgerufen(website):
         raise AssertionError('Jobportal abgerufen: ' + url)
     r = e.richte_ein(dict(firma(), website=website), holen=holen, adapter={})
     assert r['status'] == 'offen' and 'Jobportal' in r['status_grund']
+
+
+def test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle(monkeypatch):
+    # Q501: die Probe ruft den Sitemap-Adapter ohne verworfen auf; eine 404-Seite darf dort keinen Marker ohne Titel erzeugen
+    import json
+    import requests
+    karte = 'https://firma.myworkdayjobs.com/sitemap.xml'
+    gut, weg = (f'https://firma.myworkdayjobs.com/de/job/Berlin/Data-Engineer_{i}' for i in (1, 2))
+    jp = {'@type': 'JobPosting', 'title': 'Data Engineer', 'jobLocation': {'address': {'addressLocality': 'Berlin'}}}
+    inhalte = {karte: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                      f'<url><loc>{gut}</loc></url><url><loc>{weg}</loc></url></urlset>',
+               gut: f'<html><script type="application/ld+json">{json.dumps(jp)}</script></html>'}
+
+    def hole(url):
+        if url not in inhalte:
+            antwort = requests.Response()
+            antwort.status_code = 404
+            raise requests.HTTPError('404', response=antwort)
+        return SimpleNamespace(content=inhalte[url].encode(), text=inhalte[url],
+                               headers={'content-type': 'text/html; charset=utf-8'})
+    monkeypatch.setattr(http, 'hole', hole)
+    f = dict(firma(), website='https://firma.myworkdayjobs.com/de')
+    r = e.richte_ein(f, holen=lambda _: SimpleNamespace(text=f'User-agent: *\nAllow: /\nSitemap: {karte}\n'))
+    assert r['ats_typ'] == 'sitemap' and r['status'] == 'aktiv', r.get('status_grund')

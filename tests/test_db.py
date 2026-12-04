@@ -397,3 +397,44 @@ def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
     stelle(fake, "acme:3", titel="C", ki_modell="titel")
     stelle(fake, "acme:4", titel="D", sichtbar=False)
     assert db.titel_kandidaten() == [{"id": "acme:1", "titel": "A", "unternehmen": "acme"}]
+
+
+def _verworfen(fake, *zeilen):
+    for firma, ext_id, datum in zeilen:
+        fake.t["verworfene_stellen"][(firma, ext_id)] = {"firma": firma, "ext_id": ext_id, "verworfen_am": datum}
+
+
+def test_merke_verworfene_dedupliziert(fake):
+    assert db.merke_verworfene("A", ["x", "x", "y"], "2026-12-05") == 2
+    t = fake.t["verworfene_stellen"]
+    assert {k: z["verworfen_am"] for k, z in t.items()} == {("A", "x"): "2026-12-05", ("A", "y"): "2026-12-05"}
+    db.merke_verworfene("A", ["x"], "2026-12-06")
+    assert t[("A", "x")]["verworfen_am"] == "2026-12-06" and t[("A", "y")]["verworfen_am"] == "2026-12-05"
+
+
+def test_merke_verworfene_leer_ohne_aufruf(monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr(db, "_req", lambda *a, **k: aufrufe.append(a))
+    assert db.merke_verworfene("A", [], "2026-12-05") == 0
+    assert aufrufe == []
+
+
+def test_lade_verworfene_nur_firma_und_frisch(fake, monkeypatch):
+    _verworfen(fake, ("A, GmbH", "x", "2026-11-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
+               ("B", "z", "2026-12-01"))
+    monkeypatch.setattr(db, "SEITE", 1)  # erzwingt mehrere Seiten
+    assert db.lade_verworfene("A, GmbH", "2026-11-05") == frozenset({"y", "w"})
+
+
+def test_bereinige_verworfene(fake):
+    _verworfen(fake, ("A", "x", "2026-11-01"), ("A", "y", "2026-12-01"))
+    db.bereinige_verworfene("2026-11-05")
+    assert list(fake.t["verworfene_stellen"]) == [("A", "y")]
+
+
+def test_verworfene_da_ohne_tabelle(fake, monkeypatch):
+    monkeypatch.setattr(db, "_verworfene", None)
+    assert db.verworfene_da() is True
+    monkeypatch.setattr(db, "_verworfene", None)
+    fake.ohne_verworfene = True
+    assert db.verworfene_da() is False

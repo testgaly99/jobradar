@@ -97,3 +97,22 @@ def test_sammelsuche_fragt_mehrere_namen_in_einer_abfrage():
     q = parse_qs(urlsplit(urls[0]).query)['query'][0]
     for variante in ('"VOLKSWAGEN AG"@de', '"Volkswagen"@en', '"Siemens"@de', '"Siemens"@en'):
         assert variante in q
+
+
+def test_index_platz_nach_neuestem_boersenwert_in_euro():
+    # Q492: Indizes ohne Platz bekommen Plätze nach Börsenwert (Wikidata P2226); neuester Stand zählt, USD fest umgerechnet.
+    def zeile(q, name, werte):
+        return {'firma': {'value': 'http://www.wikidata.org/entity/' + q}, 'name': {'value': name},
+                'boersenwerte': {'value': werte}}
+    a = {'results': {'bindings': [
+        zeile('Q1', 'Alt-Groß', '2019-01-01T00:00:00Z;900;Q4916|2025-06-30T00:00:00Z;50;Q4916'),
+        zeile('Q2', 'Dollar', '2025-01-01T00:00:00Z;100;Q4917'),
+        zeile('Q3', 'Euro', '2025-01-01T00:00:00Z;80;Q4916'),
+        zeile('Q4', 'Ohne Wert', ';;'),
+        zeile('Q5', 'Yen', '2025-01-01T00:00:00Z;999999;Q8146')]}}
+    rang = {k['name']: k['rang'] for k in wikidata.index_mit_rang(a, 'dax')}
+    assert rang == {'Dollar': 1, 'Euro': 2, 'Alt-Groß': 3, 'Ohne Wert': None, 'Yen': None}
+
+
+def test_index_abfrage_holt_boersenwerte():
+    assert 'P2226' in wikidata.vorlage('index') and '?boersenwerte' in wikidata.vorlage('index')
