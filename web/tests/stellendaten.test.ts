@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fehlendeAngaben, ghostText, gehaltSpanneText, neueSpaltenFehlen, weitereOrte, zaehleNeueFilter, schaetzText, leseGehalt, leseSteckbrief } from "../lib/stellendaten.ts";
+import { rueckfall, fehlendeAngaben, ghostText, gehaltSpanneText, neueSpaltenFehlen, weitereOrte, zaehleNeueFilter, schaetzText, leseGehalt, leseSteckbrief } from "../lib/stellendaten.ts";
 import { leseFilter } from "../lib/filter.ts";
 import { leseSteckbrief as bisherigerImport, kurzzeile, type KurzDaten } from "../lib/steckbrief.ts";
 
@@ -131,4 +131,15 @@ test("Gehaltstexte: echte Spanne, Schätzung nach Quelle, weitere Orte", () => {
 test("Rückfall ohne Migration 033 bei fehlender Spalte/Funktion/Tabelle", () => {
   for (const c of ["42703", "PGRST204", "PGRST202", "42P01", "PGRST205"]) assert.equal(neueSpaltenFehlen(c), true);
   for (const c of [undefined, null, "PGRST103", "42501"]) assert.equal(neueSpaltenFehlen(c), false);
+});
+
+test("Rückfall: nur fehlende 033-Spalten verwerfen die neuen Filter", () => {
+  assert.equal(rueckfall({ code: "42703", message: "column jobs.f_abschluss does not exist" }), "neu");
+  assert.equal(rueckfall({ code: "PGRST204", message: "Could not find the 'f_vertrieb' column of 'jobs'" }), "neu");
+  assert.equal(rueckfall({ code: "PGRST202" }), "neu");
+  // Nur Deutsch (Migration 013) fehlt: nur der Deutsch-Filter fällt weg, nicht die neuen Filter
+  assert.equal(rueckfall({ code: "42703", message: "column jobs.deutsch_stufe does not exist" }), "deutsch");
+  assert.equal(rueckfall({ code: "PGRST204", message: "Could not find the 'deutsch_stufe' column of 'jobs'" }), "deutsch");
+  // Echte Fehler (Netz, RLS, Seitenende) und kein Fehler: Filter bleiben
+  for (const e of [null, undefined, {}, { code: "42501", message: "permission denied" }, { code: "PGRST103" }, { code: "08006", message: "connection" }]) assert.equal(rueckfall(e), "keiner");
 });

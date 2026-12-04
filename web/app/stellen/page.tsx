@@ -6,7 +6,7 @@ import type { Filter } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
 import { PRO_SEITE, stellenAbfrage, type AbfrageOpt } from "@/lib/stellen";
-import { neueSpaltenFehlen, zaehleNeueFilter } from "@/lib/stellendaten";
+import { neueSpaltenFehlen, rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import CvAbgleichStart from "../cv-abgleich-start";
@@ -68,10 +68,11 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   // Besucher ohne Konto dürfen den Anzeigentext nicht lesen (Migration 007): Suche und Ausschluss nur im Titel.
   const katalog = await ladeRankingKatalog(sb, !!nutzer);
   // Phase 5 (nur Angemeldete): Nutzerdaten laden. Schlägt schon das fehl (Migration 033 fehlt), laufen Liste und Filter wie früher.
-  const [sperr, syn, such] = nutzer
-    ? await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle()])
-    : [null, null, null];
-  let neu = !!nutzer && !sperr?.error;
+  // Die Probe auf eine 033-Spalte (jobs.f_abschluss) entscheidet, ob es 033 gibt; andere Fehler zählen nicht als „fehlt“.
+  const [sperr, syn, such, probe] = nutzer
+    ? await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)])
+    : [null, null, null, null];
+  let neu = !!nutzer && !neueSpaltenFehlen(probe?.error?.code);
   const neueAngefragt = zaehleNeueFilter(roh) > 0;
   let opt: AbfrageOpt | undefined = neu ? { angemeldet: true, sperrliste: (sperr?.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn?.error ? [] : (syn?.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such?.error ? null : such?.data?.abschluss ?? null } : undefined;
   const f = rankingFilter(landNurMitFacette(neu ? roh : ohneNeue(roh), !!fa.land), !!nutzer);
@@ -94,7 +95,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt) : null,
   ]);
   // Neue Spalten fehlen doch (033 nur teilweise live): alte Abfrage ohne neue Filter, keine neuen Gruppen, kein Absturz.
-  if (neu && ((ergebnis.error && neueSpaltenFehlen(ergebnis.error.code)) || (listenAnsicht && listen?.fehler))) {
+  if (neu && (rueckfall(ergebnis.error) === "neu" || (listenAnsicht && rueckfall(listen?.quelle) === "neu"))) {
     neu = false; opt = undefined;
     Object.assign(f, ohneNeue(f));
     if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin);

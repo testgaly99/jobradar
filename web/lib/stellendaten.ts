@@ -105,3 +105,11 @@ export function zaehleNeueFilter(f: Filter): number {
     + eins(f.befristet !== "") + eins(f.urlaub_min !== null) + eins(f.variabel) + eins(f.buero_max !== null) + f.remote_gebiet.length
     + eins(f.workation) + eins(f.ohne_ghost) + eins(f.ohne_vermittler) + f.ohne_firma.length + eins(f.nur_angabe) + eins(f.schaetzung);
 }
+
+// Rückfall-Entscheidung nach einem Abfragefehler: "neu" = Spalte/Funktion von Migration 033 fehlt (neue Filter verwerfen),
+// "deutsch" = nur jobs.deutsch_stufe (Migration 013) fehlt (nur den Deutsch-Filter verwerfen), "keiner" = echter Fehler, Filter bleiben.
+export type Rueckfall = "neu" | "deutsch" | "keiner";
+export function rueckfall(e: { code?: string | null; message?: string | null } | null | undefined): Rueckfall {
+  if (!e || !neueSpaltenFehlen(e.code)) return "keiner";
+  return (e.message ?? "").includes("deutsch_stufe") ? "deutsch" : "neu";
+}
