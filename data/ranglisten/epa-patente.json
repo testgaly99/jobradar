@@ -7,19 +7,19 @@
     "kategorie": "Innovation"
   },
   "ausgabe": {
-    "id": "epa-patente-2026-11-24",
+    "id": "epa-patente-2026-12-05",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://link.epo.org/web/about-us/statistics/top-100-applicants-epo-technology-dashboard-2025.xlsx",
     "lizenz": "Ränge nicht freigegeben; Prüfung ausstehend",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "admin"
   },
   "firmen": [
     {
-      "unternehmen": "SAMSUNG",
+      "unternehmen": "Samsung Electronics",
       "rang": null
     },
     {
@@ -27,7 +27,7 @@
       "rang": null
     },
     {
-      "unternehmen": "LG Electronics",
+      "unternehmen": "LG ELECTRONICS INC.",
       "rang": null
     },
     {
@@ -35,7 +35,7 @@
       "rang": null
     },
     {
-      "unternehmen": "NOKIA",
+      "unternehmen": "NOKIA OYJ",
       "rang": null
     },
     {
@@ -51,7 +51,7 @@
       "rang": null
     },
     {
-      "unternehmen": "MICROSOFT",
+      "unternehmen": "MICROSOFT CORPORATION",
       "rang": null
     },
     {
@@ -59,15 +59,15 @@
       "rang": null
     },
     {
-      "unternehmen": "ALPHABET",
+      "unternehmen": "Alphabet Inc.",
       "rang": null
     },
     {
-      "unternehmen": "Philips",
+      "unternehmen": "KONINKLIJKE PHILIPS N.V.",
       "rang": null
     },
     {
-      "unternehmen": "RTX",
+      "unternehmen": "RTX (rtx.com)",
       "rang": null
     },
     {
@@ -75,7 +75,7 @@
       "rang": null
     },
     {
-      "unternehmen": "SONY",
+      "unternehmen": "SONY (sony.co.jp)",
       "rang": null
     },
     {
@@ -87,15 +87,15 @@
       "rang": null
     },
     {
-      "unternehmen": "PANASONIC",
+      "unternehmen": "PANASONIC (holdings.panasonic)",
       "rang": null
     },
     {
-      "unternehmen": "Canon",
+      "unternehmen": "CANON INCORPORATED",
       "rang": null
     },
     {
-      "unternehmen": "ZTE",
+      "unternehmen": "ZTE CORPORATION",
       "rang": null
     },
     {
@@ -119,7 +119,7 @@
       "rang": null
     },
     {
-      "unternehmen": "Hoffmann-La Roche",
+      "unternehmen": "ROCHE HOLDING AG",
       "rang": null
     },
     {
@@ -127,7 +127,7 @@
       "rang": null
     },
     {
-      "unternehmen": "Hitachi",
+      "unternehmen": "HITACHI LTD",
       "rang": null
     },
     {
@@ -135,11 +135,11 @@
       "rang": null
     },
     {
-      "unternehmen": "VALEO",
+      "unternehmen": "VALEO (valeo.com) 2",
       "rang": null
     },
     {
-      "unternehmen": "Boston Scientific",
+      "unternehmen": "BOSTON SCIENTIFIC CORP",
       "rang": null
     },
     {
@@ -155,15 +155,15 @@
       "rang": null
     },
     {
-      "unternehmen": "BECTON, DICKINSON",
+      "unternehmen": "BECTON, DICKINSON (bdbiosciences.com)",
       "rang": null
     },
     {
-      "unternehmen": "Honeywell",
+      "unternehmen": "HONEYWELL INTERNATIONAL INC",
       "rang": null
     },
     {
-      "unternehmen": "Volvo",
+      "unternehmen": "AB VOLVO",
       "rang": null
     },
     {
@@ -175,7 +175,7 @@
       "rang": null
     },
     {
-      "unternehmen": "MEDTRONIC",
+      "unternehmen": "MEDTRONIC (medtronic.com)",
       "rang": null
     },
     {
@@ -183,7 +183,7 @@
       "rang": null
     },
     {
-      "unternehmen": "NXP Semiconductors",
+      "unternehmen": "NXP SEMICONDUCTORS N.V",
       "rang": null
     },
     {
@@ -203,7 +203,7 @@
       "rang": null
     },
     {
-      "unternehmen": "Stellantis",
+      "unternehmen": "STELLANTIS N.V.",
       "rang": null
     },
     {
@@ -211,15 +211,15 @@
       "rang": null
     },
     {
-      "unternehmen": "Procter & Gamble",
+      "unternehmen": "THE PROCTER & GAMBLE COMPANY",
       "rang": null
     },
     {
-      "unternehmen": "TENCENT",
+      "unternehmen": "Tencent",
       "rang": null
     },
     {
-      "unternehmen": "ARAMCO",
+      "unternehmen": "ARAMCO (aramco.com)",
       "rang": null
     },
     {
@@ -227,7 +227,7 @@
       "rang": null
     },
     {
-      "unternehmen": "BOEING",
+      "unternehmen": "BOEING COMPANY (THE)",
       "rang": null
     },
     {
@@ -239,7 +239,7 @@
       "rang": null
     },
     {
-      "unternehmen": "ASML",
+      "unternehmen": "ASML HOLDING N.V.",
       "rang": null
     },
     {
@@ -247,11 +247,11 @@
       "rang": null
     },
     {
-      "unternehmen": "LENOVO",
+      "unternehmen": "LENOVO GROUP LIMITED",
       "rang": null
     },
     {
-      "unternehmen": "NTT, INC.",
+      "unternehmen": "NTT, INC. (group.ntt)",
       "rang": null
     },
     {
@@ -263,11 +263,11 @@
       "rang": null
     },
     {
-      "unternehmen": "BYD",
+      "unternehmen": "BYD COMPANY LIMITED",
       "rang": null
     },
     {
-      "unternehmen": "Snap Inc.",
+      "unternehmen": "SNAP INC.",
       "rang": null
     },
     {
@@ -311,7 +311,7 @@
       "rang": null
     },
     {
-      "unternehmen": "STMICROELECTRONICS",
+      "unternehmen": "STMICROELECTRONICS (st.com)",
       "rang": null
     },
     {
@@ -347,19 +347,19 @@
       "rang": null
     },
     {
-      "unternehmen": "CISCO",
+      "unternehmen": "CISCO (cisco.com)",
       "rang": null
     },
     {
-      "unternehmen": "ZF Friedrichshafen AG",
+      "unternehmen": "ZF FRIEDRICHSHAFEN AG",
       "rang": null
     },
     {
-      "unternehmen": "RENAULT GROUP",
+      "unternehmen": "RENAULT GROUP (renaultgroup.com)",
       "rang": null
     },
     {
-      "unternehmen": "Danaher Corporation",
+      "unternehmen": "DANAHER CORP",
       "rang": null
     },
     {
@@ -379,7 +379,7 @@
       "rang": null
     },
     {
-      "unternehmen": "ABBOTT",
+      "unternehmen": "ABBOTT (abbott.com)",
       "rang": null
     },
     {
@@ -403,7 +403,7 @@
       "rang": null
     },
     {
-      "unternehmen": "Mitsubishi Electric",
+      "unternehmen": "MITSUBISHI ELECTRIC CORPORATION",
       "rang": null
     },
     {
@@ -411,11 +411,11 @@
       "rang": null
     },
     {
-      "unternehmen": "BAYER",
+      "unternehmen": "Bayer AG",
       "rang": null
     },
     {
-      "unternehmen": "AUMOVIO SE",
+      "unternehmen": "AUMOVIO SE (aumovio.com)",
       "rang": null
     }
   ]

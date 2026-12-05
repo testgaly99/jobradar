@@ -7,13 +7,13 @@
     "kategorie": "Börsennotiert"
   },
   "ausgabe": {
-    "id": "dax-2026-11-24",
+    "id": "dax-2026-12-05",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://www.wikidata.org/wiki/Q155718",
     "lizenz": "CC0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -40,7 +40,7 @@
     },
     {
       "unternehmen": "RWE",
-      "rang": null
+      "rang": 8
     },
     {
       "unternehmen": "Bayer AG",
@@ -48,7 +48,7 @@
     },
     {
       "unternehmen": "Volkswagen AG",
-      "rang": null
+      "rang": 2
     },
     {
       "unternehmen": "Merck",
@@ -60,7 +60,7 @@
     },
     {
       "unternehmen": "DHL AG",
-      "rang": null
+      "rang": 7
     },
     {
       "unternehmen": "Deutsche Börse",
@@ -72,7 +72,7 @@
     },
     {
       "unternehmen": "Continental AG",
-      "rang": null
+      "rang": 6
     },
     {
       "unternehmen": "Munich Re",
@@ -92,7 +92,7 @@
     },
     {
       "unternehmen": "Bayerische Motoren Werke Aktiengesellschaft",
-      "rang": null
+      "rang": 5
     },
     {
       "unternehmen": "E.ON SE",
@@ -124,7 +124,7 @@
     },
     {
       "unternehmen": "Allianz SE",
-      "rang": null
+      "rang": 3
     },
     {
       "unternehmen": "SAP",
@@ -144,7 +144,7 @@
     },
     {
       "unternehmen": "Deutsche Bank",
-      "rang": null
+      "rang": 9
     },
     {
       "unternehmen": "Fresenius",
@@ -156,7 +156,7 @@
     },
     {
       "unternehmen": "Siemens",
-      "rang": null
+      "rang": 1
     },
     {
       "unternehmen": "Brenntag",
@@ -168,7 +168,7 @@
     },
     {
       "unternehmen": "Deutsche Telekom",
-      "rang": null
+      "rang": 4
     },
     {
       "unternehmen": "BASF",

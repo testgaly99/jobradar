@@ -7,13 +7,13 @@
     "kategorie": "Börsennotiert"
   },
   "ausgabe": {
-    "id": "mdax-2026-11-24",
+    "id": "mdax-2026-12-05",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://www.wikidata.org/wiki/Q595622",
     "lizenz": "CC0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -36,7 +36,7 @@
     },
     {
       "unternehmen": "thyssenkrupp AG",
-      "rang": null
+      "rang": 3
     },
     {
       "unternehmen": "flatexDEGIRO",
@@ -44,7 +44,7 @@
     },
     {
       "unternehmen": "Puma SE",
-      "rang": null
+      "rang": 2
     },
     {
       "unternehmen": "Rational AG",
@@ -212,7 +212,7 @@
     },
     {
       "unternehmen": "Lufthansa",
-      "rang": null
+      "rang": 1
     }
   ]
 }
