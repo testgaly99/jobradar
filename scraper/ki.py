@@ -321,7 +321,7 @@ def titel_vorpruefung(frage=titel_buendel, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
     blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
     1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es). Jede Anfrage enthält nur Titel derselben Firma;
-    höchstens 30 Anfragen bleiben die Kostenobergrenze, bei kleinen Firmen werden weniger als 1500 Titel geprüft.
+    ein manipulierter Titel trifft so nur die eigene Firma (Q547: keine 80-%-Sperre, sonst blieben bei Massen-Arbeitgebern korrekte „nein“ aus); höchstens 30 Anfragen bleiben die Kostenobergrenze, bei kleinen Firmen werden weniger als 1500 Titel geprüft.
     Alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
     erg = {"titel_geprueft": 0, "titel_nein": 0}
@@ -337,10 +337,6 @@ def titel_vorpruefung(frage=titel_buendel, groesse=50, max_buendel=30):
             print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}"
                   f"{'; ' + e.diagnose if getattr(e, 'diagnose', '') else ''}), als unklar vermerkt.")
             werte = ["unklar"] * len(teil)
-        # Fremde Titel dürfen nicht ein ganzes Bündel durch eine Modellanweisung ausblenden.
-        if len(teil) >= 5 and werte.count('nein') * 5 >= len(teil) * 4:
-            werte = ['unklar'] * len(teil)
-            print('Hinweis: Auffälliges Titel-Bündel als unklar vermerkt.')
         nein = [z["id"] for z, w in zip(teil, werte) if w == "nein"]
         db.speichere_titel(nein, nein=True)
         db.speichere_titel([z["id"] for z, w in zip(teil, werte) if w != "nein"], nein=False)

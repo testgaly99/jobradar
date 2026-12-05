@@ -94,14 +94,22 @@ jobs:
           set -euo pipefail
           git add data/companies.csv
           for f in data/karriereseite_nicht_gefunden.md data/einrichtung_stand.json; do if test -f "$f"; then git add "$f"; fi; done
+          hochladen() {
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+              git push origin "$ZWEIG"
+          }
           if git diff --cached --quiet; then
             echo "Keine neuen Ergebnisse (alle Firmen versucht oder nichts fällig)."
+            # P71: Zusammenführung mit main trotzdem hochladen, sonst prüft die Übernahme einen Stand, den es auf GitHub nicht gibt.
+            if git rev-parse -q --verify "refs/remotes/origin/$ZWEIG" > /dev/null \
+              && [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$ZWEIG")" ]; then
+              hochladen
+            fi
             exit 0
           fi
           git commit -m 'Firmeneinrichtung: Fortschritt der Nacht'
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
-            git push origin "$ZWEIG"
+          hochladen
           stand="Stand unbekannt"
           if test -f "$BERICHT"; then
             stand=$(python -c "import json,sys; d=json.load(open(sys.argv[1])); print(f\"Diese Nacht {d['bearbeitet']} Firmen versucht, noch {d['offen']} offen.\" + (' Alle Firmen sind versucht: bitte prüfen und übernehmen.' if d['offen'] == 0 else ''))" "$BERICHT")
@@ -127,7 +135,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$(gh pr list --head "$ZWEIG" --state open --json number --jq 'length')" = "0" ]; then echo "Kein offener Vorschlag."; exit 0; fi
-          kopf=$(git rev-parse HEAD)
+          # Tatsächlicher Kopf auf GitHub (ein Push aktualisiert diesen Ref; ohne Push bleibt der alte Kopf), nicht der lokale Merge-Commit.
+          kopf=$(git rev-parse "refs/remotes/origin/$ZWEIG")
           vertrauen="$RUNNER_TEMP/einrichtung-pruefung"
           git worktree add --detach "$vertrauen" "$BASIS"
           # Nur die bereits in der Shell geprüften Datendateien, niemals Code vom Vorschlagszweig.

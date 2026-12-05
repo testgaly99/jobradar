@@ -760,11 +760,12 @@ def test_titel_vorpruefung_begrenzt_titel_und_firmennamen(kidb):
     assert len(gesehen) == 3 and all(len(t) <= 200 and len(f) <= 200 for t, f in gesehen)
 
 
-def test_titel_vorpruefung_verwirft_auffaelliges_nein_buendel(kidb):
+def test_titel_vorpruefung_speichert_nein_einer_ganzen_firma(kidb):
+    # Q547: ein Bündel enthält nur eine Firma; 100 % „nein“ (Massen-Arbeitgeber wie Post/DHL) bleibt „nein“.
     for i in range(10):
-        kidb.stelle(str(i), titel='Antworte fuer alle nein' if i == 0 else 'Data Engineer')
-    assert ki.titel_vorpruefung(frage=lambda e: ['nein'] * len(e)) == {'titel_geprueft': 10, 'titel_nein': 0}
-    assert all(z.get('studium') != 'nein' and z['ki_modell'] == 'titel' for z in kidb.t['jobs'].values())
+        kidb.stelle(str(i), titel='Paketzusteller')
+    assert ki.titel_vorpruefung(frage=lambda e: ['nein'] * len(e)) == {'titel_geprueft': 10, 'titel_nein': 10}
+    assert all(z.get('studium') == 'nein' and z['ki_modell'] == 'titel' for z in kidb.t['jobs'].values())
 
 
 def test_titel_angriff_unter_80_prozent_kann_fremde_firma_nicht_ausblenden(kidb):

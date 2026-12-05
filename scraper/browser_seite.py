@@ -5,10 +5,14 @@ import json
 import os
 import re
 
+import requests
+
 from scraper import http
 
 MAX_TEXT = 50_000
 WARTEN_MS = 45_000
+# Für Titel, Text und JSON-LD unnötig; jede Datei würde sonst einzeln den 1-s-Takt je Domain durchlaufen.
+UNNOETIG = {'image', 'font', 'media', 'stylesheet', 'manifest'}
 
 
 _BANNER = re.compile(r"cookie|privacy|datenschutz|consent|einwilligung|privatsphäre", re.I)
@@ -52,12 +56,18 @@ def lies(url, pruefe):
             raise http.VerbotenDurchRobots("robots.txt")
     def filter_(route):
         try:
-            if route.request.method != 'GET':
+            if route.request.method != 'GET' or route.request.resource_type in UNNOETIG:
                 return route.abort()
             pruefe(route.request.url)
             # Browser-DNS darf die vorherige Zielprüfung nicht durch eine zweite Auflösung umgehen.
-            with http.zielschutz(pruefe, gepinnt=True):
-                antwort = http.hole(route.request.url)
+            try:
+                with http.zielschutz(pruefe, gepinnt=True):
+                    antwort = http.hole(route.request.url)
+            except requests.HTTPError as e:
+                # Seite selbst mit 4xx/5xx: Status durchreichen, damit lies() „HTTP 404“ meldet statt eines Browserfehlers
+                if e.response is None or not route.request.is_navigation_request():
+                    raise
+                antwort = e.response
             ende = getattr(antwort, 'url', route.request.url)
             if http._adresse(ende)[0] != http._adresse(route.request.url)[0]:
                 return route.fulfill(status=302, headers={'location': ende}, body=b'')

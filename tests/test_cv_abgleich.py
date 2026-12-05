@@ -493,3 +493,10 @@ def test_schaetzung_zusagbar_gruen_sonst_gelb_nicht_belegt():
     _lauf(db, Claude())
     je = {a['id']: a['je_cv']['cv1'] for a in db.ergebnisse[0][1]['anforderungen']}
     assert je['a3']['grund'] == 'zusagbar' and je['a2'] == {**cv_abgleich.GELB_NICHT_BELEGT, 'beleg': None}
+
+
+def test_begruendung_wird_auf_500_zeichen_gekuerzt():
+    # Migration 037 lehnt längere Begründungen ab; sonst ginge das ganze Ergebnis verloren.
+    e = {'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': 'Datenbankabfragen regelmäßig erstellt.',
+         'begruendung': '  übertragbar: ' + 'ä' * 800}
+    assert len(cv_abgleich._eintrag(e, GEHEIM_CV)['begruendung']) == 500

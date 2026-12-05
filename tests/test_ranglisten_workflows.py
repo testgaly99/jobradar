@@ -55,6 +55,12 @@ def test_einrichtung_nutzt_nur_reine_datenzweige_und_mergt_nur_den_geprueften_st
     assert '(cd "$vertrauen" && python -B -m pruefe_offline)' in automatisch
     assert '(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf")' in automatisch
     assert 'git show "$kopf:$pfad" > "$vertrauen/$pfad"' in automatisch
+    assert 'kopf=$(git rev-parse "refs/remotes/origin/$ZWEIG")' in automatisch  # nicht der lokale Merge-Commit (HEAD)
+    assert 'kopf=$(git rev-parse HEAD)' not in text
+    # P71: ohne neue Daten wird der Merge mit main trotzdem hochgeladen, sonst wäre der GitHub-Kopf ein anderer als der geprüfte
+    ohne_neues = text[text.index('Keine neuen Ergebnisse'):text.index("git commit -m 'Firmeneinrichtung")]
+    assert '[ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$ZWEIG")" ]' in ohne_neues
+    assert ohne_neues.index('hochladen') < ohne_neues.index('exit 0')
     assert 'persist-credentials: false' in text
 
 
