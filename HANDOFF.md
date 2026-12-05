@@ -1,5 +1,25 @@
 # Verbindliche Projektübergabe
 
+## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~01:55 Berlin, Claude, Zweig `entwurf-ui`)
+
+**Laufende Aufgaben: KEINE.** Keine Helfer, keine Hintergrundbefehle, keine lokale Wegwerf-PostgreSQL (Prozessliste geprüft: kein `postgres`/`pg_ctl`). Nichts wurde vorzeitig beendet. Nichts geht durch /clear verloren.
+
+**Verifiziert erledigt (Ergebnis selbst gelesen):**
+- Migrationen 031, 032, 033, 036, 037 live. 033 erst per `.pruefung/reparatur-033-nach-036.sql` (036 lief vorher → 2BP01). Live-Rauchtest Wegwerf-Konto **35/35** (Konto + Zeilen gelöscht, geprüft). Prüfabfrage `.pruefung/pruefabfrage-migrationen-031-037.sql` live **401/401** (Nutzer-Screenshot). Lokal gegengeprüft: Soll-Reihenfolge 401/401, Live-Reihenfolge reproduziert Fehler wortgleich, nach Reparatur 401/401, 5 eingebaute Fehler genau erkannt.
+- Skripte dauerhaft gesichert (git-ignoriert): `.pruefung/migrationspruefung-2026-12-06/` – `rauchtest_migrationen.py <web>` (live, Wegwerf-Konto), `pruefabfrage_bauen.py <migrations> <aus.sql> 031 032 033 036 037`, `lokal_gegenpruefen.py <repo> <abfrage.sql>` (pgserver-Binärdateien unter `C:/Users/markg/AppData/Local/Temp/claude/s/983191771948/scratchpad/pgs/...`, Port 55451). Wiederverwendbar für künftige Migrationen.
+- Checkliste-Artefakt Aufgabe 56 aktualisiert (Version 1796514592-9d53), STATUS To-dos 64/65 erledigt, Q554/Q555 eingetragen, Wortfilter-Lernliste → Backlog (STATUS-Abschnitt „Backlog: lernende Wortfilter-Liste“).
+- Live-Besonderheit: `stellen_passung` enthält zusätzlich `arbeitsorte` (033 nach 036 gelaufen); Website liest es dort nicht → harmlos. Bei einer künftigen Migration, die `stellen_passung` neu baut: zuerst `pendel_stellen` droppen und danach 036-Teil neu anlegen (gleiches Abhängigkeitsproblem!).
+
+**Nicht gepusht:** 8 Doku-Commits auf `entwurf-ui` (e311a4e … 2561cf4), nur HANDOFF/STATUS/fragen-und-antworten. Kein Code. Push nur nach Nutzerfreigabe.
+
+**Hinweis Sicherheitsprüfung:** Ein reines Erkundungs-Lesen aller Stellentitel mit Generalschlüssel (`wortkandidaten.py`) wurde von der Claude-Code-Prüfung blockiert → nicht umgehen; nur bei Wiederaufnahme Wortfilter mit Nutzerfreigabe.
+
+**Nächste Schritte (in dieser Reihenfolge):**
+1. **P72-Prüfliste** (STATUS, Abschnitt „P72 – Prüfliste Nachtlauf“) **erst nach Ende des Nachtlaufs 06.12.** (Start ~04:56 UTC, Dauer ~3,5 h → ab ~09:30 Berlin). Prüfen mit `gh run list -R testgaly99/jobradar --workflow taeglich.yml`. Ursache mit Beleg, dann Lösung per Klickfrage. Dazu KI-Stau (1708 wartend, 74/Nacht) – das ist der eigentliche Engpass (Q555).
+2. **Pendeln:** privaten `pendelzeiten.yml`/Haltestellen-Lauf nur nach eigener Klickfrage starten. Danach Nutzer: Konto → Pendeln → Start-Haltestelle (Checkliste 56 letzter Schritt).
+3. **Browser-Live-Klicktests** mit Wegwerf-Konto: 11b (Bewerbungsformular), 11c (Erinnerungen, „Erledigt“), Phase 5 (Filter, Sperren, Synonym, Suche speichern, Handy-Breite).
+4. Offene Nutzer-To-dos nicht eilig (STATUS „Offene To-dos für den Nutzer“). Nur auf Nachfrage wiederholen.
+
 ## ✅ MIGRATIONEN 06.12. ~01:30: Nutzer „Alle Migrationen sind drin“ (inkl. Reparatur). Live-Rauchtest 35/35 grün (Wegwerf-Konto, gelöscht; Skript im Scratchpad, nicht im Repo). Gründliche Prüfung: `.pruefung/pruefabfrage-migrationen-031-037.sql` (401 Lese-Prüfungen, aus den Dateien erzeugt: md5 Funktionsrümpfe, Rechte, Policies, Spalten, Bedingungen, 037-revoke). Lokal gegengeprüft (pgserver-Wegwerf-PG): Soll-Reihenfolge 401/401, Live-Reihenfolge reproduziert 033-Fehler wortgleich, nach Reparatur 401/401, 5 eingebaute Fehler genau erkannt. **✅ Prüfabfrage live: 401 von 401 (Nutzer-Screenshot 06.12.). Checkliste Aufgabe 56 und STATUS 64/65 aktualisiert.** Wortfilter → Backlog (Q555). Nächstes: **P72-Prüfliste nach Nachtlauf 06.12. (~09:30 Berlin fertig)**, Browser-Live-Prüfungen 11b/11c/Phase 5, Haltestellen-Lauf (Klickfrage). Hinweis: live hat stellen_passung zusätzlich `arbeitsorte` (033 nach 036) – Website nutzt es dort nicht, harmlos.
 
 ## (alt) MIGRATIONEN 06.12. ~00:45: Stand laut Nutzer: 031 ✅ drin. 033 ❌ „2BP01 cannot drop view stellen_passung … function pendel_stellen(integer,boolean) depends on type stellen_passung“ → 036 war VOR 033 eingespielt (036 setzt 033 voraus). 033 lief wegen begin/commit gar nicht (alles-oder-nichts). 032 ✅ und 037 ✅ laut Nutzer drin (037 VOR 033 → revoke truncate fehlte für neue 033-Tabellen). Reparatur: `.pruefung/reparatur-033-nach-036.sql` (ignoriert) = eine Transaktion: drop pendel_stellen → 033 unverändert → 036 unverändert → 037 unverändert (alle drei diff-geprüft). Nicht in Wegwerf-PostgreSQL getestet (kein PostgreSQL auf dem PC). Nach Erfolg: Live-Prüfung pendel_stellen/ranking_pendel_stellen + Filter; Doku To-do 65 nachziehen.
