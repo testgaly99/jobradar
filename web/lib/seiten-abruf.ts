@@ -10,6 +10,7 @@ import { istPortal } from "./jobportale.ts";
 
 const MAX_BYTES = 2_097_152;
 const MAX_WEITER = 3;
+const MAX_WEITER_ROBOTS = 5;
 const WEITER = new Set([301, 302, 303, 307, 308]);
 
 type Dep = { holen?: typeof fetch; aufloesen?: (host: string) => Promise<string[]> };
@@ -55,15 +56,20 @@ export async function holeFirmenseite(url: string, dep: Dep = {}): Promise<strin
   const robots = new Map<string, ((pfad: string) => boolean) | null>();
 
   const abrufen = async (u: URL): Promise<Response> => {
-    const ips = await pruefeZiel(u, aufloesen);
+    const ips = (await pruefeZiel(u, aufloesen)).sort((x, y) => Number(isIP(x) === 6) - Number(isIP(y) === 6)); // IPv4 zuerst
     const signal = AbortSignal.timeout(10_000);
     if (dep.holen) return dep.holen(u.toString(), { redirect: "manual", signal, headers: { "User-Agent": USER_AGENT } });
     const host = u.hostname.replace(/^\[|\]$/g, "");
     // Verbindung zur geprüften IP; SNI und Zertifikatsprüfung bleiben beim ursprünglichen Firmennamen.
-    return new Promise((resolve, reject) => {
-      const req = https.request({ hostname: ips[0], port: 443, path: u.pathname + u.search,
+    const versuch = (ip: string) => new Promise<Response>((resolve, reject) => {
+      const ac = new AbortController();
+      const stop = () => ac.abort();
+      signal.addEventListener("abort", stop, { once: true }); // Gesamt-Timeout gilt auch für den Antwort-Body
+      const verbindungsFrist = setTimeout(stop, 4_000); // hängende Adresse: nächste IP probieren
+      const req = https.request({ hostname: ip, port: 443, path: u.pathname + u.search,
         servername: isIP(host) ? undefined : host, checkServerIdentity: (_, cert) => checkServerIdentity(host, cert),
-        headers: { Host: u.host, "User-Agent": USER_AGENT, "Accept-Encoding": "identity" }, signal, agent: false }, res => {
+        headers: { Host: u.host, "User-Agent": USER_AGENT, "Accept-Encoding": "identity" }, signal: ac.signal, agent: false }, res => {
+        clearTimeout(verbindungsFrist);
         try {
           const headers = new Headers();
           for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
@@ -74,18 +80,39 @@ export async function holeFirmenseite(url: string, dep: Dep = {}): Promise<strin
           const body = [204, 205, 304].includes(status) ? null : Readable.toWeb(res) as ReadableStream<Uint8Array>;
           if (body === null) res.resume();
           resolve(new Response(body, { status, headers }));
-        } catch (e) { res.destroy(); reject(e); }
+        } catch (e) { res.destroy(); reject(Object.assign(e as Error, { antwortBegonnen: true })); }
       });
-      req.on("error", reject);
+      req.on("error", (e) => {
+        clearTimeout(verbindungsFrist);
+        reject(Object.assign(e, { fristAbgelaufen: ac.signal.aborted && !signal.aborted }));
+      });
       req.end();
     });
+    // Nur Verbindungsfehler vor Antwortbeginn führen zur nächsten IP; alles andere bricht ab.
+    const VERBINDUNGSFEHLER = ["ENETUNREACH", "EHOSTUNREACH", "ECONNREFUSED", "ETIMEDOUT", "EADDRNOTAVAIL"];
+    for (let i = 0; ; i++) {
+      try { return await versuch(ips[i]); } catch (e) {
+        const f = e as NodeJS.ErrnoException & { antwortBegonnen?: boolean; fristAbgelaufen?: boolean };
+        const wiederholbar = !f.antwortBegonnen && !signal.aborted && (f.fristAbgelaufen || VERBINDUNGSFEHLER.includes(f.code ?? ""));
+        if (!wiederholbar || i === ips.length - 1) throw e;
+      }
+    }
   };
 
   const darf = async (u: URL): Promise<boolean> => {
     if (!robots.has(u.origin)) {
-      const r = await abrufen(new URL("/robots.txt", u.origin)); // Ursprung ist schon geprüft; robots.txt-Weiterleitungen werden nicht verfolgt
+      let ru = new URL("/robots.txt", u.origin); // Ursprung ist schon geprüft
+      let r = await abrufen(ru);
+      // RFC 9309: Weiterleitungen der robots.txt folgen (höchstens 5); jedes Ziel prüft abrufen() erneut.
+      for (let i = 0; WEITER.has(r.status); i++) {
+        const ziel = r.headers.get("location");
+        await r.body?.cancel();
+        if (i === MAX_WEITER_ROBOTS || !ziel) throw new Error("robots.txt ist nicht freigegeben oder verweist auf eine andere Adresse.");
+        ru = new URL(ziel, ru);
+        r = await abrufen(ru);
+      }
       if (r.status >= 500) { await r.body?.cancel(); throw new Error("robots.txt der Seite ist nicht erreichbar."); }
-      if (WEITER.has(r.status) || [401, 403, 429].includes(r.status)) {
+      if ([401, 403, 429].includes(r.status)) {
         await r.body?.cancel();
         throw new Error("robots.txt ist nicht freigegeben oder verweist auf eine andere Adresse.");
       }

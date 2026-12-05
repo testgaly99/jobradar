@@ -59,14 +59,14 @@ const gleicheIds = (ids: unknown, alle: string[]): ids is string[] =>
 function eintrag(x: unknown, text: string, admin: boolean): Eintrag | null {
   if (!objekt(x)) return null;
   const { farbe, grund, beleg, begruendung } = x;
-  if (typeof grund !== "string" || typeof begruendung !== "string" || begruendung.length > 500
+  if (typeof grund !== "string" || typeof begruendung !== "string"
     || !(beleg === null || typeof beleg === "string" && !!beleg.trim() && text.includes(beleg))) return null;
   if (farbe === "gruen" && grund === "belegt" && beleg
     || farbe === "gruen" && grund === "zusagbar" && beleg === null
     || farbe === "gruen" && !admin && grund === "uebertragbar" && beleg && begruendung.trim()
     || farbe === "rot" && !admin && grund === "nicht_erfuellt" && beleg && begruendung.trim()
     || farbe === "gelb" && (admin ? ["nicht_belegt", "nicht_pruefbar"] : ["nicht_belegt", "nicht_automatisch", "teilweise", "nicht_pruefbar"]).includes(grund)) {
-    return { farbe, grund, beleg, begruendung };
+    return { farbe, grund, beleg, begruendung: Array.from(begruendung).slice(0, 500).join("") }; // Migration 037: höchstens 500 Zeichen
   }
   return null;
 }

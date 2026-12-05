@@ -67,3 +67,10 @@ test("Chrome-KI: übertragbar ist grün mit Beleg und Begründung, sonst gelb (Q
   assert.equal(antwortPruefen([{ ...ueber, beleg: null }], ziel, texte).a1.cv2.farbe, "gelb");
   assert.equal(antwortPruefen([{ ...ueber, grund: "zusagbar", beleg: null }], ziel, texte).a1.cv2.farbe, "gelb");
 });
+test("Begründungen über 500 Zeichen werden gekürzt statt verworfen", () => {
+  const lang = "ä".repeat(400) + "😀".repeat(200);
+  const e = antwortPruefen([{ ...rot, begruendung: ` ${lang} ` }], ziel, texte).a1.cv1;
+  assert.equal(e.farbe, "rot");
+  assert.equal(Array.from(e.begruendung).length, 500);
+  assert.ok(e.begruendung.startsWith("ä"));
+});

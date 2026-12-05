@@ -54,7 +54,7 @@ export function antwortPruefen(antwort: unknown, anforderungen: Anforderung[], c
     gesehen.add(id);
     const text = cvTexte[e.cv];
     const beleg = typeof e.beleg === "string" && e.beleg.trim().length ? e.beleg : null;
-    const begruendung = typeof e.begruendung === "string" ? e.begruendung.trim() : "";
+    const begruendung = typeof e.begruendung === "string" ? Array.from(e.begruendung.trim()).slice(0, 500).join("") : ""; // Migration 037: höchstens 500 Zeichen
     if (!Object.hasOwn(farben, e.farbe) || !farben[e.farbe].includes(e.grund) || (beleg && !text.includes(beleg))
       || (e.farbe === "gruen" && !beleg) || (e.grund === "uebertragbar" && !begruendung)
       || (e.farbe === "rot" && (!text.trim() || !beleg || !begruendung))) continue;
