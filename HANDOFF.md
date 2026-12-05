@@ -1,6 +1,8 @@
 # Verbindliche Projektübergabe
 
-## ⚡ NACH /clear ZUERST (Nutzerauftrag 06.12. ~01:00, Wortlaut: „Wiederhole anschließend meine To Dos und öffne alle migrationen für mich nach dem clear“)
+## ✅ ERLEDIGT 06.12. (nach /clear): Schritte 1+2 ausgeführt – To-dos wiederholt, 031/032/033/036/037 im Editor geöffnet; geprüft: lokal = main 5085e27, alle P71-Korrekturen (317e487, 491979a, 6a11065, 077993f) in main → ⚠-Bedingung „korrigierter Stand ist live“ erfüllt. Offen: Nutzer spielt ein; weiter mit Schritt 3.
+
+## (alt) NACH /clear ZUERST (Nutzerauftrag 06.12. ~01:00, Wortlaut: „Wiederhole anschließend meine To Dos und öffne alle migrationen für mich nach dem clear“)
 
 1. **Nutzer-To-dos wiederholen:** offene Nutzer-To-dos aus `docs/STATUS.md` (Abschnitt Nutzer-To-dos; zuerst To-do 65 Migrationen) kurz mit Was/Warum/Woran-erkenne-ich auflisten.
 2. **Migrationen im Editor öffnen** (lokale Dateien = Stand `main` 5085e27, dort unverändert seit Merge #41), in dieser Reihenfolge: `supabase/migrations/031_felder_streichen.sql`, `032_erinnerungen.sql`, `033_filter.sql`, `036_pendelzeit.sql`, `037_sicherheitsgrenzen.sql` – z. B. `code -r <pfad>` je Datei. **Nicht 038** (Google, Paket unfertig), nicht 035 (Halt B). Backup für 031 ist geprüft (05.12. 05:53 UTC). Vorher mit `git diff 5085e27 -- supabase/migrations/` bestätigen, dass lokal = main.
