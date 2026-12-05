@@ -11,6 +11,17 @@ def firma(name, typ="fake", aktiv="ja"):
             "hauptsitz": ""}
 
 
+def test_oeffentlicher_firmenadapter_ist_ip_gepinnt(aufbau):
+    from scraper import http
+    geprueft = []
+    def adapter(*a, **kw):
+        geprueft.append(http._ipbindung.get() and bool(http._zielpruefungen.get()))
+        return []
+    d, _ = aufbau([firma('A')], {'fake': adapter})
+    run.lauf('2026-12-05', d)
+    assert geprueft == [True] and not http._ipbindung.get()
+
+
 def stelle(i, titel="Engineer", ort="Berlin"):
     return {"ext_id": i, "titel": titel, "ort": ort, "remote": False, "url": f"http://x/{i}",
             "beschreibung_kurz": "", "text": "t", "abteilung": "", "arbeitsmodell": "", "vertragsart": ""}

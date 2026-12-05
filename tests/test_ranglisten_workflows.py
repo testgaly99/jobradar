@@ -34,4 +34,43 @@ def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
     text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
     schritt = text[text.index('python -m scraper.einrichtung') - 200:text.index('python -m scraper.einrichtung')]
     assert 'timeout-minutes: 300' in schritt          # Python-Schritt endet vor dem 350-min-Jobabbruch
-    assert 'if: always()' in text[text.index('python -m scraper.einrichtung'):]  # Vorschlag auch nach Abbruch
+    assert "always() && steps.zweig.outcome == 'success'" in text[text.index('python -m scraper.einrichtung'):]  # Vorschlag auch nach Abbruch, nie nach ungeprüftem Zweig
+
+
+def test_einrichtung_nutzt_nur_reine_datenzweige_und_mergt_nur_den_geprueften_stand():
+    # Q543 (Sicherheitsprüfung 05.12.): Code auf dem Vorschlagszweig liefe sonst nachts mit dem Service-Schlüssel und
+    # prüfte sich bei der Übernahme selbst. Die Pfadprüfung steht im Workflow (kommt nachts immer aus main).
+    from scraper.uebernahme import ERLAUBT
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    start = text[text.index('Laufenden Vorschlag fortsetzen'):text.index('python -m scraper.einrichtung')]
+    pruefung = start[start.index('git diff --name-only --no-renames -z'):]
+    assert all(pfad in pruefung for pfad in ERLAUBT)
+    assert '100644 blob ' in pruefung and 'git ls-tree' in pruefung
+    assert 'read -r -d' in pruefung  # keine umgehbare Zeilen-/Dateinamenprüfung
+    assert pruefung.index('git switch main') < pruefung.index('einrichtung-laufend-${GITHUB_RUN_ID}')
+    assert text.count('python') and text.index('git diff --name-only --no-renames') < text.index('python')
+    assert 'gh pr merge "$ZWEIG" --merge --match-head-commit "$kopf"' in text
+    automatisch = text[text.index('Geprüfte Daten automatisch übernehmen'):]
+    assert 'git worktree add --detach "$vertrauen" "$BASIS"' in automatisch
+    assert '(cd "$vertrauen" && python -B -m pruefe_offline)' in automatisch
+    assert '(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf")' in automatisch
+    assert 'git show "$kopf:$pfad" > "$vertrauen/$pfad"' in automatisch
+    assert 'persist-credentials: false' in text
+
+
+def test_proben_nur_manuell_aus_main_ohne_gespeichertes_git_token():
+    root = Path(__file__).parents[1] / '.github/workflows'
+    for name in ('groq-probe', 'ort-probe', 'titel-probe'):
+        text = (root / f'{name}.yml').read_text(encoding='utf-8')
+        assert 'workflow_dispatch:' in text and 'schedule:' not in text and '\n  push:' not in text
+        assert 'ref: main' in text and 'persist-credentials: false' in text
+
+
+def test_web_lieferkette_ohne_installationsskripte_und_mit_update_vorschlaegen():
+    root = Path(__file__).parents[1]
+    assert 'run: npm ci --ignore-scripts' in (root / '.github/workflows/codepruefung.yml').read_text(encoding='utf-8')
+    text = (root / '.github/dependabot.yml').read_text(encoding='utf-8')
+    assert 'package-ecosystem: npm' in text and 'directory: /web' in text
+    for name in ('graphify', 'modern-web-guidance'):
+        text = (root / '.agents/skills' / name / 'SKILL.md').read_text(encoding='utf-8')
+        assert 'npx -y' not in text and 'uv tool install' not in text and '@latest' not in text

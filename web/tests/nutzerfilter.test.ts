@@ -137,23 +137,42 @@ test("Review Focus 5: facetten() lässt gesperrte Firmen für Angemeldete aus, G
   assert.match(angemeldet, /not exists \(select 1 from public\.sperrliste s where s\.owner_id = auth\.uid\(\) and s\.unternehmen = j\.unternehmen\)/);
 });
 
-test("Export: alle vier Tabellen, nur eigene Zeilen; ohne 033 leer mit Hinweis", async () => {
+test("Export: Filter, Pendelstart/-zeiten und Erinnerungen, nur eigene Zeilen", async () => {
   const { nutzerfilterExportMit } = await import("../lib/nutzerfilter.ts");
   const gelesen: [string, unknown][] = [];
   const sb = (fehler: { code: string; message: string } | null) => ({ from: (t: string) => {
     const q: Record<string, unknown> = {};
-    q.select = () => q; q.order = () => q; q.range = () => q;
+    let von = 0;
+    q.select = () => q; q.order = () => q; q.range = (start: number) => { von = start; return q; };
     q.eq = (s: string, w: unknown) => { gelesen.push([t + "." + s, w]); return q; };
-    q.then = (res: (v: unknown) => unknown) => res(fehler ? { data: null, error: fehler } : { data: [{ tabelle: t }], error: null });
+    q.then = (res: (v: unknown) => unknown) => res(fehler ? { data: null, error: fehler } : { data: von ? [] : [{ tabelle: t }], error: null });
     return q;
   } }) as never;
   const r = await nutzerfilterExportMit(sb(null), "u1");
   assert.equal(r.status, 200);
   const j = await r.json();
-  assert.deepEqual(Object.keys(j).sort(), ["abschluss", "sperrliste", "suchen", "synonymgruppen"]);
-  assert.equal(gelesen.length, 4);
+  assert.deepEqual(Object.keys(j).sort(), ["abschluss", "erinnerung_einstellungen", "pendel_start", "pendelzeiten", "sperrliste", "suchen", "synonymgruppen"]);
+  assert.equal(gelesen.length, 7);
   assert.ok(gelesen.every(([, w]) => w === "u1"));
   const leer = await (await nutzerfilterExportMit(sb({ code: "42P01", message: "fehlt" }), "u1")).json();
-  assert.match(leer.hinweis, /Migration 033/);
+  assert.match(leer.hinweis, /Migration 032\/033\/036/);
   assert.equal((await nutzerfilterExportMit(sb(null), "")).status, 401);
+});
+
+test("Export: mehr als 1000 Pendelzeiten werden seitenweise exportiert; fehlende neue Tabellen verwerfen keine Filter", async () => {
+  const { nutzerfilterExportMit } = await import("../lib/nutzerfilter.ts");
+  const sb = { from(t: string) {
+    let start = 0;
+    const q = { select: () => q, eq: () => q, order: () => q, range: (von: number) => { start = von; return q; },
+      then: (res: (v: unknown) => unknown) => res(t === "pendel_start" ? { error: { code: "42P01" }, data: null } :
+        { data: t === "pendelzeiten" ? Array.from({ length: Math.min(1000, Math.max(0, 1001 - start)) }, (_, i) => ({ job_id: String(start + i) })) : [{ tabelle: t }], error: null }) };
+    return q;
+  } } as never;
+  const r = await nutzerfilterExportMit(sb, "u1");
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.pendelzeiten.length, 1001);
+  assert.deepEqual(j.pendel_start, []);
+  assert.equal(j.sperrliste.length, 1);
+  assert.ok(j.hinweis);
 });

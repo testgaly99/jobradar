@@ -64,8 +64,33 @@ try:
             app=ctx.new_page();app.goto(ORIGIN+'/app');app.wait_for_timeout(200)
             with ctx.expect_page() as neu:app.get_by_role('button',name='Bewerben',exact=True).click()
             p=neu.value;p.wait_for_url(ORIGIN+'/karriere')
+            dialoge=[];zustimmung=[False]
+            p.on('dialog',lambda d:(dialoge.append(d.message),d.accept() if zustimmung[0] else d.dismiss()))
             expect(app.locator('#antwort')).to_have_text('Erweiterung bestätigt')
+            expect(p.get_by_role('button',name='Jetzt ausfüllen',exact=True)).to_be_visible()
+            expect(p.locator('input[name=firstName]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            p.locator('#jobradar-ausfuellhilfe').evaluate('e=>e.shadowRoot.querySelectorAll("button").forEach(b=>b.click())')
+            p.wait_for_timeout(250)
+            expect(p.locator('input[name=firstName]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            # Fremder Seitencode benennt den echten Knopf um; der native Dialog bleibt trotzdem verbindlich.
+            p.evaluate('window.confirm=()=>true')
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).evaluate('e=>e.textContent="Stellenbeschreibung anzeigen"')
+            p.get_by_role('button',name='Stellenbeschreibung anzeigen',exact=True).click()
+            assert len(dialoge)==1 and 'Profilwerte' in dialoge[-1] and 'localhost:3002/karriere' in dialoge[-1]
+            expect(p.locator('input[name=firstName]')).to_have_value('')
+            p.get_by_role('button',name='Stellenbeschreibung anzeigen',exact=True).evaluate('e=>e.textContent="Jetzt ausfüllen"')
+            zustimmung[0]=True
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
             expect(p.locator('input[name=firstName]')).to_have_value('Alex')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            zustimmung[0]=False
+            p.get_by_role('button',name='Dateien anhängen',exact=True).click()
+            assert 'Lebensläufe (CV)' in dialoge[-1]
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            zustimmung[0]=True
+            p.get_by_role('button',name='Dateien anhängen',exact=True).click()
             p.wait_for_function("document.querySelector('input[name=resume]').files.length===1")
             assert p.locator('input[name=resume]').evaluate('e=>e.files[0].name')=='CV Probe.pdf'
             assert STAND['meldungen']==[]

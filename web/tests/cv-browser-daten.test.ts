@@ -110,3 +110,12 @@ test("Server nimmt zusagbar (ohne Beleg) an, übertragbar nur für Freunde mit B
   assert.equal(pruefeBrowserErgebnis(zeile({ ...ueber, begruendung: "" }), anf, "anf", cvs, false), null);
   assert.equal(pruefeBrowserErgebnis(zeile({ ...zusage, beleg: "erfunden" }), anf, "anf", cvs, false), null);
 });
+
+test("Begründungen sind für jede Rolle auf 500 Zeichen begrenzt", () => {
+  for (const admin of [false, true]) {
+    const mitGrund = (laenge: number) => ({ ...daten, weg: admin ? "browser-vorlaeufig" : "browser",
+      anforderungen: [{ id: "a01", je_cv: { cv1: { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: "x".repeat(laenge) } } }] });
+    assert.ok(pruefeBrowserErgebnis(mitGrund(500), anf, "anf", cvs, admin));
+    assert.equal(pruefeBrowserErgebnis(mitGrund(501), anf, "anf", cvs, admin), null);
+  }
+});

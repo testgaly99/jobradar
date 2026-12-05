@@ -1,5 +1,43 @@
 # Projektweite Fragen und Antworten
 
+## Q545–Q549 – 2026-12-05 abends Berlin (Claude, Prüfung der Codex-Arbeit vom 05.12.)
+
+Anlass: Nutzer „Prüfe alles, was Codex in deiner Abwesenheit gemacht hat und Validiere, dass alles passt“. Befunde im Agentenprotokoll (Prüfvermerk 05.12. abends) und STATUS P71.
+- **Q545** Schon 032/033/036 in Supabase eingespielt (laut To-do 65 aus main, dort alte Fassungen)? Optionen: „Nein, noch keine davon“ / „Ja, mindestens eine davon“ / „Weiß ich nicht mehr“. **Antwort:** „Nein, noch keine davon“.
+- **Q546** Erweiterung: Codex baute über Q542 hinaus zwei Knöpfe („Jetzt ausfüllen“, „Dateien anhängen“) mit je einem nativen Chrome-Bestätigungsfenster. Optionen: „Codex-Fassung behalten (Recommended)“ / „Ein Knopf, Bestätigungsfenster behalten“ / „Nur ein Knopf ohne Fenster“. **Antwort:** „Nur ein Knopf ohne Fenster“ (= genau Q542).
+- **Q547** Titel-Vorprüfung: 80-%-„nein“-Regel bei Bündeln nur einer Firma? Optionen: „80-%-Regel entfernen (Recommended)“ / „Regel behalten“. **Antwort:** „80-%-Regel entfernen (Recommended)“.
+- **Q548** Link-Schnellstart: robots.txt antwortet 401/403/429 – trotzdem abrufen? Erste Fassung (technisch: Abbrechen wie Codex / Wie der Standard erlauben) – **Antwort:** „Ich verstehe die Frage nicht“. Neu gestellt: „Manche Firmen antworten darauf nur mit ‚Kein Zugriff‘ … Soll die Website die Seite dann trotzdem abrufen?“ Optionen: „Nein, dann nicht abrufen (Recommended)“ / „Ja, trotzdem abrufen“. **Antwort:** „Nein, dann nicht abrufen (Recommended)“. (Weiterleitungen der robots.txt sind keine Ablehnung und werden verfolgt – Fehlerbehebung, keine Nutzerentscheidung.)
+- **Q549** Korrekturen jetzt selbst umsetzen (Codex pausiert im Entwurfsordner)? Optionen: „Ja, Claude setzt um (Recommended)“ / „Nein, Codex soll es machen“. **Antwort:** „Ja, Claude setzt um (Recommended)“.
+
+## Q-Codex-Google-Voraussetzungen – 2026-12-05, 16:11 Europe/Berlin
+
+- Frage: „Darf ich die kostenlose, gepflegte Python-Bibliothek ‚cryptography‘ ergänzen? Sie wird benötigt, damit ausschließlich der geschützte Hintergrundlauf die verschlüsselten Google-Zugangsdaten öffnen kann. AGENTS.md, Abschnitt 2, verlangt dafür deine ausdrückliche Zustimmung.“ Optionen: „Ja, cryptography ergänzen (empfohlen)“ / „Nein, diesen Teil vorerst anhalten“. Empfehlung: ja, für die standardisierte RSA-OAEP-/AES-GCM-Entschlüsselung statt eigener Kryptografie. **Antwort ausstehend; noch keine Paketfreigabe.**
+- Frage: „Soll Jobradar wie geplant Termine aus allen deinen eigenen Google-Kalendern erkennen? Dafür ist zusätzlich das Leserecht ‚calendar.calendarlist.readonly‘ nötig, das die Liste deiner Kalender zugänglich macht.“ Optionen: „Alle eigenen Kalender; zusätzliches Leserecht erlauben (empfohlen)“ / „Nur den Hauptkalender; keine zusätzliche Berechtigung“. Empfehlung: alle eigenen Kalender, damit der freigegebene Funktionsumfang erhalten bleibt. **Antwort ausstehend; keine zusätzlichen Rechte angefordert.** Anlass: offizielle Dokumentation von CalendarList.list; die bisher festgelegten fünf Scopes erlauben diese Methode nicht.
+
+## Q-Codex-Findings-Fortsetzung – 2026-12-05
+
+- Nutzerauftrag im Wortlaut: „Setze alle Änerungen aus deinen Findings um und beginne anschließend mit dem nächsten Arbeitspaket“.
+- Einordnung: zusätzliche eigene Codefindings sind im vorherigen Sicherheitsdiff bereits umgesetzt und unabhängig geprüft; verbliebene Betriebs-/Kontopunkte werden jetzt abgeglichen. Bekannte Einzelentscheidungen Q296/Q541 bleiben erhalten; keine implizite Freigabe zur Kontolöschung, kostenpflichtigen Nutzung, Live-Datenbank oder Veröffentlichung.
+- Nächstes baubares freigegebenes Paket: Warteschlange Nr. 13, Phase 3 Gmail/Google Kalender. Nr. 15 Teil C bleibt hinter Halt B, Pendelpaket lokal gebaut/Halt live. Task 1 als lokale Grundlage vorgezogen (nächste freie Migration 038 statt alter Plannummer 022); Task 0/Google-Projekt/echte Schlüssel bleiben bei Claude/Nutzer. Persönliche Daten nicht zugänglich machen. Neue Abhängigkeit cryptography noch nicht freigegeben/installiert.
+
+## Q-Codex-Sicherheit-2026-12-05 – lokaler Gesamtauftrag
+
+- Nutzerauftrag im Wortlaut: „Ich möchte, dass du alle Sicherheitsprobleme aus Claudes Sicherheitsprüfung behebst und dann eine unabhängige Prüfung durchführst“.
+- Codex-Rückfrage: „Im Entwurfsordner liegen bereits ungespeicherte Änderungen, unter anderem an genau dem betroffenen Einrichtungs-Workflow. Arbeitet Claude dort noch, oder sind seine Änderungen für mich freigegeben?“ Optionen: „Claude ist fertig; Änderungen übernehmen“ / „Claude arbeitet noch“. Nutzerantwort im Wortlaut: „Claude ist fertig; Änderungen übernehmen“.
+- Codex-Rückfrage: „Node.js fehlt derzeit auf dem Rechner. Darf ich die zuvor verwendete Node.js-24-Laufzeit als lokale, portable Kopie wiederherstellen, damit ich Website und Erweiterung vollständig testen kann? Der Download kommt von nodejs.org; dafür werden keine Konten oder kostenpflichtigen Dienste verwendet.“ Optionen: „Ja, lokal wiederherstellen“ / „Nein, nur verfügbare Prüfungen nutzen“. Antwort noch offen; keine Installation daraus abgeleitet.
+- Umsetzung: `docs/plans/2026-12-05-sicherheitskorrekturen.md`; Q541 bleibt verbindlich. Keine neue Live-/Push-/Mergefreigabe.
+
+Nachtrag: Vor einer Antwort vorhandene Node-Laufzeit im installierten Playwright gefunden (v26.13.1). Download/Installation damit nicht erforderlich und nicht ausgeführt; die Frage ist gegenstandslos, keine Freigabe angenommen.
+
+## Q541–Q544 – 2026-12-05 ~10:05 Berlin (Claude, Folgen der Sicherheitsprüfung Dezember; Details nur im privaten Bericht)
+
+- **Q541** Pendel-Start (Migration 036, noch nicht live) nur für Admin-Konten erlauben, bis die Registrierung geschlossen ist? Optionen: „Nur Admins (Recommended)“ / „Alle Konten“.
+- **Q542** Ausfüllhilfe der Erweiterung: erst nach Klick „Jetzt ausfüllen“ ausfüllen und Dateien anhängen statt sofort beim Laden? Optionen: „Erst nach Klick (Recommended)“ / „Sofort wie bisher“.
+- **Q543** Automatische Firmen-Übernahme absichern (Prüfung aus `main` statt aus dem Zweig, Merge nur für den geprüften Stand)? Optionen: „Ja, absichern (Recommended)“ / „Später“.
+- **Q544** Dependabot-Vorschlag #33 (5 Action-Updates, geprüft) neu erstellen lassen, Test anpassen und nach grüner Prüfung übernehmen? Optionen: „Ja (Recommended)“ / „Später“.
+
+**Antworten im Wortlaut (Klick):** Q541 „Alle Konten“; Q542 „Erst nach Klick (Recommended)“; Q543 „Ja, absichern (Recommended)“; Q544 „Ja (Recommended)“. Umsetzung STATUS P70.
+
 ## Q539–Q540 – 2026-12-05 ~00:42/~00:48 Berlin (Claude, Veröffentlichung `entwurf-ui`; nachgetragen 05.12. ~09:10 aus dem Sitzungsprotokoll, weil die Sitzung danach am 5-Stunden-Limit abbrach)
 
 - **Q539** „Vorbereitung fertig: Klicktest grün, Verlauf bereinigt, keine privaten Namen oder E-Mails. Soll ich den Zweig „entwurf-ui“ jetzt auf GitHub hochladen und einen Änderungsvorschlag (Pull Request) nach „main“ anlegen? …“ Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“.

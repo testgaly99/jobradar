@@ -6,15 +6,25 @@
 
 **Architecture:** Die Website (Next.js, Vercel) macht nur den Google-Anmeldeschritt und verschließt das Refresh-Token mit einem öffentlichen Schlüssel; öffnen kann es nur `scraper/google_lauf.py`, das stündlich als Workflow im privaten Repo läuft (Code aus dem öffentlichen Repo). Google-Aufrufe über reines HTTP ohne Google-Bibliothek; Auswertung über das unveränderte `claude -p` (Haiku). „Anzeige offline“ und die Hand-Quellen-Erinnerung laufen im täglichen Lauf des öffentlichen Repos.
 
-**Tech Stack:** Next.js 16 / TypeScript (Web Crypto, `node --test`), Python 3 (`requests`, `cryptography` – neu, Task 2 begründet), pytest mit Attrappen, Supabase (Migration 022), GitHub Actions, Telegram-Bot aus 4f.
+**Tech Stack:** Next.js 16 / TypeScript (Web Crypto, `node --test`), Python 3 (`requests`, `cryptography` – neu, Task 2 begründet), pytest mit Attrappen, Supabase (Migration 038), GitHub Actions, Telegram-Bot aus 4f.
 
 **Spec:** `docs/superpowers/specs/2026-11-19-phase3-google-design.md` (Q138–Q156).
+
+## Baufortsetzung 05.12.2026 – Codex
+
+Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket beginnen. Nr. 13 lokal begonnen; keine neue Live-/Push-/Mergefreigabe. Task 0 bleibt für echte Projekt-/Schlüsseleinrichtung bei Claude/Nutzer. Aktueller Primärquellenabgleich und vorläufiger Datenschutztext in `docs/phasen-vorarbeit.md`; keine pauschale Google-/Anthropic-Verarbeitungsfreigabe.
+
+- Task 1: Schema 038 und sichere Offline-/künstliche SQL-Probe gebaut. `tests/test_rls.py` bleibt ausdrücklich ungelesen/unimportiert (Live-Zugang); stattdessen `tests/test_google_schema.py` und `tests/sql/google.sql`. Erste tatsächliche Rollen-/Besitzer-/Limit-/Kaskadenprobe samt zweimaliger Migration grün. Unabhängige Prüfung fand zusätzlich veränderliche Bewerbungsidentität und Mehrzeilen-Löschung; beide Gegenproben tatsächlich rot, anschließend korrigiert und unabhängig nachgeprüft; vollständige künstliche SQL-Probe erneut grün. Tokenminimum ebenfalls gegen TS-Ein-Byte-Format rot/grün korrigiert.
+- Sicherheitsabweichung: Browser erhalten nur eigene Leserechte auf servererzeugte Mails/Automatik/Briefings, kein allgemeines CRUD. Spätere Benutzeraktionen müssen eng validierte Serverpfade verwenden. Besitzer-FKs und Kandidatenprüfungen schützen auch Service-Schreibvorgänge.
+- Task 2: TypeScript `verschliesse` gebaut und unabhängig entschlüsselt; exakt RSA3072, frische AES256-GCM-Schlüssel/IVs, begrenzte Tokenlänge. **Nur TS-Teil fertig**, Python-/Sprachgrenzentests fehlen bis zur ausdrücklichen Paketfreigabe für `cryptography`. Keine Abhängigkeit installiert und keine produktiven Schlüssel erzeugt.
+- Offene Klickfragen: kostenlose `cryptography`-Bibliothek ergänzen; minimal zusätzlich `calendar.calendarlist.readonly` für alle eigenen Kalender oder Beschränkung auf Hauptkalender. Antworten ausstehend; die bisherige Scope-Liste gilt bis zur Entscheidung. Keine OAuth-/API-Berechtigung still erweitern.
+- Migration ist jetzt überall **038**, da alte Plannummer 022 nicht den inzwischen fortgeschrittenen Migrationsstand abbildet. Gesamtpaket/Task 11 bleiben offen; 038 jetzt nicht live einspielen.
 
 ## Global Constraints
 
 - **Zwei Admin-Konten (Q236/Q237, 2026-11-19):** `google_erlaubt(userId)` = `istAdmin` (Website) bzw. `owner_id in db.admin_ids()` (Lauf); jedes Admin-Konto verbindet sein **eigenes** Google-Konto (Token je `owner_id`); der stündliche Lauf geht über alle verbundenen Konten, Mails und Termine werden nur Bewerbungen desselben Kontos zugeordnet; Briefings und Status-Telegram an dessen `telegram_chat_id`. Beide Gmail-Adressen müssen in der Google Cloud Console als Testnutzer stehen. Test: Mail aus Postfach A ändert nie eine Bewerbung von Konto B.
 
-- **Nur Admin:** `google_erlaubt(userId)` = `istAdmin` (Website) bzw. `owner_id == db.admin_id()` (Lauf). Alle anderen Pfade so gebaut, dass später nur diese Funktion geändert wird.
+- **Nur Admin:** Die Zwei-Admin-Regel oben ist maßgeblich; kein überholter Einzel-Admin-Vergleich im Lauf. Spätere Freigaben nur über die zentrale Prüfung ändern.
 - **Scopes exakt:** `openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events.owned.readonly https://www.googleapis.com/auth/calendar.app.created`; `access_type=offline`, `prompt=consent`, PKCE (S256), `state` signiert im Cookie `google_state` (HttpOnly, Secure, SameSite=Lax, 10 Minuten).
 - **Token-Schutz (Q147):** Website hat nur `GOOGLE_TOKEN_PUBLIC_KEY` (SPKI, PEM); `GOOGLE_TOKEN_PRIVATE_KEY` (PKCS#8, PEM) nur als Secret im privaten Repo. Format des Chiffrats (Text, Base64url, durch `.` getrennt): `v1.<RSA-OAEP-SHA256(aes-key)>.<iv 12 Byte>.<AES-256-GCM(token)+tag>`. Access-Tokens werden nie gespeichert.
 - **Env:** Vercel `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_PUBLIC_KEY`, `GOOGLE_STATE_SECRET`; privates Repo `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_PRIVATE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`. Rücksprungadresse `<origin>/api/google/zurueck`, Origin nie im Code (aus der Anfrage bzw. `APP_URL`).
@@ -25,7 +35,7 @@
 - **Telegram-Texte exakt (Q152):** `Einladung von <Firma> (<Titel>) – <Datum> <Uhrzeit>: <APP_URL>/bewerbungen?id=<id>`; `Absage von <Firma> (<Titel>): <link>`; `Angebot von <Firma> (<Titel>): <link>`; `Morgen <HH:MM> Interview bei <Firma> (<Titel>) – Briefing öffnen: <APP_URL>/bewerbung/<id>/briefing/<interview_id>` (bzw. `Heute`, wenn am selben Tag); `In <h> Std. Interview bei <Firma> (<Titel>): <link>`; `Google neu verbinden: <APP_URL>/konto`; `Anzeige offline: <Firma> (<Titel>) seit <TT.MM.>: <link>`; `<Liste> fällig – Anleitung öffnen: <APP_URL>/konto`. Nie Mailtext, Personennamen oder CV.
 - **Logs:** nur Zahlen, z. B. `Google: 4 Mails, 2 zugeordnet, 1 Änderung, 1 Briefing`; nie Firmennamen, Betreffe, Adressen.
 - **Datenschutz:** `bewerbung_mails`, `google_verbindung`, `briefings` nicht im Backup; Export enthält Mails und Änderungen; Kontolöschung per `on delete cascade`.
-- **Migration nur als Datei:** `supabase/migrations/022_google.sql`, wiederholbar ausführbar.
+- **Migration nur als Datei:** `supabase/migrations/038_google.sql`, wiederholbar ausführbar.
 - **Codex:** kein echtes Google-Konto, kein echtes Token, keine Live-DB; nur Attrappen und künstliche Mails in Fixtures (`@example.com`, fiktive Firmen).
 
 ## Review Focus
@@ -43,10 +53,10 @@
 - [ ] Google API Services User Data Policy (Abschnitt „Limited Use“) im Wortlaut lesen; Absatz für die Datenschutzerklärung formulieren und in `docs/phasen-vorarbeit.md` ablegen (Task 9 übernimmt ihn wörtlich).
 - [ ] Klick-Anleitung „Google-Projekt für Gmail und Kalender“ für den Nutzer in die Checkliste und `docs/STATUS.md` (Projekt anlegen, Gmail API + Calendar API, Zustimmungsbildschirm External mit den Scopes aus den Global Constraints, **Publish app** → In production, OAuth-Client „Web“ mit Rücksprungadressen Vercel und `http://localhost:3002/api/google/zurueck`, Werte eintragen); Schlüsselpaar erzeugt Claude lokal mit `openssl` und gibt dem Nutzer die Eintragsorte an, nie im Chat.
 
-### Task 1: Migration 022
+### Task 1: Migration 038
 
 **Files:**
-- Create: `supabase/migrations/022_google.sql`
+- Create: `supabase/migrations/038_google.sql`
 - Modify: `tests/test_rls.py` (Marker `supabase`), `tests/test_sql_pruefung.py` falls dort statisch geprüft
 
 **Interfaces (verbindlich für alle Tasks):**
@@ -57,11 +67,11 @@
 - `automatik_aenderungen (id bigint generated always as identity pk, owner_id …, application_id uuid not null references applications on delete cascade, quelle text check (quelle in ('mail','kalender')), mail_id uuid references bewerbung_mails on delete set null, feld text not null check (feld in ('status','interview','naechster_schritt')), vorher jsonb, nachher jsonb not null, erstellt timestamptz default now(), rueckgaengig_am timestamptz)`.
 - `briefings (interview_id uuid pk references interviews on delete cascade, owner_id …, fragen jsonb not null, erstellt timestamptz default now())`; `briefing_gesendet (interview_id uuid references interviews on delete cascade, art text check (art in ('vortag','kurz')), primary key (interview_id, art))`.
 - `hand_quelle_gemeldet (liste_id text primary key, gemeldet_am date not null)`.
-- RLS: alle neuen Tabellen außer `google_verbindung` und `hand_quelle_gemeldet` `for all to authenticated using/with check (owner_id = auth.uid())`; Letztere nur Service-Schlüssel.
+- RLS/Rechte (Sicherheitskorrektur 05.12.): Browser nur eigene Mails/Änderungen/Briefings/Zustellmarken lesen; Schreiben ausschließlich Service und später gezielt validierte Serveraktionen. `google_verbindung` und `hand_quelle_gemeldet` nur Service; Status-RPC ohne Token für eigenen Admin. Besitzergrenzen auch über zusammengesetzte Fremdschlüssel absichern.
 
-- [ ] **Step 1: Test** `test_google_rls(users)`: B sieht keine Mails/Änderungen/Briefings von A; `google_verbindung` für A selbst nicht lesbar, `google_status()` liefert A seine Zeile ohne Token; Gast sieht nichts.
-- [ ] **Step 2:** SQL schreiben; `py -m pytest -q tests/test_sql_pruefung.py` grün.
-- [ ] **Step 3: Commit** — „3: Migration 022 Google“ + `Agent: Codex`.
+- [x] **Step 1: sichere Tests** in `tests/test_google_schema.py` und `tests/sql/google.sql`: tatsächliche künstliche Rollen-/Besitzer-/Service-/Grenzen-/Löschprüfung. B sieht keine Ausgaben von A; Token für A selbst unlesbar, bereinigter eigener Adminstatus, Gast ohne Zugriff. Live-Testdatei nicht lesen/importieren.
+- [x] **Step 2:** 038 gebaut; geschützte Offline-Suite sowie tatsächliche neue künstliche PostgreSQL-Instanz mit zweimal038 und SQL-Verhaltensprobe grün. Unabhängige Zusatzbefunde korrigiert; Einzelzahlen im Agentenprotokoll.
+- [ ] **Step 3: Commit** — „3: Migration 038 Google“ + `Agent: Codex`.
 
 ### Task 2: Token verschließen (TS) und öffnen (Python)
 
@@ -180,7 +190,7 @@
 - Aktion `mailZuordnen(mailId, applicationId)` (nur aus `kandidaten`), setzt `ausgewertet false`, damit der nächste Lauf auswertet.
 - Texte exakt: „Automatisch aus Mail vom <TT.MM.>: Status → <Status>“ / „… Interview am <TT.MM.> <HH:MM>“ / „… Nächster Schritt: <Text>“, Knopf „Rückgängig“, sonst „Inzwischen von dir geändert“; Abschnitt „Mails“ (neueste zuerst, aufklappbar, „In Gmail öffnen“ = `https://mail.google.com/mail/u/0/#all/<thread_id>`); „Mail zuordnen“; „Anzeige seit <TT.MM.> offline“ (Stelle `status 'geschlossen'`, Datum `zuletzt_gesehen`).
 - Briefing-Seite: Firma, Stelle, Termin, Teilnehmer, empfohlener CV (aus 6a, falls vorhanden), Verlauf (Runden, Ereignisse), Vorbereitungsfragen, eigene Fragen, Notizfeld der Runde.
-- Datenschutzerklärung: Abschnitt „Gmail und Google Kalender (nur Admin)“ mit Speicherort, Anthropic (USA, 30 Tage), Telegram (Firma/Stelle/Uhrzeit), nicht im Backup, Löschen; Limited-Use-Absatz aus Task 0 wörtlich; „Stand“ aktualisieren.
+- Datenschutzerklärung: Abschnitt „Gmail und Google Kalender (nur Admin)“ mit Speicherort, Anthropic (Consumer-Abo, reguläre Frist abhängig von Modellverbesserung; Safety-/Feedback-/Rechtsausnahmen gemäß aktuellem Quellenabgleich), Telegram (Firma/Stelle/Uhrzeit), nicht im Backup, Löschen; Limited-Use-Absatz aus Task 0 wörtlich; „Stand“ aktualisieren.
 
 - [ ] **Step 1: Tests:** `kannRueckgaengig` (Review Focus 4); Export enthält Spalten der Mails; Briefing-Seite für fremde Bewerbung → 404.
 - [ ] **Step 2–4:** FAIL → umsetzen → `npm test`, `npm run build` grün.
@@ -202,6 +212,6 @@
 
 ### Task 11: Doku und Halt
 
-- [ ] `docs/STATUS.md` (Nutzer-To-dos: Migration 022; Google-Projekt aus Task 0; Secrets; „Google verbinden“), `docs/agenten-protokoll.md`, README-Abschnitt „Gmail und Kalender“.
+- [ ] `docs/STATUS.md` (Nutzer-To-dos: Migration 038; Google-Projekt aus Task 0; Secrets; „Google verbinden“), `docs/agenten-protokoll.md`, README-Abschnitt „Gmail und Kalender“.
 - [ ] **Claude (privates Repo, nicht Codex):** `jobradar-privat/.github/workflows/google.yml` – `cron: "7 * * * *"`, `workflow_dispatch`; öffentliches Repo auschecken; Claude Code nur installieren, wenn `python -m scraper.google_lauf --braucht-claude` 1 liefert; Secrets aus den Global Constraints. `backup.yml`: `--exclude-table-data` für `public.bewerbung_mails`, `public.google_verbindung`, `public.briefings`.
-- [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 022 ein, erledigt To-dos 22 und 24, richtet das Google-Projekt ein und verbindet; Claude startet den Workflow einmal von Hand, prüft Zahlen im Log, eine Test-Mail von einer eigenen zweiten Adresse an eine künstliche Bewerbung (`firma_domains` = diese Adresse) und einen Test-Termin; Nutzer prüft Telegram und Kalender „Jobradar“.
+- [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 038 ein, erledigt To-dos 22 und 24, richtet das Google-Projekt ein und verbindet; Claude startet den Workflow einmal von Hand, prüft Zahlen im Log, eine Test-Mail von einer eigenen zweiten Adresse an eine künstliche Bewerbung (`firma_domains` = diese Adresse) und einen Test-Termin; Nutzer prüft Telegram und Kalender „Jobradar“.

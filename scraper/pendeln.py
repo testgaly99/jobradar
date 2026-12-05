@@ -19,6 +19,8 @@ from scraper.filter import deutsche_staedte
 
 FAHRPLAN_URL = 'https://download.gtfs.de/germany/nv_free/latest.zip'
 SUCHBUDGET_S = 20 * 60
+LAUFBUDGET_S = 30 * 60
+MAX_STARTS = 5
 _STANDORTFELDER = ('id', 'firma', 'stadt', 'adresse', 'lat', 'lon', 'quelle', 'quelle_url', 'gefunden_am')
 _STARTFELDER = ('owner_id', 'haltestelle_id', 'haltestelle_name', 'lat', 'lon', 'fussweg_min')
 
@@ -41,9 +43,9 @@ def _hash(wert):
                                     separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
-def _stopps(z):
+def _stopps(z, pruefe_budget=lambda: None):
     rows = []
-    for r in g._zeilen(z, 'stops.txt'):
+    for r in g._zeilen(z, 'stops.txt', pruefe_budget):
         punkt = s._koordinaten(r.get('stop_lat'), r.get('stop_lon'))
         # Nur echte Haltepunkte; Bahnhöfe (1), Eingänge (2) usw. haben keine Fahrten und würden Fußwege verfälschen.
         if r.get('location_type') in (None, '', '0') and punkt and r.get('stop_id') and r.get('stop_name'):
@@ -101,13 +103,13 @@ def _gruppen(stops, starts):
     return gruppen
 
 
-def _fahrten(z, gruppen, stops, dienste):
+def _fahrten(z, gruppen, stops, dienste, pruefe_budget=lambda: None):
     erlaubt = set().union(*(gruppe['halte'] for gruppe in gruppen)) if gruppen else set()
     if not erlaubt:
         return []
-    trips = {r['trip_id'] for r in g._zeilen(z, 'trips.txt') if r['service_id'] in dienste}
+    trips = {r['trip_id'] for r in g._zeilen(z, 'trips.txt', pruefe_budget) if r['service_id'] in dienste}
     fahrten = defaultdict(list)
-    for r in g._zeilen(z, 'stop_times.txt'):
+    for r in g._zeilen(z, 'stop_times.txt', pruefe_budget):
         if r['trip_id'] in trips and r['stop_id'] in erlaubt:
             an, ab = r['arrival_time'].strip(), r['departure_time'].strip()
             if an or ab:
@@ -143,14 +145,14 @@ def _passende_bueros(job, stadt, bueros):
     return [(z, False) for z in exakt] if exakt else ([(rows[0], True)] if rows else [])
 
 
-def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr):
+def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr, pruefe_budget):
     ende = uhr() + SUCHBUDGET_S
     offen, verschoben = set(), 0
     firmen = {z['name']: z for z in daten['firmen']}
     kandidaten = {}
     sichtbar = {(z['owner_id'], z['unternehmen']) for z in daten['sichtbarkeit']}
     for job in daten['jobs']:
-        if job.get('remote'):
+        if job.get('remote') or firmen.get(job['unternehmen'], {}).get('fuer_alle') is not True:
             continue
         for stadt in _staedte(job):
             mitte = zentren.get(s._stadt(stadt))
@@ -158,6 +160,7 @@ def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr):
                             if firmen.get(job['unternehmen'], {}).get('fuer_alle') is True or (start['owner_id'], job['unternehmen']) in sichtbar):
                 kandidaten.setdefault((job['unternehmen'], s._stadt(stadt)), (stadt, job, mitte))
     for z in list(daten['standorte']):
+        pruefe_budget()
         if z['quelle'] != 'hand' or s._koordinaten(z.get('lat'), z.get('lon')):
             continue
         pair = (z['firma'], s._stadt(z['stadt']))
@@ -188,6 +191,7 @@ def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr):
         def standort_suchen(self):
             return daten['suchen']
     for firma, stadt in s.faellige_suchen(Sicht(), [(s0['lat'], s0['lon']) for s0 in starts], heute):
+        pruefe_budget()
         pair = (firma, s._stadt(stadt))
         if uhr() >= ende:
             offen.add(pair)
@@ -212,10 +216,32 @@ def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr):
 
 def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr=time.monotonic, _daten=None):
     zahlen = {'regionen': 0, 'nutzer': 0, 'gerechnet': 0, 'unbekannt': 0, 'verschoben': 0}
+    ende = uhr() + LAUFBUDGET_S
+    def pruefe_budget():
+        if uhr() >= ende:
+            raise _BudgetErreicht()
+    try:
+        return _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget)
+    except _BudgetErreicht:
+        zahlen['zeitlimit'] = 1
+        zahlen['verschoben'] += 1
+        return zahlen
+
+
+class _BudgetErreicht(TimeoutError):
+    pass
+
+
+def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget):
     daten = db.pendel_daten() if _daten is None else _daten
     if daten is None:
         return zahlen
     starts = [z for z in daten['starts'] if s._koordinaten(z.get('lat'), z.get('lon')) and type(z.get('fussweg_min')) is int and 0 <= z['fussweg_min'] <= 60]
+    admins = {a['user_id'] for a in db.admin_ids()}
+    eigene = sorted((z for z in starts if z['owner_id'] in admins), key=lambda z: z['owner_id'])
+    andere = sorted((z for z in starts if z['owner_id'] not in admins), key=lambda z: z['owner_id'])
+    offset = heute.toordinal() % len(andere) if andere else 0
+    starts = (eigene + andere[offset:] + andere[:offset])[:MAX_STARTS]
     owners = {z['owner_id'] for z in starts}
     aktiv = {z['name'] for z in daten['firmen'] if z.get('aktiv') is True}
     sichtbare_firmen = {z['name'] for z in daten['firmen'] if z.get('fuer_alle') is True} | {
@@ -225,7 +251,7 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
     pfad = Path(fahrplan_zip)
     with zipfile.ZipFile(pfad) as z:
         feed = _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
-        stops = _stopps(z)
+        stops = _stopps(z, pruefe_budget)
         if not stops:
             raise ValueError('Leerer Fahrplan')
         merker = pfad.with_suffix(pfad.suffix + '.katalog')
@@ -237,19 +263,21 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
         if starts and not dienste:
             zahlen['fahrplan_ungueltig'] = 1
             return zahlen
-        fahrten = _fahrten(z, gruppen, stops, dienste)
+        fahrten = _fahrten(z, gruppen, stops, dienste, pruefe_budget)
     zahlen['regionen'], zahlen['nutzer'] = len(gruppen), len(starts)
     zentren = _zentren(stops, [stadt for j in daten['jobs'] for stadt in _staedte(j)])
     client = abruf or _Abruf()
-    offen, zahlen['verschoben'] = _standorte_finden(db, daten, zentren, starts, heute, finde, client, uhr)
+    offen, zahlen['verschoben'] = _standorte_finden(db, daten, zentren, starts, heute, finde, client, uhr, pruefe_budget)
     zahlen['suchfehler'] = max(0, len(offen) - zahlen['verschoben'])
     firmen = {z['name']: z for z in daten['firmen']}
     sichtbar = {(z['owner_id'], z['unternehmen']) for z in daten['sichtbarkeit']}
     alt = {(z['owner_id'], z['job_id']): z for z in daten['zeiten']}
     jobs = {z['id']: z for z in daten['jobs']}
     for gruppe in gruppen:
+        pruefe_budget()
         fp = _auszug(gruppe, fahrten, stops)
         for start in (s0 for s0 in starts if s0['owner_id'] in gruppe['owners']):
+            pruefe_budget()
             owner, updates, rechnungen, anstehend = start['owner_id'], [], {}, []
             erlaubt = [j for j in daten['jobs'] if not j.get('remote') and
                        (firmen.get(j['unternehmen'], {}).get('fuer_alle') is True or (owner, j['unternehmen']) in sichtbar)]
@@ -258,6 +286,7 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
             if weg:
                 db.loesche_pendelzeiten(owner, weg)
             for job in erlaubt:
+                pruefe_budget()
                 bueros = [z for z in daten['standorte'] if z['firma'] == job['unternehmen']]
                 signatur = _hash({'start': start, 'job': {k: job.get(k) for k in ('id', 'staedte', 'ort', 'arbeitsorte')},
                                   'buero': sorted(bueros, key=lambda z: z['id']), 'feed': feed, 'tag': tag.isoformat()})
@@ -279,7 +308,8 @@ def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr
             # Ein RAPTOR-Lauf je Start für alle benötigten Büros (die Abfahrtsschleife hängt nicht vom Ziel ab).
             ziele = {bid: ziel for bid, ziel in rechnungen.items() if ziel}
             rechnungen = {**dict.fromkeys(rechnungen), **(raptor.pendel_minuten_alle(
-                fp, start['haltestelle_id'], ziele, ab_s=6 * 3600 + start['fussweg_min'] * 60) if ziele else {})}
+                fp, start['haltestelle_id'], ziele, ab_s=6 * 3600 + start['fussweg_min'] * 60,
+                pruefe_budget=pruefe_budget) if ziele else {})}
             for job, signatur, vertagt, treffer in anstehend:
                 werte = []
                 for stadt, bid, ungefaehr in treffer:

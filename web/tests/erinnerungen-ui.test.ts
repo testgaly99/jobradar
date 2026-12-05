@@ -33,10 +33,9 @@ test("Nachfassen erledigt: setzt heute; fremde Bewerbung (RLS liefert nichts) ä
 });
 
 test("Mail mit Claude: Auftrag enthält Firma, Stelle, Datum und Anrede-Zeile, erfindet nichts", () => {
-  const url = nachfassAuftrag({ firma: "Prüffirma", stelle: "Datenanalyse", beworben_seit: "2026-11-04", kontakt: { name: "Erika Muster", anrede: "frau" } });
-  assert.ok(url.startsWith("https://claude.ai/new?q="));
-  const text = decodeURIComponent(url.slice("https://claude.ai/new?q=".length));
+  const text = nachfassAuftrag({ firma: "Prüffirma", stelle: "Datenanalyse", beworben_seit: "2026-11-04", kontakt: { name: "Erika Muster", anrede: "frau" } });
+  assert.ok(!text.startsWith("https://"));
   for (const teil of ["Prüffirma", "Datenanalyse", "04.11.2026", "Sehr geehrte Frau Muster", "erfinde nichts"]) assert.ok(text.includes(teil), teil);
-  const ohne = decodeURIComponent(nachfassAuftrag({ firma: "X", stelle: "", beworben_seit: null, kontakt: null }).split("q=")[1]);
+  const ohne = nachfassAuftrag({ firma: "X", stelle: "", beworben_seit: null, kontakt: null });
   assert.ok(ohne.includes("Sehr geehrte Damen und Herren"));
 });

@@ -27,7 +27,7 @@ def _index(fp: Fahrplan) -> dict:
     return idx
 
 
-def _abfahrt(fp, idx, start, d, bis_s, max_fahrten, lab):
+def _abfahrt(fp, idx, start, d, bis_s, max_fahrten, lab, pruefe_budget=lambda: None):
     """Eine Abfahrt `d` rechnen; `lab` bleibt über Abfahrten erhalten."""
     def besser(stop, zeit, k, neu):
         l = lab.get(stop)
@@ -48,6 +48,7 @@ def _abfahrt(fp, idx, start, d, bis_s, max_fahrten, lab):
     besser(start, d, 0, markiert)
     fuss(dict(markiert), 0, markiert)
     for runde in range(1, max_fahrten + 1):
+        pruefe_budget()
         einstieg: dict = {}  # Fahrt -> früheste Position, an der eingestiegen werden kann
         for stop, zeit in markiert.items():
             for i, pos in idx.get(stop, ()):
@@ -74,7 +75,7 @@ def fruehste_ankuenfte(fp: Fahrplan, start: str, ab_s: int, bis_s: int, max_umst
 
 
 def pendel_minuten_alle(fp: Fahrplan, start: str, ziele: dict, bis_s: int = 9 * 3600,
-                        ab_s: int = 6 * 3600, max_umstiege: int = 4) -> dict:
+                        ab_s: int = 6 * 3600, max_umstiege: int = 4, *, pruefe_budget=lambda: None) -> dict:
     """Wie `pendel_minuten`, aber für mehrere Ziele in einem Durchlauf.
 
     `ziele` = {schluessel: {stop_id: Fußweg zum Büro in Sekunden}}; Ergebnis
@@ -86,7 +87,8 @@ def pendel_minuten_alle(fp: Fahrplan, start: str, ziele: dict, bis_s: int = 9 * 
                         for i, pos in idx.get(nb, ()) if ab_s <= fp.fahrten[i][pos][2] - sek <= bis_s},
                        reverse=True)
     for ab in abfahrten:
-        _abfahrt(fp, idx, start, ab, bis_s, max_umstiege + 1, lab)
+        pruefe_budget()
+        _abfahrt(fp, idx, start, ab, bis_s, max_umstiege + 1, lab, pruefe_budget)
         for key, ziel_stops in ziele.items():
             for stop, fuss_s in ziel_stops.items():
                 for k, an in enumerate(lab.get(stop, ())):

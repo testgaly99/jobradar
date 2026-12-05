@@ -9,6 +9,7 @@ Fußzeit ist Luftlinie x 1,3 bei 4,5 km/h; transfers.txt wird nicht gelesen.
 import csv
 import io
 import math
+import time
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -18,6 +19,8 @@ from pathlib import Path
 from scraper.http import USER_AGENT
 
 MAX_ALTER_TAGE = 30
+MAX_DOWNLOAD_BYTES = 2 * 1024 ** 3
+MAX_ZEILE_ZEICHEN = 1024 * 1024
 UMSTIEG_M = 400  # Umsteige-Fußweg zwischen Haltestellen: höchstens 400 m Luftlinie
 UMWEG = 1.3  # Fußweg = Luftlinie x 1,3
 FUSS_M_S = 4.5 / 3.6  # 4,5 km/h
@@ -41,7 +44,7 @@ def luftlinie_m(a: tuple, b: tuple) -> float:
 SPERRE_TAGE = 7  # nach einem Fehlversuch frühestens nach 7 Tagen erneut laden
 
 
-def lade_fahrplan(ziel: Path, url: str, jetzt: date, opener=urllib.request.urlopen) -> Path | None:
+def lade_fahrplan(ziel: Path, url: str, jetzt: date, opener=urllib.request.urlopen, *, uhr=time.monotonic) -> Path | None:
     """Lädt den Fahrplan nur, wenn die Datei fehlt oder älter als 30 Tage ist.
 
     Bei Fehler (auch bei einer Antwort, die kein ZIP ist) bleibt die alte Datei erhalten
@@ -62,9 +65,19 @@ def lade_fahrplan(ziel: Path, url: str, jetzt: date, opener=urllib.request.urlop
     tmp = ziel.with_name(ziel.name + ".tmp")
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)  # erster Lauf: daten/gtfs/ fehlt noch
+        ende = uhr() + 300
         anfrage = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with opener(anfrage, timeout=300) as antwort, open(tmp, "wb") as f:
-            while block := antwort.read(1 << 20):
+            laenge = getattr(antwort, 'headers', {}).get('Content-Length')
+            if laenge is not None and (not laenge.isdecimal() or int(laenge) > MAX_DOWNLOAD_BYTES):
+                raise ValueError('Fahrplan-Download zu groß')
+            gelesen = 0
+            while block := antwort.read(min(1 << 20, MAX_DOWNLOAD_BYTES - gelesen + 1)):
+                if uhr() >= ende:
+                    raise TimeoutError('Zeitlimit beim Fahrplan-Download')
+                gelesen += len(block)
+                if gelesen > MAX_DOWNLOAD_BYTES:
+                    raise ValueError('Fahrplan-Download zu groß')
                 f.write(block)
         if not zipfile.is_zipfile(tmp):
             raise ValueError("Antwort ist kein ZIP")
@@ -80,13 +93,25 @@ def lade_fahrplan(ziel: Path, url: str, jetzt: date, opener=urllib.request.urlop
         return alt
 
 
-def _zeilen(z: zipfile.ZipFile, name: str):
+def _zeilen(z: zipfile.ZipFile, name: str, pruefe_budget=lambda: None):
     try:
         roh = z.open(name)
     except KeyError:
         return
     with io.TextIOWrapper(roh, encoding="utf-8-sig", newline="") as t:
-        yield from csv.DictReader(t)
+        def zeilen():
+            nr = 0
+            while True:
+                if nr % 1024 == 0:
+                    pruefe_budget()
+                zeile = t.readline(MAX_ZEILE_ZEICHEN + 1)
+                if len(zeile) > MAX_ZEILE_ZEICHEN:
+                    raise ValueError('GTFS-Zeile zu groß')
+                if not zeile:
+                    break
+                yield zeile
+                nr += 1
+        yield from csv.DictReader(zeilen())
 
 
 def _sekunden(zeit: str) -> int:

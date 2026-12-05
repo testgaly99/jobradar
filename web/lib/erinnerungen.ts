@@ -44,12 +44,12 @@ export async function nachfassErledigtMit(sb: SupabaseClient, id: string, heute:
   return data?.length ? { ok: true } : { fehler: "Bewerbung nicht gefunden oder schon erledigt." };
 }
 
-// „Mail mit Claude“ (Q218): öffnet das eigene claude.ai mit Firma, Stelle, Datum und Anrede; nichts erfinden.
+// „Mail mit Claude“ (Q218): Text für die Zwischenablage, nie persönliche Daten in einer Webadresse.
 export function nachfassAuftrag(o: { firma: string; stelle: string; beworben_seit: string | null; kontakt: { name: string | null; anrede: string | null } | null }): string {
   const datum = o.beworben_seit ? `${o.beworben_seit.slice(8, 10)}.${o.beworben_seit.slice(5, 7)}.${o.beworben_seit.slice(0, 4)}` : "unbekannt";
   const text = "Schreibe mir eine kurze, höfliche Nachfass-Mail auf Deutsch zu meiner Bewerbung. Frag freundlich nach dem Stand. " +
     "Bleib sachlich und erfinde nichts über mich oder die Firma.\n\n" +
     `Firma: ${o.firma || "unbekannt"}\nStelle: ${o.stelle || "unbekannt"}\nBeworben am: ${datum}\n` +
     `Anrede: ${anredeText(o.kontakt?.anrede ?? null, o.kontakt?.name ?? null)}`;
-  return `https://claude.ai/new?q=${encodeURIComponent(text)}`;
+  return text;
 }

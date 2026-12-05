@@ -1,5 +1,5 @@
 // Packt die Chrome-Erweiterung beim Build als ZIP für den Download auf der Konto-Seite (Q63).
-// Läuft als "prebuild"/"predev"; schreibt zusätzlich die Version nach lib/erweiterung-version.json.
+// Läuft explizit in "build"/"dev"; schreibt zusätzlich die Version nach lib/erweiterung-version.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

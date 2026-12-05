@@ -106,7 +106,8 @@ def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDAR
             pruefe_ziel(url, aufloesen)
         try:
             pruefe(a["link"] or "")
-            d = _lies(a["link"], hole, browser, pruefe)
+            with http.zielschutz(pruefe, gepinnt=True):
+                d = _lies(a["link"], hole, browser, pruefe)
             gliederung, text = d["gliederung"], d["text"]
             firma, titel = d["firma"], d["titel"]
             if frage_ft and not (a.get("firma") or firma):

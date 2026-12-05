@@ -1,6 +1,26 @@
 # Verbindliche Projektübergabe
 
-Zuletzt aktualisiert: **2026-12-05 ~09:15 (Europe/Berlin)**, letzter Agent: **Claude** (neue Sitzung nach Abbruch am 5-Stunden-Limit 05.12. 00:54). Zweig Hauptordner: `entwurf-ui` (= origin/entwurf-ui, veröffentlicht). `main` auf GitHub = 79a80af (a460dd4 Merge #35 + 2 Einrichtungs-Commits). Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze dieser Datei: 20.000 Zeichen (Regel CLAUDE.md/AGENTS.md, Q525).
+## ▶ AKTUELL – 2026-12-05 abends Europe/Berlin – Claude (Zweig `entwurf-ui`, HEAD 050c187 + lokaler Diff, nichts committet)
+
+**Codex-Arbeit 05.12. geprüft** (Prüfvermerk Agentenprotokoll, Befunde STATUS **P71**, Antworten **Q545–Q549**): alle Tests/SQL/Browser von Claude selbst grün; Urteil „ok mit Korrekturen“. **🛑 Codex arbeitet bis zur Freigabe nicht im Entwurfsordner (Claude baut, Q549).**
+**LÄUFT jetzt (Claude, lokal):** Korrekturen P71 (a)–(f). Neustart nach Abbruch: `git diff` gegen diesen Stand ansehen, P71-Liste abarbeiten, danach Python/Web/tsc/Erweiterung/SQL-Probe `.pruefung/google_pg_review.py`/Browser `pruefe.cjs --browser` erneut. Danach Klickfrage Veröffentlichung (Commits + PR). Nutzer spielt 032/033/036 erst nach Meldung „korrigierter Stand live“ ein (Q545: noch keine eingespielt).
+**Offen für Nr. 13 (Codex):** Antworten auf `Q-Codex-Google-Voraussetzungen` (cryptography, Kalenderlisten-Recht); vor Task 3 Scope-Langform/5er-Grenze in 038 klären (P71).
+
+## Stand – 2026-12-05, 16:25 Europe/Berlin – Codex
+
+**Arbeitsort `jobradar-entwurf`, Zweig `entwurf-ui`, HEAD 050c187 + lokaler Diff.** Claude ist laut Nutzer fertig; seine vorhandenen Änderungen sind zur Übernahme freigegeben. Nutzerauftrag jetzt: „Setze alle Änerungen aus deinen Findings um und beginne anschließend mit dem nächsten Arbeitspaket“. Sicherheitscode samt eigenen Zusatzbefunden lokal korrigiert und unabhängig geprüft; nächstes baubares freigegebenes Paket **Nr. 13 Google/Gmail** begonnen. Keine neuen Commits/Push/Merge/Live-Migration/echten Postfächer oder produktiven Schlüssel. Neue Details/Tests/Fehlversuche im neuesten `docs/agenten-protokoll.md`.
+
+**Sicherheit:** Maßnahmenmatrix `docs/plans/2026-12-05-sicherheitskorrekturen.md`, privater lokaler Bericht `.pruefung/sicherheitsnachpruefung-2026-12-05.md`. Zusätzlich tatsächlich **Dependabot-Warnungen und Sicherheitsupdate-Vorschläge beider bekannter Repos aktiviert und bestätigt**, derzeit keine offenen indexierten Abhängigkeitswarnungen. **Öffentlicher CodeQL-Standard aktiviert, erster Lauf erfolgreich, wöchentlich**; Warnungen vom veröffentlichten main unabhängig eingeordnet: echte SSRF bereits lokal korrigiert, übrige Produkt-/Testtreffer kontextuell unkritisch. Keine Warnungen geschlossen; keine Live-Behebung behaupten. main laut API noch ungeschützt, PR-Pflicht würde direkte nächtliche Daten-Commits betreffen. MFA, Token-/Backup-Schutz und vollständiger frischer Advisory-/Installationsscan weiter offen; Q296/Q541 unverändert.
+
+**Google-Grenze jetzt:** Task 1 **038** gebaut, tatsächlich zweimal samt Rollen-/Besitzer-/Service-/Grenzen-/Kaskadenprobe in frischem künstlichem PG16 geprüft. Unabhängige Zusatzbefunde (veränderliche Bewerbungsidentität, Mehrzeilen-Löschung) erst tatsächlich rot, dann behoben und nachgeprüft; weiterer Tokenformat-Minimumfehler ebenfalls rot/grün korrigiert. Task 2 **nur TS-Verschlüsselung** gebaut und unabhängig mit zweiter Crypto-Implementierung entschlüsselt; exakt RSA3072/AES256-GCM. Geschützte Gesamtsuiten/Typprüfung und abschließende gezielte Prüfungen grün; eigene Testdienste beendet. Python-Entschlüsselung/Sprachgrenze, OAuth/API/UI/Workflow noch nicht gebaut.
+
+**Zwei Klickfragen gestellt, bisher unbeantwortet:** `cryptography` kostenlos ergänzen (AGENTS.md Abschnitt 2 verlangt ausdrückliche Paketfreigabe); zusätzlich `calendar.calendarlist.readonly` für alle eigenen Kalender oder Beschränkung auf Hauptkalender. Empfehlung ist keine Zustimmung. Keine Pakete installiert oder Google-Rechte erweitert. Task 0/echtes Google-Projekt und produktive Schlüssel bleiben Claude/Nutzer. Aktueller Quellenabgleich in `docs/phasen-vorarbeit.md`: Consumer-Abo-Aufbewahrung mit Ausnahmen, Google-/Anthropic-Weitergabe vor Live nicht abschließend freigegeben. **038 jetzt nicht live einspielen**, Gesamtpaket fehlt.
+
+**Nächste Aktion:** Antworten aus `Q-Codex-Google-Voraussetzungen` übernehmen; nur bei Paketfreigabe Task 2 Python samt TS↔Python-Tests und geprüfter Abhängigkeit fertigstellen; Scope-Entscheidung vor OAuth/API konsistent in Plan/Schema/Tests übernehmen. Keine neue Startfrage für Nr. 13. Veröffentlichung/Sicherheitsmigrationen weiterhin eigene Klickfreigabe und Claude-Live-Standabgleich; Linksammlung Teil C bleibt hinter Halt B. Neue Google-Quellen ungestagt und daher noch nicht in der git-ls-files-Codekarte; direkt geprüft. Details dort nicht als vollständige aktualisierte Karte ausgeben.
+
+Die folgenden Claude-Blöcke sind historische Übergaben. Offene Haltepunkte bleiben erhalten; ihr damaliger Implementierungs-/Remote-Stand ist kein neuer Nachweis. Die ältere Anweisung „kein anderes Paket beginnen“ ist durch den aktuellen ausdrücklichen Nutzerauftrag ersetzt. Abgeschlossene Zwischenstände wortgleich im Archiv abgeglichen. Die weiche HANDOFF-Grenze bleibt zugunsten offener Übergaben überschritten.
+
+**Abschlussprüfung:** Diff-/Schlüsselmusterprüfung grün, eigene Prüfports frei. Letzte Tokenformat-Korrektur ebenfalls unabhängig bestätigt. Keine weiteren laufenden eigenen Testdienste oder Dateiänderungen durch Helfer. Alle aktuellen Nachweise und Grenzen im Protokoll 16:24.
 
 ## ▶ STAND 05.12. ~09:15 Berlin (Claude) – ZUERST LESEN
 
@@ -9,6 +29,7 @@ Zuletzt aktualisiert: **2026-12-05 ~09:15 (Europe/Berlin)**, letzter Agent: **Cl
 1. **Nutzer-To-do jetzt fällig:** Migrationen 031/032/033/036 laut Checkliste Aufgabe 56 / STATUS To-do 65 (Anleitung dort). Danach Claude: Live-Prüfungen (11b/11c, Phase 5 mit Wegwerf-Konto, Pendel Task 6 nach Haltestelle), privaten `pendelzeiten.yml` committen (eigene Klickfrage), Groq-Probe v3 (P67, Klick-OK).
 2. **Neu (P68):** Codeprüfung startet bei Bot-PRs keine Jobs (#36 „failure“, #37 „action_required“). Ursache klären; #37 Ranglisten-PR prüfen (Codeprüfung per `workflow_dispatch` auf dem Zweig, Diff `data/`), Merge nur nach Klick-OK.
 3. Täglicher Lauf 47481209010 (Start 05.12. 04:56 UTC) lief 08:00 UTC noch → danach P56/P57 prüfen (Befehle Abschnitt 2). Einrichtung 47431805748 ✅ grün (4h45m), PR #36 automatisch übernommen. Ranglisten-Lauf 47443358939 ✅ grün → PR #37.
+5. ✅ **Monatliche Sicherheitsprüfung Dezember fertig** (05.12. ~10:00): Bericht privat `jobradar-privat/docs-privat/sicherheitspruefung-2026-12-05.md` (lokal committet, privat NICHT gepusht; vor Push `git pull --rebase`). 0 kritisch/hoch, 3 mittel (Einrichtung prüft sich selbst; Erweiterung füllt ohne Klick; Pendel-Start für alle Konten), 11 niedrig; alle mittleren von Claude im Code bestätigt. Folgefragen Q541–Q544 (Antworten im Fragenprotokoll). 🛑 Hinweis an Nutzer: 032/033/036 erst nach Q541 einspielen (031 jederzeit).
 4. Lokal: `git fetch` in `jobradar-entwurf` scheitert („Permission denied“ auf `jobradar/.git/objects`) → GitHub-Stand per `gh api` lesen; globale Git-Einstellung nicht ändern.
 
 ## ▶ ÄLTERER STAND (vor Veröffentlichung) / NACH /clear ZUERST (05.12. ~00:15 Berlin, Claude)
@@ -26,11 +47,15 @@ Uncommittet: privat `jobradar-privat/.github/workflows/pendelzeiten.yml` (untrac
 
 ## 1. The Goal
 
+**Jetzt maßgeblich:** Sicherheitskorrekturen samt unabhängiger Prüfung lokal abgeschlossen, Dependabot und öffentlicher CodeQL tatsächlich aktiviert. Folgeauftrag beginnt Nr. 13; Task 1 und TS-Teil von Task 2 fertig, weitere Schritte an ausdrücklich gestellte Paket-/Scope-Entscheidungen gebunden. Grenzen/Abnahme/Nächstes oben. Die nachfolgenden ursprünglichen Paketziele sind historisch, offene Halte-Punkte bleiben.
+
 Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewerbungs-Tracker); Anforderungen in `CLAUDE.md`. **Aktueller Auftrag:** Nutzer 04.12. ~22:50 „Codex wird heute nicht mehr daran arbeiten. Kannst du seine Arbeit einfach fortführen?“ → Claude führt die Pendelzeit-Anbindung (Q523, Plan `docs/superpowers/plans/2026-11-19-pendelzeit.md` Tasks 4–6, Warteschlange Nr. 12a) lokal zu Ende; Nutzer 05.12.: „Arbeite weiter am nächsten Arbeitspaket“, „parallel abarbeiten ohne die Qualität zu beeinträchtigen“.
 
 **Grenzen (gelten weiter):** kein Push/Merge ohne Klick-OK (Q449: danach merged Claude selbst mit `gh`); Migration 036 NICHT live; kein echter Lauf/Abruf vom Nutzer-PC; private Standortdaten und Listennamen/-inhalte nur im privaten Repo `jobradar-privat` (nie in öffentlichem Repo, HANDOFF, STATUS, Commit-Texten); Fragen immer als Klickfrage, einzeln; keine `.env`-Dateien öffnen. **Fertig heißt:** Code + Tests + Doku, Prüfungen belegt, Ungeprüftes offen benannt.
 
 ## 2. Where We Are Right Now
+
+**Aktuell:** Sicherheitsmaßnahmen und Google-Grundlage samt tatsächlichen Tests/Restgrenzen oben. Keine weitere offene lokale Implementierung aus den Sicherheits-Codefindings; Betriebs-/Veröffentlichungsgrenzen bleiben. Die folgenden Paketstände stammen aus älterer Claude-Übergabe und sind nicht neu live abgeglichen.
 
 **Pendelzeit-Anbindung** (Worktree `.pruefung/wt-pendel-anbindung`, Zweig `pendel-anbindung-codex`, HEAD aad109c):
 - ✅ Grundlagen d6554b5/da05375/248fd37, Task 4 ff92698, Task 5 e9b255f, Task 6 577f881, Merge entwurf-ui 7843778, aria-label 828c6a2, Klicktest-Fix aad109c (Pendel-Attrappe `web/scripts/offline/pendeln.cjs` antwortete für alle Modi auf die 033-Tabellen und verdeckte die Phase-5-Attrappe).
@@ -68,6 +93,10 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 ## 3. Files Being Worked On
 
+Google neu: `supabase/migrations/038_google.sql`, `tests/test_google_schema.py`, `tests/sql/google.sql`, `web/lib/google-token.ts`, `web/tests/google-token.test.ts`; bisher ungestagt. Doku: Google-Plan, Warteschlange, `docs/phasen-vorarbeit.md`, STATUS/Entscheidungen/Fragen/Protokoll, SQL-README. Nächste noch fehlende Dateien Task 2: `scraper/google_token.py`, `tests/test_google_token.py`, sicherer künstlicher Sprachgrenzentest; neue Abhängigkeit erst nach Antwort. Keine gleichzeitigen Helfer-Edits mehr.
+
+Sicherheitsauftrag: Workflows, Erweiterung, Python-HTTP/KI/Pendeln/GTFS, Website-Exporte/Clipboard/HTTP/Schutzheader sowie Migrationen 032/033/036 und neue 037. Vollständige genaue Dateiliste im Agentenprotokoll 05.12. 15:47; keine gemeinsamen Helfer-Dateien gleichzeitig editiert. Lokale ignorierte Protokolle `.pruefung/security-*.log`, SQL-Einstieg `.pruefung/security_pg_review.py`; neue Versionsdateien/Unterlagen nicht in die öffentliche Doku übernommen.
+
 | Pfad | Zweck / Stand |
 |---|---|
 | `.pruefung/wt-pendel-anbindung/` (Worktree) | Integration Pendelzeit; Git dort nur `git -C <pfad> -c safe.directory=* …` (Ordner gehört CodexSandboxOffline; globale Git-Einstellung NICHT ändern) |
@@ -80,12 +109,20 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 ## 4. What Changed (Entscheidungen)
 
+- Neuer Folgeauftrag ersetzt bisherigen Paketstopp. Dependabot beider bekannter Repos und kostenloser öffentlicher CodeQL tatsächlich aktiviert. Google-038 Browser nur eigene Serverergebnisse lesen; Besitzer-FKs, Kandidatenprüfung, unveränderliche Bewerbungsidentität und vollständige Mehrzeilen-/Kontokaskaden. Exakt RSA3072 und zum Ein-Byte-Klartext passendes Tokenminimum. Keine stillen neuen Google-Rechte oder Pakete.
+
+- Sicherheitsauftrag: Q541/Q296 erhalten; Verbrauch begrenzen statt Konten sperren. Persönliche Texte nur per Clipboard; native Erweiterungsbestätigung gegen getarnte echte Klicks. Firmenbündel statt Querfirmen-KI-Einfluss bei gleichem Anfragebudget. 036 inlinefähig mit unveränderter Eingabe-Exception, 037 schützt Alt-Rechte und neue CV-Schreibvorgänge ohne Löschen alter Daten. Vollständige Matrix/Begründung im Plan und ENTSCHEIDUNGEN.
+
 - Aufgeklappte Firmen nutzen Claudes `ladeAbfrageOpt` statt Codex' Inline-Version (jeder Fehler = aus). Auswahllisten mit `aria-label` (Hausmuster `briefkopf.tsx`).
 - Pendel-Attrappe auf `pendel-*`-Modi beschränkt (Ursache bestätigt durch Code: `antworten.cjs` fragt `pendeln.bearbeiten` zuerst).
 - Q511: Transitous verworfen, eigene DELFI+RAPTOR-Rechnung. Nominatim im regelmäßigen Lauf höchstens 4/min (Nutzungsregeln; Plan-Angabe 1/s überholt).
 - Q524/Q525 (05.12.): HANDOFF auf aktuellen Stand verschlankt, alte Fassung wortgleich archiviert; weiche Grenze 20.000 Zeichen, Vollständigkeit geht vor.
 
 ## 5. What Was Tried and Failed (nicht wiederholen)
+
+- Google-Gegenproben tatsächlich rot: Bewerbungs-ID-Wechsel umging UUID-Arrayreferenz; erster Cleanup scheiterte bei Mehrzeilen-DELETE; SQL-Minimum 24 statt korrekt 23 Base64url-Zeichen. Nun generelle tatsächliche Identitätsänderung verboten (kein snapshotabhängiges EXISTS), gesamte noch existierende Kandidatenmenge und Owner-FKs verwenden. RSA ≥3072 war für größere Schlüssel zu weit; Format verlangt exakt3072. GH im Sandboxprozess nicht angemeldet, eng begrenzter externer CLI-Aufruf funktioniert ohne Werte zu lesen. Git `core.excludesFile=NUL` scheitert unter vorhandenem Windows-Git; nur prozesslokal leere Exclude-Option oder weglassen, nie globale Konfiguration ändern.
+
+- Sicherheit: Windows-PGstart mit `capture_output` kann wegen geerbter Pipehandles hängen; Ausgaben direkt in Datei, nur eindeutig eigenen künstlichen Cluster stoppen. Bestehende SQL-Proben erwarten leeres Schema: vor separater Lastfixture ausführen. Inline-SQL-Eingabevalidierung nicht still in leere Ausgabe ändern; eigene stabile Prüfung erhält die Exception. Eine naive HTTPS-Response im asynchronen Callback kann ungefangen werfen; Callbackfehler abfangen und Antwort schließen. Details/Nachweise im Agentenprotokoll.
 
 - Codex-Browserlauf: `get_by_label("Start-Haltestelle", exact=True)` fand Select nicht (Optionstexte zählen zum Label) → aria-label. Phase-5-Fall „ohne 033“ rot durch Pendel-Attrappe → behoben.
 - `pruefe.cjs` ohne `--browser` baut nur, Klicktests laufen nicht → immer `--browser --python C:/Users/markg/AppData/Local/Programs/Python/Python312/python.exe` (~15 min, PC wach halten; Standby bricht mit `ERR_NETWORK_IO_SUSPENDED` ab).
@@ -95,6 +132,8 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 - Weitere frühere Fehlversuche (Graphify, Modern Web Guidance, Erweiterung 11a): `docs/handoff-archiv.md` Abschnitt 5.
 
 ## 6. What Comes Next
+
+**Vorrang vor der alten Liste:** Zwei gestellte Antworten abwarten, dann Nr. 13 Task 2 vollständig fertigstellen und Scope-Entscheidung vor OAuth/API übernehmen. Task 0/Google-Projekt/Live-Mailweitergabe weiterhin Claude/Nutzer. Parallel bleibt Sicherheitsdiff lokal unveröffentlicht: gesonderte Klickfreigabe, Backup-/Live-Standabgleich, korrigierte noch nicht eingespielte Migrationen und neue 037, Erweiterung aktualisieren. Dependabot/öffentlicher CodeQL erledigt; main-/MFA-/Token-/Backup-Schutz weiter offen. Keine Live-Sicherheit aus lokalen Tests ableiten. Folgende frühere Paketliste nur als offene historische Übergaben behandeln, erledigte Übernahmen nicht wiederholen.
 
 1. **Sonnet-Helfer-Bericht lesen**, Commits und Testzahlen selbst nachprüfen (Python-Suite, `npm test`, tsc; Browserlauf erneut, da Website-Dateien geändert). Danach EINE Nachprüfung der Korrekturen (Paket ab aad109c), Befunde M6/M8 als STATUS-Notizen.
 2. (erledigt: Workflow-Prüfung + Korrektur, M4-Frage beantwortet)

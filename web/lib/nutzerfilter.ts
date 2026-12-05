@@ -106,24 +106,34 @@ export async function abschlussSetzenMit(sb: SupabaseClient, owner: string, stuf
   return meldung((await sb.from("such_einstellung").upsert({ owner_id: owner, abschluss: n }, { onConflict: "owner_id" })).error, "");
 }
 
-// ---------- Export (JSON wie /export/bewerben): die vier Tabellen des Kontos ----------
+// ---------- Export (JSON wie /export/bewerben): Filter, Pendeln und Erinnerungen des Kontos ----------
 export async function nutzerfilterExportMit(sb: SupabaseClient, owner: string): Promise<Response> {
   const kopf = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
   if (!owner) return new Response("Nicht angemeldet", { status: 401, headers: kopf });
   try {
+    const fehlen = new Set<string>();
     const lies = async (t: string, spalten: string, ordnung: string) => {
-      const r = await sb.from(t).select(spalten).eq("owner_id", owner).order(ordnung).range(0, 999);
-      if (r.error) throw r.error;
-      return r.data as unknown[];
+      const zeilen: unknown[] = [];
+      for (let von = 0; ; von += 1000) {
+        const r = await sb.from(t).select(spalten).eq("owner_id", owner).order(ordnung).range(von, von + 999);
+        if (r.error) {
+          if (neueSpaltenFehlen(r.error.code)) { fehlen.add(t); return []; }
+          throw r.error;
+        }
+        zeilen.push(...r.data ?? []);
+        if ((r.data?.length ?? 0) < 1000) return zeilen;
+      }
     };
-    const [sperrliste, synonymgruppen, suchen, abschluss] = await Promise.all([
+    const [sperrliste, synonymgruppen, suchen, abschluss, pendel_start, pendelzeiten, erinnerung_einstellungen] = await Promise.all([
       lies("sperrliste", "unternehmen,erstellt_am", "unternehmen"), lies("synonymgruppen", "begriffe", "id"),
       lies("suchen", "name,adresse,erstellt", "id"), lies("such_einstellung", "abschluss", "owner_id"),
+      lies("pendel_start", "haltestelle_id,haltestelle_name,lat,lon,fussweg_min", "owner_id"),
+      lies("pendelzeiten", "job_id,minuten,umstiege,standort_id,ungefaehr,berechnet_am,stadt,eingaben_hash", "job_id"),
+      lies("erinnerung_einstellungen", "nachfass_an,nachfass_tage", "owner_id"),
     ]);
-    return new Response(JSON.stringify({ sperrliste, synonymgruppen, suchen, abschluss }, null, 2), { headers: { ...kopf, "Content-Disposition": `attachment; filename="jobradar-filter-${new Date().toISOString().slice(0, 10)}.json"` } });
+    const hinweis = fehlen.size ? `Noch nicht eingerichtet (Migration 032/033/036): ${[...fehlen].sort().join(", ")}.` : undefined;
+    return new Response(JSON.stringify({ sperrliste, synonymgruppen, suchen, abschluss, pendel_start, pendelzeiten, erinnerung_einstellungen, hinweis }, null, 2), { headers: { ...kopf, "Content-Disposition": `attachment; filename="jobradar-filter-${new Date().toISOString().slice(0, 10)}.json"` } });
   } catch (e) {
-    // Migration 033 fehlt: nichts zu exportieren, kein Fehler
-    if (neueSpaltenFehlen((e as Fehler)?.code)) return new Response(JSON.stringify({ sperrliste: [], synonymgruppen: [], suchen: [], abschluss: [], hinweis: OHNE_033 }, null, 2), { headers: kopf });
     return new Response("Export fehlgeschlagen", { status: 500, headers: kopf });
   }
 }

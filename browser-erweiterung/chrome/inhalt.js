@@ -55,7 +55,7 @@
       });return;
     }
     if(hallo?.rolle!=='ziel'||!hallo.paket)return;
-    let paket=hallo.paket,laeuft=false,ende=false,timer,gefuellt=0,erkannt=false,geste=null,letztesSubmit=null;
+    let paket=hallo.paket,laeuft=false,ende=false,timer,gefuellt=0,erkannt=false,geste=null,letztesSubmit=null,profilSeite=null;
     const gefuelltFelder=new WeakSet(),hinweise=new Set();
     const host=document.createElement('aside');host.id='jobradar-ausfuellhilfe';
     Object.assign(host.style,{position:'fixed',right:'12px',bottom:'12px',zIndex:'2147483647',maxWidth:'calc(100vw - 24px)'});
@@ -68,14 +68,22 @@
     const melden=(ereignis,daten={})=>sende({art:'HELFER_MELDUNG',ereignis,daten});
     const rueck=knopf('Rückgängig',async()=>{await melden('rueckgaengig');notiz.textContent='Wieder als gemerkt gespeichert.';rueck.hidden=true;erkannt=false;});rueck.hidden=true;
     knopf('Abgeschickt → als beworben markieren',async()=>{await melden('abgeschickt');notiz.textContent='Als beworben gespeichert.';});
+    function freigeben(dateien){
+      const seite=location.href,u=new URL(seite);
+      const daten=dateien?'Ausgewählte Lebensläufe (CV), Anschreiben und Anlagen anhängen? Die Seite kann Dateien dabei sofort hochladen.':'Profilwerte wie Name, Anschrift, E-Mail, Telefon und Gehaltswunsch ausfüllen? Die Seite kann diese Werte sofort lesen.';
+      // Der Seitencode kann unseren sichtbaren Knopf verändern; der native Dialog läuft in der isolierten Erweiterungswelt.
+      if(window.confirm(`Jobradar: ${daten}\n\nZiel: ${u.host}${u.pathname}`)&&seite===location.href)return pruefen(dateien?{dateien:true}:{fuellen:true});
+    }
+    knopf('Jetzt ausfüllen',()=>freigeben(false));
+    knopf('Dateien anhängen',()=>freigeben(true));
     knopf('Felder erneut prüfen',()=>{hinweise.clear();return pruefen();});
     knopf('Ausfüllhilfe beenden',async()=>{await melden('stop');beenden();});box.append(konto);
     function beenden(){ende=true;clearTimeout(timer);observer.disconnect();document.removeEventListener('click',geklickt,true);document.removeEventListener('submit',abgesendet,true);document.removeEventListener('keydown',taste,true);host.remove();}
     function kontoFrage(){
       if(konto.childNodes.length){if(paket.submitArt==='konto'&&!paket.konto)konto.querySelector('p').textContent='Konto angelegt?';return;}
-      const text=document.createElement('p');text.textContent=paket.konto?`Konto vorhanden (${paket.konto.email}, seit ${paket.konto.angelegt_am}) – Chrome füllt dein Passwort`:paket.submitArt==='konto'?'Konto angelegt?':'Hast du hier ein Konto?';konto.append(text);
+      const text=document.createElement('p');text.textContent=paket.konto?'Konto vorhanden – Chrome füllt dein Passwort':paket.submitArt==='konto'?'Konto angelegt?':'Hast du hier ein Konto?';konto.append(text);
       if(paket.konto)return;
-      const email=document.createElement('input');email.type='email';email.value=paket.profil.email||'';email.setAttribute('aria-label','E-Mail für Konto-Merker');konto.append(email);
+      const email=document.createElement('input');email.type='email';email.value=profilSeite===location.href?paket.profil.email||'':'';email.setAttribute('aria-label','E-Mail für Konto-Merker');konto.append(email);
       const ja=document.createElement('button');ja.type='button';ja.textContent='Ja, merken';ja.addEventListener('click',async e=>{if(!e.isTrusted)return;ja.disabled=true;try{await melden('konto',{email:email.value.trim()});text.textContent='Konto-Merker gespeichert.';}catch(err){notiz.textContent=err.message;}finally{ja.disabled=false;}});konto.append(ja);
       const nein=document.createElement('button');nein.type='button';nein.textContent='Nein, registrieren';nein.addEventListener('click',()=>{text.textContent='Bitte den Registrieren-Link der Karriereseite selbst wählen. Passwort und Einwilligungen trägst du selbst ein.';});konto.append(nein);
     }
@@ -87,17 +95,23 @@
       }
       return new File(teile,name,{type:typ});
     }
-    async function pruefen(){
+    async function pruefen({fuellen=false,dateien=false}={}){
       if(laeuft||ende)return;laeuft=true;
+      const seite=location.href;
       try{
         const r=await sende({art:'HELFER_PAKET'});if(!r?.paket){beenden();return;}paket=r.paket;
+        if(seite!==location.href)return;
+        if(profilSeite!==null&&profilSeite!==seite){profilSeite=null;konto.replaceChildren();}
+        if(fuellen){profilSeite=seite;konto.replaceChildren();}
         if(document.querySelector('script[src*="smartrecruiters.com"],script[src*="myworkdayjobs.com"],iframe[src*="smartrecruiters.com"],iframe[src*="myworkdayjobs.com"]')){notiz.textContent='Ausfüllhilfe für dieses System noch nicht freigegeben.';return;}
         const liste=[...document.querySelectorAll('input,select,textarea')].filter(e=>sichtbar(e)&&formular(e));
         const reserviert=new Set(liste.filter(e=>e.type==='file').map(dateiArt).filter(a=>a&&a!=='alle'&&a!=='sonstiges'));
         const haus=liste.some(e=>art(e)==='hausnummer'),adresse=(paket.profil.strasse||'').match(/^(.*?)\s+(\d+\S*)$/);
         for(const e of liste){
+          if(ende||seite!==location.href)return;
           if(['password','hidden','checkbox','radio','submit','button','reset','image'].includes(e.type))continue;
           if(e.type==='file'){
+            if(!dateien)continue;
             if(e.files.length)continue;
             const a=dateiArt(e);if(!a)continue;
             let ds=paket.dateien.map((d,index)=>({...d,index})).filter(d=>a==='alle'?!reserviert.has(d.art):a==='sonstiges'?['zeugnis','zertifikat','sonstiges'].includes(d.art)&&!reserviert.has(d.art):d.art===a);
@@ -106,9 +120,11 @@
             if(!ds.length)continue;
             try{const transfer=new DataTransfer();for(const d of ds){const f=await holeDatei(d.index),accept=e.accept.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
                 if(accept.length&&!accept.some(s=>s.startsWith('.')?f.name.toLowerCase().endsWith(s):s.endsWith('/*')?f.type.startsWith(s.slice(0,-1)):s===f.type))throw Error('Dateiformat passt nicht zum Upload-Feld. Bitte manuell prüfen.');transfer.items.add(f);}
+              if(ende||seite!==location.href||!e.isConnected)continue;
               e.files=transfer.files;
             }catch(err){hinweise.add(err.message);continue;}
           }else{
+            if(!fuellen)continue;
             if(String(e.value).trim()||e.getAttribute('role')==='combobox')continue;
             const a=art(e);let wert=a==='name'?[paket.profil.vorname,paket.profil.nachname].filter(Boolean).join(' '):a==='hausnummer'?(adresse?.[2]||''):a==='strasse'&&haus?(adresse?.[1]||''):paket.profil[a];
             if(!a||wert==null||wert==='')continue;wert=String(wert);
@@ -119,7 +135,7 @@
           if(!gefuelltFelder.has(e)){gefuelltFelder.add(e);gefuellt++;}e.classList.add('jobradar-gefuellt');e.classList.remove('jobradar-pflicht-leer');e.style.outline='2px solid #18734a';
         }
         let leer=0;for(const e of liste)if(e.required&&(e.type==='checkbox'?!e.checked:e.type==='file'?!e.files.length:!String(e.value).trim())){leer++;e.classList.add('jobradar-pflicht-leer');if(!gefuelltFelder.has(e))e.style.outline='2px solid #b66a00';}else e.classList.remove('jobradar-pflicht-leer');
-        status.textContent=`Jobradar hat ${gefuellt} Felder ausgefüllt · ${leer} Pflichtfelder leer · Bitte prüfen und selbst absenden`;
+        status.textContent=`Jobradar hat ${gefuellt} Felder ausgefüllt · ${leer} Pflichtfelder leer · Ausfüllen und Dateien jeweils per Klick freigeben, dann prüfen und selbst absenden`;
         if(hinweise.size)notiz.textContent=[...hinweise].join(' ');
         if(liste.some(e=>e.type==='password')||paket.konto||paket.submitArt==='konto')kontoFrage();
         if(!erkannt&&paket.submitArt==='bewerbung'&&paket.submitBis>=Date.now()&&!(paket.submitVorherDanke&&paket.submitVorherUrl===location.href.split('#')[0])&&danke()){

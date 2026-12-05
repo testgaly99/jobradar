@@ -43,6 +43,8 @@ class DB:
         self.zeiten, self.katalog, self.gesucht, self.weg = [], [], [], []
     def pendel_daten(self):
         return deepcopy(self.daten)
+    def admin_ids(self):
+        return [{'user_id': 'konto-admin'}]
     def schreibe_haltestellen(self, rows):
         self.katalog = rows
     def pendel_haltestellen_da(self):
@@ -111,6 +113,33 @@ def test_remote_und_fremde_private_firma_keine_zeiten(feed):
     assert not daten.zeiten and daten.weg[-1] == ('konto-a', ['job-a'])
 
 
+@pytest.mark.parametrize('hand', [False, True])
+def test_private_firma_wird_nie_extern_gesucht(feed, hand):
+    daten = DB()
+    daten.daten['firmen'][0]['fuer_alle'] = False
+    daten.daten['sichtbarkeit'] = [{'owner_id': 'konto-a', 'unternehmen': 'Beispiel'}]
+    daten.daten['standorte'] = [buero(quelle='hand', lat=None, lon=None)] if hand else []
+    class Abruf:
+        def __call__(self, *a, **kw):
+            pytest.fail('Privates Unternehmen an externen Dienst gesendet')
+    result = p.rechne_alle(daten, feed, HEUTE, finde=lambda *a: pytest.fail('PrivateFirmensuche'), abruf=Abruf())
+    assert result['gerechnet'] == 1 and daten.zeiten[0]['minuten'] is None and not daten.gesucht
+
+
+def test_hoechstens_fuenf_starts_und_admin_zuerst(feed):
+    daten = DB()
+    daten.daten['starts'] = [{**START, 'owner_id': f'konto-{i:02}'} for i in range(20)]
+    daten.daten['starts'].append({**START, 'owner_id': 'konto-admin'})
+    owners = []
+    daten.speichere_pendelzeiten = lambda owner, *a: owners.append(owner) or True
+    assert p.rechne_alle(daten, feed, HEUTE)['nutzer'] == 5
+    assert len(owners) == 5 and owners[0] == 'konto-admin'
+    andere = set(owners[1:])
+    owners.clear()
+    p.rechne_alle(daten, feed, date(2026, 12, 5))
+    assert owners[0] == 'konto-admin' and set(owners[1:]) != andere
+
+
 def test_office_metadata_feed_aenderung_invalidiert(feed):
     daten = DB()
     p.rechne_alle(daten, feed, HEUTE)
@@ -159,9 +188,31 @@ def test_transiente_suche_oder_budget_ersetzt_keine_bekannte_zeit(feed):
         return None
     result = p.rechne_alle(daten, feed, HEUTE, finde=fehler, abruf=abruf)
     assert not daten.zeiten and not daten.gesucht and result['suchfehler'] == 1
-    zeit = iter([0, p.SUCHBUDGET_S + 1])
-    result = p.rechne_alle(daten, feed, HEUTE, finde=lambda *a: pytest.fail('Budget'), uhr=lambda: next(zeit))
+    daten.katalog = []
+    result = p.rechne_alle(daten, feed, HEUTE, finde=lambda *a: pytest.fail('Budget'),
+        uhr=lambda: 0 if not getattr(daten, 'katalog', None) else p.LAUFBUDGET_S + 1)
     assert not daten.zeiten and result['verschoben'] == 1
+
+
+def test_globales_zeitlimit_beendet_rechnung_ohne_alte_werte_zu_ersetzen(feed, monkeypatch):
+    daten = DB()
+    zeit = [0]
+    def rechne(*args, pruefe_budget, **kw):
+        zeit[0] = p.LAUFBUDGET_S + 1
+        pruefe_budget()
+        pytest.fail('Zeitlimit ignoriert')
+    monkeypatch.setattr(p.raptor, 'pendel_minuten_alle', rechne)
+    result = p.rechne_alle(daten, feed, HEUTE, uhr=lambda: zeit[0])
+    assert result['zeitlimit'] == 1 and not daten.zeiten
+
+
+def test_admin_start_vor_fremder_region_berechnet(feed, monkeypatch):
+    daten = DB()
+    daten.daten['starts'].append({**START, 'owner_id': 'konto-admin', 'lat': 53, 'lon': 13})
+    owners = []
+    daten.speichere_pendelzeiten = lambda owner, *a: owners.append(owner) or True
+    p.rechne_alle(daten, feed, HEUTE)
+    assert owners[0] == 'konto-admin'
 
 
 def test_start_fussweg_sperrt_abfahrten_vor_6_plus_fuss(feed, monkeypatch):

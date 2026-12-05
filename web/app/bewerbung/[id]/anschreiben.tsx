@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { claudeAuftrag, dateiname, fuelleVorlage, platzhalterWerte } from "@/lib/anschreiben";
 import type { Briefkopf } from "@/lib/brief-datei";
 import { anlageUmschalten, anschreibenSpeichern } from "./anschreiben-actions";
+import ClaudeKnopf from "../../claude-knopf";
 
 type Vorlage = { id: string; name: string; betreff: string; text: string };
 type Props = {
@@ -69,19 +70,10 @@ export function AnschreibenBlock({ applicationId, vorlagen, kopf, anzeige, app, 
     } finally { setLaeuft(false); }
   }
 
-  async function mitClaude() {
-    if (!kopf || !betreff || !text) return;
-    const kopfText = [kopf.name, kopf.strasse, kopf.plz_ort, kopf.telefon, kopf.email, kopf.linkedin].filter(Boolean).join("\n");
-    const a = claudeAuftrag({ briefkopf: kopfText, anschreiben: `${betreff.text}\n\n${text.text}`, anzeige });
-    if (a.art === "link") { window.open(a.url, "_blank", "noopener"); return; }
-    try {
-      await navigator.clipboard.writeText(a.text);
-      window.open(a.url, "_blank", "noopener");
-      setMeldung({ text: "Auftrag kopiert – in Claude mit Strg+V einfügen" });
-    } catch {
-      setMeldung({ text: "Der Auftrag konnte nicht kopiert werden.", fehler: true });
-    }
-  }
+  const auftrag = kopf && betreff && text ? claudeAuftrag({
+    briefkopf: [kopf.name, kopf.strasse, kopf.plz_ort, kopf.telefon, kopf.email, kopf.linkedin].filter(Boolean).join("\n"),
+    anschreiben: `${betreff.text}\n\n${text.text}`, anzeige,
+  }).text : "";
 
   async function endfassung(e: React.ChangeEvent<HTMLInputElement>) {
     const datei = e.target.files?.[0];
@@ -121,9 +113,9 @@ export function AnschreibenBlock({ applicationId, vorlagen, kopf, anzeige, app, 
         <button className="knopf knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen('uebernehmen')}>Vorlage übernehmen</button>
         <button className="knopf knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen("pdf")}>PDF herunterladen</button>
         <button className="knopf knopf-rand knopf-schmal" type="button" disabled={!bereit} onClick={() => erzeugen("docx")}>Word herunterladen</button>
-        <button className="knopf knopf-rand knopf-schmal" type="button" disabled={!bereit} onClick={mitClaude}>Mit Claude bearbeiten</button>
+        <ClaudeKnopf text={auftrag} label="Mit Claude bearbeiten" disabled={!bereit} />
       </div>
-      <p className="gedaempft klein">Öffnet dein eigenes Claude-Konto; dein Text geht an Claude. claude.ai zeigt dabei einen Warnhinweis, weil der Text über einen Link kommt – prüfe ihn kurz und sende ihn dann ab.</p>
+      <p className="gedaempft klein">Kopiert den Auftrag. Öffne anschließend dein eigenes Claude-Konto, füge ihn ein und prüfe ihn vor dem Senden.</p>
       <label>Endfassung hochladen (PDF oder Word, höchstens 10 MB)
         <input type="file" accept=".pdf,.docx" disabled={laeuft} onChange={endfassung} />
       </label>

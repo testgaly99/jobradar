@@ -15,7 +15,7 @@ export default function DetailAnsicht({ karte, detail }: { karte: Karte; detail:
   const firma = karte.firma || "(ohne Firma)";
   const rang = BOARD_SPALTEN.indexOf(karte.status as (typeof BOARD_SPALTEN)[number]);
   const ort = [detail?.standort, detail?.praesenzmodell].filter(Boolean).join(" · ");
-  const anzeige = detail?.job_id ? `/stellen/${encodeURIComponent(detail.job_id)}` : detail?.link || null;
+  const anzeige = detail?.job_id ? `/stellen/${encodeURIComponent(detail.job_id)}` : detail?.link && /^https?:\/\//i.test(detail.link) ? detail.link : null;
   const fehlt = <span className="gedaempft">konnte nicht geladen werden</span>;
   return (
     <div className="detail">
