@@ -2,6 +2,13 @@
 
 Wortgleiche Kopie älterer HANDOFF-Fassungen (Q524/Q525). Nur bei Bedarf lesen; maßgeblich ist `HANDOFF.md`. Neueste Archivierung oben.
 
+## Verschoben aus HANDOFF 05.12. ~09:15 (erledigt, wortgleich)
+
+2. ✅ Graphify aktualisiert 05.12. ~00:30 (2200 Knoten, 6184 Verbindungen).
+5a. ✅ Rulings-Listen (Pendel Task 2, Phase 5) dem Nutzer am 05.12. gemeldet; Pendel-Ruling 1 (6:00) ist inzwischen auch im Entwurf so (Zeile 63), kein Widerspruch mehr.
+✅ „Rulings“-Listen Pendel Task 2 und Phase 5 am 05.12. ~00:35 gemeldet (Ledger `.superpowers/sdd/2026-11-19-pendelzeit/progress.md`, `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`).
+
+
 ## Archiviert 05.12. ~00:15 (Claude): Neustart-Block nach /clear 04.12. abends
 
 ## ▶ NACH /clear ZUERST (Clear vorbereitet 05.12. ~02:15 Berlin, Claude; nichts beendet)

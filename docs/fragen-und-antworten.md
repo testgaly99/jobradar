@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q539–Q540 – 2026-12-05 ~00:42/~00:48 Berlin (Claude, Veröffentlichung `entwurf-ui`; nachgetragen 05.12. ~09:10 aus dem Sitzungsprotokoll, weil die Sitzung danach am 5-Stunden-Limit abbrach)
+
+- **Q539** „Vorbereitung fertig: Klicktest grün, Verlauf bereinigt, keine privaten Namen oder E-Mails. Soll ich den Zweig „entwurf-ui“ jetzt auf GitHub hochladen und einen Änderungsvorschlag (Pull Request) nach „main“ anlegen? …“ Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“.
+- **Q540** „PR #35 ist komplett grün (Codeprüfung Python + Website, Vercel-Vorschau gebaut). Soll ich ihn jetzt in „main“ übernehmen (Merge)? …“ Optionen: „Ja, mergen (Recommended)“ / „Noch nicht“.
+
+**Antworten im Wortlaut (Klick):** Q539 „Ja, hochladen + PR (Recommended)“; Q540 „Ja, mergen (Recommended)“. Umsetzung: Push abd8bdd..0a07115, PR #35, CI-Testkorrektur 1644afc, Merge a460dd4 (04.12. 23:48 UTC), Vercel „Deployment has completed“. STATUS P68.
+
 ## Q536–Q537 – 2026-12-05 ~00:40 (Claude, Rundenende nach /clear, gesammelt laut Q528)
 
 - **Q536** Veröffentlichung von `entwurf-ui` lokal vorbereiten (P35/P54-Prüfung, kompletter Klicktest, Anleitung für 031/032/033/036; Hochladen separat)? Optionen: „Ja, vorbereiten (Recommended)“ / „Später“.
