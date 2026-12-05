@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q554–Q555 – 2026-12-06 ~01:45 Berlin (Claude, nach /clear)
+
+- **Q554** Während der Migrationen parallel den Wortfilter-Entwurf (Q551) beginnen? Optionen: „Ja, gleichzeitig (Recommended)“ / „Nein, erst die Migrationen“. **Antwort:** „Ja, gleichzeitig (Recommended)“ (dann wegen 033-Fehler unterbrochen).
+- **Q555** Befund: Wortliste spart höchstens ~1 Groq-Anfrage/Nacht (Titel-Vorprüfung bündelt 50 Titel; 05.12.: 160 geprüft/42 nein ≈ 4 Anfragen; „nein“-Stellen werden nie voll ausgewertet), Stau sind 1708 wartende Vollauswertungen bei 74/Nacht. Optionen: „In den Backlog, Fokus P72 (Recommended)“ / „Trotzdem planen“ / „Ganz verwerfen“. **Antwort:** „In den Backlog, Fokus P72 (Recommended)“. Ersetzt Q551.
+
 ## Q550–Q553 – 2026-12-06 ~00:40 Berlin (Claude, Rundenende nach Korrekturen P71)
 
 - **Q550** Geprüften Stand hochladen + PR nach main (Merge separat)? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. **Antwort:** „Ja, hochladen + PR (Recommended)“.
