@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-06 ~00:30 – Claude – Korrekturen P71 (Q546–Q549)
+
+- Codex-Stand als **317e487** committet („Agent: Codex“). Drei Sonnet-Helfer parallel (getrennte Dateien), Claude prüfte jeden Diff selbst nach und ergänzte die Workflow-Korrektur (Merge mit main auch ohne neue Daten hochladen; Helfer-Variante allein hätte `uebernahme` einen Diff mit fremden main-Dateien geliefert). Commits: **491979a** Erweiterung ein Knopf ohne Fenster (Q546), Klick während `pruefen()` nachgeholt; **6a11065** Web robots-Weiterleitungen (RFC 9309, max. 5, jedes Ziel geprüft; 401/403/429 Abbruch Q548), alle IPs IPv4 zuerst nur bei Verbindungsfehlern, CV-Begründungen auf 500 Codepoints; **077993f** Titel-80-%-Regel weg (Q547), `cv_abgleich` kürzt 500, Browser-Weg lädt image/font/media/stylesheet/manifest nicht + Hauptseiten-Status „HTTP <n>“, `einrichtung.yml` Kopf = `refs/remotes/origin/$ZWEIG`.
+- **Rot-Nachweis selbst** (zwei Helfer hatten Tests nach dem Code geschrieben): `git archive 317e487` in Scratchpad, neue Tests hinein → Python **5 failed**, Web **6 failed** (genau die neuen Tests), mit neuem Code grün. Erweiterung: Helfer zeigte 31/32 rot → 32/32.
+- **Gesamtprüfung danach selbst:** Python **1761 passed, 27 subtests**; Web **732/732**; `tsc` grün; Erweiterung Node **32/32** (Chrome-Tests `ausfuellen.py`/`erweiterung.py` vom Helfer grün, 1280/390); `bash -n` aller `run:`-Blöcke in `einrichtung.yml` OK; Browser `pruefe.cjs --browser` **16/16 je 1280/390 px**.
+- **Nicht geprüft:** echter Playwright-Lauf des Browser-Wegs (`resource_type`/`is_navigation_request` nur mit Attrappe); echter Einrichtungs-Lauf mit dem neuen Push-ohne-Daten-Pfad; echter IPv6-/Vercel-Abruf.
+
 ## 2026-12-05 abends – Claude – Prüfvermerk zu beiden Codex-Einträgen 05.12. (15:47 Sicherheit, 16:24 Findings/Google)
 
 - **Tests selbst ausgeführt (lokaler Diff auf 050c187):** Python `Python312 -B -m pruefe_offline` **1759 passed, 27 subtests passed**; Web `node(Playwright 26.13.1) --require ./scripts/offline/netz-sperre.cjs --test tests/*.test.ts` **727/727**; `tsc --noEmit` grün; Erweiterung `helfer.test.mjs vertrag.test.mjs` **31/31**; Wegwerf-PostgreSQL `.pruefung/google_pg_review.py` (vorher gelesen: nur 127.0.0.1, frischer Cluster) **alle Proben grün** (001–036, 032/033/036/037/038 je zweimal, sicherheitsgrenzen.sql, google.sql, EXPLAIN); Browser `pruefe.cjs --browser` **16 Fallgruppen je 1280/390 px grün** inkl. neuer Sicherheitsprobe. Alle Zahlen = Codex-Angaben. Logs im Scratchpad dieser Sitzung (flüchtig).

@@ -1,9 +1,13 @@
 # Verbindliche Projektübergabe
 
-## ▶ AKTUELL – 2026-12-05 abends Europe/Berlin – Claude (Zweig `entwurf-ui`, HEAD 050c187 + lokaler Diff, nichts committet)
+## ▶ AKTUELL – 2026-12-06 ~00:30 Europe/Berlin – Claude (Zweig `entwurf-ui`, lokal 4 Commits vor origin: 317e487 Codex, 491979a, 6a11065, 077993f + Doku-Commit; nichts gepusht)
+
+**✅ Korrekturen P71 fertig und geprüft** (Zahlen Agentenprotokoll 06.12. ~00:30). Codex darf wieder (Warteschlange Nr. 13). **Nächste Aktion:** Klickfrage Hochladen `entwurf-ui` + PR → main (vorher P35/Push-Hook, CI grün), Merge eigene Klickfrage; danach Nutzer 031 (vorher Backup-Prüfung durch Claude), 032, 033, 036, 037 (To-do 65); dann Live-Prüfungen. Offene Klickfragen fürs Rundenende: Hochladen; Wortfilter-Lernliste (Nutzeridee 06.12.: häufige Groq-„nein“-Berufswörter monatlich als Vorschlag für `scraper/filter.py`); Codex' `Q-Codex-Google-Voraussetzungen` (cryptography, Kalenderliste).
+
+### Vorheriger Block (05.12. abends)
 
 **Codex-Arbeit 05.12. geprüft** (Prüfvermerk Agentenprotokoll, Befunde STATUS **P71**, Antworten **Q545–Q549**): alle Tests/SQL/Browser von Claude selbst grün; Urteil „ok mit Korrekturen“. **🛑 Codex arbeitet bis zur Freigabe nicht im Entwurfsordner (Claude baut, Q549).**
-**LÄUFT jetzt (Claude, lokal):** Korrekturen P71 (a)–(f). Neustart nach Abbruch: `git diff` gegen diesen Stand ansehen, P71-Liste abarbeiten, danach Python/Web/tsc/Erweiterung/SQL-Probe `.pruefung/google_pg_review.py`/Browser `pruefe.cjs --browser` erneut. Danach Klickfrage Veröffentlichung (Commits + PR). Nutzer spielt 032/033/036 erst nach Meldung „korrigierter Stand live“ ein (Q545: noch keine eingespielt).
+**Codex-Stand committet: 317e487** (lokal, „Agent: Codex“, nicht gepusht). **✅ ERLEDIGT 06.12. (committet 491979a/6a11065/077993f, siehe oben) – damals drei Sonnet-Helfer parallel:** H1 Erweiterung (nur `browser-erweiterung/chrome/`: ein Knopf ohne Fenster Q546, Klick während `pruefen()` nachholen); H2 Web (`web/lib/seiten-abruf.ts` robots-Weiterleitungen folgen/401-403-429 bleibt Abbruch Q548, mehrere IPs IPv4 zuerst; `cv-chrome.ts`/`cv-browser-daten.ts` auf 500 Zeichen kürzen); H3 Python/Workflow (`scraper/ki.py` 80-%-Regel weg Q547, `cv_abgleich.py` kürzen 500, `browser_seite.py` Bilder/Schriften/CSS nicht laden + HTTP-Status, `einrichtung.yml` `kopf` = GitHub-Kopf). Neustart nach Abbruch: `git diff 317e487` ansehen, fehlende Punkte mit gleichem Auftrag (P71) neu starten, danach Python/Web/tsc/Erweiterung/SQL-Probe `.pruefung/google_pg_review.py`/Browser `pruefe.cjs --browser` erneut. Danach Klickfrage Veröffentlichung (Commits + PR). Nutzer spielt 032/033/036 erst nach Meldung „korrigierter Stand live“ ein (Q545: noch keine eingespielt).
 **Offen für Nr. 13 (Codex):** Antworten auf `Q-Codex-Google-Voraussetzungen` (cryptography, Kalenderlisten-Recht); vor Task 3 Scope-Langform/5er-Grenze in 038 klären (P71).
 
 ## Stand – 2026-12-05, 16:25 Europe/Berlin – Codex
