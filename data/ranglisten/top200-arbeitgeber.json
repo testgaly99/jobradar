@@ -7,13 +7,13 @@
     "kategorie": "Große Unternehmen"
   },
   "ausgabe": {
-    "id": "top200-arbeitgeber-2026-11-24",
+    "id": "top200-arbeitgeber-2026-12-05",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://www.wikidata.org/",
     "lizenz": "CC0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -303,15 +303,15 @@
       "rang": 71
     },
     {
-      "unternehmen": "Globus Holding",
+      "unternehmen": "Bombardier Transportation",
       "rang": 72
     },
     {
-      "unternehmen": "Bombardier Transportation",
+      "unternehmen": "Müller",
       "rang": 73
     },
     {
-      "unternehmen": "Müller",
+      "unternehmen": "Globus Holding",
       "rang": 74
     },
     {
@@ -455,367 +455,367 @@
       "rang": 109
     },
     {
-      "unternehmen": "Securitas Deutschland",
+      "unternehmen": "HelloFresh",
       "rang": 110
     },
     {
-      "unternehmen": "Puma SE",
+      "unternehmen": "Securitas Deutschland",
       "rang": 111
     },
     {
-      "unternehmen": "Staples Advantage",
+      "unternehmen": "Puma SE",
       "rang": 112
     },
     {
-      "unternehmen": "Südzucker AG",
+      "unternehmen": "Staples Advantage",
       "rang": 113
     },
     {
-      "unternehmen": "Epcos",
+      "unternehmen": "Südzucker AG",
       "rang": 114
     },
     {
-      "unternehmen": "Hugo Boss",
+      "unternehmen": "Epcos",
       "rang": 115
     },
     {
-      "unternehmen": "Covestro",
+      "unternehmen": "Hugo Boss",
       "rang": 116
     },
     {
-      "unternehmen": "Brenntag",
+      "unternehmen": "Covestro",
       "rang": 117
     },
     {
-      "unternehmen": "Flughafen Düsseldorf GmbH",
+      "unternehmen": "Brenntag",
       "rang": 118
     },
     {
-      "unternehmen": "ETL-Gruppe",
+      "unternehmen": "Flughafen Düsseldorf GmbH",
       "rang": 119
     },
     {
-      "unternehmen": "Heraeus",
+      "unternehmen": "ETL-Gruppe",
       "rang": 120
     },
     {
-      "unternehmen": "Berliner Verkehrsbetriebe",
+      "unternehmen": "Heraeus",
       "rang": 121
     },
     {
-      "unternehmen": "BLG Logistics Group",
+      "unternehmen": "Berliner Verkehrsbetriebe",
       "rang": 122
     },
     {
-      "unternehmen": "Dormakaba",
+      "unternehmen": "BLG Logistics Group",
       "rang": 123
     },
     {
-      "unternehmen": "Vodafone Deutschland",
+      "unternehmen": "Dormakaba",
       "rang": 124
     },
     {
-      "unternehmen": "Barmer Ersatzkasse",
+      "unternehmen": "Vodafone Deutschland",
       "rang": 125
     },
     {
-      "unternehmen": "Züblin",
+      "unternehmen": "Barmer Ersatzkasse",
       "rang": 126
     },
     {
-      "unternehmen": "Deutsche Ausrüstungswerke",
+      "unternehmen": "Züblin",
       "rang": 127
     },
     {
-      "unternehmen": "Postbank",
+      "unternehmen": "Deutsche Ausrüstungswerke",
       "rang": 128
     },
     {
-      "unternehmen": "Norma",
+      "unternehmen": "Postbank",
       "rang": 129
     },
     {
-      "unternehmen": "R+V Versicherung",
+      "unternehmen": "Norma",
       "rang": 130
     },
     {
-      "unternehmen": "RWE Power",
+      "unternehmen": "R+V Versicherung",
       "rang": 131
     },
     {
-      "unternehmen": "SMS Group",
+      "unternehmen": "RWE Power",
       "rang": 132
     },
     {
-      "unternehmen": "IKEA Deutschland",
+      "unternehmen": "SMS Group",
       "rang": 133
     },
     {
-      "unternehmen": "Selgros",
+      "unternehmen": "IKEA Deutschland",
       "rang": 134
     },
     {
-      "unternehmen": "K+S",
+      "unternehmen": "Selgros",
       "rang": 135
     },
     {
-      "unternehmen": "Zalando",
+      "unternehmen": "K+S",
       "rang": 136
     },
     {
-      "unternehmen": "Bausparkasse Schwäbisch Hall",
+      "unternehmen": "Zalando",
       "rang": 137
     },
     {
-      "unternehmen": "Agfa",
+      "unternehmen": "Bausparkasse Schwäbisch Hall",
       "rang": 138
     },
     {
-      "unternehmen": "Axel Springer SE",
+      "unternehmen": "Agfa",
       "rang": 139
     },
     {
-      "unternehmen": "Auswärtiges Amt",
+      "unternehmen": "Axel Springer SE",
       "rang": 140
     },
     {
-      "unternehmen": "Kärcher",
+      "unternehmen": "Auswärtiges Amt",
       "rang": 141
     },
     {
-      "unternehmen": "Webasto SE",
+      "unternehmen": "Kärcher",
       "rang": 142
     },
     {
-      "unternehmen": "Unicredit Bank",
+      "unternehmen": "Webasto SE",
       "rang": 143
     },
     {
-      "unternehmen": "Lanxess",
+      "unternehmen": "Unicredit Bank",
       "rang": 144
     },
     {
-      "unternehmen": "Fujitsu Technology Solutions",
+      "unternehmen": "Lanxess",
       "rang": 145
     },
     {
-      "unternehmen": "Linde Material Handling",
+      "unternehmen": "Fujitsu Technology Solutions",
       "rang": 146
     },
     {
-      "unternehmen": "REHAU",
+      "unternehmen": "Linde Material Handling",
       "rang": 147
     },
     {
-      "unternehmen": "RTL Group",
+      "unternehmen": "REHAU",
       "rang": 148
     },
     {
-      "unternehmen": "Eibia G.m.b.H. für chemische Produkte",
+      "unternehmen": "RTL Group",
       "rang": 149
     },
     {
-      "unternehmen": "Hermes Europe",
+      "unternehmen": "Eibia G.m.b.H. für chemische Produkte",
       "rang": 150
     },
     {
-      "unternehmen": "Vonovia",
+      "unternehmen": "Hermes Europe",
       "rang": 151
     },
     {
-      "unternehmen": "Tchibo",
+      "unternehmen": "Vonovia",
       "rang": 152
     },
     {
-      "unternehmen": "Hubert Burda Media Holding",
+      "unternehmen": "Tchibo",
       "rang": 153
     },
     {
-      "unternehmen": "TÜV Nord",
+      "unternehmen": "Hubert Burda Media Holding",
       "rang": 154
     },
     {
-      "unternehmen": "Dr. Oetker GmbH",
+      "unternehmen": "TÜV Nord",
       "rang": 155
     },
     {
-      "unternehmen": "Stadtwerke München",
+      "unternehmen": "Dr. Oetker GmbH",
       "rang": 156
     },
     {
-      "unternehmen": "Bertrandt",
+      "unternehmen": "Stadtwerke München",
       "rang": 157
     },
     {
-      "unternehmen": "Messer Group",
+      "unternehmen": "Bertrandt",
       "rang": 158
     },
     {
-      "unternehmen": "Heidelberger Druckmaschinen",
+      "unternehmen": "Messer Group",
       "rang": 159
     },
     {
-      "unternehmen": "Uniper",
+      "unternehmen": "Heidelberger Druckmaschinen",
       "rang": 160
     },
     {
-      "unternehmen": "Giesecke+Devrient",
+      "unternehmen": "Uniper",
       "rang": 161
     },
     {
-      "unternehmen": "Friedhelm Loh Group",
+      "unternehmen": "Giesecke+Devrient",
       "rang": 162
     },
     {
-      "unternehmen": "Deutsche Bundesbank",
+      "unternehmen": "Friedhelm Loh Group",
       "rang": 163
     },
     {
-      "unternehmen": "Landesbank Baden-Württemberg",
+      "unternehmen": "Deutsche Bundesbank",
       "rang": 164
     },
     {
-      "unternehmen": "Kraftverkehr Nagel",
+      "unternehmen": "Landesbank Baden-Württemberg",
       "rang": 165
     },
     {
-      "unternehmen": "PricewaterhouseCoopers (Deutschland)",
+      "unternehmen": "Kraftverkehr Nagel",
       "rang": 166
     },
     {
-      "unternehmen": "Hager SE",
+      "unternehmen": "PricewaterhouseCoopers (Deutschland)",
       "rang": 167
     },
     {
-      "unternehmen": "MTU Aero Engines",
+      "unternehmen": "Hager SE",
       "rang": 168
     },
     {
-      "unternehmen": "DERTOUR Group",
+      "unternehmen": "MTU Aero Engines",
       "rang": 169
     },
     {
-      "unternehmen": "DB Services",
+      "unternehmen": "DERTOUR Group",
       "rang": 170
     },
     {
-      "unternehmen": "Gruner + Jahr",
+      "unternehmen": "DB Services",
       "rang": 171
     },
     {
-      "unternehmen": "Hartmann Gruppe",
+      "unternehmen": "Gruner + Jahr",
       "rang": 172
     },
     {
-      "unternehmen": "HUK-Coburg",
+      "unternehmen": "Hartmann Gruppe",
       "rang": 173
     },
     {
-      "unternehmen": "Bartels-Langness",
+      "unternehmen": "HUK-Coburg",
       "rang": 174
     },
     {
-      "unternehmen": "LexisNexis",
+      "unternehmen": "Bartels-Langness",
       "rang": 175
     },
     {
-      "unternehmen": "msg systems ag",
+      "unternehmen": "LexisNexis",
       "rang": 176
     },
     {
-      "unternehmen": "Wilh. Werhahn KG",
+      "unternehmen": "msg systems ag",
       "rang": 177
     },
     {
-      "unternehmen": "Generali Deutschland",
+      "unternehmen": "Wilh. Werhahn KG",
       "rang": 178
     },
     {
-      "unternehmen": "EWE AG",
+      "unternehmen": "Generali Deutschland",
       "rang": 179
     },
     {
-      "unternehmen": "Ifm electronic",
+      "unternehmen": "EWE AG",
       "rang": 180
     },
     {
-      "unternehmen": "TKMS",
+      "unternehmen": "Ifm electronic",
       "rang": 181
     },
     {
-      "unternehmen": "ASICS",
+      "unternehmen": "TKMS",
       "rang": 182
     },
     {
-      "unternehmen": "Bain & Company",
+      "unternehmen": "ASICS",
       "rang": 183
     },
     {
-      "unternehmen": "NKD",
+      "unternehmen": "Bain & Company",
       "rang": 184
     },
     {
-      "unternehmen": "WAGO GmbH & Co. KG",
+      "unternehmen": "NKD",
       "rang": 185
     },
     {
-      "unternehmen": "Flughafen München GmbH",
+      "unternehmen": "WAGO GmbH & Co. KG",
       "rang": 186
     },
     {
-      "unternehmen": "Kathrein-Werke",
+      "unternehmen": "Flughafen München GmbH",
       "rang": 187
     },
     {
-      "unternehmen": "DB Fahrzeuginstandhaltung",
+      "unternehmen": "Kathrein-Werke",
       "rang": 188
     },
     {
-      "unternehmen": "Eaton Industries",
+      "unternehmen": "DB Fahrzeuginstandhaltung",
       "rang": 189
     },
     {
-      "unternehmen": "Volkswagen Financial Services",
+      "unternehmen": "Eaton Industries",
       "rang": 190
     },
     {
-      "unternehmen": "Zeppelin (Konzern)",
+      "unternehmen": "Volkswagen Financial Services",
       "rang": 191
     },
     {
-      "unternehmen": "Neoplan",
+      "unternehmen": "Zeppelin (Konzern)",
       "rang": 192
     },
     {
-      "unternehmen": "ZAG – Zeitarbeits-Gesellschaft",
+      "unternehmen": "Neoplan",
       "rang": 193
     },
     {
-      "unternehmen": "Kirchhoff Automotive",
+      "unternehmen": "ZAG – Zeitarbeits-Gesellschaft",
       "rang": 194
     },
     {
-      "unternehmen": "GfK",
+      "unternehmen": "Kirchhoff Automotive",
       "rang": 195
     },
     {
-      "unternehmen": "DATEV",
+      "unternehmen": "GfK",
       "rang": 196
     },
     {
-      "unternehmen": "ArianeGroup",
+      "unternehmen": "DATEV",
       "rang": 197
     },
     {
-      "unternehmen": "CMS",
+      "unternehmen": "ArianeGroup",
       "rang": 198
     },
     {
-      "unternehmen": "CWS International",
+      "unternehmen": "CMS",
       "rang": 199
     },
     {
-      "unternehmen": "Deutsches Zentrum für Luft- und Raumfahrt",
+      "unternehmen": "CWS International",
       "rang": 200
     }
   ]

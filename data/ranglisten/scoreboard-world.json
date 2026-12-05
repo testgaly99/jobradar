@@ -7,13 +7,13 @@
     "kategorie": "Innovation"
   },
   "ausgabe": {
-    "id": "scoreboard-world-2026-11-24",
+    "id": "scoreboard-world-2026-12-05",
     "jahr": 2025,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://knowledge-for-policy.ec.europa.eu/sites/default/files/World2000%282004-2025%29.zip",
     "lizenz": "CC BY 4.0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -31,7 +31,7 @@
       "rang": 3
     },
     {
-      "unternehmen": "MICROSOFT CORPORATION",
+      "unternehmen": "MICROSOFT CORPORATION (microsoft.com)",
       "rang": 4
     },
     {
@@ -127,7 +127,7 @@
       "rang": 27
     },
     {
-      "unternehmen": "ROBERT BOSCH GESELLSCHAFT MIT BESCHRAENKTER HAFTUNG",
+      "unternehmen": "ROBERT BOSCH GESELLSCHAFT MIT BESCHRAENKTER HAFTUNG (bosch.com)",
       "rang": 28
     },
     {
@@ -163,7 +163,7 @@
       "rang": 36
     },
     {
-      "unternehmen": "BYD COMPANY LIMITED",
+      "unternehmen": "BYD COMPANY LIMITED (bydglobal.com)",
       "rang": 37
     },
     {
@@ -211,7 +211,7 @@
       "rang": 48
     },
     {
-      "unternehmen": "NIPPON TELEGRAPH AND TELEPHONE CORPORATION",
+      "unternehmen": "NIPPON TELEGRAPH AND TELEPHONE CORPORATION (group.ntt)",
       "rang": 49
     },
     {
@@ -231,11 +231,11 @@
       "rang": 53
     },
     {
-      "unternehmen": "NOKIA OYJ",
+      "unternehmen": "NOKIA OYJ (nokia.com)",
       "rang": 54
     },
     {
-      "unternehmen": "TESLA, INC.",
+      "unternehmen": "TESLA, INC. (tesla.cz)",
       "rang": 55
     },
     {
@@ -243,7 +243,7 @@
       "rang": 56
     },
     {
-      "unternehmen": "ASML HOLDING N.V.",
+      "unternehmen": "ASML HOLDING N.V. (asml.com)",
       "rang": 57
     },
     {
@@ -271,11 +271,11 @@
       "rang": 63
     },
     {
-      "unternehmen": "AIRBUS SE",
+      "unternehmen": "AIRBUS SE (airbus.com)",
       "rang": 64
     },
     {
-      "unternehmen": "BOEING COMPANY (THE)",
+      "unternehmen": "BOEING COMPANY (THE) (boeing.com)",
       "rang": 65
     },
     {
@@ -335,7 +335,7 @@
       "rang": 79
     },
     {
-      "unternehmen": "ZTE CORPORATION",
+      "unternehmen": "ZTE CORPORATION (zte.com.cn)",
       "rang": 80
     },
     {
@@ -347,7 +347,7 @@
       "rang": 82
     },
     {
-      "unternehmen": "CONTINENTAL AG",
+      "unternehmen": "CONTINENTAL AG (continental.com)",
       "rang": 83
     },
     {
@@ -359,7 +359,7 @@
       "rang": 85
     },
     {
-      "unternehmen": "RTX CORP",
+      "unternehmen": "RTX CORP (rtx.com)",
       "rang": 86
     },
     {
@@ -367,7 +367,7 @@
       "rang": 87
     },
     {
-      "unternehmen": "ZF FRIEDRICHSHAFEN AG",
+      "unternehmen": "ZF FRIEDRICHSHAFEN AG (zf.com)",
       "rang": 88
     },
     {
@@ -375,7 +375,7 @@
       "rang": 89
     },
     {
-      "unternehmen": "AB VOLVO",
+      "unternehmen": "AB VOLVO (volvogroup.com)",
       "rang": 90
     },
     {
@@ -391,15 +391,15 @@
       "rang": 93
     },
     {
-      "unternehmen": "DAIICHI SANKYO COMPANY LIMITED",
+      "unternehmen": "DAIICHI SANKYO COMPANY LIMITED (daiichisankyo.co.jp)",
       "rang": 94
     },
     {
-      "unternehmen": "RENAULT",
+      "unternehmen": "RENAULT (renaultgroup.com)",
       "rang": 95
     },
     {
-      "unternehmen": "LG ELECTRONICS INC.",
+      "unternehmen": "LG ELECTRONICS INC. (lg.com)",
       "rang": 96
     },
     {
@@ -447,11 +447,11 @@
       "rang": 107
     },
     {
-      "unternehmen": "NETEASE, INC.",
+      "unternehmen": "NETEASE, INC. (163.com)",
       "rang": 108
     },
     {
-      "unternehmen": "MERCK KGAA",
+      "unternehmen": "Merck",
       "rang": 109
     },
     {
@@ -467,7 +467,7 @@
       "rang": 112
     },
     {
-      "unternehmen": "INFINEON TECHNOLOGIES AG",
+      "unternehmen": "Infineon",
       "rang": 113
     },
     {
@@ -499,7 +499,7 @@
       "rang": 120
     },
     {
-      "unternehmen": "BASF SE",
+      "unternehmen": "BASF",
       "rang": 121
     },
     {
@@ -507,7 +507,7 @@
       "rang": 122
     },
     {
-      "unternehmen": "NESTLE S.A.",
+      "unternehmen": "Nestlé",
       "rang": 123
     },
     {
@@ -515,11 +515,11 @@
       "rang": 124
     },
     {
-      "unternehmen": "CANON INCORPORATED",
+      "unternehmen": "CANON INCORPORATED (global.canon)",
       "rang": 125
     },
     {
-      "unternehmen": "DAIMLER TRUCK HOLDING AG",
+      "unternehmen": "DAIMLER TRUCK HOLDING AG (daimlertruck.com)",
       "rang": 126
     },
     {
@@ -559,7 +559,7 @@
       "rang": 135
     },
     {
-      "unternehmen": "OTSUKA HOLDINGS CO LTD",
+      "unternehmen": "OTSUKA HOLDINGS CO LTD (otsuka.com)",
       "rang": 136
     },
     {
@@ -567,7 +567,7 @@
       "rang": 137
     },
     {
-      "unternehmen": "CHINA TELECOM CORPORATION LIMITED",
+      "unternehmen": "China Telecom",
       "rang": 138
     },
     {
@@ -583,7 +583,7 @@
       "rang": 141
     },
     {
-      "unternehmen": "VALEO",
+      "unternehmen": "VALEO (valeo.com)",
       "rang": 142
     },
     {
@@ -595,11 +595,11 @@
       "rang": 144
     },
     {
-      "unternehmen": "KONINKLIJKE PHILIPS N.V.",
+      "unternehmen": "KONINKLIJKE PHILIPS N.V. (philips.com)",
       "rang": 145
     },
     {
-      "unternehmen": "STMICROELECTRONICS N.V.",
+      "unternehmen": "STMICROELECTRONICS N.V. (st.com)",
       "rang": 146
     },
     {
@@ -607,7 +607,7 @@
       "rang": 147
     },
     {
-      "unternehmen": "TRIP.COM GROUP LIMITED",
+      "unternehmen": "TRIP.COM GROUP LIMITED (trip.com)",
       "rang": 148
     },
     {
@@ -627,7 +627,7 @@
       "rang": 152
     },
     {
-      "unternehmen": "CARL ZEISS AG",
+      "unternehmen": "Carl Zeiss",
       "rang": 153
     },
     {
@@ -655,7 +655,7 @@
       "rang": 159
     },
     {
-      "unternehmen": "HP INC.",
+      "unternehmen": "Hewlett-Packard",
       "rang": 160
     },
     {
@@ -763,7 +763,7 @@
       "rang": 186
     },
     {
-      "unternehmen": "DEUTSCHE BANK AG",
+      "unternehmen": "Deutsche Bank",
       "rang": 187
     },
     {
@@ -771,7 +771,7 @@
       "rang": 188
     },
     {
-      "unternehmen": "ABB LTD",
+      "unternehmen": "ABB",
       "rang": 189
     },
     {

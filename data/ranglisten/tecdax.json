@@ -7,13 +7,13 @@
     "kategorie": "Börsennotiert"
   },
   "ausgabe": {
-    "id": "tecdax-2026-11-24",
+    "id": "tecdax-2026-12-05",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-05",
+    "geprueft_am": "2026-12-05",
     "quelle_url": "https://www.wikidata.org/wiki/Q378967",
     "lizenz": "CC0",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-05",
     "freigegeben": true,
     "sichtbarkeit": "angemeldet"
   },
@@ -132,7 +132,7 @@
     },
     {
       "unternehmen": "Deutsche Telekom",
-      "rang": null
+      "rang": 1
     }
   ]
 }

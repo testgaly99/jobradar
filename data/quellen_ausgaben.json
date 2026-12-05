@@ -1,37 +1,37 @@
 {
   "top200-arbeitgeber": {
-    "fingerabdruck": "cf0af1c979ccfde7e5df9365419a9d6c5e0e1bac85bba7a5329a36a9edc71c62",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "a87727aafd87553a7b974f00a853eb901f1054d68ad90475a8a3127a257473ed",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "dax": {
-    "fingerabdruck": "6d1028e0e099aa397cb46d7e44e4def1dbbd210a73069a3372a272c465c1173f",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "ee0decfe64fae1569584d1132b4e3c6e61e460530d98719fae496963722b4d89",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "mdax": {
-    "fingerabdruck": "16b516a36e8ee72c4bdcdb93d91afbcfdf95b35d81354ca2d01f8f29405ccf71",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "4fc23f248beb221adfb67803a1f593d2ddbe381b52fba6c8ec3d4b0ed6412ccd",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "sdax": {
-    "fingerabdruck": "dcb50af526d3317ddf394c406284f82fa89edbf7d8b8ed1402ce88c7014f5b6e",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "0082292a6b4025bbac607539abf6c26562b80d8eb1dbe90f8aa29c33ed018005",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "tecdax": {
-    "fingerabdruck": "b12cedbd3687d80acbaba27b9795c03663821f8b2353539101f258fca1685114",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "c0cd014be3314b693a8337c70d37db1250b3bc961ef10d6fcd2079b7482cd3ff",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "scoreboard-world": {
-    "fingerabdruck": "704186b9df1ffa4d1f03eddc117d95524660a9a5a59d08b1f1fe08658ca08fde",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "f8985a9b418c8c3b97316ae577b801a998d45e26d20bef5f545cbe4e02ee9693",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   },
   "epa-patente": {
-    "fingerabdruck": "cbf75cfae6521ebe48064c77c3db56118ff9ab4e8eb656ac96089809ba55e3a0",
-    "veroeffentlicht_am": "2026-11-24",
-    "gueltig_bis": "2027-11-24"
+    "fingerabdruck": "7e5698d00130a5f37dfe6b9d7f3a3d64b3bf50a039e13145d973fe71caf55012",
+    "veroeffentlicht_am": "2026-12-05",
+    "gueltig_bis": "2027-12-05"
   }
 }
