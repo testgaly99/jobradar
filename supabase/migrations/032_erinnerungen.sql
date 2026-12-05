@@ -6,7 +6,7 @@ create table if not exists public.erinnerung_einstellungen (
   nachfass_tage integer not null default 30 check (nachfass_tage between 7 and 90)
 );
 alter table public.erinnerung_einstellungen enable row level security;
-revoke all on public.erinnerung_einstellungen from public, anon;
+revoke all on public.erinnerung_einstellungen from public, anon, authenticated;
 grant select, insert, update, delete on public.erinnerung_einstellungen to authenticated, service_role;
 drop policy if exists erinnerung_einstellungen_own on public.erinnerung_einstellungen;
 create policy erinnerung_einstellungen_own on public.erinnerung_einstellungen for all to authenticated

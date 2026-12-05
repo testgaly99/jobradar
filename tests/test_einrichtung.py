@@ -24,6 +24,19 @@ def firma():
     return dict(name='Beispiel', website='https://beispiel.example', status='offen', quellen=['dax'])
 
 
+def test_suche_und_probe_auch_fuer_oeffentliche_firmen_ip_gepinnt():
+    gesehen = []
+    def holen(*a, **kw):
+        gesehen.append(http._ipbindung.get() and bool(http._zielpruefungen.get()))
+        return seite('karriere_ein_portal.html')
+    def probe(*a, **kw):
+        gesehen.append(http._ipbindung.get() and bool(http._zielpruefungen.get()))
+        return [dict(titel='Engineer', ort='München', remote=False)]
+    r = e.richte_ein(firma(), holen=holen, adapter={'greenhouse': probe})
+    assert r['aktiv'] == 'ja' and gesehen and all(gesehen)
+    assert not http._ipbindung.get()
+
+
 @pytest.mark.parametrize('ort,status', [('München', 'aktiv'), ('New York, USA', 'keine_stellen_de')])
 def test_ein_portal_und_probe(ort, status):
     result = e.richte_ein(firma(), holen=lambda _: seite('karriere_ein_portal.html'),

@@ -269,7 +269,7 @@ def firma_titel(text, modell=GROSS, post=requests.post, schlaf=time.sleep):
 def titel_buendel(eintraege, modell=GROSS, post=requests.post, schlaf=time.sleep):
     """[(titel, firma)] -> ['ja'|'nein'|'unklar'] in derselben Reihenfolge, eine Groq-Anfrage. Passt die Antwort nicht
     Nummer für Nummer, ist das ganze Bündel ungültig (nichts teilweise übernehmen)."""
-    text = "\n".join(f"{i}. {' '.join(t.split())} | {' '.join(f.split())}" for i, (t, f) in enumerate(eintraege, 1))
+    text = "\n".join(f"{i}. {' '.join(t.split())[:200]} | {' '.join(f.split())[:200]}" for i, (t, f) in enumerate(eintraege, 1))
     if len(text) > MAX_ZEICHEN:
         raise ValueError("Titel-Bündel zu groß")  # anfrage() würde still kürzen und Nummern verlieren
     info = {}
@@ -300,30 +300,36 @@ _MUENCHEN = re.compile(
 
 
 def _buendel(zeilen, groesse):
-    """Bündel zu höchstens `groesse` Titeln, die zusammen unter MAX_ZEICHEN bleiben."""
-    teil, laenge = [], 0
+    """Eine Firma je Bündel: fremde Titel dürfen keine andere Firma beeinflussen."""
+    firmen = {}
     for z in zeilen:
-        n = len(z.get("titel") or "") + len(z.get("unternehmen") or "") + 10
-        if teil and (len(teil) == groesse or laenge + n > MAX_ZEICHEN):
+        firmen.setdefault(z.get('unternehmen') or '', []).append(z)
+    for firma in firmen.values():
+        teil, laenge = [], 0
+        for z in firma:
+            n = min(len(z.get("titel") or ""), 200) + min(len(z.get("unternehmen") or ""), 200) + 10
+            if teil and (len(teil) == groesse or laenge + n > MAX_ZEICHEN):
+                yield teil
+                teil, laenge = [], 0
+            teil.append(z)
+            laenge += n
+        if teil:
             yield teil
-            teil, laenge = [], 0
-        teil.append(z)
-        laenge += n
-    if teil:
-        yield teil
 
 
 def titel_vorpruefung(frage=titel_buendel, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
     blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
-    1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
+    1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es). Jede Anfrage enthält nur Titel derselben Firma;
+    ein manipulierter Titel trifft so nur die eigene Firma (Q547: keine 80-%-Sperre, sonst blieben bei Massen-Arbeitgebern korrekte „nein“ aus); höchstens 30 Anfragen bleiben die Kostenobergrenze, bei kleinen Firmen werden weniger als 1500 Titel geprüft.
+    Alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
         if nr >= max_buendel:
             break
         try:
-            werte = frage([(z.get("titel") or "", z.get("unternehmen") or "") for z in teil])
+            werte = frage([((z.get("titel") or "")[:200], (z.get("unternehmen") or "")[:200]) for z in teil])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
             break

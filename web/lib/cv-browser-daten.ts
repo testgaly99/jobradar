@@ -66,7 +66,7 @@ function eintrag(x: unknown, text: string, admin: boolean): Eintrag | null {
     || farbe === "gruen" && !admin && grund === "uebertragbar" && beleg && begruendung.trim()
     || farbe === "rot" && !admin && grund === "nicht_erfuellt" && beleg && begruendung.trim()
     || farbe === "gelb" && (admin ? ["nicht_belegt", "nicht_pruefbar"] : ["nicht_belegt", "nicht_automatisch", "teilweise", "nicht_pruefbar"]).includes(grund)) {
-    return { farbe, grund, beleg, begruendung };
+    return { farbe, grund, beleg, begruendung: Array.from(begruendung).slice(0, 500).join("") }; // Migration 037: höchstens 500 Zeichen
   }
   return null;
 }

@@ -48,7 +48,7 @@ def profil_pruefen(aussagen, cv_text):
 
 def _eintrag(e, cv_text):
     farbe, grund = e.get('farbe'), e.get('grund')
-    beleg, begruendung = _text(e.get('beleg')) or None, _text(e.get('begruendung')).strip()
+    beleg, begruendung = _text(e.get('beleg')) or None, _text(e.get('begruendung')).strip()[:500]  # Migration 037: längere Texte lehnt die Datenbank ab
     if farbe not in FARBEN or grund not in FARBEN[farbe]:
         return dict(GELB_NICHT_PRUEFBAR)
     if beleg is not None and beleg not in cv_text:

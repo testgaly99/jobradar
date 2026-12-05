@@ -1,6 +1,40 @@
+
+
+## Archiviert 2026-12-05, 16:25 Europe/Berlin – abgeschlossene Sicherheits-/Google-Zwischenstände
+
+## Fortsetzung 2026-12-05 – Codex
+
+**Aktualisierung 16:15 Europe/Berlin:** Google-Task-1-Migration 038 samt Rollen-/Besitzer-/Löschprobe in neuer künstlicher PG16-Instanz zweimal grün; Testdienst beendet. Gesamte Offline-Suiten und Typprüfung grün. Task 2 bislang nur TS-Verschlüsselung gebaut und unabhängig über zweite Crypto-Implementierung entschlüsselt; exakt RSA3072 gegen Formatüberschreitung. **Neue unabhängige SQL-Prüfung fand nachträgliche applications.id-/owner_id-Änderung mit verwaistem Kandidatenarray**; google_schema schreibt zuerst Regression, Root führt rot aus, erst danach Triggerfix/erneut echtes PG. Nicht als endgültig abgenommen behandeln. Zwei Klickfragen (cryptography-Paket, calendar.calendarlist.readonly) gestellt, noch unbeantwortet; keine neuen Pakete/Rechte. Detaillierte Ergebnisse/Befehle im Agentenprotokoll nachführen, vor Abschluss Gesamtstatus hier konsolidieren.
+
+**Neuer verifizierter Stand:** Dependabot-Warnungen und Sicherheitsupdate-Vorschläge wurden nach dem aktuellen Gesamtauftrag in beiden bekannten Repos tatsächlich aktiviert und per GET bestätigt. Erst eingeschränkter GH-Prozess ohne Anmeldung (401); vorhandene CLI-Anmeldung mit eng geprüftem Metadaten-/Flagzugriff außerhalb der Sandbox verfügbar. Keine Secretwerte oder Repo-Inhalte gelesen, keine Veröffentlichung. Google-Task-1-Schema läuft separat; offizielle Kalenderdoku bestätigt fehlendes Recht für calendarList.list bei den festgeschriebenen Scopes, Entscheidung vor API-/UI-Bau nötig. Schemaarbeit ist davon unabhängig.
+
+Neuer Nutzerauftrag: „Setze alle Änerungen aus deinen Findings um und beginne anschließend mit dem nächsten Arbeitspaket“. Sicherheitsdiff bleibt vollständig erhalten; eigene Zusatz-Codefindings waren bereits umgesetzt, Restpunkte werden abgeglichen. Anschließend freigegebenes Paket Nr. 13 lokal beginnen: Google/Gmail Task 1 als vorbereitete Migration 038 samt sicheren Offline-/SQL-Tests; Plan-Task 0/Google-Projekt und Kryptografie-Paketfreigabe bleiben offen. Helfer google_schema bearbeitet ausschließlich neue SQL-/Testdateien; Root Betriebs-/Kontometadaten und offene technische Vorbedingungen. Keine Geheimnisse, echte Postfächer/DB, neuen Pakete oder Veröffentlichung. Die ältere Anweisung „kein anderes Paket beginnen“ ist durch diesen Nutzerauftrag ersetzt.
+
+## Aktueller Auftrag – Codex, 2026-12-05 (Europe/Berlin), `entwurf-ui`
+
+**Abschlussstand 2026-12-05, 15:47 Europe/Berlin, Codex; HEAD 050c187 + lokaler Diff:** Codekorrekturen und unabhängige Nachprüfungen fertig. Geschützte Gesamtsuiten/Typprüfung, isolierter Bau und Chrome-Klicktests grün; neue SQL-Grenzen tatsächlich in frischen künstlichen PostgreSQL-Instanzen geprüft, einschließlich Upsert am Limit, Altzeilen, RLS/Sonderrechte und tatsächlichem inlinefähigem Abfrageplan. Alle eigenen Testdienste beendet. Testzahlen/Befehle/Fehlversuche ausschließlich neuester Eintrag `docs/agenten-protokoll.md`. Bericht **`.pruefung/sicherheitsnachpruefung-2026-12-05.md`**, Matrix **`docs/plans/2026-12-05-sicherheitskorrekturen.md`**. Kein Commit/Push/Merge und keine Live-Migration; Nutzer „Mach weiter“ setzte denselben Auftrag fort. N6-Kontoeinstellungen, Live-/Anbieter-/Advisory-/Neuinstallationsprüfung und alte bewusst verbliebene Risiken bleiben offen. 🛑 Nächster Schritt: Diff/Protokoll abnehmen, Veröffentlichung gesondert freigeben, danach Migrationen/Erweiterung nach Bericht und aktuellem tatsächlichem Live-Stand. Kein anderes Baupaket aus den älteren Blöcken unten beginnen. Abgeschlossene Sicherheits-Zwischenstände sind wortgleich im Archiv abgelegt und abgeglichen; offene ältere Paketübergaben bleiben unten erhalten.
+
+
+
+Zuletzt aktualisiert: **2026-12-05 15:47 (Europe/Berlin)**, letzter Agent: **Codex**. Zweig `entwurf-ui`, HEAD 050c187 plus unveröffentlichter lokaler Sicherheits-Diff. Folgende Claude-Blöcke sind historische Übergabe vor diesem Auftrag; ihren Remote-Stand nicht als neu geprüft behandeln. Ältere Fassungen wortgleich in `docs/handoff-archiv.md` (nur bei Bedarf lesen). Weiche Obergrenze 20.000 Zeichen; wegen der noch offenen Übergaben unten hat Vollständigkeit Vorrang.
+
+
+## Codex – abgeschlossene Sicherheits-Zwischenstände, 05.12.2026
+
+Fortschritt: Website-Regressionen für Export, URL-Datenschutz und CV-Längengrenze grün; Typprüfung grün. Neue Datenbank-Regressionen zuerst rot, jetzt grün: 032/033 entziehen geerbte Rechte, 033 begrenzt Bewerberkonten auf 500 (bestehende Upserts bleiben möglich), 036 liefert Pendelstellen inlinefähig vor Pagination. Erweiterung mit getrennten echten Klicks und Mandantenbindung laut Helfer inklusive isolierter Chrome-Probe grün. Workflow-Helfer meldet vertrauenswürdige main-Prüfkopie, SHA-Merge und Datenpfad-/Modusgrenze mit echten lokalen Git/Bash-Gegenproben grün; Hauptagent liest Änderungen noch nach. Unabhängige Fremdprüfung läuft und fand zusätzlich CV-Export-Kappung sowie überbreite Alt-Tabellenrechte; Nachbesserung läuft. Nicht mit Live-Abnahme verwechseln.
+
+Nutzer: „Ich möchte, dass du alle Sicherheitsprobleme aus Claudes Sicherheitsprüfung behebst und dann eine unabhängige Prüfung durchführst“. Claude ist fertig; seine vorhandenen Änderungen dürfen übernommen werden (ausdrücklich bestätigt). Dieser Auftrag hat Vorrang vor den älteren nächsten Arbeitspaketen unten. Lokale Korrekturen und unabhängige Nachprüfung laufen; keine Veröffentlichung, Live-Migration, echten Firmenabrufe oder persönlichen Daten. Q541 (Pendelzeiten für alle Konten) bleibt erhalten: Verbrauch begrenzen statt Konten auszuschließen. Aktuelle Berichte 05.12. und Altbefunde 25.11. werden abgeglichen. Gemeinsame Doku nur durch Hauptagent; Helfer für Erweiterung, Scraper und Workflows mit getrennten Dateien gemäß CLAUDE.md Abschnitt 7. Node.js-Systeminstallation fehlt (P69), aber vorhandener Playwright-Treiber `AppData/Roaming/Python/Python312/site-packages/playwright/driver/node.exe` (v26.13.1) ist verwendbar; kein Download/Installation nötig. Regressionsfälle für persönliche URL-Parameter, Export und CV-Längengrenze vor Korrektur rot gesehen; Umsetzung einschließlich Schutzheader und Detail-Linkfilter geschrieben, Gesamtprüfung ausstehend. Ergebnis und Restpunkte: `docs/plans/2026-12-05-sicherheitskorrekturen.md`.
+
 # HANDOFF-Archiv
 
 Wortgleiche Kopie älterer HANDOFF-Fassungen (Q524/Q525). Nur bei Bedarf lesen; maßgeblich ist `HANDOFF.md`. Neueste Archivierung oben.
+
+## Verschoben aus HANDOFF 05.12. ~09:15 (erledigt, wortgleich)
+
+2. ✅ Graphify aktualisiert 05.12. ~00:30 (2200 Knoten, 6184 Verbindungen).
+5a. ✅ Rulings-Listen (Pendel Task 2, Phase 5) dem Nutzer am 05.12. gemeldet; Pendel-Ruling 1 (6:00) ist inzwischen auch im Entwurf so (Zeile 63), kein Widerspruch mehr.
+✅ „Rulings“-Listen Pendel Task 2 und Phase 5 am 05.12. ~00:35 gemeldet (Ledger `.superpowers/sdd/2026-11-19-pendelzeit/progress.md`, `.superpowers/sdd/2026-11-19-phase5-filter/progress.md`).
+
 
 ## Archiviert 05.12. ~00:15 (Claude): Neustart-Block nach /clear 04.12. abends
 

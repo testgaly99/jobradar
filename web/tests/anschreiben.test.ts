@@ -53,11 +53,11 @@ test("Platzhalterwerte aus Bewerbung und Kontakt", () => {
   assert.deepEqual(fuelleVorlage("{{firma}}{{ansprechpartner}}{{quelle}}", ohne).ohneWert, ["firma", "ansprechpartner", "quelle"]);
 });
 
-test("Claude-Auftrag: kurz als Link, lang über die Zwischenablage", () => {
+test("Claude-Auftrag: auch kurze persönliche Texte nur über die Zwischenablage", () => {
   const kurz = claudeAuftrag({ briefkopf: "B", anschreiben: "A", anzeige: "Z" });
-  assert.equal(kurz.art, "link");
-  assert.ok(kurz.url.startsWith("https://claude.ai/new?q="));
-  assert.ok(kurz.url.includes(encodeURIComponent(AUFTRAG)));
+  assert.equal(kurz.art, "zwischenablage");
+  assert.equal(kurz.url, "https://claude.ai/new");
+  assert.ok(kurz.text.startsWith(AUFTRAG));
   const lang = claudeAuftrag({ briefkopf: "B", anschreiben: "x".repeat(7000), anzeige: "" });
   assert.equal(lang.art, "zwischenablage");
   assert.equal(lang.url, "https://claude.ai/new");

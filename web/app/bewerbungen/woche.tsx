@@ -6,6 +6,7 @@ import { ladeWoche } from "@/lib/tracker-daten";
 import { wochenListe } from "@/lib/woche";
 import { beworbenSeit, nachfassAuftrag } from "@/lib/erinnerungen";
 import ErledigtForm from "./erledigt-form";
+import ClaudeKnopf from "../claude-knopf";
 
 export default async function Woche() {
   const { zeilen, einstellung, fehler } = await ladeWoche(await createClient());
@@ -35,8 +36,7 @@ export default async function Woche() {
                   <ErledigtForm id={e.id} label={`Erledigt: ${e.text} bei ${e.firma || "(ohne Firma)"}`} />
                 )}
                 {e.art === "nachfassen" && <>
-                  <a className="knopf knopf-rand knopf-schmal" href={claudeLink(e.id)} target="_blank" rel="noopener noreferrer"
-                    aria-label={`Nachfass-Mail mit Claude für ${e.firma || "(ohne Firma)"} (neuer Tab)`}>Mail mit Claude ↗</a>
+                  <ClaudeKnopf text={claudeLink(e.id)} label="Mail mit Claude" />
                   <ErledigtForm id={e.id} nachfassen label={`Nachfassen erledigt bei ${e.firma || "(ohne Firma)"}`} />
                 </>}
               </li>

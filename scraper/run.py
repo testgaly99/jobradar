@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
-from scraper import db, filterwerte, ki, nachruesten
+from scraper import db, filterwerte, http, ki, nachruesten
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
@@ -102,9 +102,11 @@ def _firma(f, heute):
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
-            stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen)
+            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
+                stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen)
         else:
-            stellen = adapter(f["ats_id"], bekannte=bekannte)
+            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
+                stellen = adapter(f["ats_id"], bekannte=bekannte)
         schritt = "Antwortprüfung"
         # Marker verworfener Seiten sind keine Stellen: vor der Prüfung heraus, damit sie nicht als „übersprungen“ zählen
         ist_marker = lambda s: isinstance(s, dict) and s.get("verworfen") is True and isinstance(s.get("ext_id"), str)

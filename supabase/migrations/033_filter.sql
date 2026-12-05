@@ -87,12 +87,19 @@ language plpgsql security invoker set search_path = '' as $$
 declare grenze integer := tg_argv[0]::integer; n integer;
 begin
   perform pg_advisory_xact_lock(hashtextextended(tg_table_name || new.owner_id::text, 0));
+  -- Upsert eines vorhandenen Merkers legt keine zusätzliche Zeile an, auch am Limit.
+  if tg_table_name = 'bewerberkonten' and exists (
+    select 1 from public.bewerberkonten where owner_id = new.owner_id and host = to_jsonb(new)->>'host'
+  ) then return new; end if;
   execute format('select count(*) from public.%I where owner_id = $1', tg_table_name) into n using new.owner_id;
   if n >= grenze then
     raise exception 'nutzerdaten_limit' using errcode = 'P0001', hint = 'LIMIT_' || grenze;
   end if;
   return new;
 end $$;
+drop trigger if exists bewerberkonten_limit on public.bewerberkonten;
+create trigger bewerberkonten_limit before insert on public.bewerberkonten
+  for each row execute function public.nutzerdaten_limit('500');
 drop trigger if exists sperrliste_limit on public.sperrliste;
 create trigger sperrliste_limit before insert on public.sperrliste
   for each row execute function public.nutzerdaten_limit('200');
@@ -107,7 +114,7 @@ alter table public.sperrliste enable row level security;
 alter table public.synonymgruppen enable row level security;
 alter table public.suchen enable row level security;
 alter table public.such_einstellung enable row level security;
-revoke all on public.sperrliste, public.synonymgruppen, public.suchen, public.such_einstellung from public, anon;
+revoke all on public.sperrliste, public.synonymgruppen, public.suchen, public.such_einstellung from public, anon, authenticated;
 grant select, insert, update, delete on public.sperrliste, public.synonymgruppen, public.suchen, public.such_einstellung
   to authenticated, service_role;
 

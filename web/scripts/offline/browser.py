@@ -10,6 +10,7 @@ from persoenlich import pruefe_persoenlich
 from bewerben import pruefe_bewerben
 from nutzerfilter import pruefe_nutzerfilter
 from pendeln import pruefe_pendeln
+from sicherheit import pruefe_sicherheit
 
 expect.set_options(timeout=30000)
 
@@ -59,6 +60,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
     try:
         for width in [1280, 390]:
+            pruefe_sicherheit(browser, width, context, session, BASE, LOG)
             pruefe_pendeln(browser, width, context, session, BASE, LOG)
             guest = context(browser, width)
             page = guest.new_page()

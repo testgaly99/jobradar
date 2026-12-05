@@ -216,15 +216,25 @@ $$;
 revoke all on function public.pendel_passt(text,integer,boolean) from public, anon, authenticated;
 grant execute on function public.pendel_passt(text,integer,boolean) to authenticated, service_role;
 
-create or replace function public.pendel_stellen(p_max integer, p_nur_bekannt boolean)
-returns setof public.stellen_passung language plpgsql stable security invoker set search_path = '' as $$
+create or replace function public.pendelfilter_gueltig(p_max integer, p_nur_bekannt boolean)
+returns boolean language plpgsql stable security invoker set search_path = '' as $$
 begin
   if (p_max is not null and p_max not in (15,30,45,60,90)) or p_nur_bekannt is null then
     raise exception using errcode='22023',message='Ungültiger Pendelfilter.';
   end if;
-  return query select s.* from public.stellen_passung s
-    where s.status = 'offen' and s.sichtbar and public.pendel_passt(s.id,p_max,p_nur_bekannt);
+  return true;
 end $$;
+revoke all on function public.pendelfilter_gueltig(integer,boolean) from public, anon, authenticated;
+grant execute on function public.pendelfilter_gueltig(integer,boolean) to authenticated, service_role;
+
+create or replace function public.pendel_stellen(p_max integer, p_nur_bekannt boolean)
+returns setof public.stellen_passung language sql stable security invoker as $$
+  -- Ohne SET-Klausel inlinefähig: PostgREST-Filter/LIMIT greifen vor der vollständigen Materialisierung.
+  -- Die stabile Prüfung ist unabhängig von der Stelle; ungültige Filter bleiben ein Eingabefehler.
+  select s.* from public.stellen_passung s
+    where s.status = 'offen' and s.sichtbar and public.pendel_passt(s.id,p_max,p_nur_bekannt)
+      and public.pendelfilter_gueltig(p_max,p_nur_bekannt)
+$$;
 revoke all on function public.pendel_stellen(integer,boolean) from public, anon, authenticated;
 grant execute on function public.pendel_stellen(integer,boolean) to authenticated, service_role;
 

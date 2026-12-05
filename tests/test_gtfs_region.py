@@ -136,3 +136,57 @@ def test_download_legt_fehlenden_ordner_an(tmp_path):
     ziel = tmp_path / "daten" / "gtfs" / "region.zip"
     assert lade_fahrplan(ziel, "http://x.invalid", date(2100, 1, 1), opener=ok) == ziel
     assert zipfile.is_zipfile(ziel)
+
+
+@pytest.mark.parametrize('mit_header', [False, True])
+def test_download_groessenlimit_erhaelt_cache_und_stoppt_frueh(tmp_path, monkeypatch, mit_header):
+    import io
+    from scraper import gtfs_region as g
+    monkeypatch.setattr(g, 'MAX_DOWNLOAD_BYTES', 8, raising=False)
+    ziel = tmp_path / 'gtfs.zip'
+    ziel.write_bytes(b'alter Fahrplan')
+    class Antwort(io.BytesIO):
+        headers = {'Content-Length': '100'} if mit_header else {}
+        gelesen = 0
+        def read(self, n=-1):
+            self.gelesen += 1
+            return super().read(n)
+    antwort = Antwort(b'x' * 100)
+    assert g.lade_fahrplan(ziel, 'https://feed.example.invalid/gtfs.zip', date(2100, 1, 1),
+                           opener=lambda *a, **kw: antwort) == ziel
+    assert ziel.read_bytes() == b'alter Fahrplan' and not ziel.with_suffix('.zip.tmp').exists()
+    assert antwort.gelesen == (0 if mit_header else 1)
+
+
+def test_langsamer_download_hat_gesamtzeitlimit(tmp_path, monkeypatch):
+    import io
+    from scraper import gtfs_region as g
+    ziel = tmp_path / 'gtfs.zip'
+    zeit = [0]
+    class Antwort(io.BytesIO):
+        def read(self, n=-1):
+            zeit[0] += 301
+            return super().read(n)
+    assert g.lade_fahrplan(ziel, 'https://feed.example.invalid/gtfs.zip', date(2100, 1, 1),
+        opener=lambda *a, **kw: Antwort(b'x'), uhr=lambda: zeit[0]) is None
+    assert not ziel.exists() and not ziel.with_suffix('.zip.tmp').exists()
+
+
+def test_komprimierter_gtfs_header_mit_vielen_kleinen_feldern_ist_begrenzt(tmp_path):
+    import zipfile
+    from scraper import gtfs_region as g
+    ziel = tmp_path / 'header.zip'
+    with zipfile.ZipFile(ziel, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr('stops.txt', 'x,' * (1024 * 1024) + '\n')
+    assert ziel.stat().st_size < 10000
+    with zipfile.ZipFile(ziel) as z, pytest.raises(ValueError, match='GTFS-Zeile'):
+        list(g._zeilen(z, 'stops.txt'))
+
+
+def test_gtfs_zeitbudget_wird_vor_erster_zeile_geprueft(zip_pfad):
+    import zipfile
+    from scraper import gtfs_region as g
+    def abbruch():
+        raise TimeoutError('Zeitbudget')
+    with zipfile.ZipFile(zip_pfad) as z, pytest.raises(TimeoutError, match='Zeitbudget'):
+        list(g._zeilen(z, 'stops.txt', abbruch))

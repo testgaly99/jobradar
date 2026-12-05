@@ -27,11 +27,14 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - name: Laufenden Vorschlag fortsetzen
         id: zweig
         shell: bash
         run: |
           set -euo pipefail
+          basis=$(git rev-parse HEAD)
+          echo "basis=$basis" >> "$GITHUB_OUTPUT"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           zweig=einrichtung-laufend
@@ -45,6 +48,23 @@ jobs:
               zweig="einrichtung-laufend-${GITHUB_RUN_ID}"
               git switch -c "$zweig"
               echo "Hinweis: laufender Vorschlag ließ sich nicht mit main zusammenführen; neuer Vorschlag ab main."
+            fi
+            # Vor Python und Anbieter-Secrets: feste Pfade, keine Symlinks, Löschungen oder ausführbaren Daten.
+            git diff --name-only --no-renames -z "$basis" HEAD > "$RUNNER_TEMP/einrichtung-pfade"
+            erlaubt=true
+            while IFS= read -r -d '' pfad; do
+              case "$pfad" in
+                data/companies.csv|data/einrichtung_stand.json|data/karriereseite_nicht_gefunden.md) ;;
+                *) erlaubt=false; break ;;
+              esac
+              baum=$(git ls-tree HEAD -- "$pfad")
+              if [[ "$baum" != "100644 blob "*$'\t'"$pfad" ]]; then erlaubt=false; break; fi
+            done < "$RUNNER_TEMP/einrichtung-pfade"
+            if [ "$erlaubt" != true ]; then
+              echo "::warning::Vorschlag enthält ungeprüfte Dateien; bleibt für den Nutzer offen, neuer Vorschlag ab main."
+              git switch main
+              zweig="einrichtung-laufend-${GITHUB_RUN_ID}"
+              git switch -c "$zweig"
             fi
           else
             git switch -c "$zweig"
@@ -64,7 +84,7 @@ jobs:
           EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 21 * * 0' }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
       - name: Vorschlag aktualisieren
-        if: always()
+        if: always() && steps.zweig.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           ZWEIG: ${{ steps.zweig.outputs.name }}
@@ -74,12 +94,22 @@ jobs:
           set -euo pipefail
           git add data/companies.csv
           for f in data/karriereseite_nicht_gefunden.md data/einrichtung_stand.json; do if test -f "$f"; then git add "$f"; fi; done
+          hochladen() {
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+              git push origin "$ZWEIG"
+          }
           if git diff --cached --quiet; then
             echo "Keine neuen Ergebnisse (alle Firmen versucht oder nichts fällig)."
+            # P71: Zusammenführung mit main trotzdem hochladen, sonst prüft die Übernahme einen Stand, den es auf GitHub nicht gibt.
+            if git rev-parse -q --verify "refs/remotes/origin/$ZWEIG" > /dev/null \
+              && [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$ZWEIG")" ]; then
+              hochladen
+            fi
             exit 0
           fi
           git commit -m 'Firmeneinrichtung: Fortschritt der Nacht'
-          git push origin "$ZWEIG"
+          hochladen
           stand="Stand unbekannt"
           if test -f "$BERICHT"; then
             stand=$(python -c "import json,sys; d=json.load(open(sys.argv[1])); print(f\"Diese Nacht {d['bearbeitet']} Firmen versucht, noch {d['offen']} offen.\" + (' Alle Firmen sind versucht: bitte prüfen und übernehmen.' if d['offen'] == 0 else ''))" "$BERICHT")
@@ -100,18 +130,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ZWEIG: ${{ steps.zweig.outputs.name }}
+          BASIS: ${{ steps.zweig.outputs.basis }}
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           if [ "$(gh pr list --head "$ZWEIG" --state open --json number --jq 'length')" = "0" ]; then echo "Kein offener Vorschlag."; exit 0; fi
-          if ! python -B -m pruefe_offline > "$RUNNER_TEMP/tests.log" 2>&1; then
+          # Tatsächlicher Kopf auf GitHub (ein Push aktualisiert diesen Ref; ohne Push bleibt der alte Kopf), nicht der lokale Merge-Commit.
+          kopf=$(git rev-parse "refs/remotes/origin/$ZWEIG")
+          vertrauen="$RUNNER_TEMP/einrichtung-pruefung"
+          git worktree add --detach "$vertrauen" "$BASIS"
+          # Nur die bereits in der Shell geprüften Datendateien, niemals Code vom Vorschlagszweig.
+          for pfad in data/companies.csv data/einrichtung_stand.json data/karriereseite_nicht_gefunden.md; do
+            if git cat-file -e "$kopf:$pfad"; then git show "$kopf:$pfad" > "$vertrauen/$pfad"; fi
+          done
+          if ! (cd "$vertrauen" && python -B -m pruefe_offline) > "$RUNNER_TEMP/tests.log" 2>&1; then
             tail -30 "$RUNNER_TEMP/tests.log"
             gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Offline-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
             exit 0
           fi
-          if ! grund=$(python -m scraper.uebernahme origin/main); then
+          if ! grund=$(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf"); then
             gh pr comment "$ZWEIG" --body "$grund Bitte mit Claude prüfen."
             exit 0
           fi
-          gh pr merge "$ZWEIG" --merge --subject 'Firmeneinrichtung automatisch übernommen (Q411)' \
+          # Q543: genau den geprüften Stand übernehmen; kam inzwischen etwas auf den Zweig, scheitert der Merge.
+          gh pr merge "$ZWEIG" --merge --match-head-commit "$kopf" --subject 'Firmeneinrichtung automatisch übernommen (Q411)' \
             || gh pr comment "$ZWEIG" --body 'Automatische Übernahme fehlgeschlagen; bitte von Hand übernehmen.'
