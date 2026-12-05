@@ -1,5 +1,11 @@
 # Verbindliche Projektübergabe
 
+## ⚡ NACH /clear ZUERST (Nutzerauftrag 06.12. ~01:00, Wortlaut: „Wiederhole anschließend meine To Dos und öffne alle migrationen für mich nach dem clear“)
+
+1. **Nutzer-To-dos wiederholen:** offene Nutzer-To-dos aus `docs/STATUS.md` (Abschnitt Nutzer-To-dos; zuerst To-do 65 Migrationen) kurz mit Was/Warum/Woran-erkenne-ich auflisten.
+2. **Migrationen im Editor öffnen** (lokale Dateien = Stand `main` 5085e27, dort unverändert seit Merge #41), in dieser Reihenfolge: `supabase/migrations/031_felder_streichen.sql`, `032_erinnerungen.sql`, `033_filter.sql`, `036_pendelzeit.sql`, `037_sicherheitsgrenzen.sql` – z. B. `code -r <pfad>` je Datei. **Nicht 038** (Google, Paket unfertig), nicht 035 (Halt B). Backup für 031 ist geprüft (05.12. 05:53 UTC). Vorher mit `git diff 5085e27 -- supabase/migrations/` bestätigen, dass lokal = main.
+3. Danach normal weiter: P72-Prüfliste nach Nachtlauf 06.12., Wortfilter-Plan (Q551).
+
 ## ▶ AKTUELL – 2026-12-06 ~00:30 Europe/Berlin – Claude (Zweig `entwurf-ui`, lokal 4 Commits vor origin: 317e487 Codex, 491979a, 6a11065, 077993f + Doku-Commit; nichts gepusht)
 
 **✅ Korrekturen P71 fertig und geprüft** (Zahlen Agentenprotokoll 06.12. ~00:30). Codex darf wieder (Warteschlange Nr. 13). **✅ VERÖFFENTLICHT: PR #41 gemergt 05.12. 23:22 UTC (main 5085e27), alle Checks grün inkl. CodeQL und Vercel-Build (→ `.npmrc` auf Vercel geprüft), Vercel Produktion „success“.** Backup 05.12. 05:53 UTC grün geprüft (33 MB, `applications` mit beiden 031-Spalten). **Nächste Aktion:** Nutzer spielt 031, 032, 033, 036, 037 ein (STATUS To-do 65) → danach Live-Prüfungen; **P72-Prüfliste (STATUS, eigener Abschnitt) nach Nachtlauf 06.12. abarbeiten**; Wortfilter-Lernliste planen (Q551); danach Nutzer 031 (vorher Backup-Prüfung durch Claude), 032, 033, 036, 037 (To-do 65); dann Live-Prüfungen. Beantwortet Q550–Q553: Wortfilter-Lernliste **planen** (Entwurf/Plan zur Freigabe, Q551); `cryptography` frei (Q552); Google **nur Hauptkalender** (Q553) → Codex passt Nr. 13 an (kein calendarlist-Scope; 038-Scope-Langform trotzdem). **Neu P72:** Nachtlauf nur 24 Firmen/222 verschoben, 1708 KI-wartend → nach Lauf 06.12. Ursache belegen.
