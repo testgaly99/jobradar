@@ -16,6 +16,7 @@
 | Deutsche Telekom | https://www.telekom.com/ | 14 | lehnt Abruf ab (403) |
 | Lidl | https://www.lidl.de | 15 | successfactors |
 | ELI LILLY AND COMPANY | https://www.lilly.com | 15 | lehnt Abruf ab (403) |
+| Prosegur | https://www.prosegur.com/ | 16 | spanisches Länderportal (careers-es), deutsche Karriereseite noch suchen |
 | Pfizer | https://www.pfizer.com/ | 16 | Probe fehlgeschlagen: HTTPError: HTTP 429 |
 | Oracle | https://www.oracle.com/ | 18 | robots.txt verbietet Abruf |
 | BRISTOL-MYERS SQUIBB COMPANY | https://www.bms.com | 19 | workday |
@@ -114,6 +115,7 @@
 | SAIC MOTOR CORPORATION LIMITED | https://www.saicmotor.com | 106 | Karriereseite nicht gefunden |
 | Tönnies Holding | https://premiumfoodgroup.de/ | 107 | Karriereseite nicht gefunden |
 | HSBC HOLDINGS PLC | https://hsbc.com | 107 | Karriereseite nicht gefunden |
+| Hornbach | https://www.hornbach.de/ | 108 | Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen |
 | NETEASE, INC. | https://www.netease.com/ | 108 | Website nicht erreichbar |
 | Volkswagen Nutzfahrzeuge | https://www.volkswagen-nutzfahrzeuge.de/ | 109 | Karriereseite nicht gefunden |
 | INFINEON TECHNOLOGIES AG | https://www.infineon.com | 113 | robots.txt verbietet Abruf |
@@ -259,6 +261,7 @@
 | Deutsche Pfandbriefbank | https://www.pfandbriefbank.com |  | Karriereseite nicht gefunden |
 | PNE AG | https://www.pnegroup.com/ |  | Karriereseite nicht gefunden |
 | INIT Innovation in Traffic Systems | https://initse.com |  | Karriereseite nicht gefunden |
+| Hornbach Holding | https://www.hornbach-holding.de/ |  | Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen |
 | SFC Energy | https://www.sfc.com/ |  | keine passenden Stellen in DE/remote |
 | LPKF Laser & Electronics | http://www.lpkf.com/ |  | Karriereseite nicht gefunden |
 | SAF-Holland | https://corporate.safholland.com/ |  | keine passenden Stellen in DE/remote |
