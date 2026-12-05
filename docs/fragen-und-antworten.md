@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q550–Q553 – 2026-12-06 ~00:40 Berlin (Claude, Rundenende nach Korrekturen P71)
+
+- **Q550** Geprüften Stand hochladen + PR nach main (Merge separat)? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. **Antwort:** „Ja, hochladen + PR (Recommended)“.
+- **Q551** Nutzeridee 06.12. („Gibt es vielleicht eine geschicktere Option … rein deterministisch über einen Wort-Filter … Zusteller immer rausfallen … kein KI Kontingent verschwenden“; Antwort Claude: Wortfilter `scraper/filter.py` läuft schon vor Groq) → Paket planen, das monatlich häufige Groq-„nein“-Berufswörter als Vorschlag für die feste Liste vorlegt? Optionen: „Ja, planen (Recommended)“ / „In den Backlog“ / „Nein, nicht nötig“. **Antwort:** „Ja, planen (Recommended)“.
+- **Q552** (= Codex-Frage cryptography aus `Q-Codex-Google-Voraussetzungen`) Python-Bibliothek „cryptography“ ergänzen? Optionen: „Ja, ergänzen (Recommended)“ / „Nein, vorerst anhalten“. **Antwort:** „Ja, ergänzen (Recommended)“.
+- **Q553** (= Codex-Frage Kalender) Alle eigenen Kalender (Zusatzrecht `calendar.calendarlist.readonly`) oder nur Hauptkalender? Optionen: „Alle eigenen Kalender (Recommended)“ / „Nur Hauptkalender“. **Antwort:** „Nur Hauptkalender“ → keine sechste Berechtigung; Plan/038/Tests Nr. 13 auf Hauptkalender ausrichten.
+
 ## Q545–Q549 – 2026-12-05 abends Berlin (Claude, Prüfung der Codex-Arbeit vom 05.12.)
 
 Anlass: Nutzer „Prüfe alles, was Codex in deiner Abwesenheit gemacht hat und Validiere, dass alles passt“. Befunde im Agentenprotokoll (Prüfvermerk 05.12. abends) und STATUS P71.
@@ -11,8 +18,8 @@ Anlass: Nutzer „Prüfe alles, was Codex in deiner Abwesenheit gemacht hat und 
 
 ## Q-Codex-Google-Voraussetzungen – 2026-12-05, 16:11 Europe/Berlin
 
-- Frage: „Darf ich die kostenlose, gepflegte Python-Bibliothek ‚cryptography‘ ergänzen? Sie wird benötigt, damit ausschließlich der geschützte Hintergrundlauf die verschlüsselten Google-Zugangsdaten öffnen kann. AGENTS.md, Abschnitt 2, verlangt dafür deine ausdrückliche Zustimmung.“ Optionen: „Ja, cryptography ergänzen (empfohlen)“ / „Nein, diesen Teil vorerst anhalten“. Empfehlung: ja, für die standardisierte RSA-OAEP-/AES-GCM-Entschlüsselung statt eigener Kryptografie. **Antwort ausstehend; noch keine Paketfreigabe.**
-- Frage: „Soll Jobradar wie geplant Termine aus allen deinen eigenen Google-Kalendern erkennen? Dafür ist zusätzlich das Leserecht ‚calendar.calendarlist.readonly‘ nötig, das die Liste deiner Kalender zugänglich macht.“ Optionen: „Alle eigenen Kalender; zusätzliches Leserecht erlauben (empfohlen)“ / „Nur den Hauptkalender; keine zusätzliche Berechtigung“. Empfehlung: alle eigenen Kalender, damit der freigegebene Funktionsumfang erhalten bleibt. **Antwort ausstehend; keine zusätzlichen Rechte angefordert.** Anlass: offizielle Dokumentation von CalendarList.list; die bisher festgelegten fünf Scopes erlauben diese Methode nicht.
+- Frage: „Darf ich die kostenlose, gepflegte Python-Bibliothek ‚cryptography‘ ergänzen? Sie wird benötigt, damit ausschließlich der geschützte Hintergrundlauf die verschlüsselten Google-Zugangsdaten öffnen kann. AGENTS.md, Abschnitt 2, verlangt dafür deine ausdrückliche Zustimmung.“ Optionen: „Ja, cryptography ergänzen (empfohlen)“ / „Nein, diesen Teil vorerst anhalten“. Empfehlung: ja, für die standardisierte RSA-OAEP-/AES-GCM-Entschlüsselung statt eigener Kryptografie. **Antwort (06.12., über Claude, Q552): „Ja, ergänzen (Recommended)“.**
+- Frage: „Soll Jobradar wie geplant Termine aus allen deinen eigenen Google-Kalendern erkennen? Dafür ist zusätzlich das Leserecht ‚calendar.calendarlist.readonly‘ nötig, das die Liste deiner Kalender zugänglich macht.“ Optionen: „Alle eigenen Kalender; zusätzliches Leserecht erlauben (empfohlen)“ / „Nur den Hauptkalender; keine zusätzliche Berechtigung“. Empfehlung: alle eigenen Kalender, damit der freigegebene Funktionsumfang erhalten bleibt. **Antwort (06.12., über Claude, Q553): „Nur Hauptkalender“.** Anlass: offizielle Dokumentation von CalendarList.list; die bisher festgelegten fünf Scopes erlauben diese Methode nicht.
 
 ## Q-Codex-Findings-Fortsetzung – 2026-12-05
 
