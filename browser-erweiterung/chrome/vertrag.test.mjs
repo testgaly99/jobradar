@@ -303,3 +303,14 @@ test("Keine öffentlich lesbaren Erweiterungsdateien oder externe Nachrichtenbr�
   assert.deepEqual(m.permissions, ["activeTab", "scripting", "storage"]);
   assert.ok(Array.isArray(m.optional_host_permissions));
 });
+
+// Q542/Q546: ein einziger Knopf, kein nativer Dialog, nichts beim Laden; Klick während laufender Prüfung wird nachgeholt.
+test("Ausfüllhilfe: ein Knopf, kein Bestätigungsdialog, Klick wartet auf laufenden Durchgang", async () => {
+  const q = await readFile(new URL("./inhalt.js", import.meta.url), "utf8");
+  assert.doesNotMatch(q, /\bconfirm\s*\(/, "Q546: kein nativer Bestätigungsdialog");
+  assert.doesNotMatch(q, /Dateien anhängen/, "Q546: kein zweiter Knopf");
+  assert.equal((q.match(/knopf\('Jetzt ausfüllen'/g) || []).length, 1);
+  assert.match(q, /knopf\('Jetzt ausfüllen'[\s\S]{0,400}fuellen:true[^\n]*dateien:true/);
+  assert.match(q, /while\(laeuft&&!ende\)/, "Klick während laufendem pruefen() wird nachgeholt");
+  assert.match(q, /isTrusted/);
+});

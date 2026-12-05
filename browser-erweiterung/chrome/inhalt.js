@@ -68,14 +68,14 @@
     const melden=(ereignis,daten={})=>sende({art:'HELFER_MELDUNG',ereignis,daten});
     const rueck=knopf('Rückgängig',async()=>{await melden('rueckgaengig');notiz.textContent='Wieder als gemerkt gespeichert.';rueck.hidden=true;erkannt=false;});rueck.hidden=true;
     knopf('Abgeschickt → als beworben markieren',async()=>{await melden('abgeschickt');notiz.textContent='Als beworben gespeichert.';});
-    function freigeben(dateien){
-      const seite=location.href,u=new URL(seite);
-      const daten=dateien?'Ausgewählte Lebensläufe (CV), Anschreiben und Anlagen anhängen? Die Seite kann Dateien dabei sofort hochladen.':'Profilwerte wie Name, Anschrift, E-Mail, Telefon und Gehaltswunsch ausfüllen? Die Seite kann diese Werte sofort lesen.';
-      // Der Seitencode kann unseren sichtbaren Knopf verändern; der native Dialog läuft in der isolierten Erweiterungswelt.
-      if(window.confirm(`Jobradar: ${daten}\n\nZiel: ${u.host}${u.pathname}`)&&seite===location.href)return pruefen(dateien?{dateien:true}:{fuellen:true});
-    }
-    knopf('Jetzt ausfüllen',()=>freigeben(false));
-    knopf('Dateien anhängen',()=>freigeben(true));
+    // Q542/Q546: ein einziger Knopf, kein nativer Dialog. Nur der echte Klick (isTrusted, in knopf()) füllt Text und hängt Dateien an.
+    // Läuft gerade ein automatischer Durchgang, wird der Klick danach nachgeholt; bei Seitenwechsel verfällt er.
+    knopf('Jetzt ausfüllen',async()=>{
+      const seite=location.href;
+      while(laeuft&&!ende)await new Promise(r=>setTimeout(r,50));
+      if(ende||seite!==location.href)return;
+      return pruefen({fuellen:true,dateien:true});
+    });
     knopf('Felder erneut prüfen',()=>{hinweise.clear();return pruefen();});
     knopf('Ausfüllhilfe beenden',async()=>{await melden('stop');beenden();});box.append(konto);
     function beenden(){ende=true;clearTimeout(timer);observer.disconnect();document.removeEventListener('click',geklickt,true);document.removeEventListener('submit',abgesendet,true);document.removeEventListener('keydown',taste,true);host.remove();}
@@ -135,7 +135,7 @@
           if(!gefuelltFelder.has(e)){gefuelltFelder.add(e);gefuellt++;}e.classList.add('jobradar-gefuellt');e.classList.remove('jobradar-pflicht-leer');e.style.outline='2px solid #18734a';
         }
         let leer=0;for(const e of liste)if(e.required&&(e.type==='checkbox'?!e.checked:e.type==='file'?!e.files.length:!String(e.value).trim())){leer++;e.classList.add('jobradar-pflicht-leer');if(!gefuelltFelder.has(e))e.style.outline='2px solid #b66a00';}else e.classList.remove('jobradar-pflicht-leer');
-        status.textContent=`Jobradar hat ${gefuellt} Felder ausgefüllt · ${leer} Pflichtfelder leer · Ausfüllen und Dateien jeweils per Klick freigeben, dann prüfen und selbst absenden`;
+        status.textContent=`Jobradar hat ${gefuellt} Felder ausgefüllt · ${leer} Pflichtfelder leer · Ausfüllen und Dateien nur per Klick auf „Jetzt ausfüllen“, dann prüfen und selbst absenden`;
         if(hinweise.size)notiz.textContent=[...hinweise].join(' ');
         if(liste.some(e=>e.type==='password')||paket.konto||paket.submitArt==='konto')kontoFrage();
         if(!erkannt&&paket.submitArt==='bewerbung'&&paket.submitBis>=Date.now()&&!(paket.submitVorherDanke&&paket.submitVorherUrl===location.href.split('#')[0])&&danke()){
