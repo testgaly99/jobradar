@@ -8,6 +8,7 @@ Bruchteil der Gratis-Tageskontingente, die je Modell getrennt gelten. Die genaue
 import random
 import re
 import time
+from collections import Counter
 
 import requests
 
@@ -18,10 +19,17 @@ from scraper.fehler import kurzfehler
 MODELLE = (ki.GROSS, ki.KLEIN)
 
 
-def auswahl(zeilen, oeffentlich, n=200, seed=3):
-    """Feste Zufallsauswahl (wiederholbar) nur aus öffentlichen Firmen."""
+def auswahl(zeilen, oeffentlich, n=200, seed=3, je_firma=10):
+    """Feste Zufallsauswahl (wiederholbar) nur aus öffentlichen Firmen, höchstens je_firma Titel je Firma (Q594:
+    Probe 47643864326 bestand nur aus Vonovia, weil die Warteschlange fast nur deren Titel hielt)."""
     passend = [z for z in zeilen if z.get("unternehmen") in oeffentlich and z.get("titel")]
-    return random.Random(seed).sample(passend, min(n, len(passend)))
+    random.Random(seed).shuffle(passend)
+    zahl, probe = Counter(), []
+    for z in passend:
+        if zahl[z["unternehmen"]] < je_firma:
+            zahl[z["unternehmen"]] += 1
+            probe.append(z)
+    return probe[:n]
 
 
 def _zahlen(kopf):

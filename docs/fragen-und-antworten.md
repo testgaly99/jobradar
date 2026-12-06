@@ -6,11 +6,11 @@
 - **Q588** Was genau passiert? Optionen: Keine Treffer / Fehlermeldung / Nichts passiert / Falsche Treffer. **Antwort: „Nichts passiert“.**
 - **Q589** Welches Suchelement? Optionen: Suchbegriff-Feld / Filter / Meine Suchen / Pendeln. **Antwort: „Suchbegriff-Feld“.**
 - Diagnose Claude (angenommen, nicht live belegt): Eingabe in „Name für diese Suche“ (oberstes Feld, nie vorbelegt, `web/app/stellen/page.tsx:167`) statt „Stichwort (im Titel)“; Website-Code seit PR #46 unverändert, `FilterClient` seit 04.12., Live-Klicktest Q577 danach grün.
-- **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. Antwort: _offen_.
+- **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. **Antwort: „Ja, klappt“** → Diagnose bestätigt: Bedienungsfalle, kein Codefehler.
 - **Q591** „Suche speichern“ umgestalten? Empfehlung: einklappen und unter die Filter. Antwort: _offen_.
-- **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? Antwort: _offen_.
-- **Q593** Phenom-Probe auf Zweig `entwurf-ui` erneut (`adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`)? Antwort: _offen_.
-- **Q594** Titel-Vorprüfung auf 20b? Probe 47643864326: 200 Titel nur Vonovia, 86,5 % gleich, 12× 20b „nein“ wo 120b „unklar“ (alle Handwerk/Meister/Reinigung), 0× 20b „nein“ wo 120b „ja“. Empfehlung: erst zweite Probe gemischt (max. 10 Titel je Firma). Antwort: _offen_.
+- **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? **Antwort: „Ja, hochladen (Empfohlen)“** (mitgeschickt: gemischte Titelauswahl für Q594, im Chat genannt).
+- **Q593** Phenom-Probe auf Zweig `entwurf-ui` erneut (`adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`)? **Antwort: „Ja, starten (Empfohlen)“**.
+- **Q594** Titel-Vorprüfung auf 20b? Probe 47643864326: 200 Titel nur Vonovia, 86,5 % gleich, 12× 20b „nein“ wo 120b „unklar“ (alle Handwerk/Meister/Reinigung), 0× 20b „nein“ wo 120b „ja“. Empfehlung: erst zweite Probe gemischt (max. 10 Titel je Firma). **Antwort: „Erst zweite Probe (Empfohlen)“** → `titel_probe.auswahl(je_firma=10)`.
 
 ## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
 
