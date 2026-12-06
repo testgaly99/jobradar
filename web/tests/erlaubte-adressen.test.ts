@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { NICHT_FREIGESCHALTET, fehlerText, nichtFreigeschaltet } from "../lib/fehler.ts";
 import { adressZeilen, adressePruefen } from "../lib/nutzerliste.ts";
+import { loescheNutzerMit } from "../lib/nutzer-loeschen-kern.ts";
 
 const lies = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -67,4 +68,52 @@ test("Admin-Seite: Abschnitt, Hinweise, Statuszeile", () => {
     assert.ok(p.includes(t), t);
   assert.match(p, /rpc\("registrierung_offen"\)/);
   assert.match(p, /from\("erlaubte_adressen"\)/);
+});
+
+// Attrappe für loescheNutzerMit: protokolliert die Aufrufe in der echten Reihenfolge (Spalte owner_id).
+function fakeSb(o: { user?: { email?: string }; userFehler?: boolean; listeFehler?: string } = {}) {
+  const log: string[] = [];
+  const sb = {
+    auth: {
+      admin: {
+        getUserById: async () => (o.userFehler ? { data: { user: null }, error: { message: "x" } } : { data: { user: o.user ?? {} }, error: null }),
+        deleteUser: async () => { log.push("deleteUser"); return { error: null }; },
+      },
+    },
+    from: (t: string) => ({
+      delete: () => ({
+        eq: async (_c: string, v: string) => {
+          log.push(`${t}:${v}`);
+          return { error: t === "erlaubte_adressen" && o.listeFehler ? { code: o.listeFehler } : null };
+        },
+      }),
+    }),
+    storage: { from: () => ({ list: async () => ({ data: [], error: null }), remove: async () => ({ error: null }) }) },
+  };
+  return { sb: sb as never, log };
+}
+test("Konto löschen entfernt zuerst den Listeneintrag (kleingeschrieben)", async () => {
+  const { sb, log } = fakeSb({ user: { email: " Freund@Example.com " } });
+  await loescheNutzerMit(sb, "u1");
+  assert.deepEqual(log, ["erlaubte_adressen:freund@example.com", "applications:u1", "documents:u1", "deleteUser"]);
+});
+test("Konto löschen: fehlende Tabelle (039 noch nicht live) ist kein Fehler", async () => {
+  for (const code of ["PGRST205", "42P01"]) {
+    const { sb, log } = fakeSb({ user: { email: "a@example.com" }, listeFehler: code });
+    await loescheNutzerMit(sb, "u1");
+    assert.equal(log.at(-1), "deleteUser");
+  }
+});
+test("Konto löschen: anderer Listenfehler oder unlesbarer Nutzer bricht vor dem Löschen ab", async () => {
+  const a = fakeSb({ user: { email: "a@example.com" }, listeFehler: "42501" });
+  await assert.rejects(loescheNutzerMit(a.sb, "u1"), { message: "Die Freigabe konnte nicht gelöscht werden." });
+  assert.deepEqual(a.log, ["erlaubte_adressen:a@example.com"]);
+  const b = fakeSb({ userFehler: true });
+  await assert.rejects(loescheNutzerMit(b.sb, "u1"), { message: "Das Konto konnte nicht gelesen werden." });
+  assert.deepEqual(b.log, []);
+});
+test("Konto ohne E-Mail: kein Listeneintrag zu löschen", async () => {
+  const { sb, log } = fakeSb({ user: {} });
+  await loescheNutzerMit(sb, "u1");
+  assert.deepEqual(log, ["applications:u1", "documents:u1", "deleteUser"]);
 });
