@@ -74,7 +74,19 @@ def xml_aus(inhalt):
     return wurzel
 
 
+_ZWISCHENSPEICHER = {}  # (Sitemap-Adresse ohne #-Fragment, index_aufloesen) -> Adressen; gilt nur innerhalb eines Prozesses/Laufs
+
+
 def _urls(sitemap, index_aufloesen=True):
+    """Adressen der Sitemap, je Prozess nur einmal geladen (mehrere Firmenzeilen teilen oft eine Sitemap).
+    Fehler werden nicht gespeichert; der Fragment-Filter wirkt weiter je Zeile in hole_stellen."""
+    schluessel = (sitemap, index_aufloesen)
+    if schluessel not in _ZWISCHENSPEICHER:
+        _ZWISCHENSPEICHER[schluessel] = _urls_laden(sitemap, index_aufloesen)
+    return list(_ZWISCHENSPEICHER[schluessel])
+
+
+def _urls_laden(sitemap, index_aufloesen):
     wurzel = _xml(sitemap)
     if wurzel.tag == "rss":  # SuccessFactors (Hornbach): „sitemap.xml“ ist ein RSS-Stellenfeed, Adresse in <item><link>
         links = [i.findtext("link") for i in wurzel.iter("item")]
