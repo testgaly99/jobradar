@@ -1,5 +1,9 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-06 ~11:45 – Claude – Titelmodell 20b + Vergleichsprobe + wartend_region (Q571, Q574)
+
+- Sonnet-Helfer, Worktree `.pruefung/wt-ki-titel`, Commit **8ba7e72**; Claude las den Diff (`scraper/ki.py`, `scraper/titel_probe.py`, Workflow-Kommentar, Tests), Merge **bd0113f** in entwurf-ui. Python von Claude nachgemessen: **1805 passed, 5 skipped, 27 subtests**. P35-Grep (Adressen/Schlüssel origin/entwurf-ui..HEAD) ohne Treffer. Rot-Nachweis laut Helfer nur teilweise (Probe-Tests brachen beim Import ab); nicht selbst wiederholt.
+
 ## 2026-12-06 ~00:30 – Claude – Korrekturen P71 (Q546–Q549)
 
 - Codex-Stand als **317e487** committet („Agent: Codex“). Drei Sonnet-Helfer parallel (getrennte Dateien), Claude prüfte jeden Diff selbst nach und ergänzte die Workflow-Korrektur (Merge mit main auch ohne neue Daten hochladen; Helfer-Variante allein hätte `uebernahme` einen Diff mit fremden main-Dateien geliefert). Commits: **491979a** Erweiterung ein Knopf ohne Fenster (Q546), Klick während `pruefen()` nachgeholt; **6a11065** Web robots-Weiterleitungen (RFC 9309, max. 5, jedes Ziel geprüft; 401/403/429 Abbruch Q548), alle IPs IPv4 zuerst nur bei Verbindungsfehlern, CV-Begründungen auf 500 Codepoints; **077993f** Titel-80-%-Regel weg (Q547), `cv_abgleich` kürzt 500, Browser-Weg lädt image/font/media/stylesheet/manifest nicht + Hauptseiten-Status „HTTP <n>“, `einrichtung.yml` Kopf = `refs/remotes/origin/$ZWEIG`.
