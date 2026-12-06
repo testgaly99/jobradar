@@ -1,5 +1,14 @@
 # Projektweite Fragen und Antworten
 
+## Q580–Q583 – 2026-12-06 ~15:35 Berlin (Claude, Klickfragen am Rundenende)
+
+Anlass: Nutzer 06.12.: „Weiter. Was sind die nächsten Arbeitspakete? Ich habe alle relevanten Ranglisten manuell eingefügt, da wird erstmal nichts neues kommen“ und „Macht unser aktuelles Vorgehensmodell mit dem Kontextfenster, Handoff und Clear Befehlen wirklich sinn? Ich habe dir gerade einen Prompt geschrieben und du hast nur noch 39% Context window übrig“.
+
+- **Q580** `entwurf-ui` hochladen, PR nach `main` öffnen und nach grünen Prüfungen mergen (KI-Titel-Vergleich, Phenom-Code ohne CSV, Probe-Modus, Doku)? Optionen: Ja, nach grüner Testsammlung (Empfohlen) / Noch nicht. **Antwort: „Ja, nach grünen Tests (Recommended)“.**
+- **Q581** Ranglisten-PR #47 mergen (geprüft: nur 3 Doppelzeilen inaktiv, keine Stelle verloren, 1 neue inaktive Zeile)? Optionen: Ja, mergen (Empfohlen) / Nein, erst selbst ansehen. **Antwort: „Ja, mergen (Recommended)“.**
+- **Q582** Private Sicherung jetzt von Hand starten, um die gespeicherten Hand-Listen zu prüfen? Optionen: Jetzt starten (Empfohlen) / Bis morgen früh warten. **Antwort: „Jetzt starten (Recommended)“.**
+- **Q583** `docs/STATUS.md` (186.000 Zeichen) wie HANDOFF verschlanken: historische Blöcke wortgleich nach `docs/status-archiv.md`, in STATUS bleiben nur offene To-dos, P-Liste und Nächster Schritt? Optionen: Ja, verschlanken (Empfohlen) / Nein, so lassen. **Antwort: „Verschlanken und dafür sorgen, dass so ein Fehler wie jetzt nicht wieder vorkommt“ (eigener Text).**
+
 ## Q579 – 2026-12-06 ~13:00 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 19“)
 
 - **Q579** Hand-Liste Link 19 (91 Firmen, ohne Ränge) enthält laut Claudes Wissensstand 34 übernommene oder eingestellte Firmen (Liste nur privat). Weglassen? Optionen: Weglassen (Empfohlen) / Alle 91 speichern. **Antwort: „Weglassen“.**
