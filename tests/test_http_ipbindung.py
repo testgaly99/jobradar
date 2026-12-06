@@ -1,5 +1,6 @@
 """Synthetische Antworten an der Socket-Grenze des privaten HTTP-Transports."""
 from io import BytesIO
+import json
 import socket
 import ssl
 
@@ -141,3 +142,47 @@ def test_groessenlimit_ohne_laengenheader_und_kontext_nach_fehler(monkeypatch, t
     standard.status_code = 200
     monkeypatch.setattr(requests, "get", lambda *args, **kw: standard)
     assert http.hole(BASIS) is standard
+
+
+def test_sende_gepinnt_post_mit_json_koerper_zertifikatsnamen_und_hostheader(monkeypatch, transport):
+    ziele, tls, anfragen, antworten = transport
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("kein ungepinnter POST"))
+    hosts = dns(monkeypatch, [[IP]])
+    antworten.append(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{"ok":true}')
+    with http.zielschutz(lambda url: None, gepinnt=True):
+        assert http.sende(BASIS + "/de/de/widgets", {"keywords": "Köln", "size": 10}).json() == {"ok": True}
+    assert hosts == [HOST] and ziele == [(IP, 443)] and tls == [HOST]
+    roh = b"".join(anfragen)
+    kopf, _, koerper = roh.partition(b"\r\n\r\n")
+    kopf += b"\r\n"
+    assert kopf.startswith(b"POST /de/de/widgets HTTP/1.1\r\n")
+    assert f"\r\nHost: {HOST}\r\n".encode() in kopf
+    assert b"\r\nContent-Type: application/json\r\n" in kopf
+    assert f"\r\nUser-Agent: {http.USER_AGENT}\r\n".encode() in kopf
+    assert json.loads(koerper) == {"keywords": "Köln", "size": 10}
+
+
+def test_sende_gepinnt_folgt_keiner_weiterleitung(monkeypatch, transport):
+    dns(monkeypatch, [[IP], [IP]])
+    transport[3].append(b"HTTP/1.1 307 Temporary Redirect\r\nLocation: https://ziel.example.invalid/widgets\r\n\r\n")
+    with http.zielschutz(lambda url: None, gepinnt=True), pytest.raises(ValueError):
+        http.sende(BASIS + "/widgets", {})
+    assert len(transport[0]) == 1 and b"".join(transport[2]).count(b"POST ") == 1  # nur der eine POST, kein Folgeabruf
+
+
+@pytest.mark.parametrize("adressen", [["127.0.0.1"], [IP, "10.0.0.1"], ["::ffff:127.0.0.1"]])
+def test_sende_gepinnt_nur_an_oeffentliche_adressen(monkeypatch, transport, adressen):
+    dns(monkeypatch, [adressen])
+    with http.zielschutz(lambda url: None, gepinnt=True), pytest.raises(ValueError):
+        http.sende(BASIS + "/widgets", {})
+    assert transport[0] == []
+
+
+def test_sende_gepinnt_nur_https_und_groessenlimit(monkeypatch, transport):
+    with http.zielschutz(lambda url: None, gepinnt=True), pytest.raises(ValueError):
+        http._post_gepinnt("http://" + HOST + "/widgets", {})
+    dns(monkeypatch, [[IP]])
+    monkeypatch.setattr(http, "MAX_ANTWORT_BYTES", 3, raising=False)
+    transport[3].append(b"HTTP/1.1 200 OK\r\n\r\n1234")
+    with http.zielschutz(lambda url: None, gepinnt=True), pytest.raises(ValueError):
+        http.sende(BASIS + "/widgets", {})
