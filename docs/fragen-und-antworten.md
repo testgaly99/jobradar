@@ -1,5 +1,17 @@
 # Projektweite Fragen und Antworten
 
+## Q588–Q594 – 2026-12-06 ~14:30 Berlin (Claude, Website-Suche, Phenom-Probe, Titel-Probe)
+
+- **Nutzermeldung (Wortlaut):** „Ich war gerade auf der website und die Suche funktioniert irgendwie nicht“ (+ Screenshot: Stellen-Seite, 3225 Treffer, „Name für diese Suche“ = „learning“, „Meine Suchen: learning“, „Stichwort (im Titel)“ leer, Knopf „Suchen“ fokussiert).
+- **Q588** Was genau passiert? Optionen: Keine Treffer / Fehlermeldung / Nichts passiert / Falsche Treffer. **Antwort: „Nichts passiert“.**
+- **Q589** Welches Suchelement? Optionen: Suchbegriff-Feld / Filter / Meine Suchen / Pendeln. **Antwort: „Suchbegriff-Feld“.**
+- Diagnose Claude (angenommen, nicht live belegt): Eingabe in „Name für diese Suche“ (oberstes Feld, nie vorbelegt, `web/app/stellen/page.tsx:167`) statt „Stichwort (im Titel)“; Website-Code seit PR #46 unverändert, `FilterClient` seit 04.12., Live-Klicktest Q577 danach grün.
+- **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. Antwort: _offen_.
+- **Q591** „Suche speichern“ umgestalten? Empfehlung: einklappen und unter die Filter. Antwort: _offen_.
+- **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? Antwort: _offen_.
+- **Q593** Phenom-Probe auf Zweig `entwurf-ui` erneut (`adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`)? Antwort: _offen_.
+- **Q594** Titel-Vorprüfung auf 20b? Probe 47643864326: 200 Titel nur Vonovia, 86,5 % gleich, 12× 20b „nein“ wo 120b „unklar“ (alle Handwerk/Meister/Reinigung), 0× 20b „nein“ wo 120b „ja“. Empfehlung: erst zweite Probe gemischt (max. 10 Titel je Firma). Antwort: _offen_.
+
 ## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
 
 - **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643861108.
