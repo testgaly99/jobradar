@@ -1,3 +1,7 @@
+## Aus HANDOFF verschoben 06.12.2026 ~16:50 (wortgleich, erledigt)
+
+0. **ZUERST nach /clear (Nutzerauftrag 06.12. ~13:15, Wortlaut: „Starte die Auswertung der 307 offenen Firmen nach dem nächsten Clear“, freigegeben, keine Startfrage):** Analyse, woran die 307 Firmen mit `status=offen` in `data/companies.csv` (Stand origin/main) hängen. Nur lokal aus Dateien, **keine Abrufe**: `data/companies.csv` (careers_url/ats_typ/ats_id/aktiv/status), `data/einrichtung_stand.json` (datum, suche, korrektur_hash), `data/karriereseite_nicht_gefunden.md`, `data/kandidaten_bericht.md`, Einrichtungs-Code `scraper/einrichtung.py` (Ablauf/Grenzen je Nacht). Ergebnis: Tabelle Blocker-Kategorie → Anzahl (z. B. nie versucht / Karriereseite nicht gefunden / Portaltyp gesperrt Workday/SmartRecruiters / Phenom / mehrdeutig / wartet auf Freigabe), dazu Tempo (aktiv 187 am 27.11. → 236 am 03.12. → 237 am 06.12.), größte Hebel mit Aufwand, realistische Prognose. Helfer erlaubt (sonnet für Auszählung), Ergebnis selbst nachprüfen.
+
 
 
 ## Aus HANDOFF verschoben 06.12.2026 ~13:50 (wortgleich, erledigt)

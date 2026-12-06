@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q602–Q603 – 2026-12-06 ~16:50 Berlin (Claude, Analyse offene Firmen)
+
+- Nutzer (während der Analyse, Wortlaut): „Sei kreativ bei der Suche nach Karriereseiten für alle Firmen. Mir ist sehr wichtig, dass alles ausgelesen wird, damit ich eine Umfassende Sammlung aller relevanter Firmen habe“ und „Wie viele Firmen werden wir stand jetzt gesamt haben in unserer Website? Fehlt noch etwas? Durchsuche frühere Unterhaltungen dazu“. → Claude: Ergebnis HANDOFF 6.0; der Wunsch entspricht dem freigegebenen Weg Q512–Q514 (Nr. 15 Teil C), frühere Nutzerziele: 07.11. „eher so 1000 Firmen“, 10.11. „grob 1.500 bis 2.000 verschiedene Firmen ist okay“.
+- **Q602** Soll die Diagnose (Nr. 15 Task 6) zusätzlich den Anbieter des Bewerberportals am Quelltext der schon geladenen Karriereseite erkennen (z. B. Phenom, Radancy, Workday, Avature, Eightfold, SuccessFactors) und eingebettete Stellen-Widgets bereits unterstützter Anbieter (Greenhouse, Personio, Ashby, Recruitee) direkt einrichten? Optionen „Ja, als Nachtrag (Empfohlen)“ / „Nein, Plan wie freigegeben“. Antwort: offen.
+- **Q603** Was zuerst? Optionen „Nr. 15 fortsetzen (Empfohlen)“ / „Erst Folgearbeit laut Wegweiser“ / „Erst Abruf-Engpass messen und bauen“. Antwort: offen.
+
 ## Q-Codex-Google-Fortsetzung/Pause – 2026-12-06, 13:48 Europe/Berlin
 
 - Nutzerauftrag im Wortlaut: „Arbeite weiter an dem Google Paket“. Nach rein lesender Planung im Planmodus: „Please implement the plan.“ → lokale Umsetzung Nr. 13 bis Halt nach Task 11 autorisiert. Bereits beantwortet: Q552 `cryptography` freigegeben, Q553 nur Hauptkalender; keine erneute Freigabefrage.
