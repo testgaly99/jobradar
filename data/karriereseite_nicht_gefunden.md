@@ -16,7 +16,7 @@
 | Deutsche Telekom | https://www.telekom.com/ | 14 | lehnt Abruf ab (403) |
 | Lidl | https://www.lidl.de | 15 | successfactors |
 | ELI LILLY AND COMPANY | https://www.lilly.com | 15 | lehnt Abruf ab (403) |
-| Prosegur | https://www.prosegur.com/ | 16 | spanisches Länderportal (careers-es), deutsche Karriereseite noch suchen |
+| Prosegur | https://www.prosegur.com/ | 16 | keine passenden Stellen in DE/remote |
 | Pfizer | https://www.pfizer.com/ | 16 | Probe fehlgeschlagen: HTTPError: HTTP 429 |
 | Oracle | https://www.oracle.com/ | 18 | robots.txt verbietet Abruf |
 | BRISTOL-MYERS SQUIBB COMPANY | https://www.bms.com | 19 | workday |
@@ -115,7 +115,6 @@
 | SAIC MOTOR CORPORATION LIMITED | https://www.saicmotor.com | 106 | Karriereseite nicht gefunden |
 | Tönnies Holding | https://premiumfoodgroup.de/ | 107 | Karriereseite nicht gefunden |
 | HSBC HOLDINGS PLC | https://hsbc.com | 107 | Karriereseite nicht gefunden |
-| Hornbach | https://www.hornbach.de/ | 108 | Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen |
 | NETEASE, INC. | https://www.netease.com/ | 108 | Website nicht erreichbar |
 | Volkswagen Nutzfahrzeuge | https://www.volkswagen-nutzfahrzeuge.de/ | 109 | Karriereseite nicht gefunden |
 | INFINEON TECHNOLOGIES AG | https://www.infineon.com | 113 | robots.txt verbietet Abruf |
@@ -231,7 +230,7 @@
 | KLA CORPORATION | https://www.kla.com | 199 | workday |
 | Scout24 | https://www.scout24.com/ |  | Karriereseite nicht gefunden |
 | Airbus SE | https://airbus.com |  | mehrere Portale: workday |
-| Qiagen | https://www.qiagen.com |  | mehrere Portale: sitemap, workday |
+| Qiagen | https://www.qiagen.com |  | mehrere Portale: workday |
 | GEA Group | https://www.gea.com/ |  | workday |
 | Symrise | http://www.symrise.com/ |  | Karriereseite nicht gefunden |
 | CTS Eventim | http://www.eventim.de/ |  | Karriereseite nicht gefunden |
@@ -251,7 +250,6 @@
 | Befesa | https://www.befesa.com |  | Karriereseite nicht gefunden |
 | Friedrich Vorwerk Group | https://www.friedrich-vorwerk-group.de/ |  | Karriereseite nicht gefunden |
 | Deutsche Beteiligungs AG | https://www.dbag.de/ |  | Karriereseite nicht gefunden |
-| Schott Pharma AG & Co. KGaA | https://www.schott-pharma.com/ |  | Website nicht erreichbar |
 | Eckert & Ziegler | https://www.ezag.com/ |  | Karriereseite nicht gefunden |
 | Einhell Germany | http://www.einhell.de |  | mehrere Portale: softgarden |
 | Energiekontor | https://www.energiekontor.de |  | Karriereseite nicht gefunden |
@@ -261,7 +259,6 @@
 | Deutsche Pfandbriefbank | https://www.pfandbriefbank.com |  | Karriereseite nicht gefunden |
 | PNE AG | https://www.pnegroup.com/ |  | Karriereseite nicht gefunden |
 | INIT Innovation in Traffic Systems | https://initse.com |  | Karriereseite nicht gefunden |
-| Hornbach Holding | https://www.hornbach-holding.de/ |  | Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen |
 | SFC Energy | https://www.sfc.com/ |  | keine passenden Stellen in DE/remote |
 | LPKF Laser & Electronics | http://www.lpkf.com/ |  | Karriereseite nicht gefunden |
 | SAF-Holland | https://corporate.safholland.com/ |  | keine passenden Stellen in DE/remote |
@@ -273,14 +270,14 @@
 | secunet Security Networks | http://www.secunet.com/ |  | Karriereseite nicht gefunden |
 | STRATEC | http://www.stratec.com/ |  | keine passenden Stellen in DE/remote |
 | Stabilus SE | http://www.stabilus.com |  | Karriereseite nicht gefunden |
-| Redcare Pharmacy | https://www.redcare-pharmacy.com/ |  | mehrere Portale: smartrecruiters |
+| Redcare Pharmacy | https://www.redcare-pharmacy.com/ |  | Karriereseite nicht gefunden |
 | ADVA Optical Networking | https://www.adtran-networks.com/en |  | workday |
 | Kontron | http://www.kontron.com |  | Karriereseite nicht gefunden |
 | Grand City Properties | http://grandcityproperties.com/ |  | Karriereseite nicht gefunden |
-| SGL Carbon SE | https://www.sglcarbon.com/ |  | Karriereseite nicht gefunden |
-| Wacker Neuson SE | https://wackerneusongroup.com/ |  | Karriereseite nicht gefunden |
+| SGL Carbon SE | https://www.sglcarbon.com/ |  | robots.txt verbietet Abruf |
+| Wacker Neuson SE | https://wackerneusongroup.com/ |  | robots.txt verbietet Abruf |
 | AlzChem | https://www.alzchem.com/ |  | Karriereseite nicht gefunden |
-| SMA Solar Technology | https://www.sma.de/ |  | Karriereseite nicht gefunden |
+| SMA Solar Technology | https://www.sma.de/ |  | keine passenden Stellen in DE/remote |
 | OHB SE | https://www.ohb.de/ |  | Karriereseite nicht gefunden |
 | MLP SE | https://mlp-se.de/ |  | Karriereseite nicht gefunden |
 | ProCredit Holding | https://www.procredit-holding.com |  | Karriereseite nicht gefunden |
@@ -293,16 +290,16 @@
 | Sto | http://www.sto.de/ |  | Karriereseite nicht gefunden |
 | Carl Zeiss Meditec | https://www.zeiss.com/meditec-ag/en/home.html |  | Karriereseite nicht gefunden |
 | Dermapharm | https://ir.dermapharm.de/ |  | Karriereseite nicht gefunden |
-| KSB SE & Co. KGaA | https://ksb.com/ |  | Karriereseite nicht gefunden |
+| KSB SE & Co. KGaA | https://ksb.com/ |  | mehrere Portale: workday |
 | Medios AG | https://medios.group/ |  | Karriereseite nicht gefunden |
 | CompuGroup Medical | https://www.cgm.com/ |  | mehrere Portale: workday |
-| S&T | https://www.kontron.com/ |  | Website nicht erreichbar |
-| SAMSUNG | https://samsung.com |  | workday |
+| S&T | https://www.kontron.com/ |  | Karriereseite nicht gefunden |
+| SAMSUNG | https://samsung.com |  | Karriereseite nicht gefunden |
 | Huawei | https://www.huawei.com/ |  | Karriereseite nicht gefunden |
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden |
 | NOKIA | https://www.nokia.com/ |  | lehnt Abruf ab (403) |
 | Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |
-| MICROSOFT | https://www.microsoft.com/ |  | lehnt Abruf ab (403) |
+| MICROSOFT | https://www.microsoft.com/ |  | Karriereseite nicht gefunden |
 | CATL | https://www.catl.com/en/ |  | Website nicht erreichbar |
 | ALPHABET | https://abc.xyz |  | robots.txt verbietet Abruf |
 | RTX | https://www.rtx.com |  | lehnt Abruf ab (403) |
@@ -313,10 +310,10 @@
 | ZTE | https://www.zte.com.cn/ |  | Karriereseite nicht gefunden |
 | APPLE | https://www.applerecords.com |  | Website nicht erreichbar |
 | Fujifilm | https://www.fujifilm.com/ |  | workday |
-| TOYOTA MOTOR | https://global.toyota/ |  | keine Website bekannt |
+| TOYOTA MOTOR | https://global.toyota/ |  | Karriereseite nicht gefunden |
 | VALEO (Zuordnung offen) | https://www.valeo.com |  | mehrere Portale: workday |
 | Boston Scientific | http://www.bostonscientific.com |  | robots.txt verbietet Abruf |
-| OPPO MOBILE | https://www.oppo.com/ |  | keine Website bekannt |
+| OPPO MOBILE | https://www.oppo.com/ |  | Karriereseite nicht gefunden |
 | Safran | https://www.safran-group.com |  | robots.txt verbietet Abruf |
 | Honeywell | https://www.honeywell.com/ |  | Karriereseite nicht gefunden |
 | Kyocera | https://global.kyocera.com/ |  | Karriereseite nicht gefunden |
@@ -332,24 +329,23 @@
 | ASML | https://www.asml.com/ |  | Karriereseite nicht gefunden |
 | JFE | https://www.jfe-holdings.co.jp |  | Karriereseite nicht gefunden |
 | NTT, INC. | https://group.ntt |  | Karriereseite nicht gefunden |
-| Tata-Gruppe | http://www.tata.com |  |  |
+| Tata-Gruppe | http://www.tata.com |  | Karriereseite nicht gefunden |
 | BYD | https://www.bydglobal.com/ |  | Karriereseite nicht gefunden |
 | Snap Inc. | https://snap.com/ |  | Karriereseite nicht gefunden |
 | DAIKIN | https://www.daikin.com |  | Karriereseite nicht gefunden |
 | SAINT-GOBAIN | https://www.saint-gobain.com/ |  | lehnt Abruf ab (403) |
-| ZITIAO NETWORK |  |  | keine Website bekannt |
+| ZITIAO NETWORK |  |  | Karriereseite nicht gefunden |
 | Nestlé | https://www.nestle.com/ |  | lehnt Abruf ab (403) |
 | STMICROELECTRONICS | https://www.st.com |  | Website nicht erreichbar |
 | Fujitsu | https://global.fujitsu |  | Website nicht erreichbar |
 | NIPPON STEEL | https://www.nipponsteel.com |  | Karriereseite nicht gefunden |
 | DSM-FIRMENICH | https://www.dsm-firmenich.com |  | robots.txt verbietet Abruf |
 | SCHNEIDER | https://www.schneider-lekaren.sk |  | Karriereseite nicht gefunden |
-| Tetra Laval | http://www.tetralaval.com |  | lehnt Abruf ab (403) |
+| Tetra Laval | http://www.tetralaval.com |  | successfactors |
 | RENAULT GROUP | https://www.renaultgroup.com |  | Karriereseite nicht gefunden |
 | EVE ENERGY | https://www.evebattery.com/ |  | Karriereseite nicht gefunden |
-| Mitsubishi Heavy Industries | https://www.mhi.com |  | Karriereseite nicht gefunden |
-| SHIN-ETSU | https://www.shinetsu.co.jp/ |  | keine Website bekannt |
-| VIVO MOBILE | https://www.vivo.com/ |  | keine Website bekannt |
+| SHIN-ETSU | https://www.shinetsu.co.jp/ |  | Karriereseite nicht gefunden |
+| VIVO MOBILE | https://www.vivo.com/ |  | Karriereseite nicht gefunden |
 | CHINA NATIONAL CHEMICAL | https://www.chemchina.com/ |  | lehnt Abruf ab (403) |
 | Edwards Lifesciences | https://www.edwards.com/ |  | Karriereseite nicht gefunden |
 | Kubota | https://www.kubota.com/ |  | Karriereseite nicht gefunden |

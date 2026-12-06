@@ -17,7 +17,7 @@ Continental AG,https://jobs.continental.com/en/,sitemap,https://jobs.continental
 Aldi Süd,https://jobs.aldi-sued.de,sitemap,https://jobs.aldi-sued.de/sitemap.xml#/job/,1.000+,200410,Handel & E-Commerce,Mülheim an der Ruhr,ja,,https://www.aldi-sued.de/,Q41171672,top200-arbeitgeber,aktiv,
 Deutsche Telekom,https://careers.telekom.com/,,,1.000+,199652,Telekommunikation,Bonn,nein,,https://www.telekom.com/,Q9396,dax;tecdax;top200-arbeitgeber,offen,lehnt Abruf ab (403)
 Lidl,https://jobs.lidl.de/,,,1.000+,178741,Handel & E-Commerce,Neckarsulm,nein,,https://www.lidl.de,Q151954,top200-arbeitgeber,portal_nicht_unterstuetzt,successfactors
-Prosegur,https://careers.prosegur.com/,,,1.000+,175000,Sonstige,Madrid,nein,,https://www.prosegur.com/,Q1533296,top200-arbeitgeber,offen,"spanisches Länderportal (careers-es), deutsche Karriereseite noch suchen"
+Prosegur,https://jobs.prosegur.de/,liste,https://jobs.prosegur.de/jobs/stellenangebote.html#-de-j,1.000+,175000,Sonstige,Madrid,nein,,https://www.prosegur.com/,Q1533296,top200-arbeitgeber,keine_stellen_de,keine passenden Stellen in DE/remote
 REWE,https://karriere.rewe.de,sitemap,https://karriere.rewe.de/sitemap.xml#/jobs/,1.000+,170000,Handel & E-Commerce,Köln,ja,,https://www.rewe.de/,Q16968817,top200-arbeitgeber,aktiv,
 Mercedes-Benz Group,https://jobs.mercedes-benz.com,sitemap,https://jobs.mercedes-benz.com/de-sitemap.xml#,1.000+,168336,Automobil & Mobilität,Stuttgart,ja,,https://group.mercedes-benz.com/,Q27530,scoreboard-world;dax;top200-arbeitgeber,aktiv,
 thyssenkrupp AG,https://jobs.thyssenkrupp.com/en,sitemap,https://jobs.thyssenkrupp.com/sitemap.xml#/job/,1.000+,167961,"Luft- & Raumfahrt, Verteidigung",Essen,ja,,https://www.thyssenkrupp.com/,Q137910,mdax;top200-arbeitgeber,aktiv,
@@ -107,7 +107,7 @@ Douglas Holding,https://douglas.group/de/karriere,sitemap,https://jobs.douglas.g
 Kempinski,https://careers.kempinski.com/,,,1.000+,20000,Sonstige,Genf,nein,,http://www.kempinski.com,Q671990,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 RWE,https://jobs.rwe.com,sitemap,https://jobs.rwe.com/sitemap.xml#/job/,1.000+,19792,Energie & Versorgung,Essen,ja,,https://www.rwe.com/,Q138133,dax;top200-arbeitgeber,aktiv,
 Tönnies Holding,https://www.premiumfoodgroup-karriere.de/,,,1.000+,19640,Konsumgüter & Lebensmittel,Rheda-Wiedenbrück,nein,,https://premiumfoodgroup.de/,Q2464046,top200-arbeitgeber,offen,Karriereseite nicht gefunden
-Hornbach,https://jobs.hornbach.com/,,,1.000+,19500,Handel & E-Commerce,Neustadt an der Weinstraße,nein,,https://www.hornbach.de/,Q685926,top200-arbeitgeber,offen,"Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen"
+Hornbach,https://jobs.hornbach.com/,sitemap,https://jobs.hornbach.com/sitemap.xml#/Germany/job/,1.000+,19500,Handel & E-Commerce,Neustadt an der Weinstraße,ja,,https://www.hornbach.de/,Q685926,top200-arbeitgeber,aktiv,
 Volkswagen Nutzfahrzeuge,https://www.volkswagen-nutzfahrzeuge.de/de/unternehmen/karriere.html,,,1.000+,19400,Automobil & Mobilität,Hannover,nein,,https://www.volkswagen-nutzfahrzeuge.de/,Q699709,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Securitas Deutschland,https://www.securitas.de,sitemap,https://www.securitas.de/sitemap.xml#/jobs/,1.000+,19000,Sonstige,Düsseldorf,ja,,http://www.securitas.de,Q2264117,top200-arbeitgeber,aktiv,
 Puma SE,https://about.puma.com,sitemap,https://about.puma.com/sitemap.xml#/jobs/,1.000+,18668,Mode & Lifestyle,Herzogenaurach,ja,,https://eu.puma.com/de/en/home,Q157064,mdax;top200-arbeitgeber,aktiv,
@@ -200,7 +200,7 @@ CMS,https://cms.law/en/deu/job-opportunities,,,1.000+,8000,Sonstige,Frankfurt am
 Deutsche Börse,https://careers.deutsche-boerse.com,sitemap,https://careers.deutsche-boerse.com/sitemap.xml#/jobs/,1.000+,7238,Bank,Eschborn,ja,,https://www.deutsche-boerse.com,Q157852,dax,aktiv,
 Scout24,https://www.scout24.com/karriere,,,,,Sonstige,München,nein,,https://www.scout24.com/,Q2261455,dax,offen,Karriereseite nicht gefunden
 Airbus SE,https://www.airbus.com/en/careers,,,1.000+,156921,"Luft- & Raumfahrt, Verteidigung",Leiden,nein,,https://airbus.com,Q2311,epa-patente;dax,offen,mehrere Portale: workday
-Qiagen,https://www.qiagen.com/us/careers,,,1.000+,4910,Sonstige,Venlo,nein,,https://www.qiagen.com,Q315287,dax;tecdax,offen,"mehrere Portale: sitemap, workday"
+Qiagen,https://www.qiagen.com/us/careers,,,1.000+,4910,Sonstige,Venlo,nein,,https://www.qiagen.com,Q315287,dax;tecdax,offen,mehrere Portale: workday
 GEA Group,https://www.gea.com/en/careers/,,,,,Konsumgüter & Lebensmittel,Düsseldorf,nein,,https://www.gea.com/,Q446895,dax,portal_nicht_unterstuetzt,workday
 Siemens Healthineers,https://careers.siemens-healthineers.com,sitemap,https://careers.siemens-healthineers.com/de/de/sitemap_index.xml#/job/,,,Medizintechnik & Gesundheit,Erlangen,ja,,http://siemens-healthineers.com,Q472451,dax;tecdax,aktiv,
 Hannover Rück SE,https://jobs.hannover-re.com,sitemap,https://jobs.hannover-re.com/sitemap.xml#/job/,1.000+,3300,Versicherung,Hannover,ja,,http://www.hannover-re.com/,Q657359,dax,aktiv,
@@ -244,7 +244,7 @@ CEWE,https://www.cewe-group.com/de/karriere/cewe-group.html,,,1.000+,3731,Sonsti
 Befesa,https://www.befesa.com/careers/,,,,,Sonstige,,nein,,https://www.befesa.com,Q107485902,sdax,offen,Karriereseite nicht gefunden
 Friedrich Vorwerk Group,https://www.friedrich-vorwerk-group.de/de/jobs-karriere/stellenangebote/,,,,,Sonstige,Tostedt,nein,,https://www.friedrich-vorwerk-group.de/,Q110016728,sdax,offen,Karriereseite nicht gefunden
 Deutsche Beteiligungs AG,https://www.dbag.de/karriere/karriere,,,,,Sonstige,Frankfurt am Main,nein,,https://www.dbag.de/,Q1202213,sdax,offen,Karriereseite nicht gefunden
-Schott Pharma AG & Co. KGaA,https://join.schott.com/,,,,,Sonstige,Mainz,nein,,https://www.schott-pharma.com/,Q123766224,sdax,offen,Website nicht erreichbar
+Schott Pharma AG & Co. KGaA,https://join.schott.com/,sitemap,https://join.schott.com/sitemap.xml#/job/,,,Sonstige,Mainz,ja,,https://www.schott-pharma.com/,Q123766224,sdax,aktiv,
 Tonies,https://jobs.ashbyhq.com/tonies,ashby,tonies,,,Sonstige,Luxemburg,ja,,https://tonies.com/,Q124693054,sdax,aktiv,
 1&1 AG,https://karriere.1und1.de/,sitemap,https://career.1and1.org/sitemap.xml#/job/,,,Telekommunikation,Montabaur,ja,,https://www.1und1.ag/,Q1259028,sdax,aktiv,
 Dürr AG,https://www.durr-group.com/de/karriere,sitemap,https://www.bbsautomation.com/sitemap.xml#/stellenangebote/,,,Maschinenbau & Industrie,Stuttgart,ja,,http://www.durr-group.com,Q1272125,sdax,aktiv,
@@ -262,7 +262,7 @@ Deutsche Pfandbriefbank,https://www.pfandbriefbank.com/karriere/,,,250–999,824
 Hypoport,https://karriere.hypoport.de/,sitemap,https://karriere.hypoport.de/sitemap.xml#/jobs/,,,Sonstige,Berlin,ja,,https://www.hypoport.de,Q1641403,sdax,aktiv,
 PNE AG,https://www.pnegroup.com/karriere/arbeiten-bei-pne/,,,,,Sonstige,Cuxhaven,nein,,https://www.pnegroup.com/,Q1649779,sdax,offen,Karriereseite nicht gefunden
 INIT Innovation in Traffic Systems,https://www.initse.com/dede/jobs/,,,,,Sonstige,Karlsruhe,nein,,https://initse.com,Q1654187,sdax,offen,Karriereseite nicht gefunden
-Hornbach Holding,https://jobs.hornbach.com/,,,,,Sonstige,Neustadt an der Weinstraße,nein,,https://www.hornbach-holding.de/,Q17123663,sdax,offen,"Schweizer Länderportal (jobs.hornbach.ch), deutsche Karriereseite noch suchen"
+Hornbach Holding,https://jobs.hornbach.com/,sitemap,https://jobs.hornbach.com/sitemap.xml#/Germany/job/,,,Sonstige,Neustadt an der Weinstraße,ja,,https://www.hornbach-holding.de/,Q17123663,sdax,aktiv,
 Mutares,https://career.mutares.com,sitemap,https://career.mutares.com/sitemap.xml#/jobs/,,,Sonstige,München,ja,,https://mutares.com/,Q17302497,sdax,aktiv,
 SFC Energy,https://www.sfc.com/de/karriere/,sitemap,https://www.sfc-power.com/sitemap_index.xml#/job/,,,Sonstige,Brunnthal,nein,,https://www.sfc.com/,Q1797038,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 LPKF Laser & Electronics,https://www.lpkf.com/de/unternehmen/jobs-karriere/einstiegsmoeglichkeiten/,,,,,Maschinenbau & Industrie,Garbsen,nein,,http://www.lpkf.com/,Q1798289,sdax,offen,Karriereseite nicht gefunden
@@ -275,14 +275,14 @@ Springer Nature,https://group.springernature.com/gp/group/careers/current-opport
 secunet Security Networks,https://www.secunet.com/ueber-uns/karriere,,,,,Sonstige,Essen,nein,,http://www.secunet.com/,Q2264056,sdax,offen,Karriereseite nicht gefunden
 STRATEC,https://www.stratec.com/career,sitemap,https://jobs.stratec.com/sitemap.xml#/job/,,,Sonstige,Birkenfeld,nein,,http://www.stratec.com/,Q22909101,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 Stabilus SE,https://www.stabilus.com/de/jobs-und-karriere,,,,,Automobil & Mobilität,Luxemburg,nein,,http://www.stabilus.com,Q2325499,sdax,offen,Karriereseite nicht gefunden
-Redcare Pharmacy,https://www.redcare-pharmacy.com/de/careers/open-jobs,,,1.000+,2075,Sonstige,,nein,,https://www.redcare-pharmacy.com/,Q26794476,sdax,offen,mehrere Portale: smartrecruiters
+Redcare Pharmacy,https://www.redcare-pharmacy.com/de/careers/open-jobs,,,1.000+,2075,Sonstige,,nein,,https://www.redcare-pharmacy.com/,Q26794476,sdax,offen,Karriereseite nicht gefunden
 ADVA Optical Networking,https://www.adtran.com/en/about-us/careers,,,,,Telekommunikation,Martinsried,nein,,https://www.adtran-networks.com/en,Q290718,sdax,portal_nicht_unterstuetzt,workday
 Kontron,https://www.kontron.com/de/konzern/karriere,,,1.000+,1479,Maschinenbau & Industrie,Augsburg,nein,,http://www.kontron.com,Q316017,sdax;tecdax,offen,Karriereseite nicht gefunden
 Grand City Properties,https://www.grandcityproperties.com/career,,,,,Immobilien & Bau,Luxemburg,nein,,http://grandcityproperties.com/,Q31840389,sdax,offen,Karriereseite nicht gefunden
-SGL Carbon SE,https://jobs.sglcarbon.com/?locale=de_DE,,,1.000+,4193,Sonstige,Wiesbaden,nein,,https://www.sglcarbon.com/,Q320207,sdax,offen,Karriereseite nicht gefunden
-Wacker Neuson SE,https://wackerneusongroup.com/karriere/wacker-neuson-als-arbeitgeber,,,,,Maschinenbau & Industrie,München,nein,,https://wackerneusongroup.com/,Q323802,sdax,offen,Karriereseite nicht gefunden
+SGL Carbon SE,https://jobs.sglcarbon.com/?locale=de_DE,,,1.000+,4193,Sonstige,Wiesbaden,nein,,https://www.sglcarbon.com/,Q320207,sdax,offen,robots.txt verbietet Abruf
+Wacker Neuson SE,https://wackerneusongroup.com/karriere/wacker-neuson-als-arbeitgeber,,,,,Maschinenbau & Industrie,München,nein,,https://wackerneusongroup.com/,Q323802,sdax,offen,robots.txt verbietet Abruf
 AlzChem,https://www.alzchem.com/en/career/,,,1.000+,1400,Chemie & Pharma,Trostberg,nein,,https://www.alzchem.com/,Q450577,sdax,offen,Karriereseite nicht gefunden
-SMA Solar Technology,https://www.sma.de/karriere/deine-karriere-bei-sma,,,,,Sonstige,Niestetal,nein,,https://www.sma.de/,Q463337,sdax,offen,Karriereseite nicht gefunden
+SMA Solar Technology,https://www.sma.de/karriere/deine-karriere-bei-sma,greenhouse,smaamerica,,,Sonstige,Niestetal,nein,,https://www.sma.de/,Q463337,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 OHB SE,https://www.ohb.de/karriere,,,1.000+,3292,"Luft- & Raumfahrt, Verteidigung",Bremen,nein,,https://www.ohb.de/,Q471019,sdax;tecdax,offen,Karriereseite nicht gefunden
 Jost Werke,https://karriere.jost-world.com/bewerben/,sitemap,https://career-jost-world.dvinci-hr.com/sitemap.xml#/jobs/,,,Sonstige,Neu-Isenburg,ja,,http://www.jost-world.com,Q50902587,sdax,aktiv,
 MLP SE,https://mlp-se.de/karriere/,,,1.000+,1306,Asset Management & Investment,Wiesloch,nein,,https://mlp-se.de/,Q516061,sdax,offen,Karriereseite nicht gefunden
@@ -299,10 +299,10 @@ Ottobock,https://jobs.ottobock.com,sitemap,https://jobs.ottobock.com/sitemap.xml
 KWS Saat,https://jobs.kws.com,sitemap,https://jobs.kws.com/sitemap.xml#/job/,,,Konsumgüter & Lebensmittel,Einbeck,ja,,https://www.kws.com/,Q871483,sdax,aktiv,
 Carl Zeiss Meditec,https://www.zeiss.com/career/en/home.html,,,,,Sonstige,Jena,nein,,https://www.zeiss.com/meditec-ag/en/home.html,Q874182,sdax;tecdax,offen,Karriereseite nicht gefunden
 Dermapharm,https://jobs.dermapharm.com/de/,,,1.000+,3497,Sonstige,Grünwald,nein,,https://ir.dermapharm.de/,Q877766,sdax,offen,Karriereseite nicht gefunden
-KSB SE & Co. KGaA,https://www.ksb.com/de-de/ueber-ksb/karriere,,,,,Maschinenbau & Industrie,Frankenthal,nein,,https://ksb.com/,Q960972,sdax,offen,Karriereseite nicht gefunden
+KSB SE & Co. KGaA,https://www.ksb.com/de-de/ueber-ksb/karriere,,,,,Maschinenbau & Industrie,Frankenthal,nein,,https://ksb.com/,Q960972,sdax,offen,mehrere Portale: workday
 Medios AG,https://career.medios.group/stellenportal,,,,,Sonstige,Berlin,nein,,https://medios.group/,Q99570961,sdax,offen,Karriereseite nicht gefunden
 CompuGroup Medical,https://www.cgm.com/deu_de/ueber-uns/karriere/karriereportal/arbeiten-bei-cgm.html,,,,,Sonstige,Koblenz,nein,,https://www.cgm.com/,Q1122033,tecdax,offen,mehrere Portale: workday
-S&T,https://www.kontron.com/de/konzern/karriere,,,,,Sonstige,Linz,nein,,https://www.kontron.com/,Q2798971,tecdax,offen,Website nicht erreichbar
+S&T,https://www.kontron.com/de/konzern/karriere,,,,,Sonstige,Linz,nein,,https://www.kontron.com/,Q2798971,tecdax,offen,Karriereseite nicht gefunden
 CWS International,https://www.cws.com/de-DE/karriere,,,1.000+,8000,Sonstige,Duisburg,nein,,https://www.cws.com/,Q10438908,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Deutsches Zentrum für Luft- und Raumfahrt,https://jobs.dlr.de,sitemap,https://jobs.dlr.de/sitemap.xml#/job/,1.000+,8000,Bildung & Forschung,Köln,ja,,https://www.dlr.de/en,Q157332,top200-arbeitgeber,aktiv,
 "AMAZON.COM, INC.",https://www.amazon.jobs/en/,,,1.000+,1556000,Sonstige,,nein,,https://www.amazon.com,Q3884,scoreboard-world,offen,robots.txt verbietet Abruf
@@ -499,12 +499,12 @@ DONGFENG MOTOR GROUP COMPANY LIMITED,,,,1.000+,109330,Sonstige,,nein,,https://ww
 GREAT WALL MOTOR COMPANY LIMITED,https://zhaopin.gwm.cn/,,,1.000+,84915,Sonstige,,nein,,https://www.gwm-global.com/,Q1117001,scoreboard-world,offen,Karriereseite nicht gefunden
 KLA CORPORATION,https://ask.kla-tencor.com/careers,,,1.000+,15000,Sonstige,,nein,,https://www.kla.com,Q624649,scoreboard-world,portal_nicht_unterstuetzt,workday
 CSL LIMITED,https://www.csl.com/careers,sitemap,https://jobs.csl.com/sitemap#/jobs/,1.000+,29000,Sonstige,,ja,,https://www.csl.com/,Q908265,scoreboard-world,aktiv,
-SAMSUNG,https://www.samsungcareers.com/,,,,,Sonstige,,nein,,https://samsung.com,,epa-patente,portal_nicht_unterstuetzt,workday
+SAMSUNG,https://www.samsungcareers.com/,,,,,Sonstige,,nein,,https://samsung.com,,epa-patente,offen,Karriereseite nicht gefunden
 Huawei,https://career.huawei.com/en,,,1.000+,197000,Telekommunikation,Shenzhen,nein,,https://www.huawei.com/,Q160120,epa-patente,offen,Karriereseite nicht gefunden
 LG Electronics,https://globalcareers.lge.com/,,,1.000+,90578,Sonstige,Seoul,nein,,https://www.lg.com/,,epa-patente,offen,Karriereseite nicht gefunden
 NOKIA,https://www.nokia.com/careers/,,,1.000+,103083,Telekommunikation,Espoo,nein,,https://www.nokia.com/,,epa-patente,offen,lehnt Abruf ab (403)
 Ericsson,https://www.ericsson.com/en/careers,,,1.000+,101322,Sonstige,Stockholm,nein,,https://www.ericsson.com/,Q52618,epa-patente,offen,robots.txt verbietet Abruf
-MICROSOFT,https://careers.microsoft.com/v2/global/en/home.html,,,1.000+,228000,Tech & Software,Redmond,nein,,https://www.microsoft.com/,,epa-patente,offen,lehnt Abruf ab (403)
+MICROSOFT,https://careers.microsoft.com/v2/global/en/home.html,,,1.000+,228000,Tech & Software,Redmond,nein,,https://www.microsoft.com/,,epa-patente,offen,Karriereseite nicht gefunden
 CATL,https://talent.catl.com/social-recruitment/catlhr/96144/,,,,,Sonstige,,nein,,https://www.catl.com/en/,Q18653563,epa-patente,offen,Website nicht erreichbar
 ALPHABET,,,,,,Sonstige,,nein,,https://abc.xyz,,epa-patente,offen,robots.txt verbietet Abruf
 Philips,https://www.careers.philips.com,sitemap,https://www.careers.philips.com/sitemap.xml#/job/,1.000+,81592,Maschinenbau & Industrie,Amsterdam,ja,,https://philips.com,,epa-patente,aktiv,
@@ -517,13 +517,13 @@ ZTE,https://job.zte.com.cn/cn/,,,1.000+,72093,Telekommunikation,Shenzhen,nein,,h
 APPLE,,,,,,Sonstige,,nein,,https://www.applerecords.com,Q213710,epa-patente,offen,Website nicht erreichbar
 Signify,https://www.careers.signify.com,sitemap,https://www.careers.signify.com/global/en/sitemap.xml#/job/,,,Sonstige,Eindhoven,ja,,https://www.signify.com/,Q2336380,epa-patente,aktiv,
 Fujifilm,https://www.fujifilm.com/de/en/about/career,,,1.000+,75845,Sonstige,Tokio,nein,,https://www.fujifilm.com/,Q164740,epa-patente,portal_nicht_unterstuetzt,workday
-TOYOTA MOTOR,https://recruit.toyota/,,,,,Sonstige,,nein,,https://global.toyota/,,epa-patente,offen,keine Website bekannt
+TOYOTA MOTOR,https://recruit.toyota/,,,,,Sonstige,,nein,,https://global.toyota/,,epa-patente,offen,Karriereseite nicht gefunden
 Hoffmann-La Roche,https://careers.roche.com,sitemap,https://careers.roche.com/de/de/sitemap_index.xml#/job/,,,Chemie & Pharma,Basel,ja,,https://www.roche.com/,,epa-patente,aktiv,
 Philip Morris International,https://join.pmicareers.com,sitemap,https://join.pmicareers.com/de/de/sitemap_index.xml#/job/,1.000+,79800,Sonstige,Lausanne,ja,,https://www.pmi.com/,Q1852556,epa-patente,aktiv,
 Hitachi,https://careers.hitachi.com,sitemap,https://careers.hitachi.com/sitemap.xml#/job/,1.000+,287901,Maschinenbau & Industrie,Marunouchi,ja,,https://www.hitachi.com/,,epa-patente,aktiv,
 VALEO (Zuordnung offen),https://www.valeo.com/en/careers/,,,,,Sonstige,,nein,,https://www.valeo.com,,epa-patente,offen,mehrere Portale: workday
 Boston Scientific,https://jobs.bostonscientific.com/,,,1.000+,59000,Sonstige,Marlborough,nein,,http://www.bostonscientific.com,,epa-patente,offen,robots.txt verbietet Abruf
-OPPO MOBILE,https://careers.oppo.com/,,,,,Sonstige,,nein,,https://www.oppo.com/,,epa-patente,offen,keine Website bekannt
+OPPO MOBILE,https://careers.oppo.com/,,,,,Sonstige,,nein,,https://www.oppo.com/,,epa-patente,offen,Karriereseite nicht gefunden
 FRAUNHOFER GES.,https://www.fraunhofer.de/de/jobs-und-karriere.html,sitemap,https://jobs.fraunhofer.de/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.fraunhofer.de/,,epa-patente,aktiv,
 Safran,https://www.safran-group.com/jobs,,,,,"Luft- & Raumfahrt, Verteidigung",Paris,nein,,https://www.safran-group.com,Q1886126,epa-patente,offen,robots.txt verbietet Abruf
 "BECTON, DICKINSON",https://jobs.bd.com/en,sitemap,https://jobs.bd.com/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.bd.com/,Q813780,epa-patente,aktiv,
@@ -550,7 +550,7 @@ ASML,https://www.asml.com/en/careers,,,1.000+,43520,Tech & Software,Veldhoven,ne
 JFE,https://www.jfe-holdings.co.jp/recruitment/,,,,,Sonstige,,nein,,https://www.jfe-holdings.co.jp,Q962591,epa-patente,offen,Karriereseite nicht gefunden
 LENOVO,https://jobs.lenovo.com/en_US/careers/SearchJobs,liste,https://jobs.lenovo.com/en_US/careers/SearchJobs#/JobDetail/,,,Sonstige,,ja,,https://www.lenovo.com,,epa-patente,aktiv,
 "NTT, INC.",https://group.ntt/en/careers_group/,,,,,Sonstige,,nein,,https://group.ntt,,epa-patente,offen,Karriereseite nicht gefunden
-Tata-Gruppe,https://www.tata.com/careers,,,1.000+,722281,Sonstige,Mumbai,nein,,http://www.tata.com,Q331715,epa-patente,offen,
+Tata-Gruppe,https://www.tata.com/careers,,,1.000+,722281,Sonstige,Mumbai,nein,,http://www.tata.com,Q331715,epa-patente,offen,Karriereseite nicht gefunden
 BYD,https://job.byd.com/,,,1.000+,703500,Automobil & Mobilität,Shenzhen,nein,,https://www.bydglobal.com/,,epa-patente,offen,Karriereseite nicht gefunden
 Snap Inc.,https://careers.snap.com/,,,,,Sonstige,Santa Monica,nein,,https://snap.com/,,epa-patente,offen,Karriereseite nicht gefunden
 Thales Group,https://careers.thalesgroup.com,sitemap,https://careers.thalesgroup.com/de/de/sitemap_index.xml#/job/,1.000+,83020,Telekommunikation,Meudon,ja,,https://www.thalesgroup.com/,Q1161666,epa-patente,aktiv,
@@ -558,7 +558,7 @@ JT INTERNATIONAL,https://jobs.jti.com/,sitemap,https://jobs.jti.com/sitemap.xml#
 DAIKIN,https://www.daikin.com/careers,,,,,Sonstige,,nein,,https://www.daikin.com,Q11439298,epa-patente,offen,Karriereseite nicht gefunden
 GE AEROSPACE,https://careers.geaerospace.com,sitemap,https://careers.geaerospace.com/de/de/sitemap_index.xml#/job/,,,Sonstige,,ja,,https://www.geaerospace.com,Q1485061,epa-patente,aktiv,
 SAINT-GOBAIN,https://www.saint-gobain.com/en/careers,,,1.000+,171000,Chemie & Pharma,Tour Saint Gobain,nein,,https://www.saint-gobain.com/,Q678565,epa-patente,offen,lehnt Abruf ab (403)
-ZITIAO NETWORK,https://joinbytedance.com/,,,,,Sonstige,,nein,,,,epa-patente,offen,keine Website bekannt
+ZITIAO NETWORK,https://joinbytedance.com/,,,,,Sonstige,,nein,,,,epa-patente,offen,Karriereseite nicht gefunden
 Nestlé,https://www.nestle.com/jobs,,,1.000+,270000,Konsumgüter & Lebensmittel,Vevey,nein,,https://www.nestle.com/,Q160746,epa-patente,offen,lehnt Abruf ab (403)
 Hilti,https://careers.hilti.group,sitemap,https://careers.hilti.group/sitemap.xml#/jobs/,1.000+,30000,Maschinenbau & Industrie,Schaan,ja,,https://www.hilti.ch/,Q1361530,epa-patente,aktiv,
 Illinois Tool Works,https://careers.itw.com,sitemap,https://careers.itw.com/us/en/sitemap_index.xml#/job/,1.000+,51000,Sonstige,Glenview,ja,,https://www.itw.com/,Q1510378,epa-patente,aktiv,
@@ -568,16 +568,16 @@ NIPPON STEEL,https://www.nipponsteel.com/recruit/,,,,,Sonstige,,nein,,https://ww
 DSM-FIRMENICH,https://careers.dsm-firmenich.com/en/careers.html,,,,,Sonstige,,nein,,https://www.dsm-firmenich.com,Q120091633,epa-patente,offen,robots.txt verbietet Abruf
 GE VERNOVA,https://careers.gevernova.com/,sitemap,https://careers.gevernova.com/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.gevernova.com,Q118957699,epa-patente,aktiv,
 SCHNEIDER,,,,,,Sonstige,,nein,,https://www.schneider-lekaren.sk,Q93514377,epa-patente,offen,Karriereseite nicht gefunden
-Tetra Laval,https://www.tetralaval.com/career,,,,,Sonstige,Pully,nein,,http://www.tetralaval.com,Q3519156,epa-patente,offen,lehnt Abruf ab (403)
+Tetra Laval,https://www.tetralaval.com/career,,,,,Sonstige,Pully,nein,,http://www.tetralaval.com,Q3519156,epa-patente,portal_nicht_unterstuetzt,successfactors
 VOLKSWAGEN,https://jobs.volkswagen-group.com,sitemap,https://jobs.volkswagen-group.com/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.vw.com,Q246,epa-patente,aktiv,
 CISCO,https://careers.cisco.com,sitemap,https://careers.cisco.com/global/en/sitemap_index.xml#/job/,,,Sonstige,,ja,,https://www.cisco.com,,epa-patente,aktiv,
 ZF Friedrichshafen AG,https://jobs.zf.com,sitemap,https://jobs.zf.com/sitemap.xml#/job/,,,Maschinenbau & Industrie,Friedrichshafen,ja,,http://www.zf.com/,,epa-patente,aktiv,
 RENAULT GROUP,https://www.renaultgroup.com/en/careers/,,,,,Sonstige,,nein,,https://www.renaultgroup.com,,epa-patente,offen,Karriereseite nicht gefunden
 Danaher Corporation,https://jobs.danaher.com,sitemap,https://jobs.danaher.com/global/en/sitemap_index.xml#/job/,,,Sonstige,"Washington, D.C.",ja,,https://www.danaher.com/,,epa-patente,aktiv,
 EVE ENERGY,https://www.evebattery.com/social-recruitment,,,,,Sonstige,,nein,,https://www.evebattery.com/,,epa-patente,offen,Karriereseite nicht gefunden
-Mitsubishi Heavy Industries,https://www.mhi.com/recruit/,,,1.000+,68213,Sonstige,Minato,nein,,https://www.mhi.com,Q648280,epa-patente,offen,Karriereseite nicht gefunden
-SHIN-ETSU,https://www.shinetsu.co.jp/jp/recruit/index.html,,,,,Sonstige,,nein,,https://www.shinetsu.co.jp/,,epa-patente,offen,keine Website bekannt
-VIVO MOBILE,https://www.vivo.com/en/about-vivo/career/jobs,,,,,Sonstige,,nein,,https://www.vivo.com/,,epa-patente,offen,keine Website bekannt
+Mitsubishi Heavy Industries,https://www.mhi.com/recruit/,sitemap,https://mhicareers.com/sitemap.xml#/job/,1.000+,68213,Sonstige,Minato,ja,,https://www.mhi.com,Q648280,epa-patente,aktiv,
+SHIN-ETSU,https://www.shinetsu.co.jp/jp/recruit/index.html,,,,,Sonstige,,nein,,https://www.shinetsu.co.jp/,,epa-patente,offen,Karriereseite nicht gefunden
+VIVO MOBILE,https://www.vivo.com/en/about-vivo/career/jobs,,,,,Sonstige,,nein,,https://www.vivo.com/,,epa-patente,offen,Karriereseite nicht gefunden
 ABBOTT,https://www.jobs.abbott,sitemap,https://www.jobs.abbott/global/de/sitemap_index.xml#/job/,,,Sonstige,,ja,,https://abbott.com,,epa-patente,aktiv,
 CHINA NATIONAL CHEMICAL,https://www.chemchina.com/zghgen/eers/A045005Gone1.html,,,,,Sonstige,,nein,,https://www.chemchina.com/,,epa-patente,offen,lehnt Abruf ab (403)
 Edwards Lifesciences,https://www.edwards.com/careers,,,1.000+,14000,Sonstige,Irvine,nein,,https://www.edwards.com/,Q16966841,epa-patente,offen,Karriereseite nicht gefunden
