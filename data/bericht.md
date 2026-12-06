@@ -1,77 +1,74 @@
-# Lauf vom 2026-12-05
+# Lauf vom 2026-12-06
 
 | Unternehmen | gefunden | gefiltert | neu | geschlossen | Fehler |
 |---|---|---|---|---|---|
-| PALO ALTO NETWORKS, INC. | 329 | 300 | 0 | 1 |  |
-| KONINKLIJKE PHILIPS N.V. | 304 | 287 | 4 | 3 |  |
-| SNOWFLAKE, INC. | 283 | 267 | 2 | 0 |  |
-| UCB S.A | 312 | 300 | 0 | 0 |  |
-| HITACHI LTD | 397 | 291 | 9 | 2 |  |
-| RENESAS ELECTRONICS CORPORATION | 324 | 297 | 0 | 17 |  |
-| DANAHER CORP | 313 | 291 | 9 | 3 |  |
-| RIVIAN AUTOMOTIVE, INC. | 291 | 290 | 0 | 0 |  |
-| BARCLAYS PLC | 307 | 300 | 0 | 0 |  |
-| AISIN CORPORATION | 158 | 158 | 0 | 0 |  |
-| ABB LTD | 301 | 288 | 12 | 0 |  |
-| STRYKER CORPORATION | 301 | 280 | 20 | 0 |  |
-| L'OREAL | 301 | 269 | 31 | 0 |  |
-| THERMO FISHER SCIENTIFIC INC. | 255 | 247 | 7 | 0 |  |
-| AMADEUS IT GROUP, S.A. | 0 | 0 | 0 | 0 | Abruf: HTTPError: HTTP 429 |
-| CSL LIMITED | 301 | 273 | 27 | 0 |  |
-| Signify | 150 | 149 | 1 | 0 |  |
-| Philip Morris International | 301 | 290 | 10 | 0 |  |
-| FRAUNHOFER GES. | 301 | 300 | 0 | 0 |  |
-| BECTON, DICKINSON | 301 | 290 | 10 | 0 |  |
-| Unilever | 285 | 277 | 8 | 0 |  |
-| British American Tobacco | 301 | 297 | 3 | 0 |  |
-| Thales Group | 301 | 295 | 5 | 0 |  |
-| JT INTERNATIONAL | 300 | 297 | 2 | 0 |  |
+| Hugo Boss | 301 | 296 | 4 | 0 |  |
+| Heraeus | 218 | 123 | 95 | 0 |  |
+| Dormakaba | 291 | 291 | 0 | 0 |  |
+| IKEA Deutschland | 301 | 269 | 31 | 0 |  |
+| Bausparkasse Schwäbisch Hall | 31 | 31 | 0 | 0 |  |
+| Agfa | 68 | 68 | 0 | 0 |  |
+| Axel Springer SE | 39 | 0 | 39 | 0 |  |
+| Kärcher | 170 | 170 | 0 | 0 |  |
+| Lanxess | 87 | 74 | 13 | 0 |  |
+| REHAU | 61 | 61 | 0 | 0 |  |
+| RTL Group | 301 | 300 | 0 | 0 |  |
+| Vonovia | 301 | 0 | 300 | 0 |  |
+| TÜV Nord | 88 | 1 | 87 | 0 |  |
+| Dr. Oetker GmbH | 49 | 49 | 0 | 0 |  |
+| Bertrandt | 295 | 294 | 0 | 0 |  |
+| Messer Group | 9 | 0 | 9 | 0 |  |
+| Heidelberger Druckmaschinen | 30 | 13 | 17 | 0 |  |
+| Uniper | 80 | 80 | 0 | 0 |  |
+| Giesecke+Devrient | 163 | 163 | 0 | 0 |  |
+| Friedhelm Loh Group | 59 | 14 | 45 | 0 |  |
+| Kraftverkehr Nagel | 128 | 13 | 115 | 0 |  |
+| PricewaterhouseCoopers (Deutschland) | 284 | 5 | 279 | 0 |  |
+| Hager SE | 184 | 124 | 60 | 0 |  |
+| MTU Aero Engines | 179 | 179 | 0 | 0 |  |
+| Hartmann Gruppe | 179 | 179 | 0 | 0 |  |
+| HUK-Coburg | 5 | 0 | 5 | 0 |  |
+| msg systems ag | 133 | 3 | 130 | 0 |  |
+| Ifm electronic | 47 | 47 | 0 | 0 |  |
+| TKMS | 139 | 1 | 137 | 0 |  |
+| Flughafen München GmbH | 22 | 3 | 19 | 0 |  |
+| Neoplan | 202 | 202 | 0 | 0 |  |
 
-- PALO ALTO NETWORKS, INC. gefiltert: Ausland: 300
-- PALO ALTO NETWORKS, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- KONINKLIJKE PHILIPS N.V. gefiltert: Ausland: 287
-- KONINKLIJKE PHILIPS N.V.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- SNOWFLAKE, INC. gefiltert: Ausland: 267
-- SNOWFLAKE, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- UCB S.A gefiltert: Ausland: 300
-- UCB S.A: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- HITACHI LTD gefiltert: Ausland: 291
-- HITACHI LTD: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- RENESAS ELECTRONICS CORPORATION gefiltert: Ausland: 296, Stellenart: teilzeit: 1
-- RENESAS ELECTRONICS CORPORATION: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- DANAHER CORP gefiltert: Ausland: 291
-- DANAHER CORP: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- RIVIAN AUTOMOTIVE, INC. gefiltert: Ausland: 266, Stellenart: teilzeit: 17, Stellenart: mechatroniker: 1, Stellenart: intern: 6
-- RIVIAN AUTOMOTIVE, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- BARCLAYS PLC gefiltert: Ausland: 298, Stellenart: teilzeit: 2
-- BARCLAYS PLC: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- AISIN CORPORATION gefiltert: Ausland: 158
-- ABB LTD gefiltert: Ausland: 287, Stellenart: teilzeit: 1
-- ABB LTD: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- STRYKER CORPORATION gefiltert: Ausland: 280
-- STRYKER CORPORATION: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- L'OREAL gefiltert: Ausland: 259, Stellenart: teilzeit: 10
-- L'OREAL: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- THERMO FISHER SCIENTIFIC INC. gefiltert: Ausland: 247
-- THERMO FISHER SCIENTIFIC INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- CSL LIMITED gefiltert: Stellenart: pflegehelfer: 3, Ausland: 270
-- CSL LIMITED: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Signify gefiltert: Ausland: 149
-- Philip Morris International gefiltert: Ausland: 290
-- Philip Morris International: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- FRAUNHOFER GES. gefiltert: Ausland: 286, Stellenart: bachelorarbeit: 3, Stellenart: masterarbeit: 1, Stellenart: abschlussarbeit: 1, Stellenart: teilzeit: 2, Stellenart: thesis: 3, Stellenart: internship: 3, Stellenart: praktikum: 1
-- FRAUNHOFER GES.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- BECTON, DICKINSON gefiltert: Ausland: 290
-- BECTON, DICKINSON: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Unilever gefiltert: Ausland: 277
-- British American Tobacco gefiltert: Ausland: 297
-- British American Tobacco: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Thales Group gefiltert: Ausland: 295
-- Thales Group: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- JT INTERNATIONAL gefiltert: Ausland: 296, Stellenart: teilzeit: 1
-- JT INTERNATIONAL: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- KI: titel_ausgeblendet: 0, ausgeblendet: 58, titel_geprueft: 160, titel_nein: 42, ausgewertet: 74, fehler: 1, wartend: 1708, nachgefuellt: 0
+- Hugo Boss gefiltert: Stellenart: teilzeit: 60, Ausland: 236
+- Hugo Boss: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Heraeus gefiltert: Ausland: 123
+- Dormakaba gefiltert: Ausland: 291
+- IKEA Deutschland gefiltert: Stellenart: teilzeit: 51, Stellenart: verkäufer: 14, Ausland: 204
+- IKEA Deutschland: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Bausparkasse Schwäbisch Hall gefiltert: Ausland: 29, Stellenart: teilzeit: 2
+- Agfa gefiltert: Ausland: 68
+- Kärcher gefiltert: Ausland: 167, Stellenart: teilzeit: 3
+- Lanxess gefiltert: Ausland: 74
+- REHAU gefiltert: Ausland: 60, Stellenart: teilzeit: 1
+- RTL Group gefiltert: Ausland: 300
+- RTL Group: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Vonovia: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- TÜV Nord gefiltert: Ausland: 1
+- Dr. Oetker GmbH gefiltert: Ausland: 47, Stellenart: teilzeit: 2
+- Bertrandt gefiltert: Ausland: 293, Stellenart: teilzeit: 1
+- Bertrandt: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Heidelberger Druckmaschinen gefiltert: Ausland: 13
+- Uniper gefiltert: Ausland: 79, Stellenart: teilzeit: 1
+- Giesecke+Devrient gefiltert: Ausland: 161, Stellenart: teilzeit: 2
+- Friedhelm Loh Group gefiltert: Ausland: 14
+- Kraftverkehr Nagel gefiltert: Stellenart: teilzeit: 2, Ausland: 11
+- PricewaterhouseCoopers (Deutschland) gefiltert: Ausland: 5
+- Hager SE gefiltert: Ausland: 124
+- MTU Aero Engines gefiltert: Ausland: 179
+- Hartmann Gruppe gefiltert: Ausland: 166, Stellenart: teilzeit: 13
+- msg systems ag gefiltert: Ausland: 3
+- Ifm electronic gefiltert: Ausland: 47
+- TKMS gefiltert: Stellenart: teilzeit: 1
+- TKMS: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Flughafen München GmbH gefiltert: Stellenart: teilzeit: 2, Stellenart: küchenhilfe: 1
+- Neoplan gefiltert: Ausland: 202
+- KI: titel_ausgeblendet: 0, ausgeblendet: 104, titel_geprueft: 1085, titel_nein: 97, ausgewertet: 48, fehler: 1, wartend: 2967, nachgefuellt: 0
 - Bewerbungen nachgerüstet: nachgeruestet: 0, uebersprungen: 0
-- Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: 37 (mit Claude prüfen).
-- Zeitbudget: 222 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
-- Laufzeit: 211.3 min
+- Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: 40 (mit Claude prüfen).
+- Zeitbudget: 253 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
+- Laufzeit: 222.6 min
