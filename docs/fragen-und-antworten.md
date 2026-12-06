@@ -1,5 +1,9 @@
 # Projektweite Fragen und Antworten
 
+## Q578 – 2026-12-06 ~12:35 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 2“)
+
+- **Q578** Eingefügte Hand-Liste (Link 2) ist inhaltlich identisch mit einer schon gespeicherten Rangliste. Trotzdem als eigene Liste speichern? Optionen: Nicht speichern (Empfohlen) / Trotzdem speichern. **Antwort: „Nicht speichern“.**
+
 ## Q577 – 2026-12-06 ~12:00 Berlin (Claude, Klickfrage)
 
 - **Q577** Live-Klicktest 11b/11c/Phase 5: Claudes Auto-Modus-Prüfer hat den Start des Skripts blockiert (liest Generalschlüssel aus `web/.env.local`, legt Wegwerf-Konto an/löscht es). Wie weiter? Optionen: Du startest es selbst im Terminal (Empfohlen) / Einmal-Freigabe für Claude / Später. Endgültige Klickfrage-Optionen: Ja, Claude startet es (Empfohlen) / Ich starte es selbst / Später. **Antwort: „Ja, Claude startet es“.**
