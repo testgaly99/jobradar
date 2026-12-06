@@ -198,3 +198,35 @@ def test_main_nur_firmen_aus_csv_und_zeitgrenze(monkeypatch, capsys):
     pp.main("alle")
     out = capsys.readouterr().out
     assert "F0 | ok" in out and "F2 | ok" not in out and "Zeitgrenze" in out
+
+
+def test_adapter_modus_nutzt_sitemap_als_bekannte(monkeypatch, capsys):
+    """Echter-Test-Modus (CLAUDE.md 9): bekannte = Sitemap-Kennungen mit /job/, Adapter unter Probegrenzen + Zielschutz."""
+    from scraper.ats import phenom, sitemap
+    aufrufe = {}
+    monkeypatch.setattr(sitemap, "_urls", lambda s, index_aufloesen=True: [
+        "https://careers.x.example/de/de/job/R1/Analyst", "https://careers.x.example/de/de/ueber-uns"])
+
+    def hole(ats_id, bekannte=frozenset()):
+        aufrufe.update(ats_id=ats_id, bekannte=bekannte, max_neu=sitemap.MAX_NEU, gepinnt=http._ipbindung.get())
+        return [{"ext_id": "de-de-job-R1-Analyst", "unveraendert": True},
+                {"ext_id": "n", "titel": "Controller (m/w/d)", "ort": "München"}, {"uebersprungen": "vertagt"}]
+    monkeypatch.setattr(phenom, "hole_stellen", hole)
+    firmen = [{"name": "X AG", "ats_id": "https://careers.x.example/de/de/sitemap.xml#/job/", "careers_url": "", "aktiv": "ja",
+               "status": "aktiv", "ats_typ": "sitemap"}]
+    monkeypatch.setattr(pp, "lade_unternehmen", lambda _p: firmen)
+    pp.main("adapter:X AG")
+    aus = capsys.readouterr().out
+    assert aufrufe == {"ats_id": "https://careers.x.example/de/de", "bekannte": frozenset({"de-de-job-R1-Analyst"}),
+                       "max_neu": 20, "gepinnt": True}
+    assert "X AG | adapter | bekannt 1 | wiedererkannt 1 | neu geladen 1 | vertagt | Controller (m/w/d) (München)" in aus
+
+
+def test_adapter_modus_fehler_mit_grund(monkeypatch, capsys):
+    from scraper.ats import phenom, sitemap
+    monkeypatch.setattr(sitemap, "_urls", lambda s, index_aufloesen=True: [])
+    monkeypatch.setattr(phenom, "hole_stellen", lambda a, bekannte=frozenset(): (_ for _ in ()).throw(LookupError("Phenom: keine Deutschland-Auswahl im Portal")))
+    monkeypatch.setattr(pp, "lade_unternehmen", lambda _p: [{"name": "Y", "ats_id": "https://y.example/de/de/sitemap.xml",
+                                                              "careers_url": "", "aktiv": "ja", "status": "aktiv", "ats_typ": "sitemap"}])
+    pp.main("adapter:y")
+    assert "Y | adapter | Fehler (LookupError: Phenom: keine Deutschland-Auswahl im Portal)" in capsys.readouterr().out

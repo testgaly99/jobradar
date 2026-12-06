@@ -5,6 +5,7 @@ nichts speichern. Höchstens 4 Anfragen je Firma (plus robots.txt), alles über 
 Das Actions-Protokoll ist öffentlich: nur Firmen aus data/companies.csv, nie private Datenbank-Firmen.
 Eingabe (Umgebungsvariable FIRMEN oder 1. Argument): leer/„standard“ = Firmen mit Phenom-ähnlichem Pfad + die großen
 Rückstands-Firmen aus P72; „alle“; eine Zahl N (die ersten N); sonst Firmennamen mit Komma getrennt.
+„adapter:Name1,Name2“ = echter Test des Phenom-Adapters (CLAUDE.md 9) mit den Sitemap-Kennungen als bekannte Stellen.
 """
 import os
 import re
@@ -184,9 +185,41 @@ def pruefe_firma(g):
         return f"{name} | {plat} | Fehler ({type(e).__name__})" if plat != "?" else f"{name} | Fehler ({type(e).__name__})"
 
 
+def pruefe_adapter(g):
+    """Echter Test des Phenom-Adapters (CLAUDE.md 9) vor der CSV-Umstellung: bekannte = Sitemap-Kennungen der Firma
+    (wie heute gespeichert), Probegrenzen und Zielschutz wie die Einrichtung. Nur lesen, nichts speichern."""
+    from scraper.ats import phenom, sitemap
+    from scraper.einrichtung import probegrenzen
+    from scraper.nachruesten import pruefe_ziel
+    name = " / ".join(g["namen"])
+    try:
+        pb = phenom_basis(g["ats_id"]) or phenom_basis(g["careers_url"])
+        if not pb:
+            return f"{name} | adapter | keine Phenom-Basisadresse"
+        karte, _, filter_ = g["ats_id"].partition("#")
+        with probegrenzen(), http.zielschutz(pruefe_ziel, gepinnt=True):
+            bekannte = frozenset(sitemap._ext_id(u) for u in sitemap._urls(karte) if not filter_ or filter_ in u)
+            stellen = phenom.hole_stellen(pb[0], bekannte=bekannte)
+        wieder = sum(1 for s in stellen if s.get("unveraendert"))
+        neu = [s for s in stellen if "titel" in s]
+        marken = ",".join(s["uebersprungen"] for s in stellen if "uebersprungen" in s) or "vollständig"
+        beispiele = "; ".join(f"{_sauber(s['titel'])} ({_sauber(s.get('ort') or '?', 40)})" for s in neu[:3])
+        return f"{name} | adapter | bekannt {len(bekannte)} | wiedererkannt {wieder} | neu geladen {len(neu)} | {marken} | {beispiele}"
+    except Exception as e:  # eine Firma darf die Probe nie kippen; Grund ohne Adressen (nur Klassen-/Adaptertext)
+        grund = f"{type(e).__name__}: {_sauber(str(e), 120)}" if isinstance(e, (LookupError, ValueError)) else type(e).__name__
+        return f"{name} | adapter | Fehler ({grund})"
+
+
 def main(eingabe=None):
     sys.stdout.reconfigure(encoding="utf-8")
     eingabe = os.environ.get("FIRMEN", "") if eingabe is None else eingabe
+    if eingabe.strip().lower().startswith("adapter:"):
+        gruppen = auswahl(aktive_sitemap_firmen(lade_unternehmen("data/companies.csv")), eingabe.split(":", 1)[1])
+        print(f"Adapter-Test Phenom: {len(gruppen)} Gruppen")
+        print("Name | Modus | bekannt (Sitemap) | wiedererkannt | neu geladen (max. 20) | Marken | 3 Beispieltitel (Ort)")
+        for g in gruppen:
+            print(pruefe_adapter(g), flush=True)
+        return
     gruppen = auswahl(aktive_sitemap_firmen(lade_unternehmen("data/companies.csv")), eingabe)
     print(f"Portal-Probe: {len(gruppen)} Sitemap-Gruppen (Eingabe: {eingabe or 'standard'})")
     print("Name | Plattform | robots erlaubt? | Gesamt | Deutschland | 3 Beispieltitel | Hinweis")
