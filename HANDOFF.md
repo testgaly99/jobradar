@@ -6,7 +6,7 @@ Stand 06.12.2026 22:25 Europe/Berlin, Codex; Zweig `linksammlung-c`, Basis `6e80
 Freigegebene Tasks 5–9 nach Plan `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md`, Nachtrag Q602/Q604/Q622. Nutzer „Weiter“ hebt Codex-Pause auf. Nur lokale Umsetzung bis Halt C; Halt B bleibt separat. Keine echten Daten, Umgebungsdateien, Live-Abrufe, Pushes oder Live-Migrationen.
 
 ## 2. Where We Are Right Now
-Task 6 gesichert in ac45cf7 (Python/SQL grün). Task 8 gebaut, gezielte Prüfung läuft: strikt getrennte öffentliche/private Kandidaten, Bündel 10/40, nur belegte HTTPS-Adressen, keine fremden Firmen/Jobportale/Sperrhosts; öffentliche Korrekturen zur Prüfung, private Ergebnisse für nächste Nacht. Nächster Schritt volle Task-8-Suite, danach Task 5. Grundlage 6e80a11; Claudes Browserfehler bleibt getrennt.
+Task 6 ac45cf7 und Task 8 503f40c gesichert (Offline-Suiten grün). Task 5 gebaut: Marken-/Karriere-Hosts mit Firmenbezug; fremdes Impressum verwirft Treffer, bestehende Sperren bleiben. Erste Gesamtsuite fand Überschreitung der 25-Seiten-Grenze → gemeinsames Budget korrigiert; alte Endungsprüfung auf unveränderte Basissuche begrenzt, weil freigegebener Task 5 die Erweiterung ausdrücklich verlangt. Task 7 vorbereitet, Tests zuerst rot. Grundlage 6e80a11; Claudes Browserfehler bleibt getrennt.
 
 ## 3. Files Being Worked On
 Geplant: `scraper/einrichtung.py`, `scraper/db.py`, `scraper/karriere_suche.py`, passende Tests, `supabase/migrations/040_diagnose_anbieter.sql`, `tests/sql/diagnose_anbieter.sql`; Admin-Firmenstand und zwei Workflows nach Tasks 6/8/5. Fortschritt lokal `.superpowers/sdd/2026-12-04-linksammlung-pruefung/progress.md` (nie löschen/committen). Andere Pakete/Claude-Stand im Hauptordner `jobradar-entwurf/HANDOFF.md`.

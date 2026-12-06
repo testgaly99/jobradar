@@ -281,6 +281,10 @@
 | 2026-11-20 | **Phase 4a, Abweichungen beim Bau (Claude):** (1) Remote weltweit nur, wenn der Ortstext ausschließlich aus „Remote“ und Weltweit-Wörtern besteht (Plan: „enthält global“). (2) Zweiter Ausblende-Schritt nur nach einer KI-Auswertung (ohne Groq-Schlüssel gibt es keine neuen „nein“). (3) Konto-Liste „Ausgeblendet wegen Studium: nein“ zählt nur noch wirklich ausgeblendete Stellen. | (1) „Global Ventures, New York“ wäre sonst hereingerutscht; (3) mit Whitelist sind nicht mehr alle „nein“-Stellen ausgeblendet. |
 | 2026-11-19 | **Safari-Erweiterung nur kostenlos (Q239):** Apples Entwicklerprogramm (99 US-Dollar pro Jahr) kommt nicht infrage; Safari bleibt im Backlog, möglich wäre nur eine unsignierte Variante auf einem Mac mit Xcode. |
 
-## 2026-12-06 ? Linksammlung C: Diagnose (Q602/Q622)
+## 2026-12-06 – Linksammlung C: Diagnose (Q602/Q622)
 
-Anbieterkennung verwendet bereits geladenes HTML und bestehende Portal-/Probewege; unbekannte Systeme bleiben Diagnose, Workday bleibt gesperrt. 040 erweitert nur die Checkliste, weil 035 bereits separat ver?ffentlicht werden kann.
+Anbieterkennung verwendet bereits geladenes HTML und bestehende Portal-/Probewege; unbekannte Systeme bleiben Diagnose, Workday bleibt gesperrt. 040 erweitert nur die Checkliste, weil 035 bereits separat veröffentlicht werden kann.
+
+## 2026-12-06 – Linksammlung C: Suche und Übersicht (Q604/Q622)
+
+Neue Hosts teilen das bestehende Seitenbudget; Namensähnlichkeit wird nicht gegen ein fremdes Impressum durchgesetzt. Geratene ATS-Kennungen ohne belegte Firmendomain werden nicht genutzt. Websuche bleibt auf nachgewiesene Kandidaten und Quellen begrenzt, bei gesperrten Firmen nur anderer Host gemäß Design §6. Firmenstand wird nur serverseitig nach Admin-Prüfung gelesen und als native aufklappbare Liste gezeigt.

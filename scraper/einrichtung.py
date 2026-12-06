@@ -32,7 +32,7 @@ from scraper.run import _schreibe_text
 
 PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 # Suche (Plan 2026-11-24): Karriere-Links auch auf andere Adressen, Unteradressen, Sitemap/Stellenliste mit JobPosting
-SUCHVERSION = 1  # erhöhen, wenn die Suche besser wird: dann werden alle nicht aktiven Firmen erneut versucht
+SUCHVERSION = 2  # neue Marken-Hosts und Widget-Erkennung: offene Firmen einmal erneut versuchen
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
@@ -259,7 +259,18 @@ def _vorrang(link):
     return 0 if _SUCHSEITE.search(t.path + '?' + t.query) else 1 if (t.hostname or '').split('.')[0] in UNTERADRESSEN else 2
 
 
-def _suche(url, holen, robots):
+def marken_adressen(website: str) -> list[str]:
+    host = urlsplit(website).hostname or ''
+    marke = _regdom(host).partition('.')[0]
+    if marke in _GENERISCH or len(marke) < 4 or not re.fullmatch(r'[a-z0-9-]+', marke):
+        return []
+    hosts = [f'{marke}.{ende}' for ende in ('com', 'de', 'group')]
+    hosts += [f'{marke}-group.com', f'jobs.{marke}.com', f'careers.{marke}.com',
+              f'karriere.{marke}.de', f'{marke}.jobs', f'{marke}-jobs.com', f'jobs-{marke}.com']
+    return [f'https://{h}' for h in dict.fromkeys(hosts) if h != host.removeprefix('www.')]
+
+
+def _suche(url, holen, robots, budget=MAX_SEITEN):
     """Breitensuche ab der Website: Unteradressen, übliche Pfade, Karriere-Links (auch fremde Hosts der Firma)."""
     start = urlsplit(url)
     basis, dom = f'https://{start.netloc}', _regdom(start.hostname)
@@ -269,7 +280,7 @@ def _suche(url, holen, robots):
     besucht, geprueft, sitemap_hosts, gesperrt = set(), set(), set(), set()
     e = dict(kandidaten={}, unbekannt=[], verboten=False, abgelehnt=False, erreicht=0,
              diagnose='nur_javascript')
-    while ziele and len(besucht) < MAX_SEITEN:
+    while ziele and len(besucht) < budget:
         ziel, tiefe = ziele.pop(0)
         if ziel in besucht or ist_portal(urlsplit(ziel).hostname or '') or urlsplit(ziel).hostname in gesperrt:
             continue
@@ -343,7 +354,7 @@ def _suche(url, holen, robots):
         if q:
             e['kandidaten'][(q['ats_typ'], q['ats_id'])] = q
             break
-    return e
+    return dict(e, seiten=len(besucht))
 
 
 def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
@@ -394,6 +405,33 @@ def _finde_portal_geprueft(firma, holen=None):
             unbekannt.append(url)
         else:
             e = _suche(url, holen, robots)
+            if not e['kandidaten'] and not e['verboten'] and not e['abgelehnt']:
+                original = urlsplit(firma.get('website') or url).hostname
+                for kandidat in marken_adressen(firma.get('website') or url):
+                    if e['seiten'] >= MAX_SEITEN:
+                        break
+                    e['seiten'] += 1
+                    try:
+                        seite = holen(kandidat)
+                    except Exception:
+                        continue
+                    ziel = getattr(seite, 'url', None) or kandidat
+                    links = _Links(seite.text, ziel).links
+                    # Geratene Hosts brauchen Firmenbezug; ein fremdes Impressum widerlegt die Namensähnlichkeit.
+                    if any('impressum' in l.lower() and not _gleiche_firma(urlsplit(l).hostname, original) for l in links):
+                        continue
+                    if not (_gleiche_firma(urlsplit(ziel).hostname, original)
+                            or any(_regdom(urlsplit(l).hostname) == _regdom(original) for l in links)):
+                        continue
+                    neu = _suche(kandidat, lambda u: seite if u == kandidat else holen(u), robots,
+                                 budget=MAX_SEITEN - e['seiten'] + 1)
+                    e['seiten'] += neu['seiten'] - 1
+                    if neu['kandidaten']:
+                        e = neu
+                        break
+                    e['erreicht'] += neu['erreicht']
+                    if not e['diagnose'].startswith('anbieter_'):
+                        e['diagnose'] = neu['diagnose'] if neu['diagnose'].startswith('anbieter_') else 'andere_endung_ohne_stellen'
             kandidaten.update(e['kandidaten'])
             # Eine bestätigte eigene Quelle (Stellenseiten mit JobPosting) schlägt bloße Links auf fremde Portale
             if not any(k[0] in ('sitemap', 'liste') for k in e['kandidaten']):
