@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
+
+- **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: offen.**
+- **Q587** Titel-Vergleichsprobe 120b gegen 20b starten (`titel-probe.yml`, verbraucht Groq-Gratis-Kontingent des Tages)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: offen.**
+
 ## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
 
 Anlass: Nutzer „Finde eine Nachhaltige Lösung für unser Übergabe und Token Problem und arbeite sie ein“ und „Was können wir machen, um das Fragenkatalog zu verschlanken ohne Infos zu verlieren?“. STATUS nach wortgleicher Verschlankung 78.354 Zeichen (0 Zeilen verloren), Rest fast nur offene Prüfpunkte; Fragenkatalog 285.160 Zeichen, 44 Abschnitte 2026-11, 32 Abschnitte 2026-12, keine Anker-Links von außen.

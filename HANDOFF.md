@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-**Stand 06.12.2026 ~12:40 Europe/Berlin · Claude · Arbeitsordner `jobradar-entwurf`, Zweig `entwurf-ui` (Hochladen + PR nach Q580 läuft gerade).** Vollständige Vorfassung (55.133 Zeichen) wortgleich in `docs/handoff-archiv.md` oben; dort stehen alle Details früherer Blöcke.
+**Stand 06.12.2026 ~12:40 Europe/Berlin · Claude · Arbeitsordner `jobradar-entwurf`, Zweig `entwurf-ui` (gleich `main` 3864e5a + dieser Doku-Commit lokal).** Vollständige Vorfassung (55.133 Zeichen) wortgleich in `docs/handoff-archiv.md` oben; dort stehen alle Details früherer Blöcke.
 
 **Nur in `jobradar-entwurf` arbeiten.** Der Ordner `../jobradar` ist ein alter Zweig (`sitemap-rss-feed`) mit veralteter STATUS/CLAUDE.md; nicht hineinwechseln, nicht daraus lesen (kostet ~40.000 Token). `git fetch` dort klappt (gemeinsames Repo).
 
@@ -11,7 +11,7 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 ## 2. Where We Are Right Now
 
-**Laufend:** Hochladen `entwurf-ui` + PR nach `main` (Q580). Nach /clear: `gh pr list -R testgaly99/jobradar` → PR von `entwurf-ui` prüfen; Checks grün → `gh pr merge <nr> --merge` (Q580 deckt das). Suite vorher: **1838 passed, 5 skipped** (06.12. ~12:30), Budget-Test 2/2.
+**Laufend:** nichts (außer ggf. Läufe aus Q586/Q587, siehe Abschnitt 6). **✅ PR #48 gemergt** 06.12. 11:25 UTC (main 3864e5a), alle 9 Checks grün inkl. Vercel. Suite vorher: **1838 passed, 5 skipped** (06.12. ~12:30), Budget-Test 2/2.
 
 **Verifiziert erledigt 06.12.:** PR #46 live (main 7658ab6: Portal-Probe, Sitemap einmal je Lauf, Protokoll „Erschoepft: TPD/RPD“, Ranglisten-Zuordnungsfix, DLR aktiv). Lokal gemergt, nicht gepusht: KI-Titel 20b-Vergleich + `wartend_region` (bd0113f, `TITEL_MODELL` bleibt 120b), Phenom-Adapter **nur Code** (31987e9), Probe-Modus `adapter:` (ea3fcec). Live-Klicktest 11b/11c/Phase 5 40/40 (Q577). Phenom-„Nicht geprüft“ als **STATUS P73** eingetragen. P35-Grep `origin/entwurf-ui..HEAD`: 0 E-Mails/Schlüssel, 0 Sperrbegriffe.
 **PR #47 (Ranglisten-Lauf 47638118347) geprüft, sauber:** 589 → 590 Zeilen; neu nur `VALEO (Zuordnung offen) 2` (inaktiv, ohne URL); 3 Doppelzeilen werden inaktiv (BOEING, LENOVO, BAYER): die EPA-Quelle wandert auf die Zwillingszeilen mit gleichem Portal (BOEING COMPANY (THE), LENOVO GROUP LIMITED, Bayer AG). Sicherung 06.12.: die drei Doppelzeilen sind in der DB schon inaktiv mit 0 Stellen → keine Stelle geht verloren. DLR, Daiichi, Becton Dickinson, Continental, ABB LTD bleiben aktiv; aktiv 237 → 234. 74 Zeilen nur Quellen-Reihenfolge. Codeprüfung steht auf „action_required“ (Bot-PR, P68), CodeQL grün.
@@ -42,7 +42,7 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 
 ## 6. What Comes Next
 
-1. **Q580 läuft:** Hochladen `entwurf-ui` + PR + Merge nach grünen Checks (Inhalt: bd0113f, 31987e9, ea3fcec, Q583-Lösung, Doku; Phenom ohne CSV wirkungslos). Danach Vercel-Produktion „success“ prüfen.
+1. ✅ Q580 erledigt (PR #48). Offen: Vercel-Produktion nach Merge „success“? (`gh api repos/testgaly99/jobradar/deployments?per_page=1` → statuses). Q586/Q587 gestellt: bei „Ja“ Läufe gestartet → Ergebnis lesen (Anzahl + 3 Titel je Firma dem Nutzer zeigen; Titel-Probe: Vergleich + Klickfrage „20b live?“).
 2. (erledigt: #47 gemergt, Hand-Listen geprüft)
 3. Privat: Teil D abhaken (Hand-Listen 4/18/19 gespeichert + in Sicherung 2d519d1 geprüft), lokal committen; Push privat erst mit `git pull --rebase` und eigener Klickfrage.
 4. Nach Merge, je Klick-OK: Portal-Probe `gh workflow run portal-probe.yml -R testgaly99/jobradar -f firmen="adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)"` (Anzahl + 3 Titel zeigen); Titel-Probe `titel-probe.yml` (120b vs 20b) → Klickfrage „20b live?“. Erst wenn Phenom gut: CSV 1f669bb als eigener PR.
