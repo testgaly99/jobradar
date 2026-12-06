@@ -1,5 +1,10 @@
 
 
+## Aus HANDOFF verschoben 06.12.2026 ~13:50 (wortgleich, erledigt)
+
+**Verifiziert erledigt 06.12.:** PR #46 live (main 7658ab6: Portal-Probe, Sitemap einmal je Lauf, Protokoll „Erschoepft: TPD/RPD“, Ranglisten-Zuordnungsfix, DLR aktiv). Lokal gemergt, nicht gepusht: KI-Titel 20b-Vergleich + `wartend_region` (bd0113f, `TITEL_MODELL` bleibt 120b), Phenom-Adapter **nur Code** (31987e9), Probe-Modus `adapter:` (ea3fcec). Live-Klicktest 11b/11c/Phase 5 40/40 (Q577). Phenom-„Nicht geprüft“ als **STATUS P73** eingetragen. P35-Grep `origin/entwurf-ui..HEAD`: 0 E-Mails/Schlüssel, 0 Sperrbegriffe.
+**PR #47 (Ranglisten-Lauf 47638118347) geprüft, sauber:** 589 → 590 Zeilen; neu nur `VALEO (Zuordnung offen) 2` (inaktiv, ohne URL); 3 Doppelzeilen werden inaktiv (BOEING, LENOVO, BAYER): die EPA-Quelle wandert auf die Zwillingszeilen mit gleichem Portal (BOEING COMPANY (THE), LENOVO GROUP LIMITED, Bayer AG). Sicherung 06.12.: die drei Doppelzeilen sind in der DB schon inaktiv mit 0 Stellen → keine Stelle geht verloren. DLR, Daiichi, Becton Dickinson, Continental, ABB LTD bleiben aktiv; aktiv 237 → 234. 74 Zeilen nur Quellen-Reihenfolge. Codeprüfung steht auf „action_required“ (Bot-PR, P68), CodeQL grün.
+
 ## Archiviert 2026-12-06 ~12:10 Europe/Berlin – komplette HANDOFF-Fassung vor der Verschlankung (55.133 Zeichen, wortgleich)
 
 # Verbindliche Projektübergabe
