@@ -41,7 +41,7 @@ def _ats_erlaubt(firma):
         return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,199}', kennung) is not None
     if typ == 'recruitee':
         return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9.-]+', kennung) is not None and _oeffentliche_adresse('https://' + kennung)
-    return typ in {'sitemap', 'liste'} and _oeffentliche_adresse(kennung)
+    return typ in {'sitemap', 'liste', 'phenom'} and _oeffentliche_adresse(kennung)
 
 
 def gruende(geaendert, alt, neu):

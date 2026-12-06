@@ -41,7 +41,7 @@ def test_automatik_verwirft_interne_oder_ungueltige_adressen(url):
 @pytest.mark.parametrize('typ,kennung', [
     ('personio', 'beispiel'), ('greenhouse', 'beispiel-2'), ('ashby', 'beispiel_2'),
     ('recruitee', 'beispiel.recruitee.com'), ('sitemap', 'https://jobs.example.com/sitemap.xml#/jobs/'),
-    ('liste', 'https://jobs.example.com/karriere#/stellen/'),
+    ('liste', 'https://jobs.example.com/karriere#/stellen/'), ('phenom', 'https://careers.example.com/dach/de'),
 ])
 def test_gueltige_ats_kennungen_bleiben_erlaubt(typ, kennung):
     neu = dict(firma('A'), ats_typ=typ, ats_id=kennung)
@@ -51,7 +51,7 @@ def test_gueltige_ats_kennungen_bleiben_erlaubt(typ, kennung):
 @pytest.mark.parametrize('typ,kennung', [
     ('personio', 'beispiel@127.0.0.1'), ('greenhouse', '../fremd'),
     ('ashby', 'beispiel?befehl=1'), ('recruitee', '127.0.0.1'),
-    ('recruitee', 'www.linkedin.com'), ('fremd', 'beispiel'),
+    ('recruitee', 'www.linkedin.com'), ('fremd', 'beispiel'), ('phenom', 'https://127.0.0.1/dach/de'),
 ])
 def test_automatik_verwirft_unsichere_ats_kennungen(typ, kennung):
     assert gruende(DATEN, [firma('A')], [dict(firma('A'), ats_typ=typ, ats_id=kennung)])
