@@ -51,7 +51,7 @@ Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sit
 5. Ist kein Eintrag `offen`: das sagen und nichts bauen.
 
 ## 1. Bevor du irgendetwas tust
-1. Lies **vollständig**: `CLAUDE.md` (harte Regeln, Arbeitsweise) und `docs/anforderungen.md` (Funktionsumfang, Architektur, Phasen = CLAUDE.md-Abschnitte 4–6, Q529; Verweise wie „`CLAUDE.md` 4.8“ meinen diese Datei), `docs/STATUS.md` (Stand, offene To-dos, „Nächster Schritt“ mit Halte-Punkten), `docs/ENTSCHEIDUNGEN.md` (warum etwas so ist), `docs/fragen-und-antworten.md` (Fragenprotokolle und bereits gegebene Antworten).
+1. Lies **vollständig** nur `HANDOFF.md` und `CLAUDE.md` (harte Regeln, Arbeitsweise); alles Folgende **gezielt** (Suche nach Abschnitt oder Q-Nummer), sobald die Aufgabe es braucht, `docs/anforderungen.md` vollständig vor Design, Plan oder Bau (Q583): `docs/anforderungen.md` (Funktionsumfang, Architektur, Phasen = CLAUDE.md-Abschnitte 4–6, Q529; Verweise wie „`CLAUDE.md` 4.8“ meinen diese Datei), `docs/STATUS.md` (Stand, offene To-dos, „Nächster Schritt“ mit Halte-Punkten), `docs/ENTSCHEIDUNGEN.md` (warum etwas so ist), `docs/fragen-und-antworten.md` (Fragenprotokolle und bereits gegebene Antworten).
 2. Arbeitet gerade ein Paket nach Plan, lies dessen Plan und Design (`docs/superpowers/plans/…`, `docs/superpowers/specs/…`). Das Design geht dem Plan vor; Abschnitte wie „Änderungen nach der Probe“ gehen älteren Abschnitten vor. Abgeschlossene Codex-Pakete stehen gesammelt in `docs/plans/2026-11-16-codex-pakete.md`; Testzahlen nur in `docs/agenten-protokoll.md`.
 3. Lokal (nicht im Repo) liegt das Arbeitsprotokoll unter `.superpowers/sdd/<plan>/progress.md`. Lesen erlaubt, **nie** committen, nie löschen.
 4. Arbeite **nur** im Ordner `jobradar-entwurf` auf dem Zweig `entwurf-ui`. Nie gleichzeitig mit Claude Code im selben Ordner arbeiten.
@@ -78,7 +78,7 @@ Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sit
 
 ## 4. Dokumentationspflicht (genauso wichtig wie der Code)
 Nach **jeder** Änderung, im selben oder direkt folgenden Commit:
-1. `docs/STATUS.md`: was jetzt geht, was offen ist, neue To-dos für den Nutzer, und unter „Nächster Schritt“ den genauen Übergabestand.
+1. `docs/STATUS.md`: nur offene Punkte und neue To-dos für den Nutzer (≤ 80.000 Zeichen, Historie wortgleich nach `docs/status-archiv.md`); den genauen Übergabestand in `HANDOFF.md` (≤ 20.000 Zeichen). Beide Budgets prüft `tests/test_doku_budget.py` (Q583).
 2. `docs/ENTSCHEIDUNGEN.md`: jede Entscheidung mit Datum und einem Satz Begründung.
 3. Betrifft es Anforderungen oder Arbeitsweise: `CLAUDE.md` – aber **nur nach Rückfrage beim Nutzer**.
 4. Arbeitest du nach einem Plan: erledigte Schritte und Abweichungen im Plan bzw. im Arbeitsprotokoll vermerken (Abweichung immer mit Begründung).

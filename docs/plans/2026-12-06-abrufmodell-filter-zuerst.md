@@ -74,6 +74,16 @@
 - [ ] Tests: zwei Aufrufe von `hole_stellen` mit gleicher Sitemap und verschiedenen Fragmenten → genau **eine** Netzanfrage für die Sitemap (Attrappe zählt), Ergebnisse je Fragment richtig gefiltert (Review Focus 5); liste mit `verworfen={"x"}` lädt Seite x nicht und liefert Marker `{"verworfen": True, "ext_id": "x"}`; `run._firma` übergibt `verworfen` auch bei `liste`. Rot.
 - [ ] Implementieren (Zwischenspeicher als Modul-Dict, nur innerhalb eines Laufs); grün; Commit.
 
+### Nachtrag 06.12. ~11:00 – Ergebnis Portal-Probe (Lauf 47638087358, 3 min, Q569)
+
+- **Phenom bestätigt bei 27 Gruppen, robots.txt erlaubt `/widgets` überall.** Facette heißt immer `country`; Wert je Portal „Germany“ oder „Deutschland“ (zur Laufzeit per `portal_probe.deutschland_wert` aus der ungefilterten Antwort lesen, nicht speichern). `size=10` funktioniert.
+- Beispiele gesamt → Deutschland: Thales 3.588 → 106, Thermo Fisher 3.188 → 93, Abbott 2.176 → 91, ABB 2.073 → 111, Allianz 1.715 → 240, Danaher 1.508 → 44, Cisco 1.387 → 20, Roche 1.208 → 85, HPE 1.702 → 21, Siemens Healthineers 879 → 121, PwC 370 → 370.
+- **Keine Deutschland-Facette:** MSD Sharp & Dohme, Leonardo → bleiben beim Sitemap-Weg (bzw. prüfen, ob sie überhaupt deutsche Stellen haben).
+- **Workday statt Phenom:** Hitachi, Stryker → eigener späterer Schritt (Workday-Suche mit Länder-Facette), nicht Teil von Task 2.
+- **Auffällig, nicht geprüft:** DHL 7.436 → nur 6 Deutschland – deutsche DHL-Stellen liegen vermutlich auf anderem Portal → als Firmenkorrektur prüfen.
+- **Festlegung für Task 2:** Anfragekörper wie `scraper/portal_probe.py` (bewährt); im Nachtlauf läuft der Abruf unter `http.zielschutz(gepinnt=True)` → `http.sende` muss die gepinnte Verbindung (IP-Bindung) können wie `_get_gepinnt`; Seitengröße 100 (Grenze aus Antwort prüfen, sonst 10), blättern bis `totalHits`.
+- Q574 (06.12.): Titel-Vorprüfung auf gpt-oss-20b, erst Vergleich 20b vs. 120b auf GitHub; Q571 Bericht „wartend davon Region“.
+
 ### Task 2: Phenom-Adapter mit Länderfilter (erst nach Task 0 + Plan-Nachtrag)
 
 **Files:** Create `scraper/ats/phenom.py`, Modify `scraper/ats/__init__.py` (`ADAPTER["phenom"]`), `scraper/einrichtung.py` (Erkennung → `ats_typ=phenom`), Test `tests/test_phenom.py` mit gespeicherten Antworten aus der Probe.

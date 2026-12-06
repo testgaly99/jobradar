@@ -1,5 +1,44 @@
 # Projektweite Fragen und Antworten
 
+## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
+
+Anlass: Nutzer „Finde eine Nachhaltige Lösung für unser Übergabe und Token Problem und arbeite sie ein“ und „Was können wir machen, um das Fragenkatalog zu verschlanken ohne Infos zu verlieren?“. STATUS nach wortgleicher Verschlankung 78.354 Zeichen (0 Zeilen verloren), Rest fast nur offene Prüfpunkte; Fragenkatalog 285.160 Zeichen, 44 Abschnitte 2026-11, 32 Abschnitte 2026-12, keine Anker-Links von außen.
+
+- **Q584** Budget für `docs/STATUS.md` im Test: 80.000 Zeichen (STATUS wird seit Q583 nicht mehr vorab gelesen) oder bei 60.000 bleiben und weitere offene Prüfpunkte einzeln zum Archivieren vorlegen? Optionen: 80.000 (Empfohlen) / 60.000 + Einzelentscheidungen. **Antwort: „80.000 Zeichen (Recommended)“.**
+- **Q585** Fragenkatalog: Monatsdateien wortgleich (Einstieg `docs/fragen-und-antworten.md` = Regeln + laufender Monat, ältere Monate nach `docs/fragen/2026-11.md`, Budget per Test) oder so lassen (seit Q583 nur noch gezielt durchsucht, kostet beim Start nichts)? Optionen: Monatsdateien + Budget (Empfohlen) / So lassen. **Antwort (eigener Text): „Erstmal so lassen, aber periodisch prüfen, ob die Anpassung später nötig sein wird“.** Umsetzung: Größe in der ersten Sitzung jedes Monats prüfen (Memory `startbudget-uebergabe`, STATUS P74), bei Bedarf Q585 erneut stellen.
+
+## Q580–Q583 – 2026-12-06 ~12:10 Berlin (Claude, Klickfragen am Rundenende)
+
+Anlass: Nutzer 06.12.: „Weiter. Was sind die nächsten Arbeitspakete? Ich habe alle relevanten Ranglisten manuell eingefügt, da wird erstmal nichts neues kommen“ und „Macht unser aktuelles Vorgehensmodell mit dem Kontextfenster, Handoff und Clear Befehlen wirklich sinn? Ich habe dir gerade einen Prompt geschrieben und du hast nur noch 39% Context window übrig“.
+
+- **Q580** `entwurf-ui` hochladen, PR nach `main` öffnen und nach grünen Prüfungen mergen (KI-Titel-Vergleich, Phenom-Code ohne CSV, Probe-Modus, Doku)? Optionen: Ja, nach grüner Testsammlung (Empfohlen) / Noch nicht. **Antwort: „Ja, nach grünen Tests (Recommended)“.**
+- **Q581** Ranglisten-PR #47 mergen (geprüft: nur 3 Doppelzeilen inaktiv, keine Stelle verloren, 1 neue inaktive Zeile)? Optionen: Ja, mergen (Empfohlen) / Nein, erst selbst ansehen. **Antwort: „Ja, mergen (Recommended)“.**
+- **Q582** Private Sicherung jetzt von Hand starten, um die gespeicherten Hand-Listen zu prüfen? Optionen: Jetzt starten (Empfohlen) / Bis morgen früh warten. **Antwort: „Jetzt starten (Recommended)“.**
+- **Q583** `docs/STATUS.md` (186.000 Zeichen) wie HANDOFF verschlanken: historische Blöcke wortgleich nach `docs/status-archiv.md`, in STATUS bleiben nur offene To-dos, P-Liste und Nächster Schritt? Optionen: Ja, verschlanken (Empfohlen) / Nein, so lassen. **Antwort: „Verschlanken und dafür sorgen, dass so ein Fehler wie jetzt nicht wieder vorkommt“ (eigener Text).**
+
+## Q579 – 2026-12-06 ~13:00 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 19“)
+
+- **Q579** Hand-Liste Link 19 (91 Firmen, ohne Ränge) enthält laut Claudes Wissensstand 34 übernommene oder eingestellte Firmen (Liste nur privat). Weglassen? Optionen: Weglassen (Empfohlen) / Alle 91 speichern. **Antwort: „Weglassen“.**
+
+## Q578 – 2026-12-06 ~12:35 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 2“)
+
+- **Q578** Eingefügte Hand-Liste (Link 2) ist inhaltlich identisch mit einer schon gespeicherten Rangliste. Trotzdem als eigene Liste speichern? Optionen: Nicht speichern (Empfohlen) / Trotzdem speichern. **Antwort: „Nicht speichern“.**
+
+## Q577 – 2026-12-06 ~12:00 Berlin (Claude, Klickfrage)
+
+- **Q577** Live-Klicktest 11b/11c/Phase 5: Claudes Auto-Modus-Prüfer hat den Start des Skripts blockiert (liest Generalschlüssel aus `web/.env.local`, legt Wegwerf-Konto an/löscht es). Wie weiter? Optionen: Du startest es selbst im Terminal (Empfohlen) / Einmal-Freigabe für Claude / Später. Endgültige Klickfrage-Optionen: Ja, Claude startet es (Empfohlen) / Ich starte es selbst / Später. **Antwort: „Ja, Claude startet es“.**
+
+## Q571–Q576 – 2026-12-06 ~11:00 Berlin (Claude; Nutzerfrage „Was machen wir gegen den KI-Stau?“)
+
+Befund: 06.12. 1.385 neu, 48 voll ausgewertet, 2.967 wartend; Titel-Vorprüfung 1.085 Titel.
+- **Q571** Hebel 1: Bericht zeigt Wartende in München/Umland/Remote (lokal bauen)? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q572** Hebel 2: bei Token-Limit nur Anforderungsprofil an Groq (Probe vorher)? Optionen: Ja, mit Probe vorher (Empfohlen) / Nein. **Freie Antwort: „Sicher, dass das kein Problem ist? Geht es hier um den CV Ablgeich?“** → Claude prüfte: nicht CV-Abgleich (der nutzt regelbasierte Anforderungen, keine Groq-Felder); Groq liefert Zusammenfassung + Filterfelder (u. a. geschaeftsmodell, kundenbranche, familienunternehmen), die oft außerhalb des Profils stehen; Kürzung `kuerze_fuer_ki` (ki.py:82) gibt es schon. **Hebel 2 von Claude zurückgezogen** (falsche Annahme „3–4×“).
+- **Q573** Hebel 3: andere Regionen erst nach Abbau voll auswerten? Optionen: Erst nach Messung (Empfohlen) / Ja, sofort / Nein. **Antwort: „Ja, sofort“.** → Claude fand: als Reihenfolge längst eingebaut (Q442/Q445, `_MUENCHEN` ki.py:296 inkl. Umland); harter Filter ließe Restkontingent verfallen → Q575.
+- Nutzerfrage (frei): „Macht es vielleicht Sinn, für die Titel Vorprüfung ein kleineres Groq Modell zu nehmen?“ → Groq-Limits je Modell (Doku-Beispielwerte gpt-oss-120b und -20b je 1K RPD/200K TPD), llama-3.1-8b abgeschaltet 16.08.2026.
+- **Q574** Titel-Vorprüfung auf gpt-oss-20b (ändert Regel „nur gpt-oss-120b“ für diesen Schritt)? Optionen: Ja, erst Vergleich (Empfohlen) / Nein, 120b bleibt. **Antwort: „Ja, erst Vergleich“.**
+- **Q575** Hebel 3 als Reihenfolge so lassen? Optionen: So lassen (Empfohlen) / Trotzdem harter Filter. **Antwort: „So lassen“** (ersetzt Q573).
+- **Q576** Plan-Nachtrag + Phenom-Adapter (Task 2) bauen? Optionen: Ja, bauen (Empfohlen) / Erst Nachtrag zeigen. **Antwort: „Ja, bauen“.**
+
 ## Q568–Q570 – 2026-12-06 ~04:30 Berlin (Claude, Klickfragen; alle beantwortet)
 
 - **Q568** Arbeitszweig hochladen, PR nach main, bei grünen Prüfungen mergen? Optionen: Ja, hochladen + mergen (Empfohlen) / Nur hochladen + PR / Noch nicht. **Antwort: „Ja, hochladen + mergen“.**

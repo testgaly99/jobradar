@@ -125,10 +125,12 @@ def test_sende_folgt_keiner_weiterleitung(monkeypatch):
         http.sende("https://example.com/widgets", {})
 
 
-def test_sende_nicht_mit_ip_bindung(monkeypatch):
+def test_sende_mit_ip_bindung_nur_gepinnt(monkeypatch):
     monkeypatch.setattr(requests, "get", fake_get())
-    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("kein POST mit IP-Bindung"))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("kein ungepinnter POST mit IP-Bindung"))
     monkeypatch.setattr(http, "_get_gepinnt", lambda url: Antwort(404))  # robots.txt: 404 = alles erlaubt
+    gepostet = []
+    monkeypatch.setattr(http, "_post_gepinnt", lambda url, daten: gepostet.append((url, daten)) or Antwort(200, "{}"))
     with http.zielschutz(lambda u: None, gepinnt=True):
-        with pytest.raises(ValueError):
-            http.sende("https://example.com/widgets", {})
+        assert http.sende("https://example.com/widgets", {"a": 1}).status_code == 200
+    assert gepostet == [("https://example.com/widgets", {"a": 1})]

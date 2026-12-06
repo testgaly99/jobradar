@@ -471,7 +471,7 @@ def test_auswerten_speichert_und_kuerzt(kidb):
     kidb.stelle("1", abschnitte=abschn)
     gesendet = []
     erg = ki.auswerten("2026-11-12", frage=lambda t, m: gesendet.append((t, m)) or GUT)
-    assert erg == {"ausgewertet": 1, "fehler": 0, "wartend": 0}
+    assert erg == {"ausgewertet": 1, "fehler": 0, "wartend": 0, "wartend_region": 0}
     assert gesendet == [(ki.kuerze_fuer_ki(abschn, "Text 1"), ki.GROSS)] and "Werbung" not in gesendet[0][0]
     z = kidb.t["jobs"]["1"]
     assert (z["ki_modell"], z["ki_hash"], z["studium"]) == (ki.GROSS, "h1", "ja")
@@ -485,7 +485,7 @@ def test_auswerten_ungueltig_wird_fehler(kidb):
         if t == "Text 1":
             raise ki.Ungueltig("kaputt")
         return GUT
-    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 1, "wartend": 0}
+    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 1, "wartend": 0, "wartend_region": 0}
     z = kidb.t["jobs"]["1"]
     assert (z["ki"], z["ki_modell"], z["ki_hash"]) == (None, "fehler", "h1")
 
@@ -501,7 +501,7 @@ def test_auswerten_erschoepft_oder_weg_stoppt(kidb, ausnahme):
         if len(aufrufe) == 2:
             raise ausnahme
         return GUT
-    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 0, "wartend": 2}
+    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 0, "wartend": 2, "wartend_region": 0}
     assert len(aufrufe) == 2 and kidb.t["jobs"]["2"]["ki_hash"] is None
 
 
@@ -513,7 +513,7 @@ def test_auswerten_andere_ausnahme_naechste_stelle(kidb, capsys):
         if t == "Text 1":
             raise KeyError("x")
         return GUT
-    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 0, "wartend": 1}
+    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 1, "fehler": 0, "wartend": 1, "wartend_region": 0}
     assert "KeyError" in capsys.readouterr().out and kidb.t["jobs"]["1"]["ki_hash"] is None
 
 
@@ -523,7 +523,7 @@ def test_auswerten_frist(kidb):
     zeit = iter([0, 0, 50, 101, 200])
     aufrufe = []
     erg = ki.auswerten("2026-11-12", frage=lambda t, m: aufrufe.append(t) or GUT, frist_s=100, uhr=lambda: next(zeit))
-    assert len(aufrufe) == 2 and erg == {"ausgewertet": 2, "fehler": 0, "wartend": 1}
+    assert len(aufrufe) == 2 and erg == {"ausgewertet": 2, "fehler": 0, "wartend": 1, "wartend_region": 0}
 
 
 def test_firma_titel_eigener_prompt():
@@ -927,3 +927,34 @@ def test_prompt_studium_regel():
 def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():
     z = _prompt_zeile("fuehrung")
     assert "Graduate" in z and "Standardtext" in z
+
+
+def test_titelmodell_standard_unveraendert_und_klein_definiert():
+    assert ki.TITEL_MODELL == ki.GROSS and ki.KLEIN == "openai/gpt-oss-20b"
+
+
+def test_titel_buendel_mit_kleinem_modell_gleicher_prompt_und_denkaufwand():
+    post = poster(Antwort(content='{"1": "nein", "2": "ja", "3": "unklar"}'))
+    assert ki.titel_buendel(TITEL, modell=ki.KLEIN, post=post, schlaf=lambda s: None) == ["nein", "ja", "unklar"]
+    body = post.aufrufe[0]["json"]
+    assert body["model"] == ki.KLEIN and body["messages"][0]["content"] == ki.PROMPT_TITEL
+    assert body["reasoning_effort"] == "low" and body["max_completion_tokens"] == 1500
+
+
+def test_titel_vorpruefung_nutzt_titelmodell(kidb, monkeypatch):
+    kidb.stelle("1", titel="A")
+    modelle = []
+    monkeypatch.setattr(ki, "TITEL_MODELL", ki.KLEIN)
+    monkeypatch.setattr(ki, "titel_buendel", lambda e, modell=None, **k: modelle.append(modell) or ["ja"] * len(e))
+    ki.titel_vorpruefung()
+    assert modelle == [ki.KLEIN]
+
+
+def test_auswerten_wartend_region(kidb):
+    kidb.stelle("1", ort="München")
+    kidb.stelle("2", ort="Hamburg")
+    kidb.stelle("3", ort="Berlin", remote=True)
+    kidb.stelle("4", ort="Hamburg", ki_hash="alt", ki_version=1)  # Gruppe 3: zählt nicht zur Region-Zahl
+    kidb.t["jobs"]["4"]["ki_hash"] = "h4"
+    erg = ki.auswerten("2026-11-12", frage=lambda t, m: (_ for _ in ()).throw(ki.Erschoepft(m, "TPD")))
+    assert erg["wartend"] == 4 and erg["wartend_region"] == 2
