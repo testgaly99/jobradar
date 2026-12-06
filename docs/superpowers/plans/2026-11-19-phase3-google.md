@@ -77,7 +77,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: sichere Tests** in `tests/test_google_schema.py` und `tests/sql/google.sql`: tatsächliche künstliche Rollen-/Besitzer-/Service-/Grenzen-/Löschprüfung. B sieht keine Ausgaben von A; Token für A selbst unlesbar, bereinigter eigener Adminstatus, Gast ohne Zugriff. Live-Testdatei nicht lesen/importieren.
 - [x] **Step 2:** 038 gebaut; geschützte Offline-Suite sowie tatsächliche neue künstliche PostgreSQL-Instanz mit zweimal038 und SQL-Verhaltensprobe grün. Unabhängige Zusatzbefunde korrigiert; Einzelzahlen im Agentenprotokoll.
-- [ ] **Step 3: Commit** — „3: Migration 038 Google“ + `Agent: Codex`.
+- [x] **Step 3: Commit** — „3: Migration 038 Google“ + `Agent: Codex`.
 
 ### Task 2: Token verschließen (TS) und öffnen (Python)
 
@@ -91,7 +91,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** TS-Rundtest mit Fixture-Schlüsseln (Python öffnet das in der Fixture gespeicherte TS-Chiffrat → Originaltext); zweimal verschließen → verschiedene Chiffrate; verändertes Byte → `ValueError`; `v2.` → `ValueError`.
 - [x] **Step 2–4:** FAIL → umsetzen → `npm test` (in `web/`) und `py -m pytest -q tests/test_google_token.py` grün.
-- [ ] **Step 5: Commit** — „3: Gmail-Token nur verschließbar auf der Website“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Gmail-Token nur verschließbar auf der Website“ + `Agent: Codex`.
 
 ### Task 3: Google verbinden auf der Website
 
@@ -108,7 +108,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** `startUrl` enthält genau die Scopes, `access_type=offline`, `prompt=consent`, `code_challenge_method=S256`, `redirect_uri=<origin>/api/google/zurueck`; `pruefeState` lehnt fehlenden, falschen und abgelaufenen Zustand ab; Nicht-Admin → 404 (Route-Test mit Attrappe).
 - [x] **Step 2–4:** FAIL → umsetzen → `npm test` und `npm run build` grün.
-- [ ] **Step 5: Commit** — „3: Knopf Google verbinden“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Knopf Google verbinden“ + `Agent: Codex`.
 
 ### Task 4: Google-Zugriff im Lauf (HTTP, ohne Bibliothek)
 
@@ -125,7 +125,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests** gegen die Fixtures und Attrappen: Multipart → nur Klartext; HTML-only → Text ohne Tags; `invalid_grant` → `Unterbrochen`; Seitenweise Suche (2 Seiten) → alle IDs.
 - [x] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Gmail- und Kalender-Zugriff“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Gmail- und Kalender-Zugriff“ + `Agent: Codex`.
 
 ### Task 5: Mails finden und speichern
 
@@ -140,7 +140,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** Kontakt `anna@firma-x.example` + Link `jobs.lever.co/…` → `["firma-x.example"]`; Freemail-Kontakt zählt nicht; Anfrage-Text exakt; Mail von zwei Suchen gefunden → einmal gespeichert, zwei Kandidaten.
 - [x] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Bewerbungsmails finden“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Bewerbungsmails finden“ + `Agent: Codex`.
 
 ### Task 6: Auswerten und Anwenden
 
@@ -155,7 +155,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests (Attrappe `frage`):** Einladung mit Beleg → Status `im_gespraech`, Interview 10:00 Europe/Berlin, Telegram-Text exakt; Absage bei Status `angebot` → `abgeschlossen`/`absage`; `eingang` bei `beworben` → keine Statusänderung; `eingang` bei `gemerkt` mit `helfer_geoeffnet_am` vor 3 Tagen → `beworben`, `beworben_am` = Maildatum, `abgeschickt_quelle 'mail'`; `eingang` bei `gemerkt` ohne `helfer_geoeffnet_am` → nichts; `einladung` bei `angebot` → keine Statusänderung (nur vorwärts); Review Focus 1 und 2; `AboLimit` im 2. Bündel → 1. Bündel gespeichert, keine weiteren Aufrufe.
 - [x] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Mails setzen Status und Termine“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Mails setzen Status und Termine“ + `Agent: Codex`.
 
 ### Task 7: Kalender „Jobradar“ und Termin-Erkennung
 
@@ -169,7 +169,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** Interview 2026-01-15 10:00 und 2026-07-15 10:00 Berlin → Ereignis-Start `10:00` mit Zeitzone (Review Focus 5); gelöschtes Interview → Ereignis gelöscht; fremder Termin mit `@firma-x.example` → erkannt; Termin „Zahnarzt“ → nichts; zwei passende Bewerbungen → nichts.
 - [x] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Kalender Jobradar“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Kalender Jobradar“ + `Agent: Codex`.
 
 ### Task 8: Briefing und stündlicher Lauf
 
@@ -183,7 +183,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** Interview in 25 h → `vortag`; in 2 h → nur `kurz`; nach `vortag`-Versand in 2 h → `kurz`; Telegram „Morgen 10:00 …“ exakt; Review Focus 3 (zwei Läufe, eine Nachricht); `trennen` → `widerrufe` aufgerufen, Zeile gelöscht.
 - [x] **Step 2–4:** FAIL → umsetzen → grün; danach `py -m pytest -q` (ohne `-m supabase`) grün.
-- [ ] **Step 5: Commit** — „3: Briefing und stündlicher Google-Lauf“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Briefing und stündlicher Google-Lauf“ + `Agent: Codex`.
 
 ### Task 9: Website – Mails, Automatik, Briefing, Datenschutz
 
@@ -200,7 +200,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** `kannRueckgaengig` (Review Focus 4); Export enthält Spalten der Mails; Briefing-Seite für fremde Bewerbung → 404.
 - [x] **Step 2–4:** FAIL → umsetzen → `npm test`, `npm run build` grün.
-- [ ] **Step 5: Commit** — „3: Mails und Automatik in der Bewerbung“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Mails und Automatik in der Bewerbung“ + `Agent: Codex`.
 
 ### Task 10: Anzeige offline und Hand-Quellen (täglicher Lauf)
 
@@ -214,7 +214,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: Tests:** geschlossene Stelle einer laufenden Bewerbung → eine Meldung, zweiter Lauf → keine; `gemerkt` → keine; EIC-Ausgabe 13 Monate alt → fällig, nach Meldung nicht erneut.
 - [x] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Anzeige offline und fällige Hand-Quellen“ + `Agent: Codex`.
+- [x] **Step 5: Commit** — „3: Anzeige offline und fällige Hand-Quellen“ + `Agent: Codex`.
 
 ### Task 11: Doku und Halt
 
@@ -223,3 +223,5 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 038 ein, erledigt To-dos 22 und 24, richtet das Google-Projekt ein und verbindet; Claude startet den Workflow einmal von Hand, prüft Zahlen im Log, eine Test-Mail von einer eigenen zweiten Adresse an eine künstliche Bewerbung (`firma_domains` = diese Adresse) und einen Test-Termin; Nutzer prüft Telegram und Kalender „Jobradar“.
 
 **Lokaler Abschluss 06.12.2026:** Code/Tests/Doku fertig, Produktionsbau und Browser geprüft. Task 11 erreicht den vorgesehenen Halt; private Einrichtung, Task 0 und echte Abnahme bleiben offen. Zusammenhängende lokale Sicherung wegen atomar gemeinsam geänderter Daten-/Service-/Website-Verträge; keine Veröffentlichung.
+
+Lokaler Paketcommit: `d528bb7` (Agent: Codex); privater Workflow/Backup, Task 0 und Live-Abnahme bleiben am Halt offen.
