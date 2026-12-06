@@ -1,5 +1,9 @@
 # Projektweite Fragen und Antworten
 
+## Q579 – 2026-12-06 ~13:00 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 19“)
+
+- **Q579** Hand-Liste Link 19 (91 Firmen, ohne Ränge) enthält laut Claudes Wissensstand 34 übernommene oder eingestellte Firmen (Liste nur privat). Weglassen? Optionen: Weglassen (Empfohlen) / Alle 91 speichern. **Antwort: „Weglassen“.**
+
 ## Q578 – 2026-12-06 ~12:35 Berlin (Claude, Klickfrage; Listenname nur privat, Teil D „Link 2“)
 
 - **Q578** Eingefügte Hand-Liste (Link 2) ist inhaltlich identisch mit einer schon gespeicherten Rangliste. Trotzdem als eigene Liste speichern? Optionen: Nicht speichern (Empfohlen) / Trotzdem speichern. **Antwort: „Nicht speichern“.**

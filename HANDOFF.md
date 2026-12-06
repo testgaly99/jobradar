@@ -1,6 +1,26 @@
 # Verbindliche Projektübergabe
 
-## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~11:15 Berlin, Claude, Zweig `entwurf-ui`, lokal 1 Doku-Commit vor origin)
+## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~13:10 Berlin, Claude, Zweig `entwurf-ui`, lokal ~9 Commits vor origin, NICHTS gepusht)
+
+**Laufende Aufgaben: KEINE** (beide Helfer fertig, Live-Tests fertig, keine Hintergrundbefehle). Nichts geht durch /clear verloren.
+
+**Verifiziert erledigt seit 11:15 (selbst gelesen/gemessen):**
+- KI-Titel 20b-Vergleich + `wartend_region`: Merge bd0113f (Details unten Punkt 2).
+- Phenom-Adapter **nur Code** gemergt 31987e9 (2948ee0 gepinnter POST, 9a83209 Adapter; Diff von Claude gelesen: http.py-Pfad wie GET, Schutz „keine bekannte wiedererkannt → LookupError“, „unvollstaendig“ verhindert Schließen in run.py:149). **CSV-Commit 1f669bb (31 Zeilen → phenom) bewusst NICHT übernommen**, erst nach echtem Test. Neu ea3fcec: `portal_probe` Modus `adapter:Name1,Name2` (bekannte = Sitemap-Kennungen, Probegrenzen 20 Detailseiten, Zielschutz gepinnt; Tests 24/24). Python gesamt 1836 passed/5 skipped (vor ea3fcec; danach nur test_portal_probe gemessen).
+- Live-Klicktest 11b/11c/Phase 5: **40/40** (Q577), STATUS To-do 65 nachgeführt.
+- Hand-Listen (nur privat, Teil D): Link 4 + Link 18 + Link 19 vorbereitet und im Chat übergeben; Link 2 = Duplikat, Q578 nicht speichern; Q579 YC ohne 34 übernommene Firmen.
+
+**Nächste Schritte (Reihenfolge):**
+1. 🛑 Klickfrage **Hochladen `entwurf-ui` + PR + Merge** (enthält bd0113f, 31987e9, ea3fcec + Doku). Vorher: volle Python-Suite einmal (`py -B -m pytest -q`, Python312-Pfad), P35-Grep `origin/entwurf-ui..HEAD`, Listen-Sperre greift per Hook. Phenom ist ohne CSV wirkungslos im Nachtlauf → geringes Risiko.
+2. Nach Merge, je Klick-OK: (a) Portal-Probe `gh workflow run portal-probe.yml -R testgaly99/jobradar -f firmen="adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)"` → Anzahl + 3 Titel dem Nutzer zeigen (CLAUDE.md 9); erwartet „wiedererkannt“ ≈ bekannte DE-Stellen, kein LookupError; (b) Titel-Vergleichsprobe `titel-probe.yml` (120b vs 20b) → Ergebnis + Klickfrage Q574-Folge „20b live?“.
+3. Erst wenn (a) gut: CSV-Commit 1f669bb (Zweig `phenom-adapter`) cherry-picken → eigener PR, Klick-OK. Konflikt möglich mit Ranglisten-PR (Lauf 47638118347) – vorher dessen PR prüfen/mergen (Klick-OK).
+4. Helfer-„Nicht geprüft“ Phenom 1–9 als STATUS-P-Punkte eintragen (Liste im Abschnitt „Phenom-Helfer FERTIG“ unten) – **noch nicht gemacht**.
+5. Nutzer speichert Hand-Listen Link 4/18/19 → danach Sicherung abwarten (`gh workflow run backup.yml -R testgaly99/jobradar-privat` falls nötig) und prüfen: Ausgaben `hand-link-4-2026` (10), `hand-link-18-2026` (37), `hand-link-19-2026` (57) in `backup/jobradar.sql`; Prüfskripte Scratchpad `hand/` (`vergleich.py`, `pruefe_handliste.py`; Scratchpad kann verschwinden). Danach Rohkopien `hand/*.txt` + `sicherung.sql` löschen.
+6. Rest wie im Block 11:15 unten (Nachtlauf 07.12., #42, Task 1 Radancy, Task 5, Kontext-Wächter, Pendel-Haltestellen-Lauf).
+
+**Nicht geprüft (neu):** Digest-Testlauf 11c (Generalschlüssel über alle Konten, Telegram fehlt); Übernahme-/Einstellungs-Status der 34 YC-Firmen (Claudes Wissensstand); volle Suite nach ea3fcec; echte Phenom-Antwortfelder (jobId, multi_location), size=100/Blättern, gepinnter POST gegen echten Server.
+
+## (alt) NACH /clear ZUERST (Stand 06.12.2026 ~11:15 Berlin, Claude, Zweig `entwurf-ui`, lokal 1 Doku-Commit vor origin)
 
 **Ziel/Auftrag:** Nutzer 06.12.: mehrere Arbeitspakete parallel, solange die Qualität nicht leidet; neue Dauerregel (Memory `simpelste-loesung-zuerst`): vor jedem Vorschlag selbst „Was würde ein Mensch tun? Muss das für alles laufen?“ prüfen – das ist Claudes Aufgabe, nie als Lernpunkt an den Nutzer. Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md` (freigegeben Q565, Nachtrag Portal-Probe 06.12. ~11:00).
 
