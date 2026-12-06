@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q568–Q570 – 2026-12-06 ~04:30 Berlin (Claude, Klickfragen; alle beantwortet)
+
+- **Q568** Arbeitszweig hochladen, PR nach main, bei grünen Prüfungen mergen? Optionen: Ja, hochladen + mergen (Empfohlen) / Nur hochladen + PR / Noch nicht. **Antwort: „Ja, hochladen + mergen“.**
+- **Q569** Nach Merge Workflow „Portal-Probe“ einmal starten (29 Gruppen, ≤3 Anfragen + robots.txt, GitHub)? Optionen: Ja, starten (Empfohlen) / Nein. **Antwort: „Ja, starten“.**
+- **Q570** Nach Merge PR #37 schließen und Ranglisten-Lauf neu starten (vorher Dezember-Stand prüfen; Merge des neuen PR fragt extra)? Optionen: Ja, so machen (Empfohlen) / Nein. **Antwort: „Ja, so machen“.**
+
 ## Q565–Q567 – 2026-12-06 ~03:45 Berlin (Claude, Klickfragen; alle beantwortet)
 
 Vorher Nutzer (Freitext, ~02:50): „Lösungsweg d) macht absolut Sinn, ich dachte du machst das sowieso schon. Ich möchte, dass du jeden Schritt in unserem Lösungsmodell nochmal validierst. Dir ist hier ein sehr einfacher Fix durch die Lappen gegangen und ich möchte, dass das nie wieder vorkommt. Ich will, dass du in Zukunft alles prüfst nach der simpelsten Lösung, also nach einer Lösung, die ein Mensch wählen würde. […] Schreibe einen Plan, wie das am besten gehen kann, nutze passende Skills dazu und suche nach Optimierungspotenzial anhand dieses Beispiels.“ Und: „Das sollte deine Aufgabe sein, nicht meine!!“ (zu Claudes „Was du daraus lernst“). → Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md`; (a)–(c) aus Q556–Q558 dort als bedingte Task 5.
