@@ -24,7 +24,7 @@
 - Fail closed: Fehler, fehlende Migration, fehlende Zeile, unbekannter Anbieter → ablehnen bzw. „Registrieren“ verborgen.
 - Keine echten Adressen in Code, Tests, Commits, Logs, URLs, Fehlermeldungen. Testadressen nur `@example.com`.
 - Ergänzungen in Datenschutz, README und Doku als **eigene Absätze** (Codex hat dieselben Dateien auf `entwurf-ui` geändert; Konflikte beim Zusammenführen klein halten).
-- Kein Live-Zugriff (Supabase, Google, Workflows). `.env*` nie öffnen.
+- Kein Live-Zugriff (Supabase, Google, Workflows). `.env*` nie öffnen. Python-Tests nur über den Offline-Schutz `-B -m pruefe_offline` (sperrt Netz/Prozesse, lässt die Live-Tests `test_rls.py`/`test_konto_loeschen.py` aus), nie nacktes `pytest` (Prüfvermerk 06.12.).
 - **Node.js fehlt lokal (STATUS P69):** `node --test`, `tsc` und `node werkzeuge/modern_web_guidance.mjs` laufen lokal nicht. Website-Tests werden geschrieben, aber erst in CI nach dem Push ausgeführt; jede Task nennt das als „lokal nicht geprüft“. Ist Node bis zum Bau neu installiert, lokal mit `npm --prefix "$W/web" test` ausführen.
 - Commits: kleine deutsche Nachricht, Schluss `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Kein Push ohne Klick-OK.
 
@@ -79,7 +79,7 @@ def test_registrierung_startet_geschlossen_und_ist_abfragbar():
 ```
 
 - [ ] **Step 2: Ausführen, muss scheitern**
-Run: `PYTHONPATH="$W" "$PY" -m pytest -q -p no:cacheprovider "$W/tests/test_migration_039.py"`
+Run: `PYTHONPATH="$W" "$PY" -B -m pruefe_offline "$W/tests/test_migration_039.py"`
 Expected: FAIL (`FileNotFoundError` für 039).
 
 - [ ] **Step 3: Migration schreiben.** Idempotent wie 034 (`create table if not exists`, `drop policy if exists` + `create policy`, `create or replace function`, `insert into public.registrierung default values on conflict do nothing`). Rechte genau wie im Vertrag; dazu `revoke all … from service_role` und `grant select, insert, delete on public.erlaubte_adressen to service_role`, `grant select on public.registrierung to service_role`. Kommentar am Hook: „Rückgängig: Hook im Dashboard ausschalten.“ Den Hook-Körper sicherheitsrelevant genau so:
@@ -341,7 +341,7 @@ test("Datenschutz nennt die Liste erlaubter Adressen und ihre Löschung", () => 
   - `STATUS.md`: neue Prüfpunkte P1–P5 des Designs (als nächste freie P-Nummern), Nutzer-To-dos „Migration 039 einspielen“, „Hook einschalten“, Voraussetzungen fürs Öffnen.
 
 - [ ] **Step 4: Budget prüfen.**
-Run: `PYTHONPATH="$W" "$PY" -m pytest -q -p no:cacheprovider "$W/tests/test_doku_budget.py"`
+Run: `PYTHONPATH="$W" "$PY" -B -m pruefe_offline "$W/tests/test_doku_budget.py"`
 Expected: PASS. Bei Überschreitung von STATUS (80.000) erledigte Blöcke **wortgleich** nach `docs/status-archiv.md` verschieben (neueste oben) und erneut prüfen.
 
 - [ ] **Step 5: Commit**
@@ -365,7 +365,7 @@ git -C "$W" commit -m "Doku und Datenschutz: Liste erlaubter Adressen"
 
 ### Task 7: Gesamtprüfung und PR-Vorbereitung
 
-- [ ] **Step 1: Python-Suite.** Run: `PYTHONPATH="$W" "$PY" -m pytest -q -p no:cacheprovider "$W/tests"` → keine Fehler (Stand vorher 1846 passed, 5 skipped; jetzt +3).
+- [ ] **Step 1: Python-Suite.** Run: `PYTHONPATH="$W" "$PY" -B -m pruefe_offline "$W/tests"` → keine Fehler (Stand vorher 1846 passed, 5 skipped; jetzt +3).
 - [ ] **Step 2: Website lokal** nur mit Node (`npm --prefix "$W/web" test`, `tsc`); sonst „lokal nicht geprüft, CI nach Push“.
 - [ ] **Step 3: Geheimnisse/Adressen.** `git -C "$W" diff origin/main` nach Schlüsseln, Tokens und `@`-Adressen außer `@example.com` durchsuchen → keine.
 - [ ] **Step 4: Sperrprüfung** (Änderungen vorher gestagt bzw. committet): `"$PY" -I "/c/Users/markg/Documents/Claude Projekte/Jobsuche Website/jobradar-privat/docs-privat/scan_pr.py" "$W" "/c/Users/markg/Documents/Claude Projekte/Jobsuche Website/jobradar-privat/docs-privat/sperrbegriffe.txt"` → 0 Treffer.
