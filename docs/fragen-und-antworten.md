@@ -1,5 +1,16 @@
 # Projektweite Fragen und Antworten
 
+## Q571–Q576 – 2026-12-06 ~11:00 Berlin (Claude; Nutzerfrage „Was machen wir gegen den KI-Stau?“)
+
+Befund: 06.12. 1.385 neu, 48 voll ausgewertet, 2.967 wartend; Titel-Vorprüfung 1.085 Titel.
+- **Q571** Hebel 1: Bericht zeigt Wartende in München/Umland/Remote (lokal bauen)? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q572** Hebel 2: bei Token-Limit nur Anforderungsprofil an Groq (Probe vorher)? Optionen: Ja, mit Probe vorher (Empfohlen) / Nein. **Freie Antwort: „Sicher, dass das kein Problem ist? Geht es hier um den CV Ablgeich?“** → Claude prüfte: nicht CV-Abgleich (der nutzt regelbasierte Anforderungen, keine Groq-Felder); Groq liefert Zusammenfassung + Filterfelder (u. a. geschaeftsmodell, kundenbranche, familienunternehmen), die oft außerhalb des Profils stehen; Kürzung `kuerze_fuer_ki` (ki.py:82) gibt es schon. **Hebel 2 von Claude zurückgezogen** (falsche Annahme „3–4×“).
+- **Q573** Hebel 3: andere Regionen erst nach Abbau voll auswerten? Optionen: Erst nach Messung (Empfohlen) / Ja, sofort / Nein. **Antwort: „Ja, sofort“.** → Claude fand: als Reihenfolge längst eingebaut (Q442/Q445, `_MUENCHEN` ki.py:296 inkl. Umland); harter Filter ließe Restkontingent verfallen → Q575.
+- Nutzerfrage (frei): „Macht es vielleicht Sinn, für die Titel Vorprüfung ein kleineres Groq Modell zu nehmen?“ → Groq-Limits je Modell (Doku-Beispielwerte gpt-oss-120b und -20b je 1K RPD/200K TPD), llama-3.1-8b abgeschaltet 16.08.2026.
+- **Q574** Titel-Vorprüfung auf gpt-oss-20b (ändert Regel „nur gpt-oss-120b“ für diesen Schritt)? Optionen: Ja, erst Vergleich (Empfohlen) / Nein, 120b bleibt. **Antwort: „Ja, erst Vergleich“.**
+- **Q575** Hebel 3 als Reihenfolge so lassen? Optionen: So lassen (Empfohlen) / Trotzdem harter Filter. **Antwort: „So lassen“** (ersetzt Q573).
+- **Q576** Plan-Nachtrag + Phenom-Adapter (Task 2) bauen? Optionen: Ja, bauen (Empfohlen) / Erst Nachtrag zeigen. **Antwort: „Ja, bauen“.**
+
 ## Q568–Q570 – 2026-12-06 ~04:30 Berlin (Claude, Klickfragen; alle beantwortet)
 
 - **Q568** Arbeitszweig hochladen, PR nach main, bei grünen Prüfungen mergen? Optionen: Ja, hochladen + mergen (Empfohlen) / Nur hochladen + PR / Noch nicht. **Antwort: „Ja, hochladen + mergen“.**
