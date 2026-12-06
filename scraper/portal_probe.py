@@ -200,13 +200,19 @@ def pruefe_adapter(g):
         with probegrenzen(), http.zielschutz(pruefe_ziel, gepinnt=True):
             bekannte = frozenset(sitemap._ext_id(u) for u in sitemap._urls(karte) if not filter_ or filter_ in u)
             stellen = phenom.hole_stellen(pb[0], bekannte=bekannte)
-        wieder = sum(1 for s in stellen if s.get("unveraendert"))
-        neu = [s for s in stellen if "titel" in s]
+            wieder = [s["ext_id"] for s in stellen if s.get("unveraendert")]
+            neu = beispiel = [s for s in stellen if "titel" in s]
+            zusatz = ""
+            if not neu and wieder:  # alles wiedererkannt: 3 zurückhalten prüft den Detailseiten-Weg und gibt 3 Titel
+                zurueck = set(wieder[:3])
+                beispiel = [s for s in phenom.hole_stellen(pb[0], bekannte=bekannte - zurueck) if "titel" in s]
+                zusatz = f" ({len(zurueck)} zurückgehalten, {len(beispiel)} geladen)"
         marken = ",".join(s["uebersprungen"] for s in stellen if "uebersprungen" in s) or "vollständig"
-        beispiele = "; ".join(f"{_sauber(s['titel'])} ({_sauber(s.get('ort') or '?', 40)})" for s in neu[:3])
-        return f"{name} | adapter | bekannt {len(bekannte)} | wiedererkannt {wieder} | neu geladen {len(neu)} | {marken} | {beispiele}"
+        beispiele = "; ".join(f"{_sauber(s['titel'])} ({_sauber(s.get('ort') or '?', 40)})" for s in beispiel[:3])
+        return (f"{name} | adapter | bekannt {len(bekannte)} | wiedererkannt {len(wieder)} | neu geladen {len(neu)}{zusatz}"
+                f" | {marken} | {beispiele}")
     except Exception as e:  # eine Firma darf die Probe nie kippen; Grund ohne Adressen (nur Klassen-/Adaptertext)
-        grund = f"{type(e).__name__}: {_sauber(str(e), 120)}" if isinstance(e, (LookupError, ValueError)) else type(e).__name__
+        grund = f"{type(e).__name__}: {_sauber(str(e), 300)}" if isinstance(e, (LookupError, ValueError)) else type(e).__name__
         return f"{name} | adapter | Fehler ({grund})"
 
 
