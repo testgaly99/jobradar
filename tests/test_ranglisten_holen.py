@@ -178,3 +178,56 @@ def test_korrigierte_website_trennt_gleiche_firma_nicht(tmp_path, monkeypatch, w
         assert len(firmen) == 4 and sum('Name mehrfach' in h for h in b['hinweise']) == 2
         assert namen == {'scoreboard-world': 'ALPHA PHARMA COMPANY LIMITED (alpha.example.jp)',
                          'epa-patente': 'BETA, GAMMA (betabio.example)'}
+
+
+def test_firma_doppelt_im_bestand_behaelt_beide_zeilen(tmp_path, monkeypatch):
+    # PR #37: „CONTINENTAL AG“ (Scoreboard, ohne Kennung) und „Continental AG“ (DAX, Kennung) – gleiche Website,
+    # gleiches Portal. Der Website-Abgleich traf beide Zeilen → neue Zeile „CONTINENTAL AG (continental.com)“,
+    # die aktive Scoreboard-Zeile wurde abgeschaltet. Erwartet: jede Zeile behält ihre Liste, keine neue Zeile.
+    from scraper.quellen import websites
+    from scraper.companies import lade_unternehmen
+    bestand = [_bestandsfirma('DELTA AG', 'scoreboard-world', 'https://www.delta.example/', ''),
+               _bestandsfirma('Delta AG', 'dax', 'https://www.delta.example/', 'Q404')]
+    rh.schreibe_firmen(tmp_path / 'companies.csv', bestand)
+    monkeypatch.setattr(rh, 'QUELLEN', {
+        'scoreboard-world': ('https://example.invalid/s', lambda b: [
+            dict(kandidat('DELTA AG', 'scoreboard-world'), rang=7, land='DE')]),
+        'dax': ('https://example.invalid/d', lambda b: [
+            dict(kandidat('Delta AG', 'dax'), rang=3, wikidata_id='Q404', website='https://www.delta.example/')])})
+    monkeypatch.setattr(rh.wikidata, 'suche_namen', lambda namen, holen: {'results': {'bindings': []}})
+    monkeypatch.setattr(websites, 'websites_zu_namen', lambda namen, *a, **k: {
+        n: {'website': 'https://www.delta.example', 'wikidata_id': 'Q404'} for n in namen})
+    b = rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    assert set(firmen) == {'DELTA AG', 'Delta AG'}
+    assert [(f['aktiv'], f['quellen'], f['wikidata_id']) for f in firmen.values()] == \
+        [('ja', ['scoreboard-world'], ''), ('ja', ['dax'], 'Q404')]
+    assert json.loads((tmp_path / 'ranglisten/scoreboard-world.json').read_text(encoding='utf-8'))['firmen'][0]['unternehmen'] == 'DELTA AG'
+    assert not any('mehrfach' in h or 'mehrdeutig' in h for h in b['hinweise'])
+
+
+def test_gleicher_name_zweimal_in_einer_liste_bleibt_getrennt():
+    # Gewollte Trennung (test_kandidaten): gleicher Name, verschiedene Domains in DERSELBEN Liste sind zwei Firmen –
+    # auch wenn eine davon schon als Zeile mit dieser Liste besteht.
+    from scraper import kandidaten
+    alt = _bestandsfirma('Omega', 'scoreboard-world', 'https://omega.example/', '')
+    a = dict(kandidat('Omega', 'scoreboard-world'), website='https://omega.example')
+    firmen, bericht = kandidaten.zusammenfuehren([a, dict(a, website='https://andere-omega.example')], [alt])
+    assert len(firmen) == 2 and any('Name mehrfach' in s for s in bericht)
+
+
+def test_korrektur_haelt_firma_ohne_rangliste_aktiv(tmp_path, monkeypatch):
+    # Q567 (DLR): Fällt eine Firma aus ihrer offenen Rangliste, schaltet der Monatslauf sie ab – außer
+    # firmen_korrekturen.csv setzt aktiv=ja. Die Korrekturen müssen deshalb NACH zusammenfuehren greifen.
+    from scraper.companies import lade_unternehmen
+    rh.schreibe_firmen(tmp_path / 'companies.csv', [
+        _bestandsfirma('Forschung', 'top200-arbeitgeber', 'https://forschung.example/', 'Q1'),
+        _bestandsfirma('Ohne Ausnahme', 'top200-arbeitgeber', 'https://ohne.example/', 'Q2')])
+    (tmp_path / 'firmen_korrekturen.csv').write_text(
+        'name,feld,wert,quelle\nForschung,aktiv,ja,Test\nForschung,status_grund,,Test\n', encoding='utf-8')
+    monkeypatch.setattr(rh, 'QUELLEN', {'top200-arbeitgeber': ('https://example.invalid/t', lambda b: [
+        dict(kandidat('Neu', 'top200-arbeitgeber'), wikidata_id='Q3', website='https://neu.example')])})
+    rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    assert [firmen['Forschung'][s] for s in ('aktiv', 'quellen', 'status_grund')] == ['ja', [], '']
+    assert [firmen['Ohne Ausnahme'][s] for s in ('aktiv', 'status_grund')] == ['nein', 'keine aktuelle Rangliste']
