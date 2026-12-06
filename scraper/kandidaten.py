@@ -1,5 +1,6 @@
 """Kandidaten zu dauerhaften Firmeneinträgen und Ranglisten-Ausgaben verbinden."""
 import calendar
+from collections import Counter
 from copy import deepcopy
 import csv
 from datetime import date
@@ -51,17 +52,25 @@ def zusammenfuehren(kandidaten, bestand):
     for f in firmen:
         # Quellen dieses vollständigen Schnappschusses werden unten neu aufgebaut.
         f['quellen'] = [q for q in f.get('quellen', []) if q not in LISTEN]
+    je_liste = Counter((k['liste_id'], k['name']) for k in kandidaten)
     for k in kandidaten:
         q, host = k.get('wikidata_id'), domain(k.get('website'))
         ids = [f for f in firmen if q and f.get('wikidata_id') == q]
         treffer = ids or [f for f in firmen if host and domain(f.get('website')) == host
                          and not (q and f.get('wikidata_id') and q != f['wikidata_id'])]
-        if not q and not host and (k['liste_id'], k['name']) in quelleneintraege:
-            treffer = [quelleneintraege[(k['liste_id'], k['name'])]]
+        eigen = quelleneintraege.get((k['liste_id'], k['name']))
+        # Dieselbe Liste führte die Firma schon unter genau diesem Namen: bleibt diese Zeile, auch wenn die Website
+        # per Korrektur abweicht oder die Firma doppelt im Bestand steht (PR #37). Nicht bei anderer Wikidata-Kennung
+        # und nicht, wenn der Name in dieser Liste zweimal vorkommt (dann trennen Website/Kennung wie bisher).
+        if eigen and je_liste[(k['liste_id'], k['name'])] == 1 and not (q and eigen.get('wikidata_id') not in ('', None, q)):
+            treffer = [eigen]
+        if not q and not host and eigen:
+            treffer = [eigen]
         kompatibel = [f for f in treffer if not (_portal(f) and _portal(k) and _portal(f) != _portal(k))]
         if len(kompatibel) == 1:
             f = kompatibel[0]
-            if q and not f.get('wikidata_id'):
+            # Eine Kennung gehört nur einer Zeile (Datenbank-Unique-Index); Doppelzeilen bleiben ohne.
+            if q and not f.get('wikidata_id') and not any(x.get('wikidata_id') == q for x in firmen):
                 f['wikidata_id'] = q
         else:
             name = k['name']

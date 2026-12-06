@@ -129,3 +129,105 @@ def test_quelle_bleibt_erhalten_wenn_wikidata_ausfaellt(tmp_path, monkeypatch):
     monkeypatch.setattr(rh.time, 'sleep', lambda s: None)
     b = rh.lauf('2026-11-24', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
     assert b['geholt'] == ['scoreboard-world'] and not b['fehler']
+
+
+def _bestandsfirma(name, liste, website, q):
+    # Gebaut wie die aktiven Zeilen von PR #37 (Daiichi Sankyo, Becton Dickinson): Website per Korrektur auf die
+    # Firmendomain gesetzt, Wikidata-Kennung aus der Nachteinrichtung, Portal eingerichtet.
+    from scraper.companies import SPALTEN
+    f = {s: '' for s in SPALTEN}
+    f.update(name=name, website=website, wikidata_id=q, quellen=[liste], aktiv='ja', status='aktiv',
+             ats_typ='sitemap', ats_id=website + 'sitemap.xml#/job/', kategorie=['Sonstige'])
+    return f
+
+
+@pytest.mark.parametrize('wikidata_treffer, gleiche_firma', [('Q101', True), ('Q999', False)])
+def test_korrigierte_website_trennt_gleiche_firma_nicht(tmp_path, monkeypatch, wikidata_treffer, gleiche_firma):
+    # PR #37 (2026-12-05): Namensabgleich „nicht eindeutig“, der Website-Abgleich fand dieselbe Wikidata-Kennung mit
+    # anderer Website als die korrigierte Bestandszeile → neue inaktive Zeile „Name (domain)“, die aktive verlor
+    # ihre Quelle. Gleiche Kennung = gleiche Firma; eine andere Kennung bleibt eine getrennte Firma.
+    from scraper.quellen import websites
+    from scraper.companies import lade_unternehmen
+    bestand = [_bestandsfirma('ALPHA PHARMA COMPANY LIMITED', 'scoreboard-world', 'https://www.alpha.example/', 'Q101'),
+               _bestandsfirma('BETA, GAMMA', 'epa-patente', 'https://www.beta.example/', 'Q202')]
+    rh.schreibe_firmen(tmp_path / 'companies.csv', bestand)
+    (tmp_path / 'firmen_korrekturen.csv').write_text(
+        'name,feld,wert,quelle\nALPHA PHARMA COMPANY LIMITED,website,https://www.alpha.example/,Test\n'
+        '"BETA, GAMMA",website,https://www.beta.example/,Test\n', encoding='utf-8')
+    monkeypatch.setattr(rh, 'QUELLEN', {
+        'scoreboard-world': ('https://example.invalid/s', lambda b: [
+            dict(kandidat('ALPHA PHARMA COMPANY LIMITED', 'scoreboard-world'), rang=94, land='JP')]),
+        'epa-patente': ('https://example.invalid/e', lambda b: [
+            dict(kandidat('BETA, GAMMA', 'epa-patente'), rang=50, land='US')])})
+    monkeypatch.setattr(rh.wikidata, 'suche_namen', lambda namen, holen: {'results': {'bindings': []}})
+    gefunden = {'ALPHA PHARMA COMPANY LIMITED': {'website': 'https://www.alpha.example.jp', 'wikidata_id': wikidata_treffer},
+                'BETA, GAMMA': {'website': 'https://www.betabio.example', 'wikidata_id': 'Q202' if gleiche_firma else 'Q998'}}
+    monkeypatch.setattr(websites, 'websites_zu_namen', lambda namen, *a, **k: {n: gefunden[n] for n in namen})
+    b = rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    namen = {liste: json.loads((tmp_path / f'ranglisten/{liste}.json').read_text(encoding='utf-8'))['firmen'][0]['unternehmen']
+             for liste in ('scoreboard-world', 'epa-patente')}
+    if gleiche_firma:
+        assert set(firmen) == {'ALPHA PHARMA COMPANY LIMITED', 'BETA, GAMMA'}
+        assert [firmen['ALPHA PHARMA COMPANY LIMITED'][s] for s in ('aktiv', 'quellen', 'status_grund', 'website')] == \
+            ['ja', ['scoreboard-world'], '', 'https://www.alpha.example/']
+        assert [firmen['BETA, GAMMA'][s] for s in ('aktiv', 'quellen', 'status_grund')] == ['ja', ['epa-patente'], '']
+        assert namen == {'scoreboard-world': 'ALPHA PHARMA COMPANY LIMITED', 'epa-patente': 'BETA, GAMMA'}
+        assert not any('Name mehrfach' in h for h in b['hinweise'])
+    else:  # gewollte Trennung: andere Wikidata-Kennung trotz gleichem Namen
+        assert len(firmen) == 4 and sum('Name mehrfach' in h for h in b['hinweise']) == 2
+        assert namen == {'scoreboard-world': 'ALPHA PHARMA COMPANY LIMITED (alpha.example.jp)',
+                         'epa-patente': 'BETA, GAMMA (betabio.example)'}
+
+
+def test_firma_doppelt_im_bestand_behaelt_beide_zeilen(tmp_path, monkeypatch):
+    # PR #37: „CONTINENTAL AG“ (Scoreboard, ohne Kennung) und „Continental AG“ (DAX, Kennung) – gleiche Website,
+    # gleiches Portal. Der Website-Abgleich traf beide Zeilen → neue Zeile „CONTINENTAL AG (continental.com)“,
+    # die aktive Scoreboard-Zeile wurde abgeschaltet. Erwartet: jede Zeile behält ihre Liste, keine neue Zeile.
+    from scraper.quellen import websites
+    from scraper.companies import lade_unternehmen
+    bestand = [_bestandsfirma('DELTA AG', 'scoreboard-world', 'https://www.delta.example/', ''),
+               _bestandsfirma('Delta AG', 'dax', 'https://www.delta.example/', 'Q404')]
+    rh.schreibe_firmen(tmp_path / 'companies.csv', bestand)
+    monkeypatch.setattr(rh, 'QUELLEN', {
+        'scoreboard-world': ('https://example.invalid/s', lambda b: [
+            dict(kandidat('DELTA AG', 'scoreboard-world'), rang=7, land='DE')]),
+        'dax': ('https://example.invalid/d', lambda b: [
+            dict(kandidat('Delta AG', 'dax'), rang=3, wikidata_id='Q404', website='https://www.delta.example/')])})
+    monkeypatch.setattr(rh.wikidata, 'suche_namen', lambda namen, holen: {'results': {'bindings': []}})
+    monkeypatch.setattr(websites, 'websites_zu_namen', lambda namen, *a, **k: {
+        n: {'website': 'https://www.delta.example', 'wikidata_id': 'Q404'} for n in namen})
+    b = rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    assert set(firmen) == {'DELTA AG', 'Delta AG'}
+    assert [(f['aktiv'], f['quellen'], f['wikidata_id']) for f in firmen.values()] == \
+        [('ja', ['scoreboard-world'], ''), ('ja', ['dax'], 'Q404')]
+    assert json.loads((tmp_path / 'ranglisten/scoreboard-world.json').read_text(encoding='utf-8'))['firmen'][0]['unternehmen'] == 'DELTA AG'
+    assert not any('mehrfach' in h or 'mehrdeutig' in h for h in b['hinweise'])
+
+
+def test_gleicher_name_zweimal_in_einer_liste_bleibt_getrennt():
+    # Gewollte Trennung (test_kandidaten): gleicher Name, verschiedene Domains in DERSELBEN Liste sind zwei Firmen –
+    # auch wenn eine davon schon als Zeile mit dieser Liste besteht.
+    from scraper import kandidaten
+    alt = _bestandsfirma('Omega', 'scoreboard-world', 'https://omega.example/', '')
+    a = dict(kandidat('Omega', 'scoreboard-world'), website='https://omega.example')
+    firmen, bericht = kandidaten.zusammenfuehren([a, dict(a, website='https://andere-omega.example')], [alt])
+    assert len(firmen) == 2 and any('Name mehrfach' in s for s in bericht)
+
+
+def test_korrektur_haelt_firma_ohne_rangliste_aktiv(tmp_path, monkeypatch):
+    # Q567 (DLR): Fällt eine Firma aus ihrer offenen Rangliste, schaltet der Monatslauf sie ab – außer
+    # firmen_korrekturen.csv setzt aktiv=ja. Die Korrekturen müssen deshalb NACH zusammenfuehren greifen.
+    from scraper.companies import lade_unternehmen
+    rh.schreibe_firmen(tmp_path / 'companies.csv', [
+        _bestandsfirma('Forschung', 'top200-arbeitgeber', 'https://forschung.example/', 'Q1'),
+        _bestandsfirma('Ohne Ausnahme', 'top200-arbeitgeber', 'https://ohne.example/', 'Q2')])
+    (tmp_path / 'firmen_korrekturen.csv').write_text(
+        'name,feld,wert,quelle\nForschung,aktiv,ja,Test\nForschung,status_grund,,Test\n', encoding='utf-8')
+    monkeypatch.setattr(rh, 'QUELLEN', {'top200-arbeitgeber': ('https://example.invalid/t', lambda b: [
+        dict(kandidat('Neu', 'top200-arbeitgeber'), wikidata_id='Q3', website='https://neu.example')])})
+    rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    assert [firmen['Forschung'][s] for s in ('aktiv', 'quellen', 'status_grund')] == ['ja', [], '']
+    assert [firmen['Ohne Ausnahme'][s] for s in ('aktiv', 'status_grund')] == ['nein', 'keine aktuelle Rangliste']

@@ -134,7 +134,9 @@ def _websites_ergaenzen(kandidaten, holen, bericht, warte):
         g = gefunden.get(k['name'], {})
         if g.get('website'):  # ohne Treffer: steht später mit „keine Website bekannt“ im Einrichtungsbericht
             k['website'] = g['website']
-            k.setdefault('wikidata_id', g['wikidata_id'])
+            # kandidat() legt wikidata_id=None an; setdefault verlor die Kennung, dann trennte die per Korrektur
+            # abweichende Website gleiche Firmen (PR #37: Daiichi Sankyo, Becton Dickinson → Dublette, Abschaltung)
+            k['wikidata_id'] = k.get('wikidata_id') or g['wikidata_id']
 
 
 def _uebernehme(k, antwort, bericht):
