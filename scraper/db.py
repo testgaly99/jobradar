@@ -608,6 +608,14 @@ def firmen_diagnosen():
     return {r['name']: r['diagnose'] for r in _alle_zeilen('firmen_diagnose', {'select': 'name,diagnose', 'order': 'name'})}
 
 
+def firmen_raenge():
+    result = {}
+    for r in _alle_zeilen('ranking_firmen', {'select': 'unternehmen,rang', 'order': 'ausgabe_id,unternehmen'}):
+        if r.get('rang') is not None:
+            result[r['unternehmen']] = min(result.get(r['unternehmen'], r['rang']), r['rang'])
+    return result
+
+
 def setze_einrichtung(name, felder):
     erlaubt={'careers_url','ats_typ','ats_id','status','status_grund','aktiv','website','wikidata_id'}
     patch={k:v for k,v in felder.items() if k in erlaubt}

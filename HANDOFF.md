@@ -6,7 +6,7 @@ Stand 06.12.2026 22:25 Europe/Berlin, Codex; Zweig `linksammlung-c`, Basis `6e80
 Freigegebene Tasks 5–9 nach Plan `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md`, Nachtrag Q602/Q604/Q622. Nutzer „Weiter“ hebt Codex-Pause auf. Nur lokale Umsetzung bis Halt C; Halt B bleibt separat. Keine echten Daten, Umgebungsdateien, Live-Abrufe, Pushes oder Live-Migrationen.
 
 ## 2. Where We Are Right Now
-Task 6 gebaut: Diagnose aus HTML und eingebetteten Portalen, DB-Schreibpfade für öffentliche/private Firmen, Berichtsspalte und Migration 040. Geschützte Python-Suite und künstliche SQL-Verhaltensproben grün (Zahlen Agentenprotokoll). Grundlage 6e80a11; origin/main bereits per cde3a8c integriert. Claudes Browserfehler bleibt getrennt. Nächster Schritt Task 8.
+Task 6 gesichert in ac45cf7 (Python/SQL grün). Task 8 gebaut, gezielte Prüfung läuft: strikt getrennte öffentliche/private Kandidaten, Bündel 10/40, nur belegte HTTPS-Adressen, keine fremden Firmen/Jobportale/Sperrhosts; öffentliche Korrekturen zur Prüfung, private Ergebnisse für nächste Nacht. Nächster Schritt volle Task-8-Suite, danach Task 5. Grundlage 6e80a11; Claudes Browserfehler bleibt getrennt.
 
 ## 3. Files Being Worked On
 Geplant: `scraper/einrichtung.py`, `scraper/db.py`, `scraper/karriere_suche.py`, passende Tests, `supabase/migrations/040_diagnose_anbieter.sql`, `tests/sql/diagnose_anbieter.sql`; Admin-Firmenstand und zwei Workflows nach Tasks 6/8/5. Fortschritt lokal `.superpowers/sdd/2026-12-04-linksammlung-pruefung/progress.md` (nie löschen/committen). Andere Pakete/Claude-Stand im Hauptordner `jobradar-entwurf/HANDOFF.md`.

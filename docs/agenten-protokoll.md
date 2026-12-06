@@ -1,5 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-06 – Codex – Linksammlung Teil C, Task 8
+
+- Task 6 gesichert als ac45cf7. Task 8: `scraper/karriere_suche.py`, `tests/test_karriere_suche.py`, DB-Ranghelfer. Nur WebSearch über bestehenden CLI-Weg, 10 je Bündel/40 je Lauf. Öffentliche Kandidaten nur aus öffentlicher CSV, private DB-Firmen ohne CSV-Mitglieder; Treffer mit Quelle auf Firmendomain und kompatibler Karriereadresse, IP-/Jobportal-/Sperrhost-/Namensvetterantworten verworfen. Öffentlich atomare Korrekturdatei mit Quellen; privat nächste Nacht durch leeren Grund, sonst Diagnose. Logs nur feste Texte/Zahlen. Kein echter Abruf.
+- Tests zuerst: fehlendes Modul rot, danach zu enger Array-Grenzwert rot (unbekannte Zusatzfirma verwarf auch den gültigen Treffer); begrenzt auf 10 Antwortzeilen, unbekannte Namen einzeln ignoriert. Gesamtsuite **1924 passed, 27 subtests passed**, `.pruefung/task8-suite.log`; keine Live-Abnahme. Abweichung vom älteren Plan: Sperrfirmen bleiben als Websuchkandidaten mit zwingend anderem Host möglich (bindendes Design §6); sie werden nie direkt abgerufen. Firmen ohne sichere andere Domain bleiben offen.
+- Hinweis: Task-6-Nachtrag wurde durch PowerShell-stdin falsch kodiert; folgende Dokumentationskorrektur behebt nur diese neuen Absätze, ursprüngliche Dokumente sind unverändert.
+
 ## 2026-12-06 ? Codex ? Linksammlung Teil C, Task 6
 
 - Nutzer ?Weiter? hebt die Pause auf. Neuer Worktree `.pruefung/wt-linksammlung-c`, Zweig `linksammlung-c`, Basis 6e80a11; origin/main bereits ?bernommen. Hauptordner und Claude-Pakete nicht bearbeitet (au?er gemeinsamem Wiederaufnahmevermerk).
