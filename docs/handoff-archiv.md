@@ -12,7 +12,7 @@
 - KI-Titel 20b-Vergleich + `wartend_region`: Merge bd0113f (Details unten Punkt 2).
 - Phenom-Adapter **nur Code** gemergt 31987e9 (2948ee0 gepinnter POST, 9a83209 Adapter; Diff von Claude gelesen: http.py-Pfad wie GET, Schutz „keine bekannte wiedererkannt → LookupError“, „unvollstaendig“ verhindert Schließen in run.py:149). **CSV-Commit 1f669bb (31 Zeilen → phenom) bewusst NICHT übernommen**, erst nach echtem Test. Neu ea3fcec: `portal_probe` Modus `adapter:Name1,Name2` (bekannte = Sitemap-Kennungen, Probegrenzen 20 Detailseiten, Zielschutz gepinnt; Tests 24/24). Python gesamt 1836 passed/5 skipped (vor ea3fcec; danach nur test_portal_probe gemessen).
 - Live-Klicktest 11b/11c/Phase 5: **40/40** (Q577), STATUS To-do 65 nachgeführt.
-- Hand-Listen (nur privat, Teil D): Link 4 + Link 18 + Link 19 vorbereitet und im Chat übergeben; Link 2 = Duplikat, Q578 nicht speichern; Q579 YC ohne 34 übernommene Firmen.
+- Hand-Listen (nur privat, Teil D): Link 4 + Link 18 + Link 19 vorbereitet und im Chat übergeben; Link 2 = Duplikat, Q578 nicht speichern; Q579 Link 19 ohne 34 übernommene Firmen.
 
 **Nächste Schritte (Reihenfolge):**
 1. 🛑 Klickfrage **Hochladen `entwurf-ui` + PR + Merge** (enthält bd0113f, 31987e9, ea3fcec + Doku). Vorher: volle Python-Suite einmal (`py -B -m pytest -q`, Python312-Pfad), P35-Grep `origin/entwurf-ui..HEAD`, Listen-Sperre greift per Hook. Phenom ist ohne CSV wirkungslos im Nachtlauf → geringes Risiko.
@@ -22,7 +22,7 @@
 5. Nutzer speichert Hand-Listen Link 4/18/19 → danach Sicherung abwarten (`gh workflow run backup.yml -R testgaly99/jobradar-privat` falls nötig) und prüfen: Ausgaben `hand-link-4-2026` (10), `hand-link-18-2026` (37), `hand-link-19-2026` (57) in `backup/jobradar.sql`; Prüfskripte Scratchpad `hand/` (`vergleich.py`, `pruefe_handliste.py`; Scratchpad kann verschwinden). Danach Rohkopien `hand/*.txt` + `sicherung.sql` löschen.
 6. Rest wie im Block 11:15 unten (Nachtlauf 07.12., #42, Task 1 Radancy, Task 5, Kontext-Wächter, Pendel-Haltestellen-Lauf).
 
-**Nicht geprüft (neu):** Digest-Testlauf 11c (Generalschlüssel über alle Konten, Telegram fehlt); Übernahme-/Einstellungs-Status der 34 YC-Firmen (Claudes Wissensstand); volle Suite nach ea3fcec; echte Phenom-Antwortfelder (jobId, multi_location), size=100/Blättern, gepinnter POST gegen echten Server.
+**Nicht geprüft (neu):** Digest-Testlauf 11c (Generalschlüssel über alle Konten, Telegram fehlt); Übernahme-/Einstellungs-Status der 34 Link-19-Firmen (Claudes Wissensstand); volle Suite nach ea3fcec; echte Phenom-Antwortfelder (jobId, multi_location), size=100/Blättern, gepinnter POST gegen echten Server.
 
 ## (alt) NACH /clear ZUERST (Stand 06.12.2026 ~11:15 Berlin, Claude, Zweig `entwurf-ui`, lokal 1 Doku-Commit vor origin)
 
