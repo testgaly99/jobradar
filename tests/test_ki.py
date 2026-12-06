@@ -164,6 +164,17 @@ def test_frage_groq_tagesgrenze_ist_erschoepft():
     assert e.value.modell == ki.GROSS
 
 
+@pytest.mark.parametrize("text,grenze", [("Limit 200000, Used ... tokens per day (TPD) ...", "TPD"),
+                                         ("Limit 1000, Used ... requests per day (RPD) ...", "RPD"),
+                                         ("Rate limit reached per day", None)])
+def test_tagesgrenze_nennt_welches_limit(text, grenze):
+    # P72/Plan Task 4: im öffentlichen Protokoll steht, ob Tokens oder Anfragen ausgehen
+    from scraper.fehler import kurzfehler
+    with pytest.raises(ki.Erschoepft) as e:
+        ki.frage_groq("Text", ki.GROSS, post=poster(Antwort(429, text=text)), schlaf=lambda s: None)
+    assert kurzfehler(e.value) == ("Erschoepft: " + grenze if grenze else "Erschoepft")
+
+
 @pytest.mark.parametrize("fehler", [Antwort(503), requests.ConnectionError("weg"), requests.Timeout("lahm")])
 def test_frage_groq_serverfehler_ist_weg(fehler):
     with pytest.raises(ki.GroqWeg):

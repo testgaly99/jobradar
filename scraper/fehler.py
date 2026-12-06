@@ -8,7 +8,7 @@ def _status(wert):
 
 def _code(wert):
     if isinstance(wert, str) and (re.fullmatch(r"(?:[0-9A-Z]{5}|PGRST\d{3})", wert)
-                               or wert in {"model_decommissioned", "model_not_found", "invalid_api_key", "rate_limit_exceeded"}):
+                               or wert in {"model_decommissioned", "model_not_found", "invalid_api_key", "rate_limit_exceeded", "TPD", "RPD"}):
         return wert
     return None
 
