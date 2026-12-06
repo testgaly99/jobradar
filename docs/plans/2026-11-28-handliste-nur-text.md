@@ -1,4 +1,4 @@
-# Hand-Liste: nur noch Text einfügen – Bauplan (Codex)
+# Admin-Liste: nur noch Text einfügen – Bauplan (Codex)
 
 > Für Codex: Plan Schritt für Schritt, Tests zuerst, kleine Commits mit `Agent: Codex`. Kein Push, keine Live-Daten, keine Migration selbst einspielen.
 
@@ -14,11 +14,11 @@ Auf Rückfrage zur tatsächlichen bestehenden Darstellung wählt der Nutzer ausd
 
 Tasks 2–4 lokal umgesetzt; vollständige Offline-Tests, Typprüfung, isolierter Produktionsbuild und Browserprüfung 1280/390 grün (Zahlen/Befehle im Agentenprotokoll). Zusätzlich zu Task 2 wird bei weiteren nummernlosen Textteilen die bestehende Ausgabe gelesen, damit neue Firmen hinter dem bisherigen höchsten Rang anschließen und bestehende Ränge erhalten bleiben. Exakte, bereits validierte Firmennamen verwenden, keine Gleichsetzung unterschiedlicher Rechtsformen. Kein Push; Claude ergänzt echte Link-Metadaten und prüft unabhängig. Echte Groq-/SQL-/Importabnahme nicht als durchgeführt markieren.
 
-**Anlass (Nutzer 2026-11-28, Wortlaut):** „Es sollen nicht so viele Felder Pflicht sein. Die Nutzungserlaubnis z.b. ist unnötig. Wir haben bereits festegestellt, dass wir hier in einer Grauzone arbeiten. Das selbe gilt für Herausgeber etc. Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“. Entscheidungen Q375–Q378; Anzeige/Sortierung nach Fragerunde Q379–Q399 (Nutzer 2026-11-28: „Eigentlich ist mir ja egal, ob eine Firma auf Platz 1 oder 3 ist, es geht mir darum, dass sie krass ist. Wie wäre es, wenn wir statt den genauen Platz sowas wie Top 3, Top 10, Top 20, etc. haben? Dann wird das sortieren auch einfacher weil wir einfach am Anfang die, die in mehreren Listen oben vorkommen, und dann alle die in einer liste oben kommen, dann rest z.b.“).
+**Anlass (Nutzer 2026-11-28, Wortlaut gekürzt, Einzelheiten archiviert):** „Es sollen nicht so viele Felder Pflicht sein. […] Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“. Entscheidungen Q375–Q378; Anzeige/Sortierung nach Fragerunde Q379–Q399 (Nutzer 2026-11-28: „Eigentlich ist mir ja egal, ob eine Firma auf Platz 1 oder 3 ist, es geht mir darum, dass sie krass ist. Wie wäre es, wenn wir statt den genauen Platz sowas wie Top 3, Top 10, Top 20, etc. haben? Dann wird das sortieren auch einfacher weil wir einfach am Anfang die, die in mehreren Listen oben vorkommen, und dann alle die in einer liste oben kommen, dann rest z.b.“).
 
 ## Global Constraints
 
-- Nur Admin; Sichtbarkeit jeder Hand-Liste fest `admin` (kein Auswahlfeld). Freunde sehen weiter nur Kategorien (CLAUDE.md 4.8, Q41/Q96).
+- Nur Admin; Sichtbarkeit jeder Admin-Liste fest `admin` (kein Auswahlfeld). Freunde sehen weiter nur Kategorien (CLAUDE.md 4.8, Q41/Q96).
 - Lizenz: kein Feld; gespeichert wird der feste Text `Hand-Liste, nur Admin` (Q377; die Spalte `ranking_ausgaben.lizenz` bleibt `not null`). Offene Quellen sind nicht betroffen.
 - Rang: hat der Text keine Platznummern, gilt die Reihenfolge im Text (erste Firma = Platz 1) (Q376) – **außer** die erkannten Firmennamen sind alphabetisch sortiert: dann alle `rang = null` („in der Liste“) (Q397). Höchstens 200 Firmen je Liste (Q94).
 - Stufen statt Plätze (Q392–Q399): Top 3 · 10 · 20 · 50 · 100 · 200 nach Platz; `rang = null` zählt wie Top 200. „Oben“ = Top 10. Freunde sehen weiter nur Kategorien, nie Stufen.

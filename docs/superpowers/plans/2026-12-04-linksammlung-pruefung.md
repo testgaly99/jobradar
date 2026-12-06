@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Keine Listennamen, Hand-Listen-Firmen oder Listen-Adressen in öffentlichen Dateien, Tests, Logs, Commits; Testdaten frei erfunden („Liste A“, „Beispiel GmbH“).
+- Admin-Listen-Daten (Namen, Firmen, Adressen) nur in der Datenbank, nie in öffentlichen Dateien, Tests, Logs, Commits; Testdaten frei erfunden („Liste A“, „Beispiel GmbH“).
 - Nie Abrufe vom Nutzer-PC; Tests nur mit Attrappen, Netz gesperrt. Echte Läufe nur auf GitHub Actions.
 - Claude: `claude -p --model haiku`, einziges Werkzeug `WebSearch`; kein Groq für Teil B/C; Abo-Limit (`AboLimit`) beendet den Lauf ohne Schreiben des aktuellen Bündels.
 - Scraping: robots.txt, 1 Anfrage/s/Domain, eigener User-Agent, 403 = Verbot; nie Jobportale (`ist_portal`).
@@ -59,7 +59,7 @@
 
 **Files:**
 - Create: `web/lib/linksammlung.ts`, `web/tests/linksammlung.test.ts`
-- Modify: `web/app/admin/ranglisten/page.tsx`, `web/app/stil/utilitaer.css`, Klickfall in `web/scripts/offline/` (bestehendes Hand-Liste-Szenario + Attrappe)
+- Modify: `web/app/admin/ranglisten/page.tsx`, `web/app/stil/utilitaer.css`, Klickfall in `web/scripts/offline/` (bestehendes Admin-Liste-Szenario + Attrappe)
 
 **Interfaces:**
 - Consumes: Task 1 Spalten.
@@ -91,11 +91,11 @@
 ### Task 4: Privater Workflow + Halt B
 
 **Files (privates Repo `jobradar-privat`):**
-- Create: `.github/workflows/linksammlung.yml`, `docs-privat/linksammlung-katalog.json` (Liste der Katalogtitel aus `docs-privat/rankings-privat.md`, nur Titel)
-- Modify: `docs-privat/linksammlung-plan.md` (Teil B Stand)
+- Create: `.github/workflows/linksammlung.yml`, Katalogdatei (nur Titel)
+- Modify: Stand-Notiz Teil B (privat)
 
-- [ ] **Step 1:** Workflow nach Muster `cv-abgleich.yml`: `schedule: cron "0 5 1 * *"` + `workflow_dispatch`; Checkout `testgaly99/jobradar` `main` und dieses Repo (Pfad `privat/`); Python 3.12; `npm i -g @anthropic-ai/claude-code@2.1.100`; `python -m scraper.linksammlung` mit `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (dürfen fehlen), `LINKSAMMLUNG_KATALOG=privat/docs-privat/linksammlung-katalog.json`; `permissions: contents: read`.
-- [ ] **Step 2:** Prüfen: `git -C jobradar-privat diff --check`, YAML-Syntax (`python -c "import yaml…"`), Sperrbegriff-Hook greift nicht auf öffentliche Dateien.
+- [ ] **Step 1:** Workflow nach Muster `cv-abgleich.yml`: `schedule: cron "0 5 1 * *"` + `workflow_dispatch`; Checkout `testgaly99/jobradar` `main` und dieses Repo (Pfad `privat/`); Python 3.12; `npm i -g @anthropic-ai/claude-code@2.1.100`; `python -m scraper.linksammlung` mit `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (dürfen fehlen), `LINKSAMMLUNG_KATALOG=<Pfad der Katalogdatei>`; `permissions: contents: read`.
+- [ ] **Step 2:** Prüfen: `git -C jobradar-privat diff --check`, YAML-Syntax (`python -c "import yaml…"`), Datenschutz-Hook greift nicht auf öffentliche Dateien.
 - [ ] **Step 3:** Commit privat.
 - [ ] 🛑 **Halte-Punkt B:** Klick-OK für PR `linksammlung` → `main` (Tasks 1–3), Merge durch Claude nach Klick-OK (Q449); Nutzer spielt 035 ein; Klick-OK Push privates Repo; erster Lauf von Hand; Claude prüft Ergebnis auf Admin → Ranglisten (Nutzer-Screenshot) und im Log (nur Zahlen). Danach `main` in `entwurf-ui` zusammenführen.
 
@@ -150,7 +150,7 @@
 
 **Files:**
 - Create: `.github/workflows/karriere-suche.yml` (öffentlich, nur `workflow_dispatch` bis Halt), `jobradar-privat/.github/workflows/karriere-suche.yml` (privat, nur `workflow_dispatch`)
-- Modify: `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md`, `jobradar-privat/docs-privat/linksammlung-plan.md`
+- Modify: `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md`
 
 - [ ] **Step 1:** Öffentlich: Muster `einrichtung.yml` (Zweig `karriere-suche`, `gh pr create`), aber **ohne** `gh pr merge`; `python -m scraper.karriere_suche oeffentlich`; Rechte `contents: write`, `pull-requests: write`; Claude-CLI 2.1.100. Privat: Muster `cv-abgleich.yml`, `python -m scraper.karriere_suche privat`, `permissions: contents: read`.
 - [ ] **Step 2:** YAML prüfen, `pytest` voll, Web-Tests + `tsc` + Klicktest grün.

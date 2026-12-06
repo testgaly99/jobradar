@@ -1,8 +1,7 @@
 # Linksammlung (Teil B) und Listen-Prüflauf (Teil C) – Design
 
 Stand 2026-12-04 (Claude). Entscheidungen Q474, Q475, Q512–Q517 in `docs/fragen-und-antworten.md`.
-**Öffentliche Datei:** keine Listennamen, keine Firmen aus Hand-Listen, keine Adressen. Inhalte und Wortlaut nur im
-privaten Plan `jobradar-privat/docs-privat/linksammlung-plan.md` (Teil B, C).
+**Öffentliche Datei:** Admin-Listen-Daten (Namen, Firmen, Adressen) stehen nur in der Datenbank.
 
 ## 1. Warum
 
@@ -11,7 +10,7 @@ Der Admin trägt Ranglisten von Hand ein (Admin → Ranglisten, „Diese Liste e
 1. **Neue Ausgaben fallen nicht auf.** Ranglisten erscheinen jährlich neu; heute merkt niemand, wann. Nutzerwunsch
    (2026-11-28): bei neuer Ausgabe Telegram-Meldung und farbige Markierung, „damit klar ist, dass das eingetragen werden muss“.
 2. **Eingetragene Firmen bleiben ohne Stellen.** Viele Firmen aus Listen haben „Karriereseite nicht gefunden“ oder
-   „keine Website bekannt“ (öffentlich 180 + 12, dazu private Hand-Listen-Firmen). Nutzer: „Im Nachgang müssen alle
+   „keine Website bekannt“ (öffentlich 180 + 12, dazu Admin-Listen-Firmen (nur Datenbank)). Nutzer: „Im Nachgang müssen alle
    offenen Karriereseiten aber wieder gefunden werden“ und „Sei kreativ bei der Suche nach Karriereseiten“.
 
 **Erfolg:** Der Admin sieht jede neue Ausgabe ohne selbst zu suchen, und offene Firmen bekommen ihre Karriereseite
@@ -34,7 +33,7 @@ ohne Handarbeit, ohne dass Regeln zu Fairness, Kosten oder Datenschutz aufgeweic
 
 **Anti-Ziele (wäre ein Fehlschlag, auch wenn es technisch läuft)**
 - Abrufe vom PC des Nutzers, Umgehen von robots.txt/403, Abruf von Jobportalen oder Ranglisten-Seiten.
-- Hand-Listen-Namen oder -Firmen in öffentlichen Dateien, Logs, Artefakten, Commits.
+- Admin-Listen-Daten in öffentlichen Dateien, Logs, Artefakten, Commits.
 - Zuordnung `hand-link-<Nr>` ↔ gespeicherte Ausgaben geht verloren.
 - Falsche Karriereseite einer anderen Firma (Namensgleichheit) wird übernommen.
 
@@ -45,7 +44,7 @@ ohne Handarbeit, ohne dass Regeln zu Fairness, Kosten oder Datenschutz aufgeweic
 - Scraping-Regeln unverändert: 1 Anfrage/s/Domain, robots.txt, eigener User-Agent, 403 = Verbot (Q288).
 - Secrets im privaten Repo vorhanden: `CLAUDE_CODE_OAUTH_TOKEN`, `SUPABASE_DB_URL`, `SUPABASE_URL`,
   `SUPABASE_SERVICE_KEY`. **Fehlen:** Telegram-Secrets (Nutzer-To-do 42) → B3 wirkt erst danach; B2 sofort.
-- Hand-Listen und ihre Firmen existieren nur in der Datenbank; öffentliche Firmen in `data/companies.csv`.
+- Admin-Listen und ihre Firmen existieren nur in der Datenbank; öffentliche Firmen in `data/companies.csv`.
 
 ## 4. Bauwege (Approaches)
 
@@ -54,7 +53,7 @@ ohne Handarbeit, ohne dass Regeln zu Fairness, Kosten oder Datenschutz aufgeweic
   gespeichert ist. Erkennt auch Seiten mit gleichbleibender Adresse und unsichere Fälle (Q516). Kostet eine Migration.
 - Verworfen: ohne Datenbank-Änderung nur die Adresse tauschen (gelb, wenn gespeicherte Ausgabe andere Adresse hat):
   versagt bei gleichbleibender Adresse, kann „unsicher“ nicht ausdrücken.
-- Verworfen (Claudes Befund, privater Plan alt): „Tabelle ersetzen“ – zerstört `id` und damit `hand-link-<id>`.
+- Verworfen (Claudes Befund, früherer Plan): „Tabelle ersetzen“ – zerstört `id` und damit `hand-link-<id>`.
 
 **Teil C, Suche (Q514):**
 - **Gewählt: Stufen Regeln → Diagnose → Claude.** Billige Regeln zuerst (ohne KI, nachts), Claude nur für den Rest.
