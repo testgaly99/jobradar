@@ -89,3 +89,46 @@ def test_pause_gilt_je_firma_ueber_unteradressen(monkeypatch):
     http._get("https://www.firma.de", "https://www.firma.de/")
     http._get("https://jobs.firma.de", "https://jobs.firma.de/")
     assert schlaf and schlaf[0] > 0
+
+
+def test_sende_post_mit_robots_pause_und_user_agent(monkeypatch):
+    aufrufe, posts = [], []
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nDisallow: /privat\n", aufrufe))
+
+    def post(url, **kw):
+        posts.append((url, kw))
+        return Antwort(200, "{}")
+    monkeypatch.setattr(requests, "post", post)
+    schlaf = []
+    monkeypatch.setattr(http.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(http.time, "sleep", schlaf.append)
+    assert http.sende("https://example.com/widgets", {"a": 1}).status_code == 200
+    url, kw = posts[0]
+    assert kw["json"] == {"a": 1} and kw["headers"]["User-Agent"] == UA and kw["timeout"] == 30 and kw["allow_redirects"] is False
+    assert aufrufe and aufrufe[0][0].endswith("/robots.txt")  # robots.txt zuerst
+    assert schlaf and max(schlaf) >= 1  # Pause je Domain gilt auch für POST
+    with pytest.raises(http.VerbotenDurchRobots):
+        http.sende("https://example.com/privat/widgets", {})
+    assert len(posts) == 1
+
+
+def test_sende_folgt_keiner_weiterleitung(monkeypatch):
+    monkeypatch.setattr(requests, "get", fake_get())
+
+    class Weiter(Antwort):
+        headers = {"Location": "https://example.com/anders"}
+
+        def close(self):
+            pass
+    monkeypatch.setattr(requests, "post", lambda url, **kw: Weiter(302))
+    with pytest.raises(ValueError):
+        http.sende("https://example.com/widgets", {})
+
+
+def test_sende_nicht_mit_ip_bindung(monkeypatch):
+    monkeypatch.setattr(requests, "get", fake_get())
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("kein POST mit IP-Bindung"))
+    monkeypatch.setattr(http, "_get_gepinnt", lambda url: Antwort(404))  # robots.txt: 404 = alles erlaubt
+    with http.zielschutz(lambda u: None, gepinnt=True):
+        with pytest.raises(ValueError):
+            http.sende("https://example.com/widgets", {})

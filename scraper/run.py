@@ -96,7 +96,7 @@ def _firma(f, heute):
         bekannte = frozenset(i[len(name) + 1:] for i in db.lade_offene(name))
         schritt = "Abruf"
         verworfen = frozenset()
-        if f["ats_typ"] == "sitemap" and db.verworfene_da():
+        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
             grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
                 verworfen = db.lade_verworfene(name, grenze)
@@ -149,7 +149,7 @@ def _firma(f, heute):
                                        schliessen=not (set(uebersprungen) - {"vertagt"}))
         zeile.update(gefunden=len(stellen) + bereits, gefiltert=sum(gruende.values()), gruende=dict(gruende),
                      uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
-        if f["ats_typ"] == "sitemap" and db.verworfene_da():
+        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
             try:
                 zeile["verworfen"] = db.merke_verworfene(name, neu_verworfen, heute)
             except Exception as e:  # nur ein Zeitgewinn für morgen, kein Firmenfehler

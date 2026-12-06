@@ -1,5 +1,36 @@
 # Projektweite Fragen und Antworten
 
+## Q568–Q570 – 2026-12-06 ~04:30 Berlin (Claude, Klickfragen; alle beantwortet)
+
+- **Q568** Arbeitszweig hochladen, PR nach main, bei grünen Prüfungen mergen? Optionen: Ja, hochladen + mergen (Empfohlen) / Nur hochladen + PR / Noch nicht. **Antwort: „Ja, hochladen + mergen“.**
+- **Q569** Nach Merge Workflow „Portal-Probe“ einmal starten (29 Gruppen, ≤3 Anfragen + robots.txt, GitHub)? Optionen: Ja, starten (Empfohlen) / Nein. **Antwort: „Ja, starten“.**
+- **Q570** Nach Merge PR #37 schließen und Ranglisten-Lauf neu starten (vorher Dezember-Stand prüfen; Merge des neuen PR fragt extra)? Optionen: Ja, so machen (Empfohlen) / Nein. **Antwort: „Ja, so machen“.**
+
+## Q565–Q567 – 2026-12-06 ~03:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Vorher Nutzer (Freitext, ~02:50): „Lösungsweg d) macht absolut Sinn, ich dachte du machst das sowieso schon. Ich möchte, dass du jeden Schritt in unserem Lösungsmodell nochmal validierst. Dir ist hier ein sehr einfacher Fix durch die Lappen gegangen und ich möchte, dass das nie wieder vorkommt. Ich will, dass du in Zukunft alles prüfst nach der simpelsten Lösung, also nach einer Lösung, die ein Mensch wählen würde. […] Schreibe einen Plan, wie das am besten gehen kann, nutze passende Skills dazu und suche nach Optimierungspotenzial anhand dieses Beispiels.“ Und: „Das sollte deine Aufgabe sein, nicht meine!!“ (zu Claudes „Was du daraus lernst“). → Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md`; (a)–(c) aus Q556–Q558 dort als bedingte Task 5.
+- **Q565** Plan freigeben und die probe-unabhängigen Schritte starten (Task 0 Probe-Skript, Task 3, Task 4-Messung; lokal, Hochladen extra)? Optionen: Freigeben, starten (Empfohlen) / Erst ändern. **Antwort: „Freigeben, starten“.**
+- **Q566** PR #37 nicht sauber (Daiichi Sankyo, Becton Dickinson: abweichende Website → neue inaktive Zeile, aktive verliert Quelle)? Optionen: Erst Zuordnung reparieren (Empfohlen) / Trotzdem mergen. **Antwort: „Erst Zuordnung reparieren“.**
+- **Q567** DLR fällt regulär aus top200 → trotzdem weiter abrufen? Optionen: Weiter abrufen / Regel gilt, abschalten (keine Empfehlung). **Antwort: „Weiter abrufen“.**
+
+## Q556–Q564 – 2026-12-06 ~02:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Anlass: Nutzer „Weiter“ und „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“. Befunde: STATUS P72 „Vorab-Ergebnis“, PR-Prüfung (Helfer sonnet, von Claude nachgeprüft: CI-Stände, #42 nur `tests/test_workflows_4f.py:51` alte SHA, #43 TypeScript ^5→^7 und @types/node ^20→^26, keine Workflows mit `pull_request_target`/`workflow_run`).
+- **Q556** P72 (a) Reihenfolge „am längsten nicht abgerufen zuerst“ statt Zufallsstart lokal bauen? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q557** P72 (b) große Sitemap-Firmen 100 statt 300 Seiten je Nacht? Optionen: Ja, 100 Seiten (Empfohlen) / Nein, 300 bleiben. **Antwort: „Ja, 100 Seiten“.**
+- **Q558** P72 (c) „Ausland“-Seiten 90 statt 30 Tage merken (abgelaufen/kaputt bleiben 30)? Optionen: Ja, 90 Tage (Empfohlen) / Nein. **Antwort: „Ja, 90 Tage“.**
+- **Q559** P72 (d) Entwurf Länderfilter über öffentliche Portal-Suchschnittstellen vorbereiten (nur Plan, Probe nur GitHub Actions)? Optionen: Ja, Entwurf (Empfohlen) / Später. **Antwort: „Ja, Entwurf vorbereiten“.**
+- **Q560** PR #44 (Python-Pakete, grün) mergen? Optionen: Ja (Empfohlen) / Nein. **Antwort: „Ja, mergen“.**
+- **Q561** PR #37 (Ranglisten 05.12.)? Optionen: Erst Stichprobe, dann mergen (Empfohlen) / Direkt mergen / Offen lassen. **Antwort: „Erst Stichprobe, dann mergen“.**
+- **Q562** PR #43 schließen + Dependabot anweisen, TypeScript- und @types/node-Major auszulassen? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, so machen“.**
+- **Q563** PR #42 auf eigenem Zweig vorbereiten (Test anpassen; Probeläufe und Merge je eigene Rückfrage)? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, vorbereiten“.**
+- **Q564** Live-Klicktests 11b/11c/Phase 5, nachdem die Sicherheitsprüfung den Helfer gestoppt hat? Optionen: Claude selbst, sichtbar (Empfohlen) / Später / Ich klicke selbst. **Antwort: „Claude selbst, sichtbar“.**
+
+## Q554–Q555 – 2026-12-06 ~01:45 Berlin (Claude, nach /clear)
+
+- **Q554** Während der Migrationen parallel den Wortfilter-Entwurf (Q551) beginnen? Optionen: „Ja, gleichzeitig (Recommended)“ / „Nein, erst die Migrationen“. **Antwort:** „Ja, gleichzeitig (Recommended)“ (dann wegen 033-Fehler unterbrochen).
+- **Q555** Befund: Wortliste spart höchstens ~1 Groq-Anfrage/Nacht (Titel-Vorprüfung bündelt 50 Titel; 05.12.: 160 geprüft/42 nein ≈ 4 Anfragen; „nein“-Stellen werden nie voll ausgewertet), Stau sind 1708 wartende Vollauswertungen bei 74/Nacht. Optionen: „In den Backlog, Fokus P72 (Recommended)“ / „Trotzdem planen“ / „Ganz verwerfen“. **Antwort:** „In den Backlog, Fokus P72 (Recommended)“. Ersetzt Q551.
+
 ## Q550–Q553 – 2026-12-06 ~00:40 Berlin (Claude, Rundenende nach Korrekturen P71)
 
 - **Q550** Geprüften Stand hochladen + PR nach main (Merge separat)? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. **Antwort:** „Ja, hochladen + PR (Recommended)“.

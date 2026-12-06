@@ -92,6 +92,7 @@ def test_spaete_kollision_uebernimmt_neue_stelle_und_schliesst_nichts(monkeypatc
     bestand = deepcopy(fake.t["jobs"])
     urls[:] = ["https://example.invalid/job/neue-stelle/0",
                "https://example.invalid/job/a+b/1", "https://example.invalid/job/a,b/1"]
+    sitemap._ZWISCHENSPEICHER.clear()  # zweiter Lauf = eigener Prozess
     bericht = run._firma(firma, "2026-11-16")
     assert bericht["fehler"] == "" and bericht["uebersprungen"] == {"doppelte ID": 1}
     assert bericht["neu"] == 2 and bericht["geschlossen"] == 0

@@ -28,9 +28,9 @@ MAX_AUSGABE = {QWEN: 600}  # ohne Denken reichen ~250-400 Tokens; die Grenze zae
 
 
 class Erschoepft(Exception):
-    def __init__(self, modell):
+    def __init__(self, modell, code=None):
         super().__init__(modell)
-        self.modell = modell
+        self.modell, self.code = modell, code  # code „TPD“/„RPD“: welches Tageslimit (kurzfehler gibt es aus)
 
 
 class GroqWeg(Exception):
@@ -190,7 +190,8 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
             continue
         if r.status_code == 429:
             if re.search(r"per day|\b[TR]PD\b", r.text, re.I):  # nur das Tageslimit beendet die Auswertung; Minutenlimits sind voruebergehend
-                raise Erschoepft(modell)
+                grenze = re.search(r"\b([TR]PD)\b", r.text)
+                raise Erschoepft(modell, grenze and grenze.group(1))
             try:
                 warte = float(r.headers.get("retry-after", 10))
             except ValueError:

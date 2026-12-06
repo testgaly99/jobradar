@@ -86,7 +86,8 @@ def _ext_id(url):
     return f"JobDetail-{m.group(1)}" if m else sitemap._ext_id(url)
 
 
-def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[dict]:
+def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
+                 verworfen: frozenset[str] = frozenset()) -> list[dict]:
     start, _, merkmal = ats_id.partition("#")
     heute = date.today().isoformat()
     links, vollstaendig = stellenlinks(start, merkmal)
@@ -94,12 +95,16 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
     for link in links:
         urls.setdefault(_ext_id(link), link)
     stellen, zaehler, neu, stopp, fehlserie = [], Counter(), 0, False, 0
-    for ext_id, url in sitemap.reihenfolge(list(urls.items()), lambda x: x[0] not in bekannte and not sitemap._vorgefiltert(x[1])):
+    for ext_id, url in sitemap.reihenfolge(list(urls.items()), lambda x: x[0] not in bekannte and x[0] not in verworfen and not sitemap._vorgefiltert(x[1])):
         if sitemap._vorgefiltert(url):
             zaehler["vorgefiltert"] += 1
             continue
         if ext_id in bekannte:
             stellen.append({"ext_id": ext_id, "unveraendert": True})
+            continue
+        if ext_id in verworfen:  # nach „bekannt“; Marker wie in sitemap, zählt nicht gegen MAX_NEU
+            zaehler["verworfen bekannt"] += 1
+            stellen.append({"ext_id": ext_id, "verworfen": True})
             continue
         if stopp or neu >= sitemap.MAX_NEU:  # Tagesgrenze oder 429: keine neuen Seiten mehr, Bekannte weiter melden
             stopp = True

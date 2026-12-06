@@ -581,3 +581,12 @@ def test_verworfene_laden_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, caps
     assert f["fehler"] == "" and gesehen == [frozenset()] and "Firma:1" in t["jobs"]
     hinweis = [z for z in capsys.readouterr().out.splitlines() if "verworfene nicht geladen" in z]
     assert len(hinweis) == 1 and "Firma" not in hinweis[0]
+
+
+def test_firma_liste_reicht_verworfene_durch_und_merkt_sie(aufbau):
+    adapter, gesehen = _spion([stelle("1"), {"ext_id": "weg", "verworfen": True}])
+    d, t = aufbau([firma("Firma", "liste")], {"liste": adapter})
+    _alt_uralt(t)
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert gesehen == [frozenset({"alt"})]
+    assert ("Firma", "weg") in t["verworfene_stellen"] and f["verworfen"] == 1 and f["fehler"] == ""

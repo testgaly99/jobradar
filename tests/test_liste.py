@@ -102,3 +102,19 @@ def test_erste_listenseite_nicht_erreichbar_kippt_firma(monkeypatch):
     _fake(monkeypatch, {START: _http_fehler(503)})
     with pytest.raises(requests.HTTPError):
         liste.hole_stellen(ATS_ID)
+
+
+def test_verworfene_seite_wird_nicht_geladen_und_gemeldet(monkeypatch):
+    abgerufen = _fake(monkeypatch, {START: _liste([1, 2]), _detail(1): _avature(), _detail(2): _avature()})
+    stellen = liste.hole_stellen(ATS_ID, verworfen=frozenset({"JobDetail-1"}))
+    assert _detail(1) not in abgerufen and _detail(2) in abgerufen
+    assert {"ext_id": "JobDetail-1", "verworfen": True} in stellen
+    assert [s["ext_id"] for s in stellen if "titel" in s] == ["JobDetail-2"]
+
+
+def test_verworfene_zaehlen_nicht_gegen_max_neu(monkeypatch):
+    abgerufen = _fake(monkeypatch, {START: _liste([1, 2, 3]), **{_detail(i): _avature() for i in (1, 2, 3)}})
+    monkeypatch.setattr(sitemap, "MAX_NEU", 1)
+    stellen = liste.hole_stellen(ATS_ID, verworfen=frozenset({"JobDetail-1", "JobDetail-2"}))
+    assert _detail(3) in abgerufen
+    assert not any(s.get("uebersprungen") == "vertagt" for s in stellen)
