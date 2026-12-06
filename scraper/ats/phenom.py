@@ -6,8 +6,9 @@ Ablauf: 1 ungefilterte Anfrage (Facetten) -> Deutschland-Wert („Germany“, �
 gefilterte Seiten bis totalHits, Detailseite (JSON-LD wie der Sitemap-Weg) nur für neue Stellen.
 
 ats_id = Basisadresse mit Region/Sprache, z. B. https://careers.abb/dach/de.
-ext_id wie im Sitemap-Weg: `sitemap._ext_id` der Stellenadresse <basis>/job/<jobId>/<Titel>. Wiedererkannt wird eine
-gespeicherte Stelle an <jobId>; der Titel-Teil darf abweichen (Phenom-Schreibweise, späterer Titelwechsel).
+ext_id wie im Sitemap-Weg: `sitemap._ext_id` der Stellenadresse <basis>/job/<Kennung>/<Titel>. Wiedererkannt wird eine
+gespeicherte Stelle an der Kennung; der Titel-Teil darf abweichen (Phenom-Schreibweise, späterer Titelwechsel). Welches
+Feld die Kennung ist, zeigen die bekannten Stellen (EnBW, Probe 47643861108: nicht jobId); neue Adressen nutzen dasselbe.
 """
 import re
 from collections import Counter
@@ -25,17 +26,18 @@ SEITE = 100  # erbetene Treffer je gefilterter Anfrage; liefert das Portal wenig
 KLEIN = 10  # im Probe-Lauf bei allen Portalen bewährt: ungefilterte Anfrage und Ersatz, wenn ein Portal SEITE ablehnt
 MAX_SEITEN = 200  # Notbremse; 200 × 10 Treffer liegt weit über der größten Deutschland-Zahl der Probe (370)
 SCHUTZ_BEKANNTE = 5  # ab so vielen offenen Stellen muss mindestens eine wiedererkannt werden (sonst Adressschema falsch)
+KENNUNGEN = ("jobId", "jobSeqNo", "reqId")  # Felder, die als <Kennung> in Stellenadressen vorkommen
 _JOB = re.compile(r"(?:^|-)job-(.+)$")
 
 
 def _kennung(jid):
-    """jobId so, wie sie in einer per sitemap._ext_id gebildeten ext_id steht."""
+    """Kennung so, wie sie in einer per sitemap._ext_id gebildeten ext_id steht."""
     return re.sub(r"[^A-Za-z0-9._~-]+", "-", quote(jid, safe="")).strip("-")
 
 
-def job_url(basis, job):
+def job_url(basis, job, feld="jobId"):
     titel = re.sub(r"[^A-Za-z0-9]+", "-", str(job.get("title") or "")).strip("-") or "job"
-    return f"{basis}/job/{quote(str(job['jobId']).strip(), safe='')}/{titel}"
+    return f"{basis}/job/{quote(str(job.get(feld) or job['jobId']).strip(), safe='')}/{titel}"
 
 
 def _anfrage(widgets, region, sprache, wert, von, groesse):
@@ -47,8 +49,10 @@ def _anfrage(widgets, region, sprache, wert, von, groesse):
 
 
 def _liste(widgets, region, sprache, wert):
-    """Alle Treffer der Deutschland-Auswahl: (totalHits, {jobId: Job}). Weniger als totalHits = unvollständig."""
-    jobs, von, groesse, gesamt = {}, 0, SEITE, 0
+    """Alle Treffer der Deutschland-Auswahl: (totalHits, {jobId: Job}, Wiederholungen). Weniger als totalHits =
+    unvollständig; die Wiederholungen zeigen den Grund (P73 (3)): aus einer Vorseite = instabile Sortierung beim Blättern,
+    in derselben Seite = Mehrfachorte als eigene Treffer."""
+    jobs, von, groesse, gesamt, wdh = {}, 0, SEITE, 0, Counter()
     for _ in range(MAX_SEITEN):
         try:
             treffer, seite = _anfrage(widgets, region, sprache, wert, von, groesse)
@@ -61,16 +65,18 @@ def _liste(widgets, region, sprache, wert):
         if type(treffer) is not int or treffer < 0:
             raise ValueError("Phenom-Antwort ohne totalHits")
         gesamt = max(gesamt, treffer)
-        neu = 0
+        neu, vorher = 0, set(jobs)
         for j in seite:
             jid = str(j.get("jobId") or "").strip()
             if jid and jid not in jobs:
                 jobs[jid] = j
                 neu += 1
+            elif jid:
+                wdh["wiederholt (Vorseite)" if jid in vorher else "wiederholt (gleiche Seite)"] += 1
         if not neu or len(jobs) >= gesamt:  # leere Seite oder nur Wiederholungen: Ende (ggf. unvollständig)
             break
         von += len(seite)
-    return gesamt, jobs
+    return gesamt, jobs, wdh
 
 
 def _ort_liste(job):
@@ -99,13 +105,18 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
     wert = deutschland_wert(facetten_aus(http.sende(widgets, widgets_koerper(region, sprache, None)).json()))
     if wert is None:  # Fehlerzeile im Bericht, nichts geschlossen (Review Focus 2)
         raise LookupError("Phenom: keine Deutschland-Auswahl im Portal")
-    gesamt, jobs = _liste(widgets, region, sprache, wert)
+    gesamt, jobs, zaehler = _liste(widgets, region, sprache, wert)
 
     reste = [(m.group(1), k) for k in sorted(bekannte) if (m := _JOB.search(k))]
-    stellen, neue, zaehler = [], [], Counter()
-    for jid, job in jobs.items():
-        j = _kennung(jid)
-        alt = next((k for rest, k in reste if rest == j or rest.startswith(j + "-")), None)
+    stellen, neue, felder = [], [], Counter()
+    for job in jobs.values():
+        alt = None
+        for feld in KENNUNGEN:
+            j = _kennung(str(job.get(feld) or "").strip())
+            alt = j and next((k for rest, k in reste if rest == j or rest.startswith(j + "-")), None)
+            if alt:
+                felder[feld] += 1
+                break
         if alt:
             zaehler["unverändert"] += 1
             stellen.append({"ext_id": alt, "unveraendert": True})
@@ -115,8 +126,12 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
             neue.append(job)
     if len(bekannte) >= SCHUTZ_BEKANNTE and not zaehler["unverändert"]:
         # Falsches Adressschema beim Umstieg vom Sitemap-Weg oder leere Antwort trotz Länderauswahl: sonst schlösse
-        # run.py alle offenen Stellen (und legte sie ggf. neu an)
-        raise LookupError(f"Phenom: keine der {len(bekannte)} offenen Stellen wiedererkannt (Adressschema?)")
+        # run.py alle offenen Stellen (und legte sie ggf. neu an). Beispiele: öffentliche Stellenkennungen, kein Geheimnis
+        beispiel = next(iter(jobs.values()), {})
+        raise LookupError(f"Phenom: keine der {len(bekannte)} offenen Stellen unter {len(jobs)} Treffern wiedererkannt "
+                          f"(Adressschema?); bekannt z. B. {(reste[0][0] if reste else min(bekannte))[:50]}; Liste z. B. "
+                          + ", ".join(f"{f}={beispiel.get(f)}" for f in KENNUNGEN))
+    feld = felder.most_common(1)[0][0] if felder else "jobId"
 
     heute, fehlserie, versuche, vertagt = date.today().isoformat(), 0, 0, False
     for job in neue:
@@ -125,7 +140,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
             zaehler["vertagt"] += 1
             continue
         versuche += 1
-        url = job_url(basis, job)
+        url = job_url(basis, job, feld)
         try:
             seite = sitemap._seitentext(http.hole(url))
             fehlserie = 0
@@ -152,6 +167,6 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         stellen.append({"uebersprungen": "vertagt"})
     if len(jobs) < gesamt:  # Liste nicht ganz gelesen: nichts schließen (Review Focus 3)
         stellen.append({"uebersprungen": "unvollstaendig"})
-    print(f"Hinweis: {basis}: Länderauswahl {wert}: {len(jobs)} von {gesamt} Treffern, "
+    print(f"Hinweis: {basis}: Länderauswahl {wert}: {len(jobs)} von {gesamt} Treffern, Kennung {feld}, "
           + ", ".join(f"{k}: {v}" for k, v in zaehler.items()))
     return stellen

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       firmen:
-        description: 'Leer = Standard (P72-Rückstandsfirmen + Phenom-ähnliche Sitemap-Pfade). "alle", eine Zahl N oder Firmennamen mit Komma.'
+        description: 'Leer = Standard (P72-Rückstandsfirmen + Phenom-ähnliche Sitemap-Pfade). "alle", eine Zahl N oder Firmennamen mit Komma (Namen mit Komma: mit Semikolon trennen).'
         required: false
         default: ''
         type: string

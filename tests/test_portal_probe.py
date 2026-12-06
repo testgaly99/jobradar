@@ -230,3 +230,45 @@ def test_adapter_modus_fehler_mit_grund(monkeypatch, capsys):
                                                               "careers_url": "", "aktiv": "ja", "status": "aktiv", "ats_typ": "sitemap"}])
     pp.main("adapter:y")
     assert "Y | adapter | Fehler (LookupError: Phenom: keine Deutschland-Auswahl im Portal)" in capsys.readouterr().out
+
+
+def test_adapter_modus_haelt_3_wiedererkannte_zurueck_wenn_nichts_neu(monkeypatch, capsys):
+    """Probe 47643861108: alles wiedererkannt = keine Beispieltitel (CLAUDE.md 9) und Detailseiten-Weg ungeprüft."""
+    from scraper.ats import phenom, sitemap
+    urls = [f"https://careers.x.example/de/de/job/R{i}/Analyst-{i}" for i in range(5)]
+    monkeypatch.setattr(sitemap, "_urls", lambda s, index_aufloesen=True: urls)
+    aufrufe = []
+
+    def hole(ats_id, bekannte=frozenset()):
+        aufrufe.append(bekannte)
+        alle = sorted(sitemap._ext_id(u) for u in urls)
+        return ([{"ext_id": k, "unveraendert": True} for k in alle if k in bekannte]
+                + [{"ext_id": k, "titel": f"Analyst {k[-1]}", "ort": "München"} for k in alle if k not in bekannte])
+    monkeypatch.setattr(phenom, "hole_stellen", hole)
+    monkeypatch.setattr(pp, "lade_unternehmen", lambda _p: [{"name": "X AG", "ats_id": "https://careers.x.example/de/de/sitemap.xml#/job/",
+                                                              "careers_url": "", "aktiv": "ja", "status": "aktiv", "ats_typ": "sitemap"}])
+    pp.main("adapter:X AG")
+    aus = capsys.readouterr().out
+    assert [len(b) for b in aufrufe] == [5, 2]
+    assert "X AG | adapter | bekannt 5 | wiedererkannt 5 | neu geladen 0 (3 zurückgehalten, 3 geladen) | vollständig | Analyst 0 (München); Analyst 1" in aus
+
+
+def test_adapter_modus_fehlergrund_bis_300_zeichen(monkeypatch, capsys):
+    """Die Schutzmeldung des Adapters trägt Beispielkennungen; 120 Zeichen schnitten sie ab."""
+    from scraper.ats import phenom, sitemap
+    grund = "Phenom: keine der 140 offenen Stellen " + "x" * 200 + " ENDE"
+    monkeypatch.setattr(sitemap, "_urls", lambda s, index_aufloesen=True: [])
+    monkeypatch.setattr(phenom, "hole_stellen", lambda a, bekannte=frozenset(): (_ for _ in ()).throw(LookupError(grund)))
+    monkeypatch.setattr(pp, "lade_unternehmen", lambda _p: [{"name": "Y", "ats_id": "https://y.example/de/de/sitemap.xml",
+                                                              "careers_url": "", "aktiv": "ja", "status": "aktiv", "ats_typ": "sitemap"}])
+    pp.main("adapter:y")
+    assert "ENDE)" in capsys.readouterr().out
+
+
+def test_auswahl_namen_mit_komma_per_semikolon():
+    """Task 1 Radancy: „PALO ALTO NETWORKS, INC.“ enthält ein Komma; mit Semikolon getrennt bleibt der Name ganz."""
+    firmen = [{"name": "PALO ALTO NETWORKS, INC.", "ats_id": "https://jobs.p.example/sitemap.xml#/job/"},
+              {"name": "BARCLAYS PLC", "ats_id": "https://search.jobs.b.example/sitemap.xml#/job/"},
+              {"name": "Andere", "ats_id": "https://a.example/sitemap.xml"}]
+    assert [g["namen"] for g in pp.auswahl(firmen, "PALO ALTO NETWORKS, INC.; Barclays PLC")] == [
+        ["PALO ALTO NETWORKS, INC."], ["BARCLAYS PLC"]]

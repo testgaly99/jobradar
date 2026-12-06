@@ -1,5 +1,24 @@
 # Projektweite Fragen und Antworten
 
+## Q588–Q594 – 2026-12-06 ~12:45 Berlin (Claude, Website-Suche, Phenom-Probe, Titel-Probe)
+
+- **Nutzermeldung (Wortlaut):** „Ich war gerade auf der website und die Suche funktioniert irgendwie nicht“ (+ Screenshot: Stellen-Seite, 3225 Treffer, „Name für diese Suche“ = „learning“, „Meine Suchen: learning“, „Stichwort (im Titel)“ leer, Knopf „Suchen“ fokussiert).
+- **Q588** Was genau passiert? Optionen: Keine Treffer / Fehlermeldung / Nichts passiert / Falsche Treffer. **Antwort: „Nichts passiert“.**
+- **Q589** Welches Suchelement? Optionen: Suchbegriff-Feld / Filter / Meine Suchen / Pendeln. **Antwort: „Suchbegriff-Feld“.**
+- Diagnose Claude (angenommen, nicht live belegt): Eingabe in „Name für diese Suche“ (oberstes Feld, nie vorbelegt, `web/app/stellen/page.tsx:167`) statt „Stichwort (im Titel)“; Website-Code seit PR #46 unverändert, `FilterClient` seit 04.12., Live-Klicktest Q577 danach grün.
+- **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. **Antwort: „Ja, klappt“** → Diagnose bestätigt: Bedienungsfalle, kein Codefehler.
+- **Q591** Wie unauffällig soll „Meine Suchen / Suche speichern“ werden? Optionen: Eingeklappt unter Filter (Empfohlen) / Nur noch auf Konto-Seite / Nur Links, Speichern klein. **Antwort: „Eingeklappt unter Filter (Empfohlen)“.** Vorher Nutzer (Wortlaut): „Wie kann ich gespeicherte Suchen entfernen? Das soll nicht so prominent angezeigt werden. Ich habe das Speichern der Suche verwechselt mit der Suche selbst“ → Löschen über Konto → Meine Suchen erklärt.
+- **Q595** „Suche speichern“ nur bei aktivem Filter/Stichwort? Optionen: Ja, nur mit Filter (Empfohlen) / Nein, immer anbieten. **Antwort: „Ja, nur mit Filter (Empfohlen)“.**
+- Nutzer (Wortlaut): „Was für ein Arbeitspaket kannst du parallel starten?“ → **Q596** (Mehrfachauswahl) Firmen-Stichprobe KW 50 / Privat Teil D abhaken / Dependabot #42 neu aufbauen / Radancy-Probe starten. **Antwort: alle vier.** Hinweis: Proben auf `--ref entwurf-ui` liefen wegen `ref: main` im Workflow mit altem Code (Fehlgriff Claude, HANDOFF 5).
+- **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? **Antwort: „Ja, hochladen (Empfohlen)“** (mitgeschickt: gemischte Titelauswahl für Q594, im Chat genannt).
+- **Q593** Phenom-Probe auf Zweig `entwurf-ui` erneut (`adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`)? **Antwort: „Ja, starten (Empfohlen)“**.
+- **Q594** Titel-Vorprüfung auf 20b? Probe 47643864326: 200 Titel nur Vonovia, 86,5 % gleich, 12× 20b „nein“ wo 120b „unklar“ (alle Handwerk/Meister/Reinigung), 0× 20b „nein“ wo 120b „ja“. Empfehlung: erst zweite Probe gemischt (max. 10 Titel je Firma). **Antwort: „Erst zweite Probe (Empfohlen)“** → `titel_probe.auswahl(je_firma=10)`.
+
+## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
+
+- **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643861108.
+- **Q587** Titel-Vergleichsprobe 120b gegen 20b starten (`titel-probe.yml`, verbraucht Groq-Gratis-Kontingent des Tages)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643864326.
+
 ## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
 
 Anlass: Nutzer „Finde eine Nachhaltige Lösung für unser Übergabe und Token Problem und arbeite sie ein“ und „Was können wir machen, um das Fragenkatalog zu verschlanken ohne Infos zu verlieren?“. STATUS nach wortgleicher Verschlankung 78.354 Zeichen (0 Zeilen verloren), Rest fast nur offene Prüfpunkte; Fragenkatalog 285.160 Zeichen, 44 Abschnitte 2026-11, 32 Abschnitte 2026-12, keine Anker-Links von außen.

@@ -73,7 +73,7 @@ class Portal:
         self.details.append(url)
         if self.detail_status != 200:
             Antwort(status=self.detail_status).raise_for_status()
-        titel = next(j["title"] for j in self.jobs if f"/job/{j['jobId']}/" in url)
+        titel = next(j["title"] for j in self.jobs if f"/job/{j['jobId']}/" in url or f"/job/{j['jobSeqNo']}/" in url)
         return Antwort(text=DETAIL % (titel, *self.detail_ort))
 
 
@@ -225,3 +225,30 @@ def test_wenige_bekannte_duerfen_verschwinden(portal):
     portal([job(7)])
     stellen = phenom.hole_stellen(BASIS, bekannte=frozenset({sitemap._ext_id(BASIS + "/job/R-0001/Alt")}))
     assert [s["ext_id"] for s in stellen] == [sitemap._ext_id(phenom.job_url(BASIS, job(7)))]
+
+
+def test_adressen_mit_jobseqno_werden_wiedererkannt_und_neue_ueber_jobseqno_geladen(portal):
+    """EnBW, Probe 47643861108: die Sitemap-Adressen tragen jobSeqNo statt jobId; das Feld kommt aus den bekannten Stellen."""
+    p = portal([job(i) for i in range(7)])
+    bekannte = frozenset(sitemap._ext_id(f"{BASIS}/job/{job(i)['jobSeqNo']}/Ingenieur-{i}-m-w-d") for i in range(6))
+    stellen = phenom.hole_stellen(BASIS, bekannte=bekannte)
+    assert sum(1 for s in stellen if s.get("unveraendert")) == 6
+    assert p.details == [f"{BASIS}/job/{job(6)['jobSeqNo']}/Ingenieur-6-m-w-d"]
+
+
+def test_schutzmeldung_nennt_treffer_und_beispielkennungen(portal):
+    """Ohne Beispiele bleibt im öffentlichen Protokoll offen, welches Kennungsfeld das Portal in Adressen nutzt."""
+    portal([job(i) for i in range(6)])
+    with pytest.raises(LookupError, match=r"unter 6 Treffern.*ANDERS0-Titel.*R-0000.*FIRMA1GLOBALR0000EXTERNALDEDE"):
+        phenom.hole_stellen(BASIS, bekannte=frozenset(f"de-de-job-ANDERS{i}-Titel" for i in range(6)))
+
+
+@pytest.mark.parametrize("nummern, grenze, erwartet", [
+    ([0, 1, 1, 2, 2], 2, "wiederholt (Vorseite): 2"),  # instabile Sortierung beim Blättern
+    ([0, 0, 1], 100, "wiederholt (gleiche Seite): 1"),  # Mehrfachorte als eigene Treffer
+])
+def test_wiederholte_jobid_steht_im_hinweis(portal, capsys, nummern, grenze, erwartet):
+    """Probe 47643861108: PwC 365 von 370, Thales 105 von 106; die Art der Wiederholung zeigt die Ursache (P73 (3))."""
+    portal([job(i) for i in nummern], grenze=grenze)
+    assert {"uebersprungen": "unvollstaendig"} in phenom.hole_stellen(BASIS)
+    assert erwartet in capsys.readouterr().out

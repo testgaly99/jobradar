@@ -6,10 +6,17 @@ from scraper.titel_probe import auswahl, vergleich, zusammenfassung
 
 def test_auswahl_nur_oeffentliche_firmen_und_wiederholbar():
     zeilen = [{"id": f"{f}:{i}", "titel": f"T{i}", "unternehmen": f} for f in ("Oeffentlich", "Privat") for i in range(50)]
-    a = auswahl(zeilen, {"Oeffentlich"}, n=30)
+    a = auswahl(zeilen, {"Oeffentlich"}, n=30, je_firma=100)
     assert len(a) == 30 and {z["unternehmen"] for z in a} == {"Oeffentlich"}
-    assert a == auswahl(zeilen, {"Oeffentlich"}, n=30)
-    assert len(auswahl(zeilen, {"Oeffentlich"}, n=500)) == 50
+    assert a == auswahl(zeilen, {"Oeffentlich"}, n=30, je_firma=100)
+    assert len(auswahl(zeilen, {"Oeffentlich"}, n=500, je_firma=100)) == 50
+
+
+def test_auswahl_hoechstens_10_titel_je_firma():
+    """Q594: Probe 47643864326 bestand nur aus Vonovia (Warteschlange), Büro-/IT-/englische Titel fehlten."""
+    zeilen = [{"id": f"{f}:{i}", "titel": f"T{i}", "unternehmen": f} for f in ("A", "B") for i in range(50)]
+    a = auswahl(zeilen + [{"id": "C:0", "titel": "T0", "unternehmen": "C"}], {"A", "B", "C"})
+    assert sorted(z["unternehmen"] for z in a) == ["A"] * 10 + ["B"] * 10 + ["C"]
 
 
 @pytest.fixture(autouse=True)
