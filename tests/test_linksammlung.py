@@ -156,6 +156,14 @@ def test_neu_ohne_jahr_markiert_unsicher(tmp_path, monkeypatch):
     assert nachrichten[0].startswith('Unsicher:')
 
 
+@pytest.mark.parametrize('jahr', [2025, 2024])
+def test_neu_ohne_neueres_jahr_gilt_als_unsicher(jahr):
+    # Q624: „neu“ mit Jahr ≤ letztes_jahr → gelb „Jahr unklar“, Titel bleibt (kein Überschreiben derselben Ausgabe)
+    felder = l.aenderungen(LINK, {**NEU, 'jahr': jahr}, HEUTE)
+    assert felder['titel'] == LINK['titel'] and felder['neue_ausgabe_jahr'] is None
+    assert felder['neue_ausgabe_seit'] == HEUTE.isoformat()
+
+
 def test_telegram_ohne_chat_id_wird_uebersprungen(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('TELEGRAM_BOT_TOKEN', 'synthetisch')
     code, daten, _ = lauf([NEU], tmp_path)

@@ -64,6 +64,8 @@ def aenderungen(link, eintrag, heute):
         return {'url': eintrag['url'], 'geprueft_am': heute.isoformat()}
     neu = eintrag['neu'] is not False
     jahr = eintrag['jahr'] if eintrag['neu'] is True else None
+    if jahr is not None and link.get('letztes_jahr') is not None and jahr <= link['letztes_jahr']:
+        jahr = None  # Q624: „neu“ ohne neueres Jahr gilt als unsicher, sonst überschriebe Speichern dieselbe Ausgabe
     return {'url': eintrag['url'], 'titel': titel_mit_jahr(link['titel'], jahr),
             'geprueft_am': heute.isoformat(),
             'neue_ausgabe_seit': (link.get('neue_ausgabe_seit') or heute.isoformat()) if neu else None,
