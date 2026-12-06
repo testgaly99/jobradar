@@ -43,7 +43,7 @@ Jobradar: private Jobsuche (offizielle Karriereseiten, Filter, CV-Passung, Bewer
 - Lokaler Zweig `sicherung/vor-squash-0612` (wie `sicherung/vor-p54`): **nie hochladen**.
 - Probe-Workflows (`portal-probe.yml`, `titel-probe.yml`) checken fest `ref: main` aus: `--ref <zweig>` testet NICHT den Zweig-Code → erst mergen (06.12., kostete 3 Läufe + ~18k Groq-Tokens).
 - Kein `cd` in Worktrees `.pruefung/wt-*` (lädt CLAUDE.md-Kopie, ~30k Token) → `git -C`/absolute Pfade. Nicht in `../jobradar` lesen (siehe oben).
-- `py` fehlt → Python312 direkt; Node fehlt lokal (P69) → keine Website-Tests lokal. Umlaute nicht über PowerShell-Here-Strings. Heredoc-Python: Backslash-Escapes mit `chr(92)` bauen.
+- `py` fehlt → Python312 direkt; Node fehlt lokal (P69) → keine Website-Tests lokal. Umlaute nicht über PowerShell-Here-Strings. Heredoc-Python: Backslash-Escapes mit `chr(92)` bauen. Keine Backticks in `python -c "…"` (Bash führt sie als Befehl aus; 06.12. so zwei Dateien kurz als Skript gestartet, ohne Wirkung) → Skript per `<<'EOF'` in eine Datei.
 - Auto-Modus blockiert `gh pr merge` ohne Klick-OK; Lesen aller Stellen mit Generalschlüssel nur zum Erkunden wird blockiert (nicht umgehen); Helfer mit Generalschlüssel gegen Live-DB werden blockiert.
 - `pruefe.cjs` nur mit `--browser --python <Python312>` (~15 min, PC wach halten).
 - Verworfen: Ort aus Radancy-Adresse raten; „nur Anforderungsprofil an Groq“; harter Regionsfilter (Q575). Weitere: Archiv Abschnitt 5.
