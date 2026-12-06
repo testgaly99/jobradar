@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Google-Fortsetzung/Pause – 2026-12-06, 13:48 Europe/Berlin
+
+- Nutzerauftrag im Wortlaut: „Arbeite weiter an dem Google Paket“. Nach rein lesender Planung im Planmodus: „Please implement the plan.“ → lokale Umsetzung Nr. 13 bis Halt nach Task 11 autorisiert. Bereits beantwortet: Q552 `cryptography` freigegeben, Q553 nur Hauptkalender; keine erneute Freigabefrage.
+- Neue Nutzeranweisung im Wortlaut: „Leg eine Pause ein bei einem Punkt, ab dem du nächstes mal wieder gut starten kannst“. Umsetzung: aktive Helfer stoppen, laufende Dateiblöcke abschließen, begrenzte Checkpoint-Prüfung und genaue Übergabe; keine neue Feature-Arbeit. **Status pausiert auf Nutzerwunsch**, Fortsetzung erst nach neuem Auftrag. Keine Veröffentlichung oder Live-Verarbeitung freigegeben.
+
 ## Q588–Q594 – 2026-12-06 ~12:45 Berlin (Claude, Website-Suche, Phenom-Probe, Titel-Probe)
 
 - **Nutzermeldung (Wortlaut):** „Ich war gerade auf der website und die Suche funktioniert irgendwie nicht“ (+ Screenshot: Stellen-Seite, 3225 Treffer, „Name für diese Suche“ = „learning“, „Meine Suchen: learning“, „Stichwort (im Titel)“ leer, Knopf „Suchen“ fokussiert).
@@ -8,6 +13,8 @@
 - Diagnose Claude (angenommen, nicht live belegt): Eingabe in „Name für diese Suche“ (oberstes Feld, nie vorbelegt, `web/app/stellen/page.tsx:167`) statt „Stichwort (im Titel)“; Website-Code seit PR #46 unverändert, `FilterClient` seit 04.12., Live-Klicktest Q577 danach grün.
 - **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. **Antwort: „Ja, klappt“** → Diagnose bestätigt: Bedienungsfalle, kein Codefehler.
 - **Q591** Wie unauffällig soll „Meine Suchen / Suche speichern“ werden? Optionen: Eingeklappt unter Filter (Empfohlen) / Nur noch auf Konto-Seite / Nur Links, Speichern klein. **Antwort: „Eingeklappt unter Filter (Empfohlen)“.** Vorher Nutzer (Wortlaut): „Wie kann ich gespeicherte Suchen entfernen? Das soll nicht so prominent angezeigt werden. Ich habe das Speichern der Suche verwechselt mit der Suche selbst“ → Löschen über Konto → Meine Suchen erklärt.
+- **Q597** PR „entwurf-ui → main“ erstellen und nach grünen Prüfungen übernehmen? Optionen: Ja, PR + Merge (Empfohlen) / Nur PR, Merge später / Noch nicht. **Antwort: „Ja, PR + Merge (Empfohlen)“** → PR #49 gemergt (2d0d63c).
+- Nutzer (Wortlaut): „Wie kommen wir voran? Wann ist Version 1 fertig? Wann sind alle Positionen der Firmenlisten eingelesen und wann die KI Auswertung?“ → im Chat mit Zahlen beantwortet (HANDOFF 6.1). Danach: Auftrag zur Repo-Hygiene (Wortlaut und Ergebnis außerhalb dieses Repos). Danach (Wortlaut): „Starte die Auswertung der 307 offenen Firmen nach dem nächsten Clear“ → HANDOFF 6.0.
 - **Q595** „Suche speichern“ nur bei aktivem Filter/Stichwort? Optionen: Ja, nur mit Filter (Empfohlen) / Nein, immer anbieten. **Antwort: „Ja, nur mit Filter (Empfohlen)“.**
 - Nutzer (Wortlaut): „Was für ein Arbeitspaket kannst du parallel starten?“ → **Q596** (Mehrfachauswahl) Firmen-Stichprobe KW 50 / Privat Teil D abhaken / Dependabot #42 neu aufbauen / Radancy-Probe starten. **Antwort: alle vier.** Hinweis: Proben auf `--ref entwurf-ui` liefen wegen `ref: main` im Workflow mit altem Code (Fehlgriff Claude, HANDOFF 5).
 - **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? **Antwort: „Ja, hochladen (Empfohlen)“** (mitgeschickt: gemischte Titelauswahl für Q594, im Chat genannt).
@@ -802,7 +809,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q89 | Welche EIC-Startups? | „Accelerator, ganz Europa“ | EIC-Accelerator-Geförderte aus ganz Europa; aktiv nur mit Stellen in DE/remote. | entschieden |
 | Q90 | Firma fällt von allen Listen – was dann? | „Stellen verschwinden (Empfohlen)“ | Wie CLAUDE.md 4.8; Bewerbungen bleiben. | entschieden |
 | Q91 | Behörden in „Top 300“? | Nutzer: „Alle Behörden außer Auswärtiges Amt und BND raus“ | Behörden und Verwaltungen raus, Ausnahmen Auswärtiges Amt und BND; Bundesbank bleibt als öffentliche Bank. | entschieden |
-| Q92 | Unicorns (wertvolle Startups) als Quelle? | Nutzer wünscht deutsche und europäische Unicorns | Keine Liste mit offener Lizenz vorhanden; keine automatische Quelle. | entschieden |
+| Q92 | Unicorns (wertvolle Startups) als Quelle? | Nutzer wünscht deutsche und [Listenname geschwärzt, Q-Datenschutz 06.12.] | Keine Liste mit offener Lizenz vorhanden; keine automatische Quelle. | entschieden |
 | Q93 | Die 13 heutigen Firmen: für wen sichtbar? | „Nur für mich“ | Werden mit 4e private Firmen des Admins; Zusatzfirmen-Limit 50 gilt nicht für den Admin (Nutzer: „Es soll außerdem zwar für alle ein Limit von 50 eigenen Firmen gelten, für den Admin gilt das aber nicht“). | entschieden |
 | Q94 | Wie viele Firmen je Liste? (Nutzer 2026-11-19: „Als zweites möchte ich festlegen, dass wir aus jeder Liste, auch die, bei denen ich gesagt habe top 300, doch nur die top 200 Companies nehmen. Wie viele Firmen haben wir dann etwa in Summe?“) | Nutzerfestlegung | Aus jeder Liste höchstens Top 200 (Arbeitgeber-Liste 200 statt 300, Scoreboard 200 statt 250). Schätzung Claude: roh ~3.100, ohne Doppelte ~1.500–2.000, aktiv ~900–1.300. | entschieden |
 | Q95 | Listen ohne Rang (EIC) und Listen unter 200 Firmen? | Nutzer: „Ausnahme von der 200 Grenze, wenn eine Liste weniger als 200 Firmen hat“ | Kleinere Listen ganz. Für EIC (mehr als 200, ohne Rang) Claudes Vorschlag bis zur Gegenrede: die 200 zuletzt geförderten; ersetzt durch Q97. | entschieden (Q97) |
