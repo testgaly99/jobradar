@@ -129,3 +129,52 @@ def test_quelle_bleibt_erhalten_wenn_wikidata_ausfaellt(tmp_path, monkeypatch):
     monkeypatch.setattr(rh.time, 'sleep', lambda s: None)
     b = rh.lauf('2026-11-24', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
     assert b['geholt'] == ['scoreboard-world'] and not b['fehler']
+
+
+def _bestandsfirma(name, liste, website, q):
+    # Gebaut wie die aktiven Zeilen von PR #37 (Daiichi Sankyo, Becton Dickinson): Website per Korrektur auf die
+    # Firmendomain gesetzt, Wikidata-Kennung aus der Nachteinrichtung, Portal eingerichtet.
+    from scraper.companies import SPALTEN
+    f = {s: '' for s in SPALTEN}
+    f.update(name=name, website=website, wikidata_id=q, quellen=[liste], aktiv='ja', status='aktiv',
+             ats_typ='sitemap', ats_id=website + 'sitemap.xml#/job/', kategorie=['Sonstige'])
+    return f
+
+
+@pytest.mark.parametrize('wikidata_treffer, gleiche_firma', [('Q101', True), ('Q999', False)])
+def test_korrigierte_website_trennt_gleiche_firma_nicht(tmp_path, monkeypatch, wikidata_treffer, gleiche_firma):
+    # PR #37 (2026-12-05): Namensabgleich „nicht eindeutig“, der Website-Abgleich fand dieselbe Wikidata-Kennung mit
+    # anderer Website als die korrigierte Bestandszeile → neue inaktive Zeile „Name (domain)“, die aktive verlor
+    # ihre Quelle. Gleiche Kennung = gleiche Firma; eine andere Kennung bleibt eine getrennte Firma.
+    from scraper.quellen import websites
+    from scraper.companies import lade_unternehmen
+    bestand = [_bestandsfirma('ALPHA PHARMA COMPANY LIMITED', 'scoreboard-world', 'https://www.alpha.example/', 'Q101'),
+               _bestandsfirma('BETA, GAMMA', 'epa-patente', 'https://www.beta.example/', 'Q202')]
+    rh.schreibe_firmen(tmp_path / 'companies.csv', bestand)
+    (tmp_path / 'firmen_korrekturen.csv').write_text(
+        'name,feld,wert,quelle\nALPHA PHARMA COMPANY LIMITED,website,https://www.alpha.example/,Test\n'
+        '"BETA, GAMMA",website,https://www.beta.example/,Test\n', encoding='utf-8')
+    monkeypatch.setattr(rh, 'QUELLEN', {
+        'scoreboard-world': ('https://example.invalid/s', lambda b: [
+            dict(kandidat('ALPHA PHARMA COMPANY LIMITED', 'scoreboard-world'), rang=94, land='JP')]),
+        'epa-patente': ('https://example.invalid/e', lambda b: [
+            dict(kandidat('BETA, GAMMA', 'epa-patente'), rang=50, land='US')])})
+    monkeypatch.setattr(rh.wikidata, 'suche_namen', lambda namen, holen: {'results': {'bindings': []}})
+    gefunden = {'ALPHA PHARMA COMPANY LIMITED': {'website': 'https://www.alpha.example.jp', 'wikidata_id': wikidata_treffer},
+                'BETA, GAMMA': {'website': 'https://www.betabio.example', 'wikidata_id': 'Q202' if gleiche_firma else 'Q998'}}
+    monkeypatch.setattr(websites, 'websites_zu_namen', lambda namen, *a, **k: {n: gefunden[n] for n in namen})
+    b = rh.lauf('2026-12-05', tmp_path, holen=lambda url: SimpleNamespace(content=b''))
+    firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
+    namen = {liste: json.loads((tmp_path / f'ranglisten/{liste}.json').read_text(encoding='utf-8'))['firmen'][0]['unternehmen']
+             for liste in ('scoreboard-world', 'epa-patente')}
+    if gleiche_firma:
+        assert set(firmen) == {'ALPHA PHARMA COMPANY LIMITED', 'BETA, GAMMA'}
+        assert [firmen['ALPHA PHARMA COMPANY LIMITED'][s] for s in ('aktiv', 'quellen', 'status_grund', 'website')] == \
+            ['ja', ['scoreboard-world'], '', 'https://www.alpha.example/']
+        assert [firmen['BETA, GAMMA'][s] for s in ('aktiv', 'quellen', 'status_grund')] == ['ja', ['epa-patente'], '']
+        assert namen == {'scoreboard-world': 'ALPHA PHARMA COMPANY LIMITED', 'epa-patente': 'BETA, GAMMA'}
+        assert not any('Name mehrfach' in h for h in b['hinweise'])
+    else:  # gewollte Trennung: andere Wikidata-Kennung trotz gleichem Namen
+        assert len(firmen) == 4 and sum('Name mehrfach' in h for h in b['hinweise']) == 2
+        assert namen == {'scoreboard-world': 'ALPHA PHARMA COMPANY LIMITED (alpha.example.jp)',
+                         'epa-patente': 'BETA, GAMMA (betabio.example)'}
