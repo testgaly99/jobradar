@@ -1,6 +1,13 @@
 # Projektweite Fragen und Antworten
 
-## Q580–Q583 – 2026-12-06 ~15:35 Berlin (Claude, Klickfragen am Rundenende)
+## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
+
+Anlass: Nutzer „Finde eine Nachhaltige Lösung für unser Übergabe und Token Problem und arbeite sie ein“ und „Was können wir machen, um das Fragenkatalog zu verschlanken ohne Infos zu verlieren?“. STATUS nach wortgleicher Verschlankung 78.354 Zeichen (0 Zeilen verloren), Rest fast nur offene Prüfpunkte; Fragenkatalog 285.160 Zeichen, 44 Abschnitte 2026-11, 32 Abschnitte 2026-12, keine Anker-Links von außen.
+
+- **Q584** Budget für `docs/STATUS.md` im Test: 80.000 Zeichen (STATUS wird seit Q583 nicht mehr vorab gelesen) oder bei 60.000 bleiben und weitere offene Prüfpunkte einzeln zum Archivieren vorlegen? Optionen: 80.000 (Empfohlen) / 60.000 + Einzelentscheidungen. **Antwort: „80.000 Zeichen (Recommended)“.**
+- **Q585** Fragenkatalog: Monatsdateien wortgleich (Einstieg `docs/fragen-und-antworten.md` = Regeln + laufender Monat, ältere Monate nach `docs/fragen/2026-11.md`, Budget per Test) oder so lassen (seit Q583 nur noch gezielt durchsucht, kostet beim Start nichts)? Optionen: Monatsdateien + Budget (Empfohlen) / So lassen. **Antwort (eigener Text): „Erstmal so lassen, aber periodisch prüfen, ob die Anpassung später nötig sein wird“.** Umsetzung: Größe in der ersten Sitzung jedes Monats prüfen (Memory `startbudget-uebergabe`, STATUS P74), bei Bedarf Q585 erneut stellen.
+
+## Q580–Q583 – 2026-12-06 ~12:10 Berlin (Claude, Klickfragen am Rundenende)
 
 Anlass: Nutzer 06.12.: „Weiter. Was sind die nächsten Arbeitspakete? Ich habe alle relevanten Ranglisten manuell eingefügt, da wird erstmal nichts neues kommen“ und „Macht unser aktuelles Vorgehensmodell mit dem Kontextfenster, Handoff und Clear Befehlen wirklich sinn? Ich habe dir gerade einen Prompt geschrieben und du hast nur noch 39% Context window übrig“.
 
