@@ -19,7 +19,8 @@
 3. #42 (Actions-Updates) ist jetzt mit Test-Fix grün? `gh pr checks 42` → Probeläufe + Merge je eigene Klickfrage (Q563).
 4. Task 1 (Radancy) – Probe fand KEIN Radancy unter den 29 Standard-Gruppen; Palo Alto/Barclays wurden nicht geprüft → Probe mit `firmen=PALO ALTO NETWORKS, INC.,BARCLAYS PLC` (Klick-OK) oder Task 1 streichen. Hitachi/Stryker = Workday → neuer Planpunkt (Workday-Suche mit Länder-Facette), Freigabe nötig. DHL: nur 6 DE von 7.436 → Firmenkorrektur prüfen.
 5. Task 5 (a)–(c) erst nach zwei Nächten mit Phenom-Adapter.
-6. **Live-Klicktests 11b/11c/Phase 5: Q564 „Claude selbst, sichtbar“** (Helfer wurde von Sicherheitsprüfung abgelehnt; nicht als Helfer wiederholen).
+6. **Kontext-Wächter (P66) 06.12. neu eingestellt:** FENSTER 352k, SCHWELLE 0,85 (Nutzer sah 94 %, Wächter maß 83 %) – beim nächsten langen Gespräch prüfen, ob die Warnung bei ~85 % der Anzeige kommt.
+7. **Live-Klicktests 11b/11c/Phase 5: Q564 „Claude selbst, sichtbar“** (Helfer wurde von Sicherheitsprüfung abgelehnt; nicht als Helfer wiederholen).
 7. Pendel-Haltestellen-Lauf (eigene Klickfrage), Nutzer-To-dos nur auf Nachfrage.
 **Nicht geprüft:** echte DB-Rechte `verworfene_stellen` für liste-Firmen; echter Ranglisten-Lauf mit Fix; `_uebernehme`-Umbenennung (HP Inc.) umgeht neue Regel; DLR-Korrektur erzwingt aktiv auch bei kaputtem Portal; Groq-Kontolimits (nur Doku-Beispielwerte).
 **Fehlversuche/Lehren:** Hebel 2 „nur Anforderungsprofil an Groq“ zurückgezogen (Groq-Felder wie Geschäftsmodell stehen außerhalb; Kürzung `kuerze_fuer_ki` existiert schon). Hebel 3 harter Regionsfilter unnötig (Reihenfolge existiert, Q575). Ort aus Radancy-Adresse raten verworfen (53-Städte-Liste). Helfer mit Generalschlüssel gegen Live-DB wird blockiert.
