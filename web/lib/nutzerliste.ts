@@ -38,3 +38,23 @@ export function begriffPruefen(roh: string): string | null {
   const t = roh.trim();
   return t.length >= 2 && t.length <= 60 ? t : null;
 }
+
+// Erlaubte Adresse: getrimmt, kleingeschrieben, höchstens 254 Zeichen, grobes Format, sonst null. Keine Gmail-Sonderregeln.
+export function adressePruefen(roh: string): string | null {
+  const t = roh.trim().toLowerCase();
+  return t.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : null;
+}
+
+export function adressZeilen(liste: { email: string; erlaubt_am: string }[], users: U[]) {
+  const angemeldet = new Map(users.filter((u) => u.email).map((u) => [u.email!.toLowerCase(), u.created_at]));
+  return [...liste]
+    .sort((a, b) => a.erlaubt_am.localeCompare(b.erlaubt_am))
+    .map((r) => {
+      const seit = angemeldet.get(r.email.toLowerCase());
+      return {
+        email: r.email,
+        erlaubtAm: datum.format(new Date(r.erlaubt_am)),
+        status: seit ? `angemeldet am ${datum.format(new Date(seit))}` : "noch nicht angemeldet",
+      };
+    });
+}
