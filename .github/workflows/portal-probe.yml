@@ -1,0 +1,35 @@
+# Einmalige Portal-Probe (Plan 2026-12-06 Task 0): welche Plattform steckt hinter den Sitemap-Firmen, und kennt die
+# öffentliche Länderauswahl (Phenom /widgets, Radancy /location/) schon nur Deutschland? Nur per Knopf, liest nur,
+# schreibt nichts, braucht keine Secrets. Das Protokoll ist öffentlich: nur Firmen aus data/companies.csv.
+# Höchstens 4 Anfragen je Firma plus robots.txt, 1 Anfrage/s je Domain (scraper/http.py).
+name: Portal-Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      firmen:
+        description: 'Leer = Standard (P72-Rückstandsfirmen + Phenom-ähnliche Sitemap-Pfade). "alle", eine Zahl N oder Firmennamen mit Komma.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m scraper.portal_probe
+        env:
+          FIRMEN: ${{ inputs.firmen }}
