@@ -1,5 +1,12 @@
 # Verbindliche Projektübergabe
 
+## ▶ AKTUELL 06.12. ~02:30 Berlin (Claude, Zweig `entwurf-ui`)
+
+Nutzer 06.12.: „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“.
+- **P72 vorgezogen mit Lauf 05.12.:** Ursache belegt (Sitemap-Firmen laden je 300 fast nur Auslandsseiten, Vorfilter 5,7 %; nur 41 Firmen in 5 Nächten; Zufallsstart). Details + Optionen (a)–(d): STATUS P72 „Vorab-Ergebnis“. Offen: Lauf 06.12. (ab ~09:30 Berlin) vergleichen, Punkte 1/2/7/8; Optionen als Klickfragen.
+- **LÄUFT: Helfer (sonnet) prüft PRs #37, #42, #43, #44 nur lesend** → Ergebnis kommt als Meldung; danach selbst nachprüfen, Merge nur per Klick-OK. Neustart bei Abbruch: gleicher Auftrag (je PR Änderung, Risiko, CI, Empfehlung; nichts mergen/kommentieren).
+- **BLOCKIERT: Helfer für Live-Klicktests 11b/11c/Phase 5** (Wegwerf-Konto über Generalschlüssel auf Live-Supabase) wurde von der Claude-Code-Sicherheitsprüfung abgelehnt („Undermining Oversight“). Nicht umgehen. Nutzer fragen, ob Claude das selbst (nicht als Helfer) mit seiner Freigabe tun soll.
+
 ## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~01:55 Berlin, Claude, Zweig `entwurf-ui`)
 
 **Laufende Aufgaben: KEINE.** Keine Helfer, keine Hintergrundbefehle, keine lokale Wegwerf-PostgreSQL (Prozessliste geprüft: kein `postgres`/`pg_ctl`). Nichts wurde vorzeitig beendet. Nichts geht durch /clear verloren.

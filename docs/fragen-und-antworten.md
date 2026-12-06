@@ -1,5 +1,18 @@
 # Projektweite Fragen und Antworten
 
+## Q556–Q564 – 2026-12-06 ~02:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Anlass: Nutzer „Weiter“ und „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“. Befunde: STATUS P72 „Vorab-Ergebnis“, PR-Prüfung (Helfer sonnet, von Claude nachgeprüft: CI-Stände, #42 nur `tests/test_workflows_4f.py:51` alte SHA, #43 TypeScript ^5→^7 und @types/node ^20→^26, keine Workflows mit `pull_request_target`/`workflow_run`).
+- **Q556** P72 (a) Reihenfolge „am längsten nicht abgerufen zuerst“ statt Zufallsstart lokal bauen? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q557** P72 (b) große Sitemap-Firmen 100 statt 300 Seiten je Nacht? Optionen: Ja, 100 Seiten (Empfohlen) / Nein, 300 bleiben. **Antwort: „Ja, 100 Seiten“.**
+- **Q558** P72 (c) „Ausland“-Seiten 90 statt 30 Tage merken (abgelaufen/kaputt bleiben 30)? Optionen: Ja, 90 Tage (Empfohlen) / Nein. **Antwort: „Ja, 90 Tage“.**
+- **Q559** P72 (d) Entwurf Länderfilter über öffentliche Portal-Suchschnittstellen vorbereiten (nur Plan, Probe nur GitHub Actions)? Optionen: Ja, Entwurf (Empfohlen) / Später. **Antwort: „Ja, Entwurf vorbereiten“.**
+- **Q560** PR #44 (Python-Pakete, grün) mergen? Optionen: Ja (Empfohlen) / Nein. **Antwort: „Ja, mergen“.**
+- **Q561** PR #37 (Ranglisten 05.12.)? Optionen: Erst Stichprobe, dann mergen (Empfohlen) / Direkt mergen / Offen lassen. **Antwort: „Erst Stichprobe, dann mergen“.**
+- **Q562** PR #43 schließen + Dependabot anweisen, TypeScript- und @types/node-Major auszulassen? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, so machen“.**
+- **Q563** PR #42 auf eigenem Zweig vorbereiten (Test anpassen; Probeläufe und Merge je eigene Rückfrage)? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, vorbereiten“.**
+- **Q564** Live-Klicktests 11b/11c/Phase 5, nachdem die Sicherheitsprüfung den Helfer gestoppt hat? Optionen: Claude selbst, sichtbar (Empfohlen) / Später / Ich klicke selbst. **Antwort: „Claude selbst, sichtbar“.**
+
 ## Q554–Q555 – 2026-12-06 ~01:45 Berlin (Claude, nach /clear)
 
 - **Q554** Während der Migrationen parallel den Wortfilter-Entwurf (Q551) beginnen? Optionen: „Ja, gleichzeitig (Recommended)“ / „Nein, erst die Migrationen“. **Antwort:** „Ja, gleichzeitig (Recommended)“ (dann wegen 033-Fehler unterbrochen).
