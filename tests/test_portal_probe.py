@@ -263,3 +263,12 @@ def test_adapter_modus_fehlergrund_bis_300_zeichen(monkeypatch, capsys):
                                                               "careers_url": "", "aktiv": "ja", "status": "aktiv", "ats_typ": "sitemap"}])
     pp.main("adapter:y")
     assert "ENDE)" in capsys.readouterr().out
+
+
+def test_auswahl_namen_mit_komma_per_semikolon():
+    """Task 1 Radancy: „PALO ALTO NETWORKS, INC.“ enthält ein Komma; mit Semikolon getrennt bleibt der Name ganz."""
+    firmen = [{"name": "PALO ALTO NETWORKS, INC.", "ats_id": "https://jobs.p.example/sitemap.xml#/job/"},
+              {"name": "BARCLAYS PLC", "ats_id": "https://search.jobs.b.example/sitemap.xml#/job/"},
+              {"name": "Andere", "ats_id": "https://a.example/sitemap.xml"}]
+    assert [g["namen"] for g in pp.auswahl(firmen, "PALO ALTO NETWORKS, INC.; Barclays PLC")] == [
+        ["PALO ALTO NETWORKS, INC."], ["BARCLAYS PLC"]]

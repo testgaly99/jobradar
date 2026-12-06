@@ -130,7 +130,7 @@ def auswahl(firmen, eingabe=""):
         return alle
     if e.isdigit():
         return alle[:int(e)]
-    gewuenscht = {n.strip() for n in e.split(",") if n.strip()}
+    gewuenscht = {n.strip() for n in e.split(";" if ";" in e else ",") if n.strip()}  # Semikolon: Namen mit Komma
     return [g for g in alle if gewuenscht & {n.lower() for n in g["namen"]}]
 
 
