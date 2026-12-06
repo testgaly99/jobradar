@@ -14,6 +14,21 @@
 
 Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (286c3ed). Ergänzung zu Task 3 aus Spec §5: Migration 035 enthält `aktualisiere_linksammlung(jsonb,jsonb)` (nur service_role); `db.schreibe_linksammlung` bündelt den ganzen geprüften Lauf in einem REST-Aufruf. Die vorgesehenen Einzelhelfer bleiben verfügbar. SQL-Probe prüft atomaren Rollback und RPC-Rechte. Stand/Commits im lokalen Fortschrittsbuch und Agentenprotokoll; keine echten Aufrufe.
 
+## Nachtrag 06.12.2026 (Claude; Q602, Q604, Q622) – vor Teil C lesen
+
+**Freigabe Q622:** Teil C (Tasks 5–9) darf lokal gebaut werden, bevor Halt B erledigt ist. Startbedingung: Im Agentenprotokoll steht Claudes Prüfvermerk zu Tasks 2–4 ohne blockierenden Befund (sonst zuerst die Befunde beheben). Halt B und Halt C bleiben unverändert beim Nutzer; keine Live-Abrufe vom PC, kein Push.
+
+**Arbeitsort Teil C:** neuer Zweig `linksammlung-c` von `linksammlung`, Worktree `.pruefung/wt-linksammlung-c`. Nicht in `wt-linksammlung` weiterbauen: Der Halt-B-PR soll nur Tasks 1–4 enthalten. Erster Schritt: `git merge origin/main` in `linksammlung-c` (holt u. a. `scraper/ats/phenom.py`, Ausschlussliste Q605, Abrufmodell, Migrationen 036–038), Konflikte lösen, volle Suite grün, Commit. Verknüpfung `web/node_modules` wie bei Task 2 (`mklink /J`), nur mit `rmdir` lösen.
+
+**Reihenfolge (Q604 „Websuche zuerst“):** Task 6 → Task 8 → Task 5 → Task 7 → Task 9. Grund: Task 8 nutzt die Diagnose-Codes aus Task 6; die neuen Suchregeln samt `SUCHVERSION = 2` (Task 5) kommen nach der Websuche und wirken erst mit dem Merge nach Halt C.
+
+**Task 6 Zusatz (Q602 Anbieter-Erkennung am Quelltext):** Auf dem HTML, das Task 6 ohnehin für die Diagnose lädt (keine zusätzlichen Abrufe), Bewerbersysteme erkennen.
+- Neue reine Funktion `anbieter_im_quelltext(html: str) -> tuple[str, str | None] | None` in `scraper/einrichtung.py`: liefert `(anbieter, kennung)` oder `None`. Anbieter: `phenom`, `radancy`, `workday`, `avature`, `eightfold`, `successfactors` sowie eingebettete `greenhouse`, `personio`, `ashby`, `recruitee` (Kennung = Board-/Firmenkennung aus der eingebetteten Adresse). Vorhandene Muster aus `PORTAL_HOSTS` und `scraper/ats/*` wiederverwenden statt neu schreiben.
+- Anbieter mit vorhandenem Adapter (greenhouse, personio, ashby, recruitee; phenom nach dem Merge) **und** erkannter Kennung: wie ein gefundenes Portal behandeln (gleicher Weg wie heute bei einem Link auf das Bewerbersystem, einschließlich „liefert Stellen“ und Firmenzugehörigkeit). Ohne Kennung oder ohne Adapter: Diagnose `anbieter_<name>`. Workday bleibt gesperrt (nie `/wday/cxs/`, Q76) → nur Diagnose.
+- Neue Codes `anbieter_phenom|radancy|workday|avature|eightfold|successfactors|greenhouse|personio|ashby|recruitee`: neue Migration **`040_diagnose_anbieter.sql`** (039 ist vergeben; 035 kann bis dahin live sein), erweitert die `check`-Liste von `firmen_diagnose.diagnose` idempotent (Constraint per Name ersetzen), SQL-Probe wie bei 035 (zweimal anwenden, Gegenprobe rot). Task 7 zeigt die Codes im Klartext (z. B. „Bewerbersystem Avature erkannt, noch kein Adapter“).
+- Tests nur mit künstlichen, gespeicherten HTML-Ausschnitten: je Anbieter ein Treffer, Text ohne Treffer → `None`, Widget mit Kennung → Portal, ohne Kennung → Diagnose, Workday → nur Diagnose.
+- Nicht geprüft: Anteil der ~380 „nicht gefunden“, den die Erkennung erreicht (Schätzung aus Adressmustern).
+
 ## Global Constraints
 
 - Keine Listennamen, Hand-Listen-Firmen oder Listen-Adressen in öffentlichen Dateien, Tests, Logs, Commits; Testdaten frei erfunden („Liste A“, „Beispiel GmbH“).
