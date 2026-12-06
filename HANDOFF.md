@@ -1,6 +1,30 @@
 # Verbindliche Projektübergabe
 
-## ▶ AKTUELL 06.12. ~02:30 Berlin (Claude, Zweig `entwurf-ui`)
+## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~11:15 Berlin, Claude, Zweig `entwurf-ui`, lokal 1 Doku-Commit vor origin)
+
+**Ziel/Auftrag:** Nutzer 06.12.: mehrere Arbeitspakete parallel, solange die Qualität nicht leidet; neue Dauerregel (Memory `simpelste-loesung-zuerst`): vor jedem Vorschlag selbst „Was würde ein Mensch tun? Muss das für alles laufen?“ prüfen – das ist Claudes Aufgabe, nie als Lernpunkt an den Nutzer. Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md` (freigegeben Q565, Nachtrag Portal-Probe 06.12. ~11:00).
+
+**LÄUFT (2 Helfer, Ergebnis kommt als Meldung; nach /clear stattdessen den Zweig prüfen):**
+1. **opus – Task 2 Phenom-Adapter** in `.pruefung/wt-phenom` (Zweig `phenom-adapter`, Basis 0ef1718): gepinnter POST in `http.sende`, `scraper/ats/phenom.py`, ADAPTER, Umstellung der Probe-Firmen mit DE-Facette (nicht MSD/Leonardo/Hitachi/Stryker/DHL), ext_id gleich wie sitemap (sonst schließt der Umstieg alles), Tests. **Neustart:** `git -C .pruefung/wt-phenom log --oneline 0ef1718..` + `git -C .pruefung/wt-phenom status`; fehlt der Abschluss, gleichen Auftrag (Plan Task 2 + Nachtrag) neu starten.
+2. **sonnet – Titel-Vorprüfung gpt-oss-20b + Vergleichsprobe + Bericht „wartend_region“** in `.pruefung/wt-ki-titel` (Zweig `ki-titelmodell`, Basis 0ef1718): `TITEL_MODELL` (Standard bleibt 120b bis Vergleich), `titel_probe` vergleicht 120b vs. 20b (Übereinstimmung, gefährliche „20b nein“-Fälle, Tokens, Ratelimit-Header), KI-Zeile im Bericht + `wartend_region` (gleiche Regel `_MUENCHEN`/remote). **Neustart** analog.
+**Danach je Ergebnis:** Diff selbst lesen, in entwurf-ui mergen, `py -B -m pytest -q`, P35-Prüfung, 🛑 Klickfrage Hochladen+Merge, dann 🛑 Titel-Vergleichsprobe starten und Phenom-Test an ≥2 echten Firmen auf GitHub (CLAUDE.md 9: Anzahl + 3 Titel zeigen), erst danach Phenom/20b live.
+
+**Heute live (PR #46 gemergt 06.12. 10:22 UTC, main 7658ab6):** Task 0 Portal-Probe, Task 3 (Sitemap einmal je Lauf, liste merkt verworfene), Task 4 (Protokoll „Erschoepft: TPD/RPD“), Ranglisten-Zuordnungsfix (Wikidata-Kennung/Doppelzeilen) + DLR aktiv (firmen_korrekturen.csv), Test #42. Vorher #44 gemergt, #43 geschlossen (Dependabot ignoriert TS7/@types/node 26), #37 geschlossen.
+**Läuft auf GitHub:** Ranglisten-Lauf 47638118347 (Start 10:22 UTC, ersetzt #37; concurrency `firmen-dateien`, kann dauern) → neuen PR prüfen: erwartet ~4 neue inaktive Zeilen, nur ABB LTD aus; DLR/Daiichi/BD/Continental aktiv. Merge nur per Klick-OK. Von Hand offen: ABB LTD, Otsuka, China Telecom, HP Inc. (Kennungskonflikte).
+**Ergebnisse:** Portal-Probe 47638087358: Phenom-Filter `country` funktioniert bei 25/27, robots erlaubt; Details Plan-Nachtrag. Nachtlauf 06.12.: 31 Firmen, 1.385 neu, 253 verschoben, KI 48 ausgewertet/2.967 wartend (STATUS P72).
+
+**Offen / nächste Schritte (Reihenfolge):**
+1. Helfer-Ergebnisse oben abnehmen (siehe „Danach“).
+2. Nächster Nachtlauf (07.12., erstmals mit #46): `gh run list -R testgaly99/jobradar --workflow taeglich.yml` → Bericht: Firmen/„verschoben“, Zeile „Erschoepft: TPD|RPD“, Playwright-Seiten (#44), liste-Firmen „verworfen bekannt“.
+3. #42 (Actions-Updates) ist jetzt mit Test-Fix grün? `gh pr checks 42` → Probeläufe + Merge je eigene Klickfrage (Q563).
+4. Task 1 (Radancy) – Probe fand KEIN Radancy unter den 29 Standard-Gruppen; Palo Alto/Barclays wurden nicht geprüft → Probe mit `firmen=PALO ALTO NETWORKS, INC.,BARCLAYS PLC` (Klick-OK) oder Task 1 streichen. Hitachi/Stryker = Workday → neuer Planpunkt (Workday-Suche mit Länder-Facette), Freigabe nötig. DHL: nur 6 DE von 7.436 → Firmenkorrektur prüfen.
+5. Task 5 (a)–(c) erst nach zwei Nächten mit Phenom-Adapter.
+6. **Live-Klicktests 11b/11c/Phase 5: Q564 „Claude selbst, sichtbar“** (Helfer wurde von Sicherheitsprüfung abgelehnt; nicht als Helfer wiederholen).
+7. Pendel-Haltestellen-Lauf (eigene Klickfrage), Nutzer-To-dos nur auf Nachfrage.
+**Nicht geprüft:** echte DB-Rechte `verworfene_stellen` für liste-Firmen; echter Ranglisten-Lauf mit Fix; `_uebernehme`-Umbenennung (HP Inc.) umgeht neue Regel; DLR-Korrektur erzwingt aktiv auch bei kaputtem Portal; Groq-Kontolimits (nur Doku-Beispielwerte).
+**Fehlversuche/Lehren:** Hebel 2 „nur Anforderungsprofil an Groq“ zurückgezogen (Groq-Felder wie Geschäftsmodell stehen außerhalb; Kürzung `kuerze_fuer_ki` existiert schon). Hebel 3 harter Regionsfilter unnötig (Reihenfolge existiert, Q575). Ort aus Radancy-Adresse raten verworfen (53-Städte-Liste). Helfer mit Generalschlüssel gegen Live-DB wird blockiert.
+
+## (alt) ▶ AKTUELL 06.12. ~02:30 Berlin (Claude, Zweig `entwurf-ui`)
 
 Nutzer 06.12.: „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“.
 - **P72 vorgezogen mit Lauf 05.12.:** Ursache belegt (Sitemap-Firmen laden je 300 fast nur Auslandsseiten, Vorfilter 5,7 %; nur 41 Firmen in 5 Nächten; Zufallsstart). Details + Optionen (a)–(d): STATUS P72 „Vorab-Ergebnis“. Offen: Lauf 06.12. (ab ~09:30 Berlin) vergleichen, Punkte 1/2/7/8; Optionen als Klickfragen.
@@ -13,7 +37,7 @@ Nutzer 06.12.: „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig starte
 - **Alle drei gemergt, Python 1798/5 grün, P35-Prüfung (E-Mails/Schlüssel im Bereich origin/entwurf-ui..HEAD) sauber.** Nächstes: 🛑 Klickfragen Hochladen/PR/Merge, Portal-Probe starten, #37 schließen + Ranglisten-Lauf neu (vorher prüfen, ob `quellen_stand.json` den Monat 2026-12 als „schon geholt“ führt; Prüfskript im Scratchpad `replay2.py` des Helfers, erwartet ~4 neue Zeilen, nur ABB LTD aus).
 - **Live-Klicktests 11b/11c/Phase 5:** Helfer wurde von der Sicherheitsprüfung abgelehnt; **Q564: Claude macht es selbst, sichtbar** – noch offen, nach dem Plan.
 
-## ⚡ NACH /clear ZUERST (Stand 06.12.2026 ~01:55 Berlin, Claude, Zweig `entwurf-ui`)
+## (alt) NACH /clear (Stand 06.12.2026 ~01:55 Berlin, Claude, Zweig `entwurf-ui`)
 
 **Laufende Aufgaben: KEINE.** Keine Helfer, keine Hintergrundbefehle, keine lokale Wegwerf-PostgreSQL (Prozessliste geprüft: kein `postgres`/`pg_ctl`). Nichts wurde vorzeitig beendet. Nichts geht durch /clear verloren.
 
