@@ -28,7 +28,7 @@ Anzeigen sind lange Textwände (Median rund 4.700 Zeichen). Der Nutzer will auf 
    - Noch nicht ausgewertet: „Zusammenfassung folgt“.
 6. **Einstufung:** Studium `ja` / `nein` / `unklar` und Tätigkeit `anspruchsvoll` / `einfach`.
    - `nein` wird **ausgeblendet, nicht gelöscht** (Prestige-Firmen ohne Studiumsangabe werden im nächsten Schritt bewertet).
-   - Tätigkeit wird gespeichert, aber erst mit den Prestige-Listen angewendet.
+   - Tätigkeit wird gespeichert, aber erst mit der Prestige-Markierung der Listen angewendet.
    - Die Einstufung erscheint **nicht** im Steckbrief; kein Filter dafür.
 7. **Wann:** im täglichen Lauf nach dem Abrufen. Ändert sich der Anzeigentext, wird neu zusammengefasst; sonst nie.
 8. **Teil C (eigener kleiner Schritt nach A+B):** Wird eine Bewerbung ohne Link, aber mit eingefügtem Anzeigentext angelegt, schlägt Groq Firma und Titel vor; der Nutzer kann sie ändern. Hinweis am Feld: „Nur den Anzeigentext einfügen, keine eigenen Daten.“ Der Text wird wie heute als `snapshot_text` gespeichert.
