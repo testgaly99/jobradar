@@ -1,5 +1,12 @@
 # Projektweite Fragen und Antworten
 
+## Q565–Q567 – 2026-12-06 ~03:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Vorher Nutzer (Freitext, ~02:50): „Lösungsweg d) macht absolut Sinn, ich dachte du machst das sowieso schon. Ich möchte, dass du jeden Schritt in unserem Lösungsmodell nochmal validierst. Dir ist hier ein sehr einfacher Fix durch die Lappen gegangen und ich möchte, dass das nie wieder vorkommt. Ich will, dass du in Zukunft alles prüfst nach der simpelsten Lösung, also nach einer Lösung, die ein Mensch wählen würde. […] Schreibe einen Plan, wie das am besten gehen kann, nutze passende Skills dazu und suche nach Optimierungspotenzial anhand dieses Beispiels.“ Und: „Das sollte deine Aufgabe sein, nicht meine!!“ (zu Claudes „Was du daraus lernst“). → Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md`; (a)–(c) aus Q556–Q558 dort als bedingte Task 5.
+- **Q565** Plan freigeben und die probe-unabhängigen Schritte starten (Task 0 Probe-Skript, Task 3, Task 4-Messung; lokal, Hochladen extra)? Optionen: Freigeben, starten (Empfohlen) / Erst ändern. **Antwort: „Freigeben, starten“.**
+- **Q566** PR #37 nicht sauber (Daiichi Sankyo, Becton Dickinson: abweichende Website → neue inaktive Zeile, aktive verliert Quelle)? Optionen: Erst Zuordnung reparieren (Empfohlen) / Trotzdem mergen. **Antwort: „Erst Zuordnung reparieren“.**
+- **Q567** DLR fällt regulär aus top200 → trotzdem weiter abrufen? Optionen: Weiter abrufen / Regel gilt, abschalten (keine Empfehlung). **Antwort: „Weiter abrufen“.**
+
 ## Q556–Q564 – 2026-12-06 ~02:45 Berlin (Claude, Klickfragen; alle beantwortet)
 
 Anlass: Nutzer „Weiter“ und „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“. Befunde: STATUS P72 „Vorab-Ergebnis“, PR-Prüfung (Helfer sonnet, von Claude nachgeprüft: CI-Stände, #42 nur `tests/test_workflows_4f.py:51` alte SHA, #43 TypeScript ^5→^7 und @types/node ^20→^26, keine Workflows mit `pull_request_target`/`workflow_run`).
