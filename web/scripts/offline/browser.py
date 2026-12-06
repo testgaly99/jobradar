@@ -11,6 +11,7 @@ from bewerben import pruefe_bewerben
 from nutzerfilter import pruefe_nutzerfilter
 from pendeln import pruefe_pendeln
 from sicherheit import pruefe_sicherheit
+from google import pruefe_google
 
 expect.set_options(timeout=30000)
 
@@ -24,7 +25,7 @@ def b64(value):
 def session(context, mode="normal"):
     now = int(time.time())
     uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-", "bewerben-")) else "00000000-0000-4000-8000-000000000001"
-    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-", "pendel-admin-")) else "offline@example.invalid"
+    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-", "pendel-admin-", "google-admin-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
     context.offline_claims = claims
@@ -60,6 +61,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
     try:
         for width in [1280, 390]:
+            pruefe_google(browser,width,context,session,BASE,LOG)
             pruefe_sicherheit(browser, width, context, session, BASE, LOG)
             pruefe_pendeln(browser, width, context, session, BASE, LOG)
             guest = context(browser, width)

@@ -59,6 +59,15 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SEITE_URL: ${{ secrets.SEITE_URL }}
+      - name: Offline-Anzeigen und Hand-Quellen erinnern
+        if: always() && !cancelled() && steps.scraper.outcome != 'skipped' && steps.scraper.outcome != ''
+        continue-on-error: true
+        run: python -m scraper.erinnerungen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          APP_URL: ${{ secrets.SEITE_URL }}
       - name: Änderungen committen
         run: |
           git config user.name "github-actions[bot]"

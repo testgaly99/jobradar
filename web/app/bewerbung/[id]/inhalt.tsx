@@ -32,6 +32,8 @@ import Vorbereiten from './vorbereiten';
 import KaestenUmschalter from "./kaesten-umschalter";
 import Stellenkopf from "./stellenkopf";
 import { ergebnisFelder, sichtbareKaesten, stelleAlsText, type Kasten } from "@/lib/kaesten";
+import GoogleBewerbung from './google';
+import { aktuellerNutzer } from '@/lib/nutzer';
 
 type Row = Record<string, string | number | string[] | null>;
 type Dok = { id: string; name: string | null; version_datum: string | null };
@@ -80,6 +82,7 @@ function PersonFelder({ p }: { p?: Person }) {
 export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }: { id: string; fehler?: string; vorbereiten?:boolean }) {
   if (!istUuid(id)) notFound();
   const sb = await createClient();
+  const googleAdmin=(await aktuellerNutzer())?.admin===true;
   const { data: a } = await sb.from("applications").select("*").eq("id", id).maybeSingle();
   if (!a) notFound();
   const [ev, pe, iv, dok, weitere, vl, bk, ba, jb] = await Promise.all([
@@ -94,6 +97,8 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
     // Verknüpfte Stelle: geschlossen = Anzeige offline (ohne Stelle nie offline).
     a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
   ]);
+  // Den Mailblock vor dem HTML abwarten: „Anzeige lesen“ braucht sein bereits vorhandenes Ziel.
+  const googleInhalt=googleAdmin?await GoogleBewerbung({id,bewerbung:a,interviews:iv.data??[]}):null;
   const row = a as Row;
   const offline = offlineSeit(jb?.data);
   const gesperrt = offline !== null && row.status === "gemerkt"; // Bewerben nur über „Trotzdem eintragen“
@@ -372,6 +377,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
               <div>
                 <strong>{i.datum ? zeitDe(i.datum) : "Ohne Datum"}</strong> {i.format && <span className="chip">{i.format}</span>}
                 {i.teilnehmer && <p className="klein">Teilnehmer: {i.teilnehmer}</p>}
+                {googleAdmin&&<p><Link href={`/bewerbung/${id}/briefing/${i.id}`}>Briefing öffnen</Link></p>}
                 {i.fragen_gestellt && <p className="klein">Fragen: {i.fragen_gestellt}</p>}
                 {i.eigene_fragen && <p className="klein">Eigene Fragen: {i.eigene_fragen}</p>}
                 {i.eindruck && <p className="klein">Eindruck: {i.eindruck}</p>}
@@ -398,6 +404,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
         </details>
       </details>
 
+      {googleInhalt}
       <details className="karte block kein-druck" open>
         <summary><h2>Verlauf</h2></summary>
         <ul className="eintraege">

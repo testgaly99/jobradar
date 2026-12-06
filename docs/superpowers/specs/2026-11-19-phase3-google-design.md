@@ -1,5 +1,7 @@
 # Phase 3: Gmail und Google Kalender – Design
 
+**Verbindlicher Nachtrag 06.12.2026 (Q552/Q553, umgesetzt):** `cryptography` freigegeben; Termine ausschließlich aus dem Hauptkalender (`primary`) lesen, keine Kalenderlistenabfrage und kein sechstes Recht. Zwei Admin-Konten und deren Google-Konten bleiben getrennt. Stabile Google-Kontokennung trennt gespeicherte Gmail-IDs und Löschmarken auch bei späterem Postfachwechsel. Frühere Aussagen zu „allen eigenen Kalendern“ sind durch Q553 ersetzt. Lokaler Abschluss/Prüfstand im Bauplan und Agentenprotokoll; echtes Google-Projekt, Weitergabe-/Privatsphärenprüfung, privater Workflow/Backup und Live-Abnahme weiterhin am Halt.
+
 Stand 2026-11-19. Grundlage: CLAUDE.md 4.4 (Erinnerungen), 4.7 und Phase 3; `docs/phasen-vorarbeit.md` („Phase 3“); Fragen Q138–Q156 in `docs/fragen-und-antworten.md`.
 
 ## Absicht

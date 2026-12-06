@@ -1,5 +1,9 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Google-Wiederaufnahme – 2026-12-06
+
+- Nutzer im Wortlaut: „Arbeite weiter wo du aufgehört hast“, danach „Weiter“. Hebt die ausdrücklich gewünschte Google-Pause auf; freigegebene lokale Umsetzung Nr. 13 bis zum Task-11-Halt fortsetzen. Keine erneute Startfrage und kein anderes Paket begonnen. Keine Veröffentlichung, echte Migration, Schlüssel-/Google-Einrichtung oder echte Verarbeitung daraus abgeleitet. Technische Umsetzung/Prüfungen im Agentenprotokoll; Q552/Q553 weiter maßgeblich.
+
 ## Q604–Q605 – 2026-12-06 ~17:30 Berlin (Claude, Websuche als Mensch-Schritt)
 
 - Nutzer (Wortlaut): „Kann man nicht Karrieresche einfach so durchführen: Claude macht einfach eine Google-Suche, sucht zum Beispiel Apple Karriere München und sucht dann den ersten Link, der nicht gesponsert ist, oder sucht die ersten 5 Links ab, die dann bei Google angezeigt werden. Und meine Idee ist, dass man sowas als zusätzliche Suche für Karriereseiten hinzufügt, weil ich glaube, damit findet man am meisten. Das geht in dieselbe Richtung wie die Regel, dass wir immer zuerst den Schritt machen würden, den ein Mensch machen würde.“ Danach: „Kann man das nicht über die VM bei GitHub machen?“

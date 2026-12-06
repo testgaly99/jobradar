@@ -19,9 +19,10 @@ import { neueSpaltenFehlen } from "@/lib/stellendaten";
 import { ZUSATZFIRMA_HINWEIS } from '@/lib/zusatzfirma';
 import { ladePendelStand, OHNE_PENDEL } from '@/lib/pendel-daten';
 import Pendeln from './pendeln';
+import GoogleKonto from './google';
 
-export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string;hinweis?:string }> }) {
-  const { fehler,hinweis } = await searchParams;
+export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string;hinweis?:string;google?:string }> }) {
+  const { fehler,hinweis,google } = await searchParams;
   // Eigene Adresse aus der Anfrage: so steht keine Website-Adresse im Code (CLAUDE.md 4.6).
   const h = await headers();
   const adresse = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3002"}`;
@@ -84,6 +85,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       <h1>Konto</h1>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {hinweis&&<p className="meldung" role="status">{hinweis}</p>}
+      {n?.admin&&<GoogleKonto ergebnis={google}/>}
       {pendel && (pendel.verfuegbar && !pendel.fehler ? <Pendeln start={pendel.start} /> : <section className="abschnitt"><h2>Pendeln</h2><p>{pendel.fehler ? 'Pendeln konnte gerade nicht geladen werden.' : OHNE_PENDEL}</p></section>)}
       {n&&<section className="abschnitt"><h2>Wunscharbeitgeber</h2>
         {wunsch.error?<p>Wunscharbeitgeber sind nach Migration 017 verfügbar.</p>:<ul>{(wunsch.data??[]).map(f=><li key={f.unternehmen}>{f.unternehmen}<form action={wunschfirmaUmschalten}><input type="hidden" name="firma" value={f.unternehmen}/><input type="hidden" name="wert" value="aus"/><button className="knopf knopf-leise">Entfernen</button></form></li>)}</ul>}
@@ -318,6 +320,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <p>Wir empfehlen dir, deine Bewerbungen vorher zu exportieren. Nach dem Löschen sind sie nicht wiederherstellbar.</p>
         <p className="knopfreihe"><a className="knopf knopf-rand knopf-schmal" href="/export">Als Excel-Tabelle herunterladen</a> <a className="knopf knopf-rand knopf-schmal" href="/export/cv">CV-Daten exportieren</a></p>
         <p><a className="knopf knopf-rand knopf-schmal" href="/export/bewerben">Profilwerte und Konto-Merker exportieren</a></p>
+        {n?.admin&&<p><a className="knopf knopf-rand knopf-schmal" href="/export/google">Google-Mails und Automatik exportieren</a></p>}
         {nfGeht && <p><a className="knopf knopf-rand knopf-schmal" href="/export/filter">Gesperrte Firmen, Synonyme und Suchen exportieren</a></p>}
         {verboten ? (
           <p className="klein gedaempft">{verboten}{n?.admin && " Es endet erst, wenn die Website und die Datenbank entfernt werden."}</p>
