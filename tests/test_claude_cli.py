@@ -47,6 +47,12 @@ def test_websuche_nur_websearch_und_json_block_mit_quellen():
     assert cmd[cmd.index('--tools') + 1] == cmd[cmd.index('--allowedTools') + 1] == 'WebSearch'
 
 
+def test_ohne_websuche_kein_json_block_mit_nachtext():
+    result = '```json\n{"ok": 1}\n```\nNoch Text'
+    with pytest.raises(claude_cli.UngueltigeAntwort):
+        claude_cli.frage('x', run=_run(_huelle(result)))
+
+
 def test_websuche_oeffnet_keine_dateien(tmp_path):
     with pytest.raises(ValueError):
         claude_cli.frage('x', bilder=[tmp_path / 'x.pdf'], websuche=True)

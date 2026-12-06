@@ -48,8 +48,9 @@ def frage(prompt, bilder=(), run=subprocess.run, timeout=900, websuche=False):
             raise AboLimit('Abo-Limit erreicht')
         raise ClaudeFehler(f'Claude Code meldet einen Fehler (Exitcode {r.returncode})')
     text = str(huelle.get('result', ''))
-    block = re.search(r'```(?:json)?\s*\n?(.*?)```', text, re.S)
-    text = block.group(1) if block else text
+    # Nur die Websuche hängt nach dem JSON-Block Quellen an (Ruling 4); sonst muss die ganze Antwort JSON sein.
+    block = re.search(r'```(?:json)?\s*\n?(.*?)```', text, re.S) if websuche else None
+    text = block.group(1) if block else re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', text)
     try:
         return json.loads(text)
     except ValueError:

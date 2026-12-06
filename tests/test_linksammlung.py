@@ -107,7 +107,60 @@ def test_telegram_eine_nachricht_getrennte_gruppen(tmp_path, monkeypatch):
 def test_fehler_ohne_private_logs(fehler, tmp_path, capsys):
     code, daten, _ = lauf(fehler, tmp_path)
     assert code == 1 and not daten.geschrieben
-    assert 'privat' not in capsys.readouterr().out
+    ausgabe = capsys.readouterr().out
+    assert 'privat' not in ausgabe and type(fehler).__name__ in ausgabe
+
+
+def test_pruefgrund_im_log_ohne_adresse(tmp_path, capsys):
+    code, _, _ = lauf([{**NEU, 'url': 'http://geheim.example.invalid'}], tmp_path)
+    ausgabe = capsys.readouterr().out
+    assert code == 1 and 'Ungültige Adresse' in ausgabe and 'geheim' not in ausgabe
+
+
+STOEBERN = {'id': 7, 'titel': 'Liste B 2025', 'url': 'https://quelle.example.invalid/b',
+            'art': 'stoebern', 'neue_ausgabe_seit': None, 'letztes_jahr': None}
+
+
+def test_stoeberlink_nur_adresse_ohne_jahr_und_markierung(tmp_path, monkeypatch):
+    monkeypatch.setenv('TELEGRAM_BOT_TOKEN', 'synthetisch')
+    monkeypatch.setenv('TELEGRAM_CHAT_ID', 'synthetisch')
+    daten = Daten()
+    daten.links_fuer_lauf = lambda: [STOEBERN]
+    code, daten, _ = lauf([{**NEU, 'id': 7}], tmp_path, daten, lambda _: pytest.fail('kein Telegram für Stöberlinks'))
+    assert code == 0
+    assert daten.geschrieben == [([{'id': 7, 'url': NEU['url'], 'geprueft_am': HEUTE.isoformat()}], [])]
+
+
+def test_katalogtitel_mit_anderem_jahr_gilt_als_vorhanden(tmp_path):
+    daten = Daten()
+    daten.links_fuer_lauf = lambda: [LINK, STOEBERN]
+    katalog = tmp_path / 'katalog.json'
+    katalog.write_text(json.dumps(['Liste B 2024', 'Liste C']), encoding='utf-8')
+    prompts = []
+    def frage(prompt, **kw):
+        prompts.append(prompt)
+        return [{'titel': 'Liste B 2024', 'url': NEU['url']}]
+    code = l.main(frage=frage, db=daten, senden=lambda _: None, katalog_pfad=katalog, heute=HEUTE)
+    assert code == 1 and not daten.geschrieben
+    assert 'Liste B 2024' not in prompts[0] and 'Liste C' in prompts[0]
+
+
+def test_neu_ohne_jahr_markiert_unsicher(tmp_path, monkeypatch):
+    monkeypatch.setenv('TELEGRAM_BOT_TOKEN', 'synthetisch')
+    monkeypatch.setenv('TELEGRAM_CHAT_ID', 'synthetisch')
+    nachrichten = []
+    code, daten, _ = lauf([{**NEU, 'jahr': None}], tmp_path, senden=nachrichten.append)
+    aenderung = daten.geschrieben[0][0][0]
+    assert code == 0 and aenderung['titel'] == LINK['titel'] and aenderung['neue_ausgabe_jahr'] is None
+    assert aenderung['neue_ausgabe_seit'] == HEUTE.isoformat()
+    assert nachrichten[0].startswith('Unsicher:')
+
+
+def test_telegram_ohne_chat_id_wird_uebersprungen(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv('TELEGRAM_BOT_TOKEN', 'synthetisch')
+    code, daten, _ = lauf([NEU], tmp_path)
+    assert code == 0 and daten.geschrieben
+    assert 'Telegram nicht eingerichtet' in capsys.readouterr().out
 
 
 def test_schreibfehler_ohne_telegram(tmp_path):

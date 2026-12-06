@@ -95,6 +95,13 @@ do $$ declare nummer bigint; begin
   if not exists (select 1 from public.stoebern_links where titel='Liste B' and art='stoebern') then
     raise exception 'Neuer Sammlungslink fehlt';
   end if;
+  -- JSON-null setzt die Markierung zurück (neu=false im Monatslauf); fehlender Schlüssel ließe sie stehen.
+  perform public.aktualisiere_linksammlung(jsonb_build_array(jsonb_build_object('id',nummer,
+    'neue_ausgabe_seit',null,'neue_ausgabe_jahr',null)), '[]');
+  if exists (select 1 from public.stoebern_links where id=nummer
+             and (neue_ausgabe_seit is not null or neue_ausgabe_jahr is not null)) then
+    raise exception 'Zuruecksetzen per null wirkungslos';
+  end if;
   reset role;
 end $$;
 rollback;
