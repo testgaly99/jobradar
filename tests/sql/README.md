@@ -68,3 +68,5 @@ Warum: Originalmigrationen benötigen Auth-/Storage-Bestandteile und Rollen. Der
 Warum: SQL prüft die ursprünglichen Rollen-/Ausgabewechselregeln, HTTP zusätzlich deren tatsächliche Verarbeitung durch PostgREST. Erfolg ist ausschließlich ein echter grüner Lauf beider Stufen; grüne Offline-Schutztests ersetzen ihn nicht. Produktives Hochladen des Größen-Codes erst nach dieser Abnahme und Migration 010 (Spalte groesse_rang) in der späteren Zielumgebung.
 
 Offizielle Grundlagen, am 2026-11-16 gelesen: [PostgREST-Konfiguration](https://docs.postgrest.org/en/stable/references/configuration.html), [psql-Optionen](https://www.postgresql.org/docs/current/app-psql.html), [libpq-Umgebung](https://www.postgresql.org/docs/16/libpq-envars.html). Die Testdateien sind daraus abgeleitet; konkrete Zielversion und Kompatibilität bleiben bis zur Ausführung offen.
+
+- `diagnose_anbieter.sql`: nach 035 und 040; 040 zweimal anwenden, neue Codes und unver?nderte anon/authenticated-Sperre pr?fen (nur k?nstlicher lokaler Cluster).

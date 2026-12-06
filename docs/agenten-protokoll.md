@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-06 ? Codex ? Linksammlung Teil C, Task 6
+
+- Nutzer ?Weiter? hebt die Pause auf. Neuer Worktree `.pruefung/wt-linksammlung-c`, Zweig `linksammlung-c`, Basis 6e80a11; origin/main bereits ?bernommen. Hauptordner und Claude-Pakete nicht bearbeitet (au?er gemeinsamem Wiederaufnahmevermerk).
+- Task 6: HTML-Diagnose und reine Erkennung von Phenom/Radancy/Workday/Avature/Eightfold/SuccessFactors und Greenhouse/Personio/Ashby/Recruitee-Widgets; unterst?tzte Kennungen ?ber bestehenden Probeweg. DB-Diagnose nur Service, R?ckfall ausschlie?lich fehlende Tabelle, andere DB-Fehler gehen durch. ?ffentliche/private Einrichtung angeschlossen, ?ffentliche Berichtsspalte. Migration 040 erg?nzt Checkcodes ohne Rechte?nderung.
+- Tests zuerst: 22 neue F?lle rot; danach 43 gezielte F?lle gr?n, volle Offline-Suite 1908 passed, 27 subtests passed (`.pruefung/task6-suite.log`). Frischer lokaler PG auf 127.0.0.1:55447 mit k?nstlichem Minimal-Schema: vor 040 rot, 040 zweimal + Code-/Rechteprobe gr?n, absichtliches SELECT-Recht f?r authenticated macht Probe rot; Cluster wieder gestoppt. Skript `.pruefung/diagnose_pg.py`, keine Live-DB/Secrets. initdb zuerst Sandbox-Tokenfehler, dann automatisch genehmigte Eskalation; TEMP/TMP lokal gesetzt wegen pytest-Rechtefehler.
+- Ge?ndert: scraper/einrichtung.py, scraper/db.py, tests/test_firmen_diagnose.py, supabase/migrations/040_diagnose_anbieter.sql, tests/sql/diagnose_anbieter.sql sowie ?bergabe/Archiv/SQL-Doku/Entscheidungen. Nicht gepr?ft: reale Anbieter, echte Websuche, PostgREST, echte Privatdaten, Telegram; Web unver?ndert. Kein Push oder Live-Einspielen.
+
 ## 2026-12-06 ~11:45 – Claude – Titelmodell 20b + Vergleichsprobe + wartend_region (Q571, Q574)
 
 - Sonnet-Helfer, Worktree `.pruefung/wt-ki-titel`, Commit **8ba7e72**; Claude las den Diff (`scraper/ki.py`, `scraper/titel_probe.py`, Workflow-Kommentar, Tests), Merge **bd0113f** in entwurf-ui. Python von Claude nachgemessen: **1805 passed, 5 skipped, 27 subtests**. P35-Grep (Adressen/Schlüssel origin/entwurf-ui..HEAD) ohne Treffer. Rot-Nachweis laut Helfer nur teilweise (Probe-Tests brachen beim Import ab); nicht selbst wiederholt.

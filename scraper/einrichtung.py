@@ -1,6 +1,7 @@
 """Einmalige, fortsetzbare Einrichtung über offizielle Karriereseiten."""
 from collections import defaultdict
 from datetime import date
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -16,6 +17,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 from scraper import http
+from scraper.abschnitte import text_aus_html
 from scraper.ats import ADAPTER, liste, sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
@@ -23,6 +25,7 @@ from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.filter import ist_relevant
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.nachruesten import pruefe_ziel
+from scraper.portal_probe import plattform, phenom_basis
 from scraper.quellen import websites as _websites
 from scraper.ranglisten_holen import lies_json, schreibe_json, schreibe_firmen
 from scraper.run import _schreibe_text
@@ -75,12 +78,49 @@ class _Links(HTMLParser):
 
 def portal_links(html, basis):
     result = {}
-    for url in _Links(html, basis).links:
+    for url in dict.fromkeys(_Links(html, basis).links + _quelltext_adressen(html)):
         e = erkenne_portal(url)
         if e.status == 'erkannt':
             k = e.kandidat
             result.setdefault((k.ats_typ, k.ats_id), dict(ats_typ=k.ats_typ, ats_id=k.ats_id, careers_url=url))
+        elif re.fullmatch(r'[a-z0-9-]+\.recruitee\.com', urlsplit(url).hostname or ''):
+            kennung = urlsplit(url).hostname
+            result.setdefault(('recruitee', kennung), dict(ats_typ='recruitee', ats_id=kennung, careers_url=url))
     return list(result.values())
+
+
+def _quelltext_adressen(html):
+    return re.findall(r'https://[^\s"\'<>\\]+', unescape(html).replace('\\/', '/'))
+
+
+def anbieter_im_quelltext(html: str) -> tuple[str, str | None] | None:
+    kandidaten = portal_links(html, 'https://ungueltig.example/')
+    if kandidaten:
+        k = kandidaten[0]
+        return k['ats_typ'], k['ats_id']
+    typ = plattform(html)
+    if typ in ('phenom', 'radancy'):
+        if typ == 'phenom':
+            for url in _quelltext_adressen(html):
+                if basis := phenom_basis(url):
+                    return typ, basis[0]
+        return typ, None
+    for url in _quelltext_adressen(html):
+        host = urlsplit(url).hostname or ''
+        if typ := portal_art(url):
+            if typ in ('workday', 'successfactors'):
+                return typ, None
+        for typ, muster in (
+            ('avature', r'(?:^|\.)avature\.(?:net|com)$'),
+            ('eightfold', r'(?:^|\.)eightfold\.ai$'),
+            ('greenhouse', r'(?:^|\.)greenhouse\.io$'),
+            ('personio', r'(?:^|\.)jobs\.personio\.de$'),
+            ('ashby', r'^jobs\.ashbyhq\.com$'),
+            ('recruitee', r'(?:^|\.)recruitee\.com$'),
+        ):
+            if re.search(muster, host):
+                return typ, None
+    return None
 
 
 class _Robots:
@@ -227,7 +267,8 @@ def _suche(url, holen, robots):
     ziele = [(url, 0)] + [(f'https://{s}.{dom}/', 1) for s in UNTERADRESSEN if f'{s}.{dom}' != start.hostname]
     ziele += [(basis + p, 1) for p in PFADE if basis + p != url]
     besucht, geprueft, sitemap_hosts, gesperrt = set(), set(), set(), set()
-    e = dict(kandidaten={}, unbekannt=[], verboten=False, abgelehnt=False, erreicht=0)
+    e = dict(kandidaten={}, unbekannt=[], verboten=False, abgelehnt=False, erreicht=0,
+             diagnose='nur_javascript')
     while ziele and len(besucht) < MAX_SEITEN:
         ziel, tiefe = ziele.pop(0)
         if ziel in besucht or ist_portal(urlsplit(ziel).hostname or '') or urlsplit(ziel).hostname in gesperrt:
@@ -253,6 +294,14 @@ def _suche(url, holen, robots):
         if ist_portal(urlsplit(seiten_url).hostname or ''):
             continue  # Weiterleitung auf ein Jobportal: nie verwenden
         e['erreicht'] += 1
+        sichtbar = re.sub(r'<(script|style)\b[^>]*>.*?</\1\s*>', '', antwort.text, flags=re.I | re.S)
+        if text_aus_html(sichtbar).strip() and e['diagnose'] == 'nur_javascript':
+            e['diagnose'] = 'kein_karriere_link'
+        if anbieter := anbieter_im_quelltext(antwort.text):
+            typ, kennung = anbieter
+            e['diagnose'] = 'anbieter_' + typ
+            if typ == 'phenom' and kennung and _gleiche_firma(urlsplit(kennung).hostname, urlsplit(seiten_url).hostname):
+                e['kandidaten'][(typ, kennung)] = dict(ats_typ=typ, ats_id=kennung, careers_url=seiten_url)
         if portal_art(seiten_url):
             e['unbekannt'].append(seiten_url)
         for k in portal_links(antwort.text, seiten_url):
@@ -326,9 +375,12 @@ def _finde_portal_geprueft(firma, holen=None):
     result = dict(firma, status='offen', aktiv='nein', status_grund='Karriereseite nicht gefunden')
     result.pop('ats_typ', None)
     result.pop('ats_id', None)
+    result.pop('diagnose', None)
     url = firma.get('careers_url') or firma.get('website')
     if not url:
-        return dict(result, status_grund='keine Website bekannt')
+        return dict(result, status_grund='keine Website bekannt', diagnose='keine_website')
+    if firma.get('status_grund') in ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal (nicht abgerufen)'):
+        return dict(result, status_grund=firma['status_grund'])
     if ist_portal(urlsplit(url).hostname or ''):  # LinkedIn, StepStone, Indeed …: nie abrufen
         return dict(result, status_grund='Website ist ein Jobportal (nicht abgerufen)')
     kandidaten, unbekannt, verboten, abgelehnt, erreicht = {}, [], False, False, 1
@@ -347,6 +399,7 @@ def _finde_portal_geprueft(firma, holen=None):
             if not any(k[0] in ('sitemap', 'liste') for k in e['kandidaten']):
                 unbekannt += e['unbekannt']
             verboten, abgelehnt, erreicht = e['verboten'], e['abgelehnt'], e['erreicht']
+            result['diagnose'] = e['diagnose']
         ungeklaert = {}
         for link in dict.fromkeys(unbekannt):
             try:
@@ -360,22 +413,30 @@ def _finde_portal_geprueft(firma, holen=None):
                 ungeklaert[(t.hostname, t.path.strip('/').split('/')[0])] = link
         if len(kandidaten) + len(ungeklaert) > 1:
             result['status_grund'] = 'mehrere Portale: ' + ', '.join([k[0] for k in kandidaten] + sorted({portal_art(u) or 'sonstige' for u in ungeklaert.values()}))
+            result['diagnose'] = 'mehrere_portale'
             return result
         if not kandidaten:
             if unbekannt:
                 result.update(status='portal_nicht_unterstuetzt', careers_url=unbekannt[0],
                               status_grund=portal_art(unbekannt[0]) or 'sonstige')
+                if portal_art(unbekannt[0]) in ('workday', 'successfactors'):
+                    result['diagnose'] = 'anbieter_' + portal_art(unbekannt[0])
             elif verboten:
                 result['status_grund'] = 'robots.txt verbietet Abruf'
             elif abgelehnt:  # Q288: 403 auf den ehrlichen User-Agent gilt wie ein Verbot
                 result['status_grund'] = 'lehnt Abruf ab (403)'
             elif not erreicht:
                 result['status_grund'] = 'Website nicht erreichbar'
+                result['diagnose'] = 'nicht_erreichbar'
+            if verboten or abgelehnt:
+                result.pop('diagnose', None)
             return result
         k = next(iter(kandidaten.values()))
         result.update(k)
+        result.pop('diagnose', None)
     except http.VerbotenDurchRobots:
         result['status_grund'] = 'robots.txt verbietet Abruf'
+        result.pop('diagnose', None)
     except Exception as exc:
         result['status_grund'] = 'Probe fehlgeschlagen: ' + kurzfehler(exc)
     return result
@@ -417,6 +478,7 @@ def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
         relevant = relevant or (bool(stellen) and len(antwort) > len(stellen))
         result.update(status='aktiv' if relevant else 'keine_stellen_de', aktiv='ja' if relevant else 'nein',
                       status_grund='' if relevant else 'keine passenden Stellen in DE/remote')
+        result.pop('diagnose', None)
     except http.VerbotenDurchRobots:
         result['status_grund'] = 'robots.txt verbietet Abruf'
     except Exception as exc:
@@ -593,7 +655,18 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
                 privat.append((f['name'], 'Speichern fehlgeschlagen'))
             elif ergebnis.get('status') != 'aktiv':
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
+            _diagnose_speichern(ergebnis)
     return privat
+
+
+def _diagnose_speichern(firma):
+    from scraper import db
+    if not db.herkunft_da():
+        return
+    if firma.get('status') == 'aktiv':
+        db.loesche_diagnose(firma['name'])
+    elif firma.get('diagnose'):
+        db.setze_diagnose(firma['name'], firma['diagnose'])
 
 
 def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_alle=False):  # 285 min, vor dem 300-min-Limit
@@ -635,6 +708,8 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
             f = dict(f, careers_url='')  # Eine alte Karriereseite darf die ausdrücklich korrigierte Website nicht verdrängen.
         ats_korrektur = {feld: korrektur[feld] for feld in ('ats_typ', 'ats_id') if feld in korrektur}
         firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
+        if mit_db:
+            _diagnose_speichern(firmen[i])
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')
         schreibe_firmen(d / 'companies.csv', firmen)
         # 429 oder noch keine Website: beim nächsten Lauf gleich wieder (Website kann über Korrekturen nachkommen)
@@ -649,9 +724,9 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))
     def text(s):
         return str(s or '').replace('|', '/').replace('\n', ' ')
-    zeilen = ['# Karriereseite nicht gefunden', '', '| Firma | Website | Bester Rang | Grund |', '|---|---|---|---|']
+    zeilen = ['# Karriereseite nicht gefunden', '', '| Firma | Website | Bester Rang | Grund | Diagnose |', '|---|---|---|---|---|']
     for f in offen:
-        zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'))) + ' |')
+        zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'), f.get('diagnose'))) + ' |')
     statistik = portal_statistik(firmen, raenge)
     zeilen += ['', '## Portal-Arten', '', '| Art | Anzahl Firmen | Bester Rang | Beispiele |', '|---|---|---|---|']
     for art, z in sorted(statistik.items()):

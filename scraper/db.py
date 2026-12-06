@@ -576,6 +576,38 @@ def db_firmen(status=None):
             return result
 
 
+_diagnose = None
+
+
+def diagnose_da():
+    global _diagnose
+    if _diagnose is None:
+        try:
+            _req('GET', 'firmen_diagnose', params={'select': 'name', 'limit': 0})
+            _diagnose = True
+        except DatenbankFehler as e:
+            if e.code not in ('PGRST205', '42P01'):
+                raise
+            _diagnose = False
+    return _diagnose
+
+
+def setze_diagnose(name, code):
+    if diagnose_da():
+        _upsert('firmen_diagnose', [{'name': name, 'diagnose': code, 'geaendert_am': date.today().isoformat()}], 'name')
+
+
+def loesche_diagnose(name):
+    if diagnose_da():
+        _req('DELETE', 'firmen_diagnose', params={'name': 'eq.' + name})
+
+
+def firmen_diagnosen():
+    if not diagnose_da():
+        return {}
+    return {r['name']: r['diagnose'] for r in _alle_zeilen('firmen_diagnose', {'select': 'name,diagnose', 'order': 'name'})}
+
+
 def setze_einrichtung(name, felder):
     erlaubt={'careers_url','ats_typ','ats_id','status','status_grund','aktiv','website','wikidata_id'}
     patch={k:v for k,v in felder.items() if k in erlaubt}
