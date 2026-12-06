@@ -2,8 +2,8 @@
 
 ## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
 
-- **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: offen.**
-- **Q587** Titel-Vergleichsprobe 120b gegen 20b starten (`titel-probe.yml`, verbraucht Groq-Gratis-Kontingent des Tages)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: offen.**
+- **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643861108.
+- **Q587** Titel-Vergleichsprobe 120b gegen 20b starten (`titel-probe.yml`, verbraucht Groq-Gratis-Kontingent des Tages)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643864326.
 
 ## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
 
