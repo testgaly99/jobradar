@@ -4,7 +4,7 @@
 
 **Goal:** Die Bewerbung zeigt Kästen nach Status, Stellendaten bei bekannter Stelle als Text mit ✎, ohne „Portal-Hinweis“ und „Vergleich aktuelles Gehalt“.
 
-**Architecture:** Eine reine Funktion `sichtbareKaesten` entscheidet, welche Kästen `web/app/bewerbung/[id]/inhalt.tsx` rendert; Migration 025 rettet die Inhalte der zwei Spalten in `notizen` und löscht die Spalten.
+**Architecture:** Eine reine Funktion `sichtbareKaesten` entscheidet, welche Kästen `web/app/bewerbung/[id]/inhalt.tsx` rendert; Migration 031 rettet die Inhalte der zwei Spalten in `notizen` und löscht die Spalten.
 
 **Tech Stack:** Next.js 16, Supabase, `node --test`.
 
@@ -56,14 +56,14 @@ ergebnisFelder("absage"), ergebnisFelder("zurueckgezogen"), ergebnisFelder("zusa
 - [ ] Step 2: FAIL → Step 3: `inhalt.tsx` rendert nur Kästen aus `sichtbareKaesten`; Umschalter „Alle Felder zeigen“/„Weniger Felder zeigen“ (Client-Zustand, nicht gespeichert); `stellenkopf.tsx`: bei `stelleAlsText` Titel · Firma, Standort · Präsenzmodell · Gehalt laut Anzeige, Link „Karriereseite ↗“ und ✎, der die bisherigen Eingabefelder des Stelle-Kastens aufklappt; sonst direkt die Eingabefelder. Ergebnis-Kasten zeigt nur `ergebnisFelder(ergebnis)`.
 - [ ] Step 4: `npm test`, `npm run build` grün → Step 5: Commit `Bewerbung: Stellenkopf als Text, Kästen nach Status`.
 
-### Task 3: Zwei Felder streichen (Migration 025)
+### Task 3: Zwei Felder streichen (Migration 031)
 
-**Files:** Create `supabase/migrations/025_felder_streichen.sql`; Modify `web/lib/bewerbung.ts`, `web/lib/export.ts`, `web/lib/schalter.ts`, `web/app/bewerbung/[id]/inhalt.tsx`, `README.md` (Abschnitt Wiederherstellen); Test `web/tests/formular-migration.test.ts`, bestehende Tests anpassen
+**Files:** Create `supabase/migrations/031_felder_streichen.sql`; Modify `web/lib/bewerbung.ts`, `web/lib/export.ts`, `web/lib/schalter.ts`, `web/app/bewerbung/[id]/inhalt.tsx`, `README.md` (Abschnitt Wiederherstellen); Test `web/tests/formular-migration.test.ts`, bestehende Tests anpassen
 - [ ] Step 1: Failing test liest die SQL-Datei: zuerst `update public.applications set notizen = …` mit `concat_ws(E'\n\n', nullif(notizen,''), 'Portal-Hinweis: ' || portal_hinweis)` (nur `where portal_hinweis is not null and portal_hinweis <> ''`), dasselbe für `gehalt_aktuell_vergleich` mit „Vergleich aktuelles Gehalt: “; danach `alter table public.applications drop column if exists portal_hinweis`, `… gehalt_aktuell_vergleich`; alles in einer Transaktion (`begin;` … `commit;`); wiederholbar (zweiter Lauf ändert nichts, weil die Spalten fehlen → Updates in `do $$ … if exists (select 1 from information_schema.columns …) … $$`). Zusätzlich: `grep` über `web/` findet keine der zwei Feldnamen mehr außer in der Migration.
-- [ ] Step 2: FAIL → Step 3: Migration; Felder aus `FELDER`, Export und `schalter.ts` entfernen; README: „Sicherungen vor Migration 025 enthalten `portal_hinweis` und `gehalt_aktuell_vergleich`; vor dem Einspielen die zwei Spalten wieder anlegen oder die Spalten aus der Sicherung entfernen.“ (Review Focus 4).
+- [ ] Step 2: FAIL → Step 3: Migration; Felder aus `FELDER`, Export und `schalter.ts` entfernen; README: „Sicherungen vor Migration 031 enthalten `portal_hinweis` und `gehalt_aktuell_vergleich`; vor dem Einspielen die zwei Spalten wieder anlegen oder die Spalten aus der Sicherung entfernen.“ (Review Focus 4).
 - [ ] Step 4: `npm test` grün → Step 5: Commit `Felder Portal-Hinweis und Vergleich aktuelles Gehalt entfernt (Inhalte in Notizen)`.
 
 ### Task 4: Doku und Halt
 
 - [ ] `docs/STATUS.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md` (🛑); `npm test`, `npm run build`, `npm run pruefe:build` grün; Commit `Bewerbungsformular: Doku`.
-- [ ] 🛑 Halt: Nutzer spielt Migration 025 ein (unumkehrbar: die zwei Spalten werden gelöscht, Inhalte stehen dann in den Notizen). Claude prüft vorher mit dem Nutzer, dass das tägliche Backup der Nacht davor vorhanden ist, danach live: Notizen einer Bewerbung mit altem Portal-Hinweis enthalten den Text; Klicktest gemerkt → beworben → angebot mit Wegwerf-Konto.
+- [ ] 🛑 Halt: Nutzer spielt Migration 031 ein (unumkehrbar: die zwei Spalten werden gelöscht, Inhalte stehen dann in den Notizen). Claude prüft vorher mit dem Nutzer, dass das tägliche Backup der Nacht davor vorhanden ist, danach live: Notizen einer Bewerbung mit altem Portal-Hinweis enthalten den Text; Klicktest gemerkt → beworben → angebot mit Wegwerf-Konto.

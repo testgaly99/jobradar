@@ -29,7 +29,9 @@ export default function FilterClient({ aktion, listeId, textFelder = ["q", "ohne
 
   return (
     <form ref={form} method="get" action={aktion} className="filterform"
-      onChange={(e) => { const t = e.target as unknown as HTMLInputElement; if (t.type !== "search" && !textFelder.includes(t.name)) los(false); }}
+      onChange={(e) => { const t = e.target as unknown as HTMLInputElement; if (t.type !== "search" && t.type !== "number" && !textFelder.includes(t.name)) los(false); }}
+      // Zahlenfelder wirken erst beim Verlassen (sonst eine Navigation je Ziffer); Enter sendet das ganze Formular.
+      onBlur={(e) => { const t = e.target as unknown as HTMLInputElement; if (t.type === "number" && t.value.trim() !== (sp.get(t.name) ?? "")) los(false); }}
       onSubmit={(e) => { e.preventDefault(); los(true); }}>
       {children}
     </form>

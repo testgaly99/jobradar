@@ -64,9 +64,23 @@ try:
             app=ctx.new_page();app.goto(ORIGIN+'/app');app.wait_for_timeout(200)
             with ctx.expect_page() as neu:app.get_by_role('button',name='Bewerben',exact=True).click()
             p=neu.value;p.wait_for_url(ORIGIN+'/karriere')
+            # Q546: kein nativer Dialog mehr; jeder Dialog wäre ein Fehler.
+            dialoge=[]
+            p.on('dialog',lambda d:(dialoge.append(d.message),d.dismiss()))
             expect(app.locator('#antwort')).to_have_text('Erweiterung bestätigt')
+            expect(p.get_by_role('button',name='Jetzt ausfüllen',exact=True)).to_be_visible()
+            expect(p.locator('input[name=firstName]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            p.locator('#jobradar-ausfuellhilfe').evaluate('e=>e.shadowRoot.querySelectorAll("button").forEach(b=>b.click())')
+            p.wait_for_timeout(250)
+            expect(p.locator('input[name=firstName]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            # Q546: ein Knopf, ein echter Klick füllt Text und hängt Dateien an, ohne Dialog.
+            assert p.get_by_role('button',name='Dateien anhängen',exact=True).count()==0
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
             expect(p.locator('input[name=firstName]')).to_have_value('Alex')
             p.wait_for_function("document.querySelector('input[name=resume]').files.length===1")
+            assert dialoge==[]
             assert p.locator('input[name=resume]').evaluate('e=>e.files[0].name')=='CV Probe.pdf'
             assert STAND['meldungen']==[]
             expect(p.locator('input[type=checkbox]')).not_to_be_checked()

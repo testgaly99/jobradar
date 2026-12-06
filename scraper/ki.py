@@ -12,6 +12,9 @@ from . import db
 from .fehler import kurzfehler
 
 GROSS = "openai/gpt-oss-120b"
+KLEIN = "openai/gpt-oss-20b"  # gleiche Modellfamilie: reasoning_effort/Ausgabegrenze in anfrage() gelten per startswith("openai/gpt-oss")
+# Modell der Titel-Vorprüfung (Q574): bleibt GROSS, bis die Vergleichsprobe 20b vs. 120b vorliegt und der Nutzer zustimmt
+TITEL_MODELL = GROSS
 QWEN = "qwen/qwen3.8-27b"
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_ZEICHEN = 12000
@@ -28,9 +31,9 @@ MAX_AUSGABE = {QWEN: 600}  # ohne Denken reichen ~250-400 Tokens; die Grenze zae
 
 
 class Erschoepft(Exception):
-    def __init__(self, modell):
+    def __init__(self, modell, code=None):
         super().__init__(modell)
-        self.modell = modell
+        self.modell, self.code = modell, code  # code „TPD“/„RPD“: welches Tageslimit (kurzfehler gibt es aus)
 
 
 class GroqWeg(Exception):
@@ -44,9 +47,26 @@ class Ungueltig(Exception):
     def __init__(self, text, roh=""):
         super().__init__(text)
         self.roh = roh
+        self.diagnose = ""  # nur Zahlen/Codes (z. B. Abbruchgrund), nie Antworttext; darf ins Log
 
 
+# Version der Anleitung: steigt sie, werden fertige Stellen nachts schrittweise neu ausgewertet (Warteschlange, Gruppe 3).
+# 1 = Zusammenfassung; 2 = dazu die Filterfelder (Phase 5); 3 = Studium „oder Ausbildung“/nur wünschenswert = unklar (Q533/Q535), Führung ohne Standardtext.
+KI_VERSION = 3
+# So viele Bestandsstellen holt Gruppe 3 je Nacht höchstens nach. Eine Auswertung kostet rund 3.400 Tokens (Anleitung
+# ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
+# bleiben ~132.000 für neue Stellen (~39) und die Titel-Vorprüfung; neue Stellen stehen in der Schlange ohnehin vorn.
+NACHHOL_MAX = 20
 SCHLUESSEL = ("aufgaben", "rahmen", "abschluss", "erfahrung", "muss", "benefits", "studium", "taetigkeit", "sprache")
+# Neue Filterfelder: fehlen sie in der Antwort (alte Antworten, qwen-Anleitung), werden sie None.
+NEUE_FELDER = ("fuehrung", "vertrieb", "buerotage", "remote_gebiet", "workation", "variabel", "vermittler",
+               "familienunternehmen", "geschaeftsmodell", "kundenbranche")
+_NEU_ERLAUBT = {"fuehrung": ("ja", "nein"), "vertrieb": ("kein", "etwas", "ueberwiegend"),
+                "remote_gebiet": ("de", "eu", "welt"),
+                "geschaeftsmodell": ("hersteller", "zulieferer", "dienstleister", "beratung", "handel", "software", "finanz")}
+# Nach "## Kategorien" steht die Liste, getrennt durch " · " (Quelle der Wahrheit für Kundenbranchen).
+KATEGORIEN = tuple((Path(__file__).parent.parent / "data" / "kategorien.md").read_text(encoding="utf-8")
+                   .split("## Kategorien")[1].strip().split(" · "))
 MIN_GEKUERZT = 400
 
 # Ueberschriften mit Firmenwerbung oder Rechtstext. Ganze Ueberschrift (fullmatch, klein, ohne Satzzeichen am Ende),
@@ -108,10 +128,31 @@ def streiche(erg: dict) -> dict:
     return erg
 
 
+def _neue_felder(roh):
+    erg = {k: roh.get(k) for k in NEUE_FELDER}
+    for name, erlaubt in _NEU_ERLAUBT.items():
+        if erg[name] is not None and erg[name] not in erlaubt:
+            werte = ", ".join(f'"{w}"' for w in erlaubt)
+            raise Ungueltig(f"{name} ist {json.dumps(erg[name], ensure_ascii=False)}, erlaubt sind: {werte} oder null.")
+    b = erg["buerotage"]
+    if b is not None and not (type(b) is int and 0 <= b <= 5):
+        raise Ungueltig("buerotage muss eine ganze Zahl von 0 bis 5 oder null sein.")
+    for name in ("workation", "variabel", "familienunternehmen"):
+        if erg[name] not in (None, True):
+            raise Ungueltig(f"{name} ist true oder null.")
+    if erg["vermittler"] not in (None, True, False):
+        raise Ungueltig("vermittler ist true oder false.")
+    k = erg["kundenbranche"]
+    if k is not None:
+        if not isinstance(k, list) or len(k) > 3 or not all(x in KATEGORIEN for x in k):
+            raise Ungueltig("kundenbranche muss eine Liste mit höchstens 3 Einträgen aus der Kategorienliste sein.")
+    return erg
+
+
 def pruefe(roh: dict) -> dict:
     if not isinstance(roh, dict):
         raise Ungueltig("Die Antwort muss ein JSON-Objekt sein.")
-    fehlt, zuviel = [k for k in SCHLUESSEL if k not in roh], [k for k in roh if k not in SCHLUESSEL]
+    fehlt, zuviel = [k for k in SCHLUESSEL if k not in roh], [k for k in roh if k not in SCHLUESSEL + NEUE_FELDER]
     if fehlt or zuviel:
         raise Ungueltig(f"Falsche Schlüssel (fehlend: {', '.join(fehlt) or '-'}; überzählig: {', '.join(zuviel) or '-'}).")
     erg = {"aufgaben": _liste(roh, "aufgaben", 3, 5), "rahmen": _liste(roh, "rahmen", 0, 4),
@@ -123,12 +164,12 @@ def pruefe(roh: dict) -> dict:
             werte = ", ".join(f'"{w}"' for w in erlaubt)
             raise Ungueltig(f"{name} ist {json.dumps(roh[name], ensure_ascii=False)}, erlaubt sind: {werte}.")
         erg[name] = roh[name]
-    return streiche(erg)
+    return streiche({**erg, **_neue_felder(roh)})
 
 
-def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS):
+def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS, info=None):
     """Schickt den Text (oder eine fertige Nachrichtenliste ohne System-Prompt) an Groq
-    und gibt (rohe Antwort, Modellname laut Groq) zurueck."""
+    und gibt (rohe Antwort, Modellname laut Groq) zurueck. `info` (dict) bekommt den Abbruchgrund als "finish"."""
     if modell not in prompts:
         raise ValueError(f"Kein System-Prompt für Modell {modell!r} (bekannt: {', '.join(prompts)})")
     db._lade_env()
@@ -152,7 +193,8 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
             continue
         if r.status_code == 429:
             if re.search(r"per day|\b[TR]PD\b", r.text, re.I):  # nur das Tageslimit beendet die Auswertung; Minutenlimits sind voruebergehend
-                raise Erschoepft(modell)
+                grenze = re.search(r"\b([TR]PD)\b", r.text)
+                raise Erschoepft(modell, grenze and grenze.group(1))
             try:
                 warte = float(r.headers.get("retry-after", 10))
             except ValueError:
@@ -176,6 +218,8 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
                 return fehler["failed_generation"], modell
             raise GroqWeg(f"HTTP {r.status_code} {fehler.get('code', '')}".strip(), r.status_code, fehler.get("code"))
         j = r.json()
+        if info is not None:
+            info["finish"] = j["choices"][0].get("finish_reason")
         return j["choices"][0]["message"]["content"] or "", j.get("model", modell)
     raise GroqWeg("HTTP 429 (Minutenlimit)", 429)  # nie den Rohtext: er enthaelt die Organisations-ID
 
@@ -226,17 +270,23 @@ def firma_titel(text, modell=GROSS, post=requests.post, schlaf=time.sleep):
     return (j["firma"] or "").strip() or None, (j["titel"] or "").strip() or None
 
 
-def titel_buendel(eintraege, modell=GROSS, post=requests.post, schlaf=time.sleep):
+def titel_buendel(eintraege, modell=None, post=requests.post, schlaf=time.sleep):
     """[(titel, firma)] -> ['ja'|'nein'|'unklar'] in derselben Reihenfolge, eine Groq-Anfrage. Passt die Antwort nicht
     Nummer für Nummer, ist das ganze Bündel ungültig (nichts teilweise übernehmen)."""
-    text = "\n".join(f"{i}. {' '.join(t.split())} | {' '.join(f.split())}" for i, (t, f) in enumerate(eintraege, 1))
+    text = "\n".join(f"{i}. {' '.join(t.split())[:200]} | {' '.join(f.split())[:200]}" for i, (t, f) in enumerate(eintraege, 1))
     if len(text) > MAX_ZEICHEN:
         raise ValueError("Titel-Bündel zu groß")  # anfrage() würde still kürzen und Nummern verlieren
-    roh = anfrage(text, modell, post, schlaf, prompts={GROSS: PROMPT_TITEL})[0]
+    modell = modell or TITEL_MODELL
+    info = {}
+    roh = anfrage(text, modell, post, schlaf, prompts={modell: PROMPT_TITEL}, info=info)[0]
+    # finish_reason "length" = Ausgabegrenze erreicht (Antwort abgeschnitten); nur bekannte Codes ins Log
+    grund = info.get("finish") if info.get("finish") in ("stop", "length", "content_filter", "tool_calls") else "?"
     try:
         j = json.loads(roh)
     except (ValueError, TypeError) as e:
-        raise Ungueltig("Die Antwort ist kein gültiges JSON.", roh) from e
+        u = Ungueltig("Die Antwort ist kein gültiges JSON.", roh)
+        u.diagnose = f"finish_reason={grund}, Antwort {len(roh)} Zeichen"
+        raise u from e
     nummern = [str(i) for i in range(1, len(eintraege) + 1)]
     if not isinstance(j, dict) or set(j) != set(nummern):
         raise Ungueltig("Die Nummern passen nicht zum Bündel.", roh)
@@ -254,35 +304,49 @@ _MUENCHEN = re.compile(
     r"|Puchheim|Höhenkirchen-Siegertsbrunn|Weßling|Oberpfaffenhofen)\b", re.I)
 
 
+def _region(z):
+    """München/Umland oder Remote: dieselbe Regel für Reihenfolge der Warteschlange und Bericht „wartend_region“."""
+    return bool(z.get("remote") or _MUENCHEN.search(z.get("ort") or ""))
+
+
 def _buendel(zeilen, groesse):
-    """Bündel zu höchstens `groesse` Titeln, die zusammen unter MAX_ZEICHEN bleiben."""
-    teil, laenge = [], 0
+    """Eine Firma je Bündel: fremde Titel dürfen keine andere Firma beeinflussen."""
+    firmen = {}
     for z in zeilen:
-        n = len(z.get("titel") or "") + len(z.get("unternehmen") or "") + 10
-        if teil and (len(teil) == groesse or laenge + n > MAX_ZEICHEN):
+        firmen.setdefault(z.get('unternehmen') or '', []).append(z)
+    for firma in firmen.values():
+        teil, laenge = [], 0
+        for z in firma:
+            n = min(len(z.get("titel") or ""), 200) + min(len(z.get("unternehmen") or ""), 200) + 10
+            if teil and (len(teil) == groesse or laenge + n > MAX_ZEICHEN):
+                yield teil
+                teil, laenge = [], 0
+            teil.append(z)
+            laenge += n
+        if teil:
             yield teil
-            teil, laenge = [], 0
-        teil.append(z)
-        laenge += n
-    if teil:
-        yield teil
 
 
-def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
+def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
-    blendet aus, Whitelist bleibt), alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
+    blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
+    1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es). Jede Anfrage enthält nur Titel derselben Firma;
+    ein manipulierter Titel trifft so nur die eigene Firma (Q547: keine 80-%-Sperre, sonst blieben bei Massen-Arbeitgebern korrekte „nein“ aus); höchstens 30 Anfragen bleiben die Kostenobergrenze, bei kleinen Firmen werden weniger als 1500 Titel geprüft.
+    Alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
+    frage = frage or (lambda e: titel_buendel(e, modell=TITEL_MODELL))
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
         if nr >= max_buendel:
             break
         try:
-            werte = frage([(z.get("titel") or "", z.get("unternehmen") or "") for z in teil])
+            werte = frage([((z.get("titel") or "")[:200], (z.get("unternehmen") or "")[:200]) for z in teil])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
             break
         except (Ungueltig, ValueError) as e:
-            print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}), als unklar vermerkt.")
+            print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}"
+                  f"{'; ' + e.diagnose if getattr(e, 'diagnose', '') else ''}), als unklar vermerkt.")
             werte = ["unklar"] * len(teil)
         nein = [z["id"] for z, w in zip(teil, werte) if w == "nein"]
         db.speichere_titel(nein, nein=True)
@@ -292,25 +356,33 @@ def titel_vorpruefung(frage=titel_buendel, groesse=100, max_buendel=15):
     return erg
 
 
-def warteschlange(zeilen, heute):
-    """[(id, gruppe)] aller Stellen ohne aktuelle Auswertung. Gruppe 1: neu (letzte 2 Tage) oder Text geaendert,
-    Gruppe 2: uebriger Rueckstand. Je Gruppe neueste zuerst, dann id."""
+def warteschlange(zeilen, heute, gemerkt=frozenset()):
+    """[(id, gruppe)] aller Stellen, die ausgewertet werden sollen. Gruppe 1: neu (letzte 2 Tage) oder Text geaendert,
+    Gruppe 2: uebriger Rueckstand, je Gruppe neueste zuerst, dann id. Gruppe 3: Auswertung aktuell, aber mit aelterer
+    Anleitung (`ki_version` fehlt/None = 1; ohne den Schluessel gibt es keine Gruppe 3), gemerkte zuerst, hoechstens
+    NACHHOL_MAX. Gruppe 3 steht immer hinter 1 und 2, auch fuer Muenchen/Remote."""
     grenze = (date.fromisoformat(heute) - timedelta(days=2)).isoformat()
     offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]  # gleicher Hash = fertig, auch bei ki_modell "fehler"
     gruppe = {z["id"]: 1 if (z["erstmals_gesehen"] or "") >= grenze or z["ki_hash"] is not None else 2 for z in offen}
+    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
+    gruppe.update({z["id"]: 3 for z in alt})
+    offen += alt
     offen.sort(key=lambda z: z["id"])
     offen.sort(key=lambda z: z["erstmals_gesehen"] or "", reverse=True)  # stabil: id-Reihenfolge bleibt
     offen.sort(key=lambda z: gruppe[z["id"]])
-    offen.sort(key=lambda z: not (z.get("remote") or _MUENCHEN.search(z.get("ort") or "")))
-    return [(z["id"], gruppe[z["id"]]) for z in offen]
+    # Gruppe 3 hinten; darin gemerkte vor München/Remote, sonst schneidet NACHHOL_MAX gemerkte ab (Q122)
+    offen.sort(key=lambda z: (gruppe[z["id"]] == 3, gruppe[z["id"]] == 3 and z["id"] not in gemerkt,
+                              not _region(z)))
+    schlange = [(z["id"], gruppe[z["id"]]) for z in offen]
+    return [e for e in schlange if e[1] < 3] + [e for e in schlange if e[1] == 3][:NACHHOL_MAX]
 
 
-def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic):
+def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt=frozenset()):
     """Wertet die Warteschlange mit dem grossen Modell aus, bis sie leer ist, das Tageskontingent erschoepft ist,
     Groq ausfaellt oder frist_s um ist. Eine einzelne Stelle kippt nie den Lauf."""
     start, zeilen = uhr(), db.ki_kandidaten()
-    hashes, schlange = {z["id"]: z["text_hash"] for z in zeilen}, warteschlange(zeilen, heute)
-    erg = {"ausgewertet": 0, "fehler": 0}
+    hashes, schlange = {z["id"]: z["text_hash"] for z in zeilen}, warteschlange(zeilen, heute, gemerkt)
+    erg, fertig, nach_id = {"ausgewertet": 0, "fehler": 0}, set(), {z["id"]: z for z in zeilen}
     for job_id, _ in schlange:
         if uhr() - start > frist_s:
             print("Hinweis: KI-Frist abgelaufen, Rest folgt beim nächsten Lauf.")
@@ -322,17 +394,21 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic):
             try:
                 ergebnis = frage(kuerze_fuer_ki(abschnitte, text), GROSS)
             except Ungueltig:
-                db.speichere_ki(job_id, None, "fehler", hashes[job_id])
+                db.speichere_ki(job_id, None, "fehler", hashes[job_id], KI_VERSION)
                 erg["fehler"] += 1
+                fertig.add(job_id)
                 continue
-            db.speichere_ki(job_id, ergebnis, GROSS, hashes[job_id])
+            db.speichere_ki(job_id, ergebnis, GROSS, hashes[job_id], KI_VERSION)
             erg["ausgewertet"] += 1
+            fertig.add(job_id)
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
             break
         except Exception as e:  # nur diese Stelle auslassen; sie bleibt in der Warteschlange
             print(f"Hinweis: KI-Auswertung fehlgeschlagen: {kurzfehler(e)}")
     erg["wartend"] = len(schlange) - erg["ausgewertet"] - erg["fehler"]
+    # Region-Anteil nur der Gruppen 1+2 (Gruppe 3 ist Nachholen, keine neue Stelle)
+    erg["wartend_region"] = sum(1 for i, g in schlange if g < 3 and i not in fertig and _region(nach_id[i]))
     return erg
 
 

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RANKING_KATEGORIEN, filterZuUrl, leseFilter, type Filter, type Richtung } from "./filter.ts";
 import { ladeRankingZuordnungen, rankingFilter, rankingWerte, rankingStufenText, vergleicheRanking, type RankingZuordnung } from "./rankings.ts";
-import { stellenFilter } from "./stellen.ts";
+import { stellenFilter, type AbfrageOpt } from "./stellen.ts";
 import { passungVerfuegbar } from "./passung.ts";
+import { pendelFehlt } from './pendel-daten.ts';
 
 // Kategorie -> Listen in fester Reihenfolge. Die Kategorie ist nur Ordnungshilfe; unbekannte Listen folgen danach nach Name.
 export const LISTEN_REIHENFOLGE: Record<string, string[]> = { "Börsennotiert": ["dax", "mdax", "sdax", "tecdax"] };
@@ -52,7 +53,7 @@ export function gruppiere(
 
 const FEHLER = "Die Listenansicht konnte nicht geladen werden.";
 
-export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false): Promise<{ bloecke: ListeBlock[]; fehler: string | null }> {
+export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt): Promise<{ bloecke: ListeBlock[]; fehler: string | null; quelle?: { code?: string | null; message?: string | null } }> {
   // Gleiche Filter wie die Stellenliste (stellenFilter), nur Spalte unternehmen, alle Seiten. Sortierung "passung" würde die View brauchen.
   const stellenJeFirma = new Map<string, number>();
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
@@ -60,9 +61,9 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
   for (let von = 0; ; von += SEITE) {
     // Tabellenweg: Größe und Logo kommen aus companies mit; der RPC-Weg liefert kein Logo (siehe firmaDaten).
-    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" })
+    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" }, opt)
       .order("id").range(von, von + SEITE - 1);
-    if (error) return { bloecke: [], fehler: FEHLER };
+    if (error) return { bloecke: [], fehler: FEHLER, quelle: error }; // Fehlercode für den Rückfall ohne Migration 033
     const teil = (data ?? []) as unknown as { unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];
     for (const j of teil) {
       stellenJeFirma.set(j.unternehmen, (stellenJeFirma.get(j.unternehmen) ?? 0) + 1);
@@ -98,20 +99,30 @@ const MAX_FIRMA_STELLEN = 100;
 
 // Stellen einer Firma unter den aktuellen Filtern (query = Adressteil nach "?"); nur fuer Angemeldete. Nach Passung, sonst neueste zuerst.
 // Liest dieselben Spalten wie die Stellenliste, damit die Karten gleich aussehen (Q493).
-export async function firmenStellenMit<J extends { id: string } = { id: string; titel: string; ort: string | null }>(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown):
-  Promise<{ stellen: J[]; f: Filter; alle?: string } | { fehler: string }> {
+export async function firmenStellenMit<J extends { id: string } = { id: string; titel: string; ort: string | null }>(sb: SupabaseClient, nutzer: { admin: boolean } | null, firma: unknown, query: unknown, opt?: AbfrageOpt):
+  Promise<{ stellen: J[]; f: Filter; alle?: string; pendel?: boolean; hinweis?: string } | { fehler: string }> {
   if (!nutzer) return { fehler: "Bitte anmelden." };
   if (typeof firma !== "string" || !firma || firma.length > 200 || typeof query !== "string" || query.length > 4000) return { fehler: "Ungültige Anfrage." };
   const u = new URLSearchParams(query);
   const params: Record<string, string[]> = {};
   for (const k of new Set(u.keys())) params[k] = u.getAll(k);
   const f = rankingFilter(leseFilter(params), true);
+  if (!opt?.pendel) { f.pendel_max = null; f.pendel_bekannt = false; }
   f.sort = (await passungVerfuegbar(sb, nutzer)) ? "passung" : "neu"; f.richtung = "ab";
-  const q = stellenFilter(sb, f).eq("unternehmen", firma);
-  const { data, error } = await (f.sort === "passung" ? q.order("passung_sortwert", { ascending: true, nullsFirst: false }) : q)
-    .order("erstmals_gesehen", { ascending: false }).order("id").limit(MAX_FIRMA_STELLEN + 1); // eine mehr: zeigt, ob es weitere gibt
+  const laden = (o?: AbfrageOpt) => {
+    const q = stellenFilter(sb, f, undefined, o).eq('unternehmen', firma);
+    return (f.sort === 'passung' ? q.order('passung_sortwert', { ascending: true, nullsFirst: false }) : q)
+      .order('erstmals_gesehen', { ascending: false }).order('id').limit(MAX_FIRMA_STELLEN + 1); // eine mehr: zeigt, ob es weitere gibt
+  };
+  let { data, error } = await laden(opt);
+  let hinweis: string | undefined;
+  if (opt?.pendel && (f.pendel_max !== null || f.pendel_bekannt) && pendelFehlt(error?.code)) {
+    f.pendel_max = null; f.pendel_bekannt = false;
+    ({ data, error } = await laden({ ...opt, pendel: false }));
+    hinweis = 'Der Pendelfilter ist erst nach vollständiger Migration 036 verfügbar. Die Auswahl wird ohne Pendelfilter angezeigt.';
+  }
   if (error) return { fehler: "Stellen konnten nicht geladen werden." };
   const zeilen = (data ?? []) as unknown as J[];
   const stellen = zeilen.slice(0, MAX_FIRMA_STELLEN);
-  return zeilen.length > MAX_FIRMA_STELLEN ? { stellen, f, alle: filterZuUrl({ ...f, firma: [firma], seite: 1 }) } : { stellen, f };
+  return { stellen, f, ...(zeilen.length > MAX_FIRMA_STELLEN ? { alle: filterZuUrl({ ...f, firma: [firma], seite: 1 }) } : {}), ...(hinweis ? { hinweis, pendel: false } : {}) };
 }

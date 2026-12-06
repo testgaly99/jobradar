@@ -175,3 +175,17 @@ test("ladeListenAnsicht: Fehler auf Seite 2 → fehler gesetzt, keine Blöcke", 
   assert.ok(r.fehler);
   assert.deepEqual(r.bloecke, []);
 });
+
+test("firmenStellen mit Nutzerfiltern: Mindestgehalt, Sperrliste und Dubletten gelten auch in der aufgeklappten Firma", async () => {
+  const opt = { angemeldet: true, sperrliste: ["Boese AG"], synonyme: [] };
+  const { sb, calls } = attrappe({ data: [], error: null });
+  const r = await firmenStellenMit(sb, { admin: false }, "SAP", "gehalt_min=70000", opt);
+  assert.ok("stellen" in r);
+  assert.ok(calls.some(([n, a]) => n === "is" && a[0] === "dublette_von"));
+  assert.ok(calls.some(([n, a]) => n === "or" && String(a[0]).includes("f_gehalt_max.gte.70000")));
+  assert.ok(calls.some(([n, a]) => n === "not" && a[0] === "unternehmen" && String(a[2]).includes("Boese AG")));
+  // Ohne opt (Gast bzw. ohne 033) bleibt es bei der alten Abfrage
+  const alt = attrappe({ data: [], error: null });
+  await firmenStellenMit(alt.sb, { admin: false }, "SAP", "gehalt_min=70000");
+  assert.ok(!alt.calls.some(([n, a]) => n === "is" && a[0] === "dublette_von"));
+});

@@ -12,9 +12,13 @@ import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
 import { STATUS, STATUS_LABEL } from "@/lib/bewerbung";
 import { FELDER, FELD_TITEL, waehleFelder } from "@/lib/steckbrief";
 import { STUFEN, sprachenZeigen } from "@/lib/sprachniveau";
-import { begriffHinzufuegen, spracheSpeichern, felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
+import { begriffHinzufuegen, spracheSpeichern, erinnerungSpeichern,felderSpeichern, begriffEntfernen, kontoLoeschen, zusatzfirmaHinzufuegen, zusatzfirmaEntfernen, stichwortHinzufuegen, stichwortEntfernen } from "./actions";
 import { wunschfirmaUmschalten } from '../stellen/actions';
+import { firmaEntsperren, synonymgruppeLoeschen, synonymgruppeSpeichern, sucheLoeschen, sucheUmbenennen, abschlussSetzen } from "./actions";
+import { neueSpaltenFehlen } from "@/lib/stellendaten";
 import { ZUSATZFIRMA_HINWEIS } from '@/lib/zusatzfirma';
+import { ladePendelStand, OHNE_PENDEL } from '@/lib/pendel-daten';
+import Pendeln from './pendeln';
 
 export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string;hinweis?:string }> }) {
   const { fehler,hinweis } = await searchParams;
@@ -25,6 +29,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const n = await aktuellerNutzer();
   const verboten = selbstLoeschenErlaubt({ istAdmin: !!n?.admin, adminEnv: process.env.ADMIN_EMAIL });
   const sb = await createClient();
+  const pendel = n ? await ladePendelStand(sb) : null;
   const wunsch=n?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',n.id).order('unternehmen'):{data:[],error:null};
   const stichwoerter=n?await sb.from('abgleich_stichwoerter').select('id,begriff').eq('owner_id',n.id).order('begriff'):{data:[],error:null};
   const eigene= n ? await sb.from('firmen_sichtbar').select('unternehmen,companies(ats_typ)').eq('owner_id',n.id).order('unternehmen') : {data:[],error:null};
@@ -40,6 +45,14 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const gewaehlt = waehleFelder(fz.error ? null : fz.data?.felder);
   const se = await sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle();
   const seFehlt = !!se.error && ["42P01", "PGRST205"].includes(se.error.code);
+  const er = await sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle();
+  const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
+  // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
+  const [kSperr, kSyn, kSuch, kAbs] = n
+    ? await Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()])
+    : [null, null, null, null];
+  const nfFehlt = !!kSperr?.error && neueSpaltenFehlen(kSperr.error.code);
+  const nfGeht = !!n && !kSperr?.error && !kSyn?.error && !kSuch?.error && !kAbs?.error;
   // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).
   let ki: { stand: ReturnType<typeof kiStand>; weg: { id: string; unternehmen: string | null; titel: string | null; url: string | null }[]; wegAnzahl: number } | "fehler" | null = null;
   if (n?.admin) {
@@ -71,6 +84,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       <h1>Konto</h1>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {hinweis&&<p className="meldung" role="status">{hinweis}</p>}
+      {pendel && (pendel.verfuegbar && !pendel.fehler ? <Pendeln start={pendel.start} /> : <section className="abschnitt"><h2>Pendeln</h2><p>{pendel.fehler ? 'Pendeln konnte gerade nicht geladen werden.' : OHNE_PENDEL}</p></section>)}
       {n&&<section className="abschnitt"><h2>Wunscharbeitgeber</h2>
         {wunsch.error?<p>Wunscharbeitgeber sind nach Migration 017 verfügbar.</p>:<ul>{(wunsch.data??[]).map(f=><li key={f.unternehmen}>{f.unternehmen}<form action={wunschfirmaUmschalten}><input type="hidden" name="firma" value={f.unternehmen}/><input type="hidden" name="wert" value="aus"/><button className="knopf knopf-leise">Entfernen</button></form></li>)}</ul>}
         <p className="gedaempft klein">Den Stern setzt du auf der Stellenseite im Abschnitt über die Firma.</p>
@@ -94,6 +108,74 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         </form>
         <p className="gedaempft klein">Unterstützt werden Greenhouse, Ashby, Personio und Recruitee. Bis zu 50 eigene Firmen; für Admin-Konten gilt kein Limit.</p>
       </section>}
+      {n && !nfGeht && (
+        <section className="abschnitt">
+          <h2>Gesperrte Firmen, Synonyme, Suchen</h2>
+          <p className="gedaempft">{nfFehlt ? "Gesperrte Firmen, Synonymgruppen, gespeicherte Suchen und „Mein Abschluss“ gehen erst nach Migration 033." : "Diese Einstellungen konnten gerade nicht geladen werden."}</p>
+        </section>
+      )}
+      {nfGeht && (
+        <>
+          <section className="abschnitt">
+            <h2>Gesperrte Firmen</h2>
+            {kSperr?.data?.length ? (
+              <ul className="nutzerliste">{kSperr.data.map((s: { unternehmen: string }) => (
+                <li key={s.unternehmen}>{s.unternehmen}
+                  <form action={firmaEntsperren.bind(null, s.unternehmen)}><button className="knopf knopf-leise knopf-schmal" type="submit">Wieder zeigen</button></form>
+                </li>
+              ))}</ul>
+            ) : <p className="gedaempft">Keine Firma gesperrt. In der Stellenliste sperrst du eine Firma im „…“-Menü einer Stelle.</p>}
+            <p className="gedaempft klein">Bis zu 200 Firmen. Gesperrte Firmen fehlen in Liste und Trefferzahlen.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Synonymgruppen</h2>
+            <p>Wer nach einem Begriff sucht, findet auch die anderen der Gruppe (z. B. „Controller, Finance Analyst“).</p>
+            <ul className="nutzerliste">{(kSyn?.data ?? []).map((g: { id: number; begriffe: string[] }) => (
+              <li key={g.id}>
+                <form action={async (fd: FormData) => { "use server"; await synonymgruppeSpeichern(String(g.id), String(fd.get("begriffe") ?? "")); }}>
+                  <input aria-label="Begriffe der Gruppe" name="begriffe" defaultValue={g.begriffe.join(", ")} required maxLength={700} />
+                  <button className="knopf knopf-rand knopf-schmal" type="submit">Speichern</button>
+                </form>
+                <form action={synonymgruppeLoeschen.bind(null, String(g.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+              </li>
+            ))}</ul>
+            <form className="formular" action={async (fd: FormData) => { "use server"; await synonymgruppeSpeichern(null, String(fd.get("begriffe") ?? "")); }}>
+              <label>Neue Gruppe (2 bis 10 Begriffe, durch Komma getrennt)<input name="begriffe" required maxLength={700} placeholder="z. B. Controller, Finance Analyst" /></label>
+              <SendeKnopf text="Gruppe hinzufügen" klasse="knopf knopf-rand knopf-schmal" />
+            </form>
+            <p className="gedaempft klein">Bis zu 50 Gruppen. Gilt für das Stichwort in der Stellenliste.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Meine Suchen</h2>
+            {kSuch?.data?.length ? (
+              <ul className="nutzerliste">{kSuch.data.map((x: { id: number; name: string; adresse: string }) => (
+                <li key={x.id}>
+                  <a href={x.adresse}>{x.name}</a>
+                  <form action={async (fd: FormData) => { "use server"; await sucheUmbenennen(String(x.id), String(fd.get("name") ?? "")); }}>
+                    <input aria-label={"Neuer Name für " + x.name} name="name" defaultValue={x.name} required maxLength={60} />
+                    <button className="knopf knopf-rand knopf-schmal" type="submit">Umbenennen</button>
+                  </form>
+                  <form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+                </li>
+              ))}</ul>
+            ) : <p className="gedaempft">Noch keine Suche gespeichert. In der Stellenliste speicherst du die aktuellen Filter mit „Suche speichern“.</p>}
+            <p className="gedaempft klein">Bis zu 30 Suchen.</p>
+          </section>
+          <section className="abschnitt">
+            <h2>Mein Abschluss</h2>
+            <form className="formular" action={async (fd: FormData) => { "use server"; await abschlussSetzen(String(fd.get("abschluss") ?? "") || null); }}>
+              <label>Mein höchster Abschluss (Filter in der Stellenliste)
+                <select name="abschluss" defaultValue={kAbs?.data?.abschluss ? String(kAbs.data.abschluss) : ""}>
+                  <option value="">Kein Filter</option>
+                  {["Ausbildung", "Bachelor", "Master", "Promotion"].map((t, i) => <option key={t} value={String(i + 1)}>{t}</option>)}
+                </select>
+              </label>
+              <p className="gedaempft klein">Zeigt Stellen, deren niedrigste akzeptierte Alternative höchstens diesem Abschluss entspricht, dazu Stellen ohne Angabe. In der Stellenliste lässt sich die Wahl jederzeit ändern.</p>
+              <SendeKnopf text="Speichern" klasse="knopf knopf-rand knopf-schmal" />
+            </form>
+          </section>
+        </>
+      )}
       {z && (
         <dl className="angaben">
           {z.name && <><dt>Name</dt><dd>{z.name}</dd></>}
@@ -166,6 +248,23 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
           </form>
         )}
       </section>
+      <section className="abschnitt">
+        <h2>Erinnerungen</h2>
+        {er.error && !erFehlt ? <p className="gedaempft">Die Einstellung konnte gerade nicht geladen werden.</p> : (
+          <form action={erinnerungSpeichern} className="formular">
+            <label className="option">
+              <input type="checkbox" name="nachfass_an" defaultChecked={er.data?.nachfass_an ?? true} />
+              <span>Ans Nachfassen erinnern, wenn auf eine Bewerbung keine Antwort kam</span>
+            </label>
+            <label>Nach wie vielen Tagen (7 bis 90)
+              <input type="number" name="nachfass_tage" min={7} max={90} required defaultValue={er.data?.nachfass_tage ?? 30} />
+            </label>
+            <p className="gedaempft klein">Die Erinnerung erscheint in „Meine Bewerbungen“ unter „Diese Woche fällig“, bis du sie als erledigt markierst. Antwortfristen bei Angeboten werden immer 2 Tage vorher angezeigt.</p>
+            {erFehlt && <p className="gedaempft klein">Geht erst nach Migration 032.</p>}
+            <SendeKnopf text="Speichern" klasse="knopf knopf-rand knopf-schmal" />
+          </form>
+        )}
+      </section>
       {ki && (
         <section className="abschnitt">
           <h2>KI-Auswertung</h2>
@@ -219,6 +318,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <p>Wir empfehlen dir, deine Bewerbungen vorher zu exportieren. Nach dem Löschen sind sie nicht wiederherstellbar.</p>
         <p className="knopfreihe"><a className="knopf knopf-rand knopf-schmal" href="/export">Als Excel-Tabelle herunterladen</a> <a className="knopf knopf-rand knopf-schmal" href="/export/cv">CV-Daten exportieren</a></p>
         <p><a className="knopf knopf-rand knopf-schmal" href="/export/bewerben">Profilwerte und Konto-Merker exportieren</a></p>
+        {nfGeht && <p><a className="knopf knopf-rand knopf-schmal" href="/export/filter">Gesperrte Firmen, Synonyme und Suchen exportieren</a></p>}
         {verboten ? (
           <p className="klein gedaempft">{verboten}{n?.admin && " Es endet erst, wenn die Website und die Datenbank entfernt werden."}</p>
         ) : (
@@ -232,6 +332,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
               <li>Verlauf</li>
               <li>Dokumente samt Dateien</li>
               <li>Wichtige Begriffe</li>
+              <li>Filter-Einstellungen (gesperrte Firmen, Synonymgruppen, gespeicherte Suchen, Mein Abschluss)</li>
             </ul>
             <form action={kontoLoeschen} className="formular">
               <label>Tippe LÖSCHEN ein

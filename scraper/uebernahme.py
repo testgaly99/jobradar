@@ -5,13 +5,43 @@ für den Nutzer offen. Falsche Tochterfirmen erkennt das nicht: dafür die wöch
 """
 import csv
 import io
+import ipaddress
+import re
 import subprocess
 import sys
 from urllib.parse import urlsplit
 
-from scraper.http import ist_portal
+from scraper.http import _adresse, ist_portal
 
 ERLAUBT = {'data/companies.csv', 'data/einrichtung_stand.json', 'data/karriereseite_nicht_gefunden.md'}
+
+
+def _oeffentliche_adresse(url):
+    # Ohne DNS-Abruf: die tatsächliche öffentliche Ziel-IP wird beim HTTP-Zugang geprüft.
+    try:
+        norm, _ = _adresse(url)
+        teile = urlsplit(norm)
+        if teile.scheme != 'https' or teile.port not in (None, 443) or ist_portal(teile.hostname):
+            return False
+        host = teile.hostname.rstrip('.')
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            return ('.' in host and re.fullmatch(r'[a-z0-9.-]+', host) is not None
+                    and re.fullmatch(r'[a-z][a-z0-9-]*', host.rsplit('.', 1)[1]) is not None
+                    and not host.endswith(('.local', '.localhost', '.internal', '.lan', '.home')))
+        return ip.is_global and not ip.is_reserved and not ip.is_multicast
+    except (ValueError, TypeError, UnicodeError):
+        return False
+
+
+def _ats_erlaubt(firma):
+    typ, kennung = firma.get('ats_typ'), firma.get('ats_id', '')
+    if typ in {'ashby', 'greenhouse', 'personio'}:
+        return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,199}', kennung) is not None
+    if typ == 'recruitee':
+        return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9.-]+', kennung) is not None and _oeffentliche_adresse('https://' + kennung)
+    return typ in {'sitemap', 'liste', 'phenom'} and _oeffentliche_adresse(kennung)
 
 
 def gruende(geaendert, alt, neu):
@@ -29,22 +59,27 @@ def gruende(geaendert, alt, neu):
     for f in neu:
         if f.get('aktiv') != 'ja':
             continue
-        for url in (f.get('careers_url'), f.get('ats_id')):
-            host = urlsplit(url or '').hostname
-            if host and ist_portal(host):
-                g.append(f'Jobportal bei {f["name"]}: {host}')
+        if not _oeffentliche_adresse(f.get('careers_url')) or not _ats_erlaubt(f):
+            g.append('Ungültige oder nicht öffentliche Karriere-/ATS-Adresse')
     return g
 
 
-def _git(*args):
-    return subprocess.run(['git', *args], check=True, capture_output=True, text=True, encoding='utf-8').stdout
+def _git(*args, kandidat='.'):
+    return subprocess.run(['git', *args], cwd=kandidat, check=True, capture_output=True, text=True, encoding='utf-8').stdout
 
 
-def main(basis='origin/main'):
-    geaendert = [z for z in _git('diff', '--name-only', f'{basis}...HEAD').splitlines() if z]
-    alt = list(csv.DictReader(io.StringIO(_git('show', f'{basis}:data/companies.csv'))))
-    with open('data/companies.csv', encoding='utf-8-sig', newline='') as d:
-        neu = list(csv.DictReader(d))
+def main(basis='origin/main', kandidat='.', kopf='HEAD'):
+    geaendert = [z for z in _git('diff', '--name-only', '--no-renames', '-z', basis, kopf, kandidat=kandidat).split('\0') if z]
+    for pfad in geaendert:
+        if pfad not in ERLAUBT:
+            print('Nicht automatisch übernommen: andere Dateien geändert')
+            return 1
+        baum = _git('ls-tree', '-z', kopf, '--', pfad, kandidat=kandidat).removesuffix('\0')
+        if not baum.startswith('100644 blob ') or baum.partition('\t')[2] != pfad:
+            print('Nicht automatisch übernommen: Datendatei fehlt oder ist keine normale Datei')
+            return 1
+    alt = list(csv.DictReader(io.StringIO(_git('show', f'{basis}:data/companies.csv', kandidat=kandidat))))
+    neu = list(csv.DictReader(io.StringIO(_git('show', f'{kopf}:data/companies.csv', kandidat=kandidat).lstrip('\ufeff'))))
     g = gruende(geaendert, alt, neu)
     for grund in g:
         print('Nicht automatisch übernommen:', grund)

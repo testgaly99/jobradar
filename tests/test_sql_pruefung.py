@@ -192,6 +192,11 @@ def test_migration_010_definiert_groesse_rang_vor_ranking_stellen_und_nur_dort()
     assert 'j.deutsch_stufe' in sql_028 and 'passung_sortwert integer' in sql_028 and 'e.passung_sortwert' in sql_028
     assert "else null end" in sql_028 and "grant select (groesse_sort) on public.companies to anon" in sql_028
     assert sql_028.count("create function public.ranking_stellen") == 1
+    # 033 (Phase 5) ergänzt die Filterspalten und behält alles aus 028.
+    sql_033 = (ordner / '033_filter.sql').read_text(encoding='utf-8')
+    assert "'groesse_rang',c.groesse_rang," in sql_033 and "'groesse_sort',c.groesse_sort," in sql_033
+    assert 'j.deutsch_stufe' in sql_033 and 'passung_sortwert integer' in sql_033 and 'e.passung_sortwert' in sql_033
+    assert sql_033.count("create function public.ranking_stellen") == 1
     for datei in ordner.glob("*.sql"):
-        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql"):
+        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql", "033_filter.sql"):
             assert "function public.ranking_stellen" not in datei.read_text(encoding="utf-8"), datei.name

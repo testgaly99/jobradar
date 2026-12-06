@@ -1,21 +1,27 @@
 import {appOrigin,istPortal} from './kern.mjs';
 const PREFIX='helfer:',DAUER=2*60*60*1000,MAX_DATEI=50*1024*1024,STUECK=192*1024;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const domain=(h,d)=>h===d||h.endsWith('.'+d);
+const domain=(h,d)=>{h=h.toLowerCase().replace(/\.$/,'');return h===d||h.endsWith('.'+d);};
 export const ausfuellenGesperrt=h=>istPortal(h)||['myworkdayjobs.com','workday.com','smartrecruiters.com'].some(d=>domain(h.toLowerCase(),d));
 const adapterHost=h=>['boards.greenhouse.io','job-boards.greenhouse.io','boards.eu.greenhouse.io','job-boards.eu.greenhouse.io','jobs.lever.co','jobs.eu.lever.co'].includes(h)||['jobs.personio.de','jobs.personio.com'].some(d=>h.endsWith('.'+d));
 function ziel(wert,origin){
   const u=new URL(wert);
+  u.hostname=u.hostname.replace(/\.$/,'');
   if(u.username||u.password||u.href.length>4096||!(u.protocol==='https:'||(origin==='http://localhost:3002'&&u.origin===origin))||ausfuellenGesperrt(u.hostname))throw Error('Ausfüllhilfe auf dieser Seite nicht freigegeben. Bitte manuell ausfüllen.');
   return u;
+}
+function mandant(u){
+  const p=u.pathname.split('/');
+  if(u.hostname==='join.com'||u.hostname==='www.join.com')return p[1]==='companies'?p[2]||'':'';
+  if(['boards.greenhouse.io','job-boards.greenhouse.io','boards.eu.greenhouse.io','job-boards.eu.greenhouse.io','jobs.lever.co','jobs.eu.lever.co','jobs.ashbyhq.com','apply.workable.com','apply.manatal.com'].includes(u.hostname))return p[1]||'';
+  return null;
 }
 function gleicheSeite(link,adresse,origin){
   try{
     const a=ziel(link,origin),b=ziel(adresse,origin),basis=a.hostname.replace(/^www\./,'');
     // Kein unsicheres Raten anhand der letzten zwei Namensteile (z. B. co.uk oder geteilte Hosting-Domains).
     if(!domain(b.hostname,basis)||a.port!==b.port)return false;
-    if(/^(?:job-boards(?:\.eu)?|boards(?:\.eu)?|jobs)\.(?:greenhouse\.io|lever\.co)$/.test(a.hostname)||a.hostname==='jobs.eu.lever.co')
-      return a.hostname===b.hostname&&a.pathname.split('/')[1]===b.pathname.split('/')[1];
+    if(mandant(a)!==null)return !!mandant(a)&&a.hostname===b.hostname&&mandant(a)===mandant(b);
     return true;
   }catch{return false;}
 }
@@ -94,7 +100,8 @@ export function erstelleHelfer(chrome,{jetzt=Date.now,lade=fetch}={}){
     if(b.origin!==origin||b.bis<=jetzt()||b.bis>jetzt()+DAUER){await geschlossen(id);return null;}
     let tab;try{tab=await chrome.tabs.get(id);}catch{return null;}
     if(!gleicheSeite(b.paket.bewerbung.link,tab.url,origin))return null;
-    if(!gleicheSeite(b.paket.bewerbung.link,sender.url,origin)&&!(sender.frameId>0&&adapterHost(new URL(sender.url).hostname)&&!ausfuellenGesperrt(new URL(sender.url).hostname)))return null;
+    const start=ziel(b.paket.bewerbung.link,origin),frame=ziel(sender.url,origin);
+    if(!gleicheSeite(start.href,frame.href,origin)&&!(sender.frameId>0&&mandant(start)===null&&!adapterHost(start.hostname)&&adapterHost(frame.hostname)))return null;
     return b;
   }
   async function paketFuer(sender){

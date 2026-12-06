@@ -24,8 +24,10 @@ SCHAETZ_BUDGET_S = 900  # Sekunden je Konto für die Schätzung ohne Claude
 PROMPT = Path(__file__).with_name('cv_prompt.md').read_text(encoding='utf-8')
 PROFIL_FASSUNG = cv_stufe1.REGELN['profil_fassung']
 
-FARBEN = {'gruen': {'belegt'}, 'gelb': {'teilweise', 'nicht_belegt', 'nicht_pruefbar'}, 'rot': {'nicht_erfuellt'}}
+FARBEN = {'gruen': {'belegt', 'uebertragbar', 'zusagbar'}, 'gelb': {'teilweise', 'nicht_belegt', 'nicht_pruefbar'}, 'rot': {'nicht_erfuellt'}}
 GELB_NICHT_PRUEFBAR = {'farbe': 'gelb', 'grund': 'nicht_pruefbar', 'beleg': None, 'begruendung': 'konnte nicht geprüft werden'}
+GELB_NICHT_BELEGT = {'farbe': 'gelb', 'grund': 'nicht_belegt', 'beleg': None, 'begruendung': 'noch nicht belegt'}
+ZUSAGBAR = {'farbe': 'gruen', 'grund': 'zusagbar', 'beleg': None, 'begruendung': 'kannst du zusagen'}
 
 # Nur die aktuelle Fassung des Admin-Einwilligungstexts zählt (Q275); ändert sich der Text, wird übersprungen.
 EINWILLIGUNG_FASSUNG = json.loads((cv_stufe1.ROOT / 'web/lib/cv-einwilligung.json').read_text(encoding='utf-8'))['admin']['fassung']
@@ -46,13 +48,15 @@ def profil_pruefen(aussagen, cv_text):
 
 def _eintrag(e, cv_text):
     farbe, grund = e.get('farbe'), e.get('grund')
-    beleg, begruendung = _text(e.get('beleg')) or None, _text(e.get('begruendung')).strip()
+    beleg, begruendung = _text(e.get('beleg')) or None, _text(e.get('begruendung')).strip()[:500]  # Migration 037: längere Texte lehnt die Datenbank ab
     if farbe not in FARBEN or grund not in FARBEN[farbe]:
         return dict(GELB_NICHT_PRUEFBAR)
     if beleg is not None and beleg not in cv_text:
         return dict(GELB_NICHT_PRUEFBAR)  # erfunden oder aus einer anderen Version (A7)
-    if farbe == 'gruen' and (not beleg or not beleg.strip()):
+    if farbe == 'gruen' and grund != 'zusagbar' and (not beleg or not beleg.strip()):
         return dict(GELB_NICHT_PRUEFBAR)
+    if grund == 'uebertragbar' and not begruendung:
+        return dict(GELB_NICHT_PRUEFBAR)  # „übertragbar: …“ muss sagen, was übertragen wird (Q463)
     if farbe == 'rot' and (not cv_text.strip() or not beleg or not beleg.strip() or not begruendung):
         return dict(GELB_NICHT_PRUEFBAR)  # Rot nur mit negativem Beleg und Begründung (A6)
     return {'farbe': farbe, 'grund': grund, 'beleg': beleg, 'begruendung': begruendung}
@@ -157,11 +161,12 @@ def _profil(doc, cv, owner, db, frage):
     return aussagen
 
 
-def _farbe(b):
+def _farbe(b, text):
+    """Was Stufe 1 allein entscheidet; None = Claude prüft (auch nicht_belegt, damit Übertragbares grün werden kann, Q463)."""
     if b['stufe'] == 'sicher':
         return {'farbe': 'gruen', 'grund': 'belegt', 'beleg': b['beleg'], 'begruendung': ''}
-    if b['stufe'] == 'nicht_belegt':
-        return {'farbe': 'gelb', 'grund': 'nicht_belegt', 'beleg': None, 'begruendung': 'noch nicht belegt'}
+    if cv_stufe1.zusagbar(text):
+        return dict(ZUSAGBAR)
     return None
 
 
@@ -204,7 +209,8 @@ def _speichere(db, owner, stelle, bewertungen, empfohlen, claude, docs, cvs, weg
         je_cv = {}
         for cv in empfohlen:
             b = next(x for x in bewertungen[cv] if x['id'] == a['id'])
-            je_cv[cv] = _farbe(b) or claude.get(a['id'], {}).get(cv) or dict(GELB_NICHT_PRUEFBAR)
+            je_cv[cv] = (_farbe(b, a['text']) or claude.get(a['id'], {}).get(cv)
+                         or dict(GELB_NICHT_BELEGT if b['stufe'] == 'nicht_belegt' else GELB_NICHT_PRUEFBAR))
             if weg == 'schaetzung':  # Spec: Schätzungen speichern nur Farbe, keine Belegtexte
                 je_cv[cv] = {**je_cv[cv], 'beleg': None}
         anforderungen.append({'id': a['id'], 'je_cv': je_cv})
@@ -246,7 +252,8 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
                 bewertungen, empfohlen = _stufe1(s, profile, docs, einbetten, cache)
                 grenz = {}
                 for cv in empfohlen:
-                    ids = [b['id'] for b in bewertungen[cv] if b['stufe'] == 'grenzfall']
+                    texte = {a['id']: a['text'] for a in s['anforderungen']}
+                    ids = [b['id'] for b in bewertungen[cv] if _farbe(b, texte[b['id']]) is None]
                     if ids:
                         grenz[cv] = [{'id': a['id'], 'text': a['text']} for a in s['anforderungen'] if a['id'] in ids]
                 if grenz:

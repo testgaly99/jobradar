@@ -7,6 +7,12 @@ SPALTEN = ['name', 'careers_url', 'ats_typ', 'ats_id', 'groesse_klasse',
            'website', 'wikidata_id', 'quellen', 'status', 'status_grund']
 
 
+# Nur über firmen_korrekturen.csv setzbar (kein CSV-Spaltenwunsch): Eigentümer-Arten und Geschäftsmodell (Phase 5);
+# beide überschreiben, was Wikidata bzw. die Anzeigen ergeben. Mehrere Eigentümer mit ";" trennen.
+KORREKTUR_NUR = {'eigentuemer', 'geschaeftsmodell'}
+LISTENFELDER = {'kategorie', 'quellen', 'eigentuemer'}
+
+
 def lade_unternehmen(pfad="data/companies.csv"):
     with open(pfad, encoding="utf-8-sig", newline="") as f:
         zeilen = list(csv.DictReader(f))
@@ -34,10 +40,10 @@ def wende_korrekturen_an(firmen, pfad):
     with open(pfad, encoding='utf-8-sig', newline='') as f:
         for z in csv.DictReader(f):
             feld = z['feld']
-            if feld not in set(SPALTEN) - {'name'}:
+            if feld not in (set(SPALTEN) - {'name'}) | KORREKTUR_NUR:
                 raise ValueError('Unbekanntes Stammdaten-Feld')
             for firma in ergebnis:
                 if firma['name'] == z['name']:
                     firma[feld] = ([s.strip() for s in z['wert'].split(';') if s.strip()]
-                                   if feld in {'kategorie', 'quellen'} else z['wert'])
+                                   if feld in LISTENFELDER else z['wert'])
     return ergebnis

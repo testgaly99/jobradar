@@ -64,7 +64,7 @@ function zugAktionen(sb: unknown) {
   return ausfuehren(lade("../app/bewerbungen/zug-actions.ts"), {
     "next/cache": { revalidatePath: () => {} },
     "@/lib/supabase/server": { createClient: async () => sb },
-    "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-daten": tracker, "@/lib/tracker-karte": karte, "@/lib/zug": zug, "@/lib/offline": offline,
+    "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-daten": tracker, "@/lib/tracker-karte": karte, "@/lib/zug": zug, "@/lib/offline": offline, "@/lib/erinnerungen": { nachfassErledigtMit: () => {} },
   }) as unknown as { zugAusfuehren: (id: string, von: string, ziel: { status: string }, trotzdem?: boolean) => Promise<{ ok: boolean; fehler?: string }> };
 }
 
@@ -105,7 +105,7 @@ function formular(sb: unknown) {
     "next/navigation": { notFound: () => { throw new Error("404"); }, redirect: (p: string) => { throw new Error(p); }, RedirectType: { replace: "replace" } },
     "next/cache": { revalidatePath: () => {} },
     "@/lib/supabase/server": { createClient: async () => sb },
-    "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-daten": tracker, "@/lib/tracker-karte": karte, "@/lib/zug": zug, "@/lib/offline": offline,
+    "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-daten": tracker, "@/lib/tracker-karte": karte, "@/lib/zug": zug, "@/lib/offline": offline, "@/lib/erinnerungen": { nachfassErledigtMit: () => {} },
   }) as unknown as { abschnittSpeichern: (id: string, a: string, f: FormData) => Promise<void> };
 }
 const ablauf = (extra: Record<string, string> = {}) => {
@@ -132,7 +132,7 @@ function stellen(sb: unknown) {
     "@/lib/fehler": { fehlerText: () => "Allgemeiner Fehler" },
     "@/lib/filter": { heuteLokal: () => "2026-11-25" },
     "@/lib/offline": offline, "@/lib/tracker-daten": trackerModul(),
-    "@/lib/bewerbung-schutz": { entmerkenMit }, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},
+    "@/lib/bewerbung-schutz": { entmerkenMit }, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/nutzerfilter": {}, "@/lib/stellen": {}, "@/lib/pendel-daten": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},
   };
   return ausfuehren(lade("../app/stellen/actions.ts"), imports) as unknown as { beworben: (id: string, trotzdem?: boolean) => Promise<void> };
 }

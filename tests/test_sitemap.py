@@ -16,7 +16,7 @@ DM = "https://www.dm-jobs.de/job/senior-it-inhouse-consultant-w-m-d/273760/"
 FILIALE = "https://www.dm-jobs.de/job/mitarbeiter-filiale-w-m-d-in-76131-karlsruhe/273761/"
 LEITUNGSRECHT = "https://www.dm-jobs.de/job/consultant-leitungsrecht-w-m-d/273762/"  # liefert die Porsche-Fixture
 SCHLUESSEL = {"ext_id", "titel", "ort", "remote", "url", "beschreibung_kurz", "text",
-              "abteilung", "arbeitsmodell", "vertragsart", "abschnitte"}
+              "abteilung", "arbeitsmodell", "vertragsart", "abschnitte", "arbeitsorte"}
 
 
 def _lies(name):
@@ -303,6 +303,7 @@ def test_startpunkt_wandert_taeglich(monkeypatch):
     monkeypatch.setattr(sitemap, "MAX_NEU", 2)
     geladen = []
     for tag in (100, 101):
+        sitemap._ZWISCHENSPEICHER.clear()  # jeder Tag ist ein eigener Prozess
         monkeypatch.setattr(sitemap, "_tag", lambda tag=tag: tag)
         abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(*urls), **{u: _seite() for u in urls}})
         sitemap.hole_stellen(ATS_ID)
@@ -464,3 +465,21 @@ def test_kein_jobposting_ist_valueerror():
         sitemap.jobposting("<html></html>")
     with pytest.raises(sitemap.KeinJobPosting):
         sitemap.jobposting("<html></html>")
+
+
+def test_gleiche_sitemap_wird_nur_einmal_geladen_filter_je_zeile(monkeypatch):
+    a, b = "https://www.dm-jobs.de/offer/1/", "https://www.dm-jobs.de/other/2/"
+    abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(a, b), a: _seite(), b: _seite()})
+    s1 = sitemap.hole_stellen(SITEMAP + "#/offer/")
+    s2 = sitemap.hole_stellen(SITEMAP + "#/other/")
+    assert abgerufen.count(SITEMAP) == 1
+    assert [s["url"] for s in s1] == [a] and [s["url"] for s in s2] == [b]
+
+
+def test_sitemap_fehler_wird_nicht_zwischengespeichert(monkeypatch):
+    _fake(monkeypatch, {SITEMAP: _http_fehler(503)})
+    with pytest.raises(requests.HTTPError):
+        sitemap.hole_stellen(ATS_ID)
+    abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(_job(1)), _job(1): _seite()})
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [_job(1)]
+    assert abgerufen.count(SITEMAP) == 1

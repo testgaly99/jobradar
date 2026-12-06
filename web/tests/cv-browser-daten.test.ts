@@ -98,3 +98,35 @@ test("Admin-Ergebnis browser-vorlaeufig speichert keine Belegtexte (wie die Sch�
   assert.equal(admin?.anforderungen[0].je_cv.cv1.beleg, null);
   assert.equal(pruefeBrowserErgebnis(daten, anf, "anf", cvs, false)?.anforderungen[0].je_cv.cv1.beleg, cvs[0].text);
 });
+
+test("Server nimmt zusagbar (ohne Beleg) an, übertragbar nur für Freunde mit Beleg und Begründung", () => {
+  const zeile = (e: object, weg = "browser") => ({ weg, anforderungs_hash: "anf", cv_hashes: { cv1: "h" }, geprueft: ["cv1"], empfohlen: ["cv1"],
+    anforderungen: [{ id: "a01", je_cv: { cv1: e } }] });
+  const zusage = { farbe: "gruen", grund: "zusagbar", beleg: null, begruendung: "kannst du zusagen" };
+  assert.ok(pruefeBrowserErgebnis(zeile(zusage), anf, "anf", cvs, false));
+  assert.ok(pruefeBrowserErgebnis(zeile(zusage, "browser-vorlaeufig"), anf, "anf", cvs, true));
+  const ueber = { farbe: "gruen", grund: "uebertragbar", beleg: cvs[0].text, begruendung: "übertragbar: SQL" };
+  assert.ok(pruefeBrowserErgebnis(zeile(ueber), anf, "anf", cvs, false));
+  assert.equal(pruefeBrowserErgebnis(zeile({ ...ueber, begruendung: "" }), anf, "anf", cvs, false), null);
+  assert.equal(pruefeBrowserErgebnis(zeile({ ...zusage, beleg: "erfunden" }), anf, "anf", cvs, false), null);
+});
+
+test("Begründungen bis 500 Zeichen bleiben unverändert (für jede Rolle)", () => {
+  for (const admin of [false, true]) {
+    const mitGrund = (laenge: number) => ({ ...daten, weg: admin ? "browser-vorlaeufig" : "browser",
+      anforderungen: [{ id: "a01", je_cv: { cv1: { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: "x".repeat(laenge) } } }] });
+    assert.ok(pruefeBrowserErgebnis(mitGrund(500), anf, "anf", cvs, admin));
+    assert.ok(pruefeBrowserErgebnis(mitGrund(501), anf, "anf", cvs, admin)); // wird gekürzt, nicht verworfen
+  }
+});
+
+test("zu lange Begründungen werden auf 500 Zeichen gekürzt, ohne Surrogatpaar zu zerschneiden", () => {
+  for (const admin of [false, true]) {
+    const lang = "😀".repeat(501);
+    const r = pruefeBrowserErgebnis({ ...daten, weg: admin ? "browser-vorlaeufig" : "browser",
+      anforderungen: [{ id: "a01", je_cv: { cv1: { farbe: "gelb", grund: "nicht_belegt", beleg: null, begruendung: lang } } }] }, anf, "anf", cvs, admin);
+    assert.ok(r);
+    assert.equal(Array.from(r.anforderungen[0].je_cv.cv1.begruendung).length, 500);
+    assert.equal(r.anforderungen[0].je_cv.cv1.begruendung, "😀".repeat(500));
+  }
+});

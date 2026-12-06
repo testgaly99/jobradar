@@ -1,0 +1,12 @@
+{"head": {"vars": ["firma", "boerse", "mutter", "staat"]},
+ "results": {"bindings": [
+  {"firma": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1001"},
+   "boerse": {"type": "uri", "value": "http://www.wikidata.org/entity/Q9001"}},
+  {"firma": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1002"},
+   "mutter": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1001"}},
+  {"firma": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1003"},
+   "boerse": {"type": "uri", "value": "http://www.wikidata.org/entity/Q9001"},
+   "mutter": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1001"},
+   "staat": {"type": "literal", "value": "true"}},
+  {"firma": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1004"}}
+ ]}}

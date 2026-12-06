@@ -4,11 +4,20 @@ import { datumDe } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
 import { ladeWoche } from "@/lib/tracker-daten";
 import { wochenListe } from "@/lib/woche";
+import { beworbenSeit, nachfassAuftrag } from "@/lib/erinnerungen";
 import ErledigtForm from "./erledigt-form";
+import ClaudeKnopf from "../claude-knopf";
 
 export default async function Woche() {
-  const { zeilen, fehler } = await ladeWoche(await createClient());
-  const liste = wochenListe(zeilen, heuteLokal());
+  const { zeilen, einstellung, fehler } = await ladeWoche(await createClient());
+  const liste = wochenListe(zeilen, heuteLokal(), einstellung);
+  const nachBewerbung = new Map(zeilen.map((z) => [z.id, z]));
+  // Q218: Nachfass-Mail im eigenen claude.ai; Anrede vom Ansprechpartner (sonst „Sehr geehrte Damen und Herren“).
+  const claudeLink = (id: string) => {
+    const z = nachBewerbung.get(id);
+    return nachfassAuftrag({ firma: z?.firma ?? "", stelle: z?.titel ?? "", beworben_seit: beworbenSeit(z?.ereignisse ?? [], z?.beworben_am ?? null),
+      kontakt: z?.contacts?.find((k) => k.art === "ansprechpartner") ?? null });
+  };
   return (
     // Eingeklappt (Wunsch 2026-11-12); die Zahl im Titel zeigt, ob sich das Aufklappen lohnt.
     <details className="karte block woche">
@@ -26,6 +35,10 @@ export default async function Woche() {
                 {e.art === "schritt" && (
                   <ErledigtForm id={e.id} label={`Erledigt: ${e.text} bei ${e.firma || "(ohne Firma)"}`} />
                 )}
+                {e.art === "nachfassen" && <>
+                  <ClaudeKnopf text={claudeLink(e.id)} label="Mail mit Claude" />
+                  <ErledigtForm id={e.id} nachfassen label={`Nachfassen erledigt bei ${e.firma || "(ohne Firma)"}`} />
+                </>}
               </li>
             ))}
           </ul>

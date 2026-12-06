@@ -63,7 +63,7 @@ test("zurueckZuGemerkt: nach einer Bewerbung nie zurück auf Gemerkt", () => {
 const aktionen = (sb: unknown) => laden("../app/bewerbungen/zug-actions.ts", {
   "next/cache": { revalidatePath: () => {} },
   "@/lib/supabase/server": { createClient: async () => ({ ...(sb as object), auth: { getClaims: async () => ({ data: { claims: { sub: "u" } } }) } }) },
-  "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-karte": karteModul, "@/lib/zug": zugModul, "@/lib/offline": offline,
+  "@/lib/bewerbung": bewerbung, "@/lib/filter": filter, "@/lib/tracker-karte": karteModul, "@/lib/zug": zugModul, "@/lib/offline": offline, "@/lib/erinnerungen": { nachfassErledigtMit: () => {} },
   "@/lib/tracker-daten": { ladeZugZeile: async () => assert.fail("nicht erwartet"), spaltenFehlen: karteModul.spaltenFehlen },
 }) as unknown as { merkStufeSetzen: (id: string, stufe: string) => Promise<{ ok: boolean; fehler?: string }> };
 const uuid = "22222222-2222-4222-8222-222222222222";

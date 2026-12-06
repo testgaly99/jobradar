@@ -103,6 +103,20 @@ def test_gueltige_seite_bekommt_alle_drei_snapshots(fake):
     assert erg == {"nachgeruestet": 1, "uebersprungen": 0}
 
 
+def test_abruf_und_browser_sind_durchgehend_ip_gepinnt(fake):
+    app(fake, 'https://firma.example.invalid/job')
+    def hole(url, pruefe=None):
+        assert http._ipbindung.get() is True
+        assert pruefe in http._zielpruefungen.get()
+        return Seite('kein JobPosting')
+    def browser(url, pruefe):
+        assert http._ipbindung.get() is True
+        assert pruefe in http._zielpruefungen.get()
+        return {'jobposting': JP, 'titel': '', 'text': ''}
+    assert nachruesten.lauf(frage=None, frage_ft=None, hole=hole, aufloesen=lambda h: ['93.184.216.34'], browser=browser)['nachgeruestet'] == 1
+    assert not http._ipbindung.get() and not http._zielpruefungen.get()
+
+
 @pytest.mark.parametrize("link", ["https://www.linkedin.com/jobs/view/1/", "https://de.indeed.com/viewjob?jk=1",
                                   "https://lnkd.in/abcdef",
                                   "http://firma.example/job", "https://firma.example:8443/job", "https://u:p@firma.example/job"])
@@ -191,3 +205,109 @@ def test_titel_og_vor_h1_und_kein_cookie_banner():
     assert _jobposting(["kaputt", json.dumps({"@graph": [{"@type": "Organization"}, JP]})])["title"] == "Controller"
     assert _jobposting([json.dumps([{"@type": ["JobPosting"], "title": "T"}])])["title"] == "T"
     assert _jobposting([]) is None
+
+
+def test_browser_vermittelt_gets_gepinnt_sperrt_methoden_und_websockets(monkeypatch):
+    import sys
+    from types import SimpleNamespace as S
+    from scraper import browser_seite as b
+    ergebnisse, geholt = [], []
+    urls = [('https://firma.example.invalid/job', 'GET'), ('https://firma.example.invalid:8443/x', 'GET'),
+            ('http://firma.example.invalid/x', 'GET'), ('https://firma.example.invalid/api', 'POST')]
+    class Route:
+        def __init__(self, url, method, typ='document'):
+            self.request = S(url=url, method=method, resource_type=typ, is_navigation_request=lambda: typ == 'document')
+        def abort(self):
+            ergebnisse.append('abbruch')
+        def continue_(self):
+            pytest.fail('Browser darf DNS nicht erneut aufloesen')
+        def fulfill(self, **kw):
+            assert kw['body'] == b'seite' and kw['status'] == 200
+            ergebnisse.append('seite')
+    class Kontext:
+        def route(self, muster, fn):
+            self.filter = fn
+        def route_web_socket(self, muster, fn):
+            fn(S(close=lambda: ergebnisse.append('ws-zu')))
+        def new_page(self):
+            return self
+        url = urls[0][0]
+        def goto(self, *a, **kw):
+            for url, method in urls:
+                self.filter(Route(url, method))
+            for typ in ('image', 'font', 'media', 'stylesheet'):
+                self.filter(Route(urls[0][0], 'GET', typ))
+            return S(status=200)
+        def wait_for_load_state(self, *a, **kw):
+            pass
+        def eval_on_selector_all(self, *a):
+            return []
+        def query_selector(self, *a):
+            return None
+    class Browser:
+        def new_context(self, **kw):
+            assert kw['service_workers'] == 'block'
+            return Kontext()
+        def close(self):
+            pass
+    class Playwright:
+        def __enter__(self):
+            return S(chromium=S(launch=lambda **kw: Browser()))
+        def __exit__(self, *a):
+            pass
+    monkeypatch.setitem(sys.modules, 'playwright.sync_api', S(sync_playwright=Playwright))
+    def darf(*a):
+        assert http._ipbindung.get() and http._zielpruefungen.get()
+        return True
+    monkeypatch.setattr(http, '_darf', darf)
+    def hole(url, **kw):
+        assert http._ipbindung.get()
+        geholt.append(url)
+        return S(status_code=200, headers={'content-type': 'text/html'}, content=b'seite')
+    monkeypatch.setattr(http, 'hole', hole)
+    b.lies(urls[0][0], lambda url: nachruesten.pruefe_ziel(url, lambda h: ['93.184.216.34']))
+    assert geholt == [urls[0][0]] and ergebnisse == ['ws-zu', 'seite', 'abbruch', 'abbruch', 'abbruch'] + ['abbruch'] * 4
+
+
+def test_browser_status_der_hauptseite_wird_als_http_fehler_gemeldet(monkeypatch):
+    import sys
+    from types import SimpleNamespace as S
+    import requests
+    from scraper import browser_seite as b
+    erfuellt = []
+    antwort404 = S(status_code=404, headers={}, content=b'weg', url='https://firma.example.invalid/job')
+    class Route:
+        request = S(url='https://firma.example.invalid/job', method='GET', resource_type='document',
+                    is_navigation_request=lambda: True)
+        def abort(self):
+            erfuellt.append('abbruch')
+        def fulfill(self, **kw):
+            erfuellt.append(kw['status'])
+    class Kontext:
+        def route(self, muster, fn):
+            self.filter = fn
+        def route_web_socket(self, muster, fn):
+            pass
+        def new_page(self):
+            return self
+        def goto(self, *a, **kw):
+            self.filter(Route())
+            return S(status=erfuellt[-1])
+    class Browser:
+        def new_context(self, **kw):
+            return Kontext()
+        def close(self):
+            pass
+    class Playwright:
+        def __enter__(self):
+            return S(chromium=S(launch=lambda **kw: Browser()))
+        def __exit__(self, *a):
+            pass
+    monkeypatch.setitem(sys.modules, 'playwright.sync_api', S(sync_playwright=Playwright))
+    monkeypatch.setattr(http, '_darf', lambda *a: True)
+    def hole(url, **kw):
+        raise requests.HTTPError(response=antwort404)
+    monkeypatch.setattr(http, 'hole', hole)
+    with pytest.raises(ValueError, match='HTTP 404'):
+        b.lies('https://firma.example.invalid/job', lambda url: nachruesten.pruefe_ziel(url, lambda h: ['93.184.216.34']))
+    assert erfuellt == [404]

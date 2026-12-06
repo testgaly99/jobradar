@@ -22,6 +22,7 @@ from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.filter import ist_relevant
 from scraper.http import ist_portal, registrierbare_domain as _regdom
+from scraper.nachruesten import pruefe_ziel
 from scraper.quellen import websites as _websites
 from scraper.ranglisten_holen import lies_json, schreibe_json, schreibe_firmen
 from scraper.run import _schreibe_text
@@ -316,6 +317,11 @@ def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
 
 
 def _finde_portal(firma, holen=None):
+    with http.zielschutz(pruefe_ziel, gepinnt=True):
+        return _finde_portal_geprueft(firma, holen)
+
+
+def _finde_portal_geprueft(firma, holen=None):
     holen = holen or http.hole
     result = dict(firma, status='offen', aktiv='nein', status_grund='Karriereseite nicht gefunden')
     result.pop('ats_typ', None)
@@ -395,7 +401,7 @@ def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
     try:
         if k['ats_typ'] not in adapter:
             return dict(result, status='portal_nicht_unterstuetzt', status_grund=k['ats_typ'])
-        with probegrenzen():
+        with probegrenzen(), http.zielschutz(pruefe_ziel, gepinnt=True):
             antwort = adapter[k['ats_typ']](k['ats_id'])
         if not isinstance(antwort, list):
             raise ValueError('Ungültige Probeantwort')

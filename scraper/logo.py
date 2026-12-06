@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from scraper import http
+from scraper.nachruesten import pruefe_ziel
 
 
 class _Links(HTMLParser):
@@ -36,7 +37,8 @@ def logo_url(html: str, basis: str) -> str | None:
 
 def hole_logo(careers_url: str) -> str | None:
     try:
-        antwort = http.hole(careers_url)
+        with http.zielschutz(pruefe_ziel, gepinnt=True):
+            antwort = http.hole(careers_url)
         return logo_url(antwort.text, antwort.url)
     except Exception:
         return None

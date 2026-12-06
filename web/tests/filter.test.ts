@@ -227,3 +227,42 @@ test("standardSortierung: Passung nur wenn verfuegbar, Cookie nur wenn gueltig",
   assert.equal(standardSortierung(true, "firma"), "passung");
   assert.equal(standardSortierung(true, "unsinn"), "passung");
 });
+
+test("Phase 5: neue Parameter werden gelesen, Unsinn wird ignoriert", () => {
+  const f = leseFilter({
+    ma_von: "50", ma_bis: "1000", eigentuemer: ["familie", "boersennotiert", "quatsch"], geschaeft: ["beratung", "x"], kunde: ["Finanzen", " "],
+    erf_max: "5", fuehrung: "mit", vertrieb: ["kein", "viel"], abschluss: "3", gehalt_min: "70000", befristet: "nein", urlaub_min: "30",
+    variabel: "1", buero_max: "2", remote_gebiet: ["de", "mars"], workation: "1", ohne_ghost: "1", ohne_vermittler: "1",
+    ohne_firma: ["SAP", "SAP"], nur_angabe: "1", schaetzung: "1",
+  });
+  assert.deepEqual([f.ma_von, f.ma_bis, f.erf_max, f.gehalt_min, f.urlaub_min, f.buero_max], [50, 1000, 5, 70000, 30, 2]);
+  assert.deepEqual(f.eigentuemer, ["familie", "boersennotiert"]);
+  assert.deepEqual(f.geschaeft, ["beratung"]);
+  assert.deepEqual(f.kunde, ["Finanzen"]);
+  assert.deepEqual([f.fuehrung, f.vertrieb, f.abschluss, f.befristet, f.remote_gebiet], ["mit", ["kein"], "3", "nein", ["de"]]);
+  assert.deepEqual([f.variabel, f.workation, f.ohne_ghost, f.ohne_vermittler, f.nur_angabe, f.schaetzung], [true, true, true, true, true, true]);
+  assert.deepEqual(f.ohne_firma, ["SAP"]);
+});
+
+test("Phase 5: ungültige Werte der neuen Parameter fallen weg", () => {
+  const f = leseFilter({
+    ma_von: "-1", ma_bis: "abc", erf_max: "1.5", gehalt_min: "Infinity", urlaub_min: "", buero_max: "6", fuehrung: "vielleicht",
+    abschluss: "5", befristet: "evtl", variabel: "0", workation: "ja", ohne_ghost: "2", nur_angabe: "true", schaetzung: "",
+  });
+  assert.deepEqual([f.ma_von, f.ma_bis, f.erf_max, f.gehalt_min, f.urlaub_min, f.buero_max], [null, null, null, null, null, null]);
+  assert.deepEqual([f.fuehrung, f.abschluss, f.befristet], ["", "", ""]);
+  assert.deepEqual([f.variabel, f.workation, f.ohne_ghost, f.nur_angabe, f.schaetzung], [false, false, false, false, false]);
+  assert.equal(leseFilter({ buero_max: "0" }).buero_max, 0);
+  assert.equal(leseFilter({ abschluss: "alle" }).abschluss, "alle");
+  assert.equal(filterZuUrl(leseFilter({})), "/stellen");
+});
+
+test("Phase 5: filterZuUrl(leseFilter(x)) ist stabil und nennt jeden gesetzten Parameter", () => {
+  const url = "/stellen?ma_von=50&ma_bis=1000&eigentuemer=familie&geschaeft=beratung&kunde=Finanzen&erf_max=5&fuehrung=ohne&vertrieb=kein&vertrieb=etwas&abschluss=alle&gehalt_min=70000&befristet=ja&urlaub_min=30&variabel=1&buero_max=0&remote_gebiet=eu&workation=1&ohne_ghost=1&ohne_vermittler=1&ohne_firma=SAP&nur_angabe=1&schaetzung=1";
+  const f = leseFilter(Object.fromEntries([...new Set(new URL(url, "http://x").searchParams.keys())]
+    .map((k) => [k, new URL(url, "http://x").searchParams.getAll(k)])));
+  const neu = filterZuUrl(f);
+  assert.equal(neu, url);
+  assert.equal(filterZuUrl(leseFilter(Object.fromEntries([...new Set(new URL(neu, "http://x").searchParams.keys())]
+    .map((k) => [k, new URL(neu, "http://x").searchParams.getAll(k)])))), neu);
+});

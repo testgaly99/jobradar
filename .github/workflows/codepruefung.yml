@@ -47,7 +47,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - name: Bestehende gesperrte Abhängigkeiten bereitstellen
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Webtests
         run: npm test
       - name: Typprüfung

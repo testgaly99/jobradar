@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from http.client import HTTPException, HTTPSConnection
 import ipaddress
+import json
 import socket
 import ssl
 import time
@@ -137,6 +138,16 @@ def _verbinde_oeffentlich(ziel, timeout, source_address):
 
 
 def _get_gepinnt(url):
+    return _gepinnt("GET", url)
+
+
+def _post_gepinnt(url, daten):
+    """POST mit JSON-Körper über dieselbe gepinnte Verbindung wie GET (IP vor dem Verbinden geprüft, TLS auf den
+    Originalhost, Größenlimit); Weiterleitungen lehnt _mit_weiterleitungen für POST ab."""
+    return _gepinnt("POST", url, json.dumps(daten, ensure_ascii=False).encode("utf-8"))
+
+
+def _gepinnt(methode, url, koerper=None):
     teile = urlsplit(url)
     if (teile.scheme != "https" or teile.port not in (None, 443)
             or teile.username is not None or teile.password is not None):
@@ -146,7 +157,10 @@ def _get_gepinnt(url):
     # TLS prüft weiterhin den Originalhost und http.client setzt den dazugehörigen Host-Header.
     verbindung._create_connection = _verbinde_oeffentlich
     try:
-        verbindung.request("GET", pfad, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
+        kopf = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
+        if koerper is not None:
+            kopf["Content-Type"] = "application/json"
+        verbindung.request(methode, pfad, body=koerper, headers=kopf)
         with verbindung.getresponse() as roh:
             if roh.getheader("Content-Encoding", "identity").strip().lower() != "identity":
                 raise ValueError("Unerwartete HTTP-Inhaltskodierung")
@@ -171,13 +185,17 @@ def _get_gepinnt(url):
         verbindung.close()
 
 
-def _get(basis: str, url: str) -> requests.Response:
+def _get(basis: str, url: str, daten=None) -> requests.Response:
     # Ein Protokoll-/Port- oder Unteradressen-Wechsel (www./jobs./karriere.) gibt derselben Firma kein zweites Kontingent.
     domain = registrierbare_domain(urlsplit(basis).hostname)
     warte = _zuletzt.get(domain, float("-inf")) + PAUSE - time.monotonic()
     if warte > 0:
         time.sleep(warte)
     try:
+        if daten is not None:  # POST (nur sende): gleiche Pause je Domain, keine Weiterleitung
+            if _ipbindung.get():
+                return _post_gepinnt(url, daten)
+            return requests.post(url, json=daten, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
         if _ipbindung.get():
             return _get_gepinnt(url)
         return requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
@@ -185,7 +203,7 @@ def _get(basis: str, url: str) -> requests.Response:
         _zuletzt[domain] = time.monotonic()
 
 
-def _mit_weiterleitungen(url, robots_pruefen, pruefe=None):
+def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
     gesehen = set()
     for hops in range(MAX_REDIRECTS + 1):
         url, basis = _adresse(url)
@@ -198,9 +216,12 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None):
             pruefe(url)  # z. B. Nachrüsten: Ziel darf nie intern sein, auch nach Weiterleitung
         if robots_pruefen and not _darf(basis, url, pruefe):
             raise VerbotenDurchRobots(url)
-        antwort = _get(basis, url)
+        antwort = _get(basis, url) if daten is None else _get(basis, url, daten)
         if antwort.status_code not in _REDIRECTS:
             return antwort
+        if daten is not None:  # ein POST wird nie umgeleitet nachgesendet
+            antwort.close()
+            raise ValueError("Weiterleitung bei POST nicht erlaubt")
         try:
             if hops == MAX_REDIRECTS:
                 raise requests.TooManyRedirects("Zu viele Weiterleitungen", response=antwort)
@@ -242,5 +263,18 @@ def hole(url: str, pruefe=None) -> requests.Response:
             for schutz in pruefungen:
                 schutz(url)
     antwort = _mit_weiterleitungen(url, robots_pruefen=True, pruefe=pruefe)
+    antwort.raise_for_status()
+    return antwort
+
+
+def sende(url: str, daten, pruefe=None) -> requests.Response:
+    """POST mit JSON-Körper, z. B. die öffentliche Suchschnittstelle eines Karriereportals: gleiche robots.txt-Prüfung,
+    Pause je Domain, Jobportal- und Zielschutz wie `hole`; folgt keiner Weiterleitung."""
+    pruefungen = (*_zielpruefungen.get(), *((pruefe,) if pruefe else ()))
+    if pruefungen:
+        def pruefe(url):
+            for schutz in pruefungen:
+                schutz(url)
+    antwort = _mit_weiterleitungen(url, robots_pruefen=True, pruefe=pruefe, daten=daten)
     antwort.raise_for_status()
     return antwort

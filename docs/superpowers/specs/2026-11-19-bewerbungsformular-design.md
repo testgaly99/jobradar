@@ -1,6 +1,6 @@
 # Bewerbungsformular neu – Design (kurz)
 
-Stand 2026-11-19 · Fragen Q196–Q200 · Backlog „Bewerbungsformular neu definieren“ (CLAUDE.md 6) · Bau durch Codex nach Runde 1 (Nr. 0) und Bewerben-Helfer (Nr. 11a), weil alle drei `web/app/bewerbung/[id]/inhalt.tsx` ändern · Migration **025**.
+Stand 2026-11-19 · Fragen Q196–Q200 · Backlog „Bewerbungsformular neu definieren“ (CLAUDE.md 6) · Bau durch Codex nach Runde 1 (Nr. 0) und Bewerben-Helfer (Nr. 11a), weil alle drei `web/app/bewerbung/[id]/inhalt.tsx` ändern · Migration **031** (bis 03.12. als 025 geplant; Nummer inzwischen belegt).
 
 ## Wozu
 
@@ -32,7 +32,7 @@ Die Bewerbung zeigt heute immer alle 7 Kästen mit rund 40 Feldern, auch bei ein
 
 Regeln: „ab Status“ heißt dieser und jeder spätere in der Reihenfolge Gemerkt → Beworben → Im Gespräch → Angebot → Abgeschlossen. Ein Kasten erscheint außerdem, sobald eines seiner Felder gefüllt ist, und bei „Alle Felder zeigen“ (nur für diese Ansicht, nicht gespeichert).
 
-## Wegfallende Felder (Migration 025)
+## Wegfallende Felder (Migration 031)
 
 `portal_hinweis` und `gehalt_aktuell_vergleich`: Vorhandene Inhalte werden zuerst ans Ende von `notizen` angehängt („Portal-Hinweis: …“, „Vergleich aktuelles Gehalt: …“), danach werden die Spalten gelöscht. Export, Formular, `FELDER` in `web/lib/bewerbung.ts` und Tests ohne die beiden Felder.
 
@@ -52,4 +52,4 @@ Neue Felder; Änderungen an Kanban (Animationen unverändert), Liste oder Auswer
 2. Gehaltswunsch steht im Kasten „Bewerbung“ (vorausgefüllt aus dem Profil, Helfer).
 3. Im Ergebnis-Kasten nur die zum Ergebnis passenden Felder.
 4. „Alle Felder zeigen“ wird nicht gespeichert.
-5. Die zwei wegfallenden Spalten werden gelöscht, nachdem ihr Inhalt in die Notizen kopiert wurde. Das ist unumkehrbar und passiert erst, wenn du Migration 025 einspielst.
+5. Die zwei wegfallenden Spalten werden gelöscht, nachdem ihr Inhalt in die Notizen kopiert wurde. Das ist unumkehrbar und passiert erst, wenn du Migration 031 einspielst.

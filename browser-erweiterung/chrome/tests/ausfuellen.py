@@ -15,18 +15,37 @@ with sync_playwright() as pw:
         ctx=browser.new_context(viewport={"width":width,"height":900})
         ctx.route("**/*",lambda r:r.fulfill(status=200,body=(ROOT/('tests/allgemein.html' if '/allgemein' in r.request.url else 'tests/formular.html')).read_text(encoding='utf-8'),content_type='text/html') if r.request.url.startswith('http://localhost:3002/') else r.abort())
         p=ctx.new_page()
+        # Q546: kein nativer Dialog mehr; jeder Dialog wäre ein Fehler.
+        dialoge=[]
+        p.on('dialog',lambda d:(dialoge.append(d.message),d.dismiss()))
         try:
             p.goto('http://localhost:3002/karriere')
             p.evaluate("""paket=>{window.probeMeldungen=[];window.probePaket=paket;window.chrome={runtime:{sendMessage:async m=>{
               if(m.art==='HELFER_HELLO')return {rolle:'ziel',paket:window.probePaket};
               if(m.art==='HELFER_PAKET')return {paket:window.probePaket};
-              if(m.art==='HELFER_DATEI')return {base64:btoa('%PDF-1.4 fake'),ende:true,groesse:13,typ:'application/pdf',name:window.probePaket.dateien[m.index].name};
+              if(m.art==='HELFER_DATEI'){window.probeMeldungen.push(m);return {base64:btoa('%PDF-1.4 fake'),ende:true,groesse:13,typ:'application/pdf',name:window.probePaket.dateien[m.index].name};}
               window.probeMeldungen.push(m);
               if(m.ereignis==='submit'){window.probePaket.submitArt=m.daten.art;window.probePaket.submitBis=Date.now()+60000;window.probePaket.submitVorherDanke=m.daten.warDanke;window.probePaket.submitVorherUrl=location.href.split('#')[0];}
               return {ok:true,status:'beworben'};
             }}};}""",PAKET)
             p.add_script_tag(path=str(ROOT/'danke.js'))
             p.add_script_tag(path=str(ROOT/'inhalt.js'))
+            expect(p.get_by_role('button',name='Jetzt ausfüllen',exact=True)).to_be_visible()
+            expect(p.locator('input[name="firstName"]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            assert not p.evaluate("window.probeMeldungen.some(m=>m.art==='HELFER_DATEI')")
+            assert not p.locator('#jobradar-ausfuellhilfe').evaluate('e=>e.shadowRoot.textContent.includes("test@example.invalid")')
+            assert not p.locator('#jobradar-ausfuellhilfe').evaluate('e=>[...e.shadowRoot.querySelectorAll("input")].some(f=>f.value.includes("test@example.invalid"))')
+            # Seitenskripte können weder den Füllklick noch die Datei-Freigabe fälschen.
+            p.locator('#jobradar-ausfuellhilfe').evaluate('e=>e.shadowRoot.querySelectorAll("button").forEach(b=>b.click())')
+            p.wait_for_timeout(250)
+            expect(p.locator('input[name="firstName"]')).to_have_value('')
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
+            # Q546: ein Knopf, kein Dialog. Es gibt keinen zweiten Knopf; ein echter Klick füllt Text UND hängt Dateien an.
+            assert p.get_by_role('button',name='Dateien anhängen',exact=True).count()==0
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
+            p.wait_for_function("document.querySelector('input[name=references]').files.length===1")
+            assert p.locator('input[name=resume]').evaluate('(e)=>e.files[0].name')=='cv.pdf'
             expect(p.locator('input[name="firstName"]')).to_have_value('Alex')
             expect(p.locator('input[name="lastName"]')).to_have_value('Beispiel')
             expect(p.locator('input[name="phone"]')).to_have_value('Eigener Wert')
@@ -35,12 +54,32 @@ with sync_playwright() as pw:
             expect(p.locator('input[type=password]')).to_have_value('')
             expect(p.locator('input[type=checkbox]')).not_to_be_checked()
             assert p.locator('#verborgen').input_value()==''
-            p.wait_for_function("document.querySelector('input[name=references]').files.length===1")
+            # Neue Felder brauchen einen neuen Klick, auch auf derselben Seite.
+            p.locator('form').evaluate('e=>{const f=document.createElement("input");f.name="newFirstName";f.autocomplete="given-name";e.append(f)}')
+            p.wait_for_timeout(350)
+            expect(p.locator('input[name=newFirstName]')).to_have_value('')
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
+            expect(p.locator('input[name=newFirstName]')).to_have_value('Alex')
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
+            p.wait_for_timeout(300)
             assert p.locator('input[name=resume]').evaluate('(e)=>e.files[0].name')=='cv.pdf'
             assert p.locator('input[name=references]').evaluate('(e)=>e.files[0].name')=='zeugnis.pdf'
             assert p.locator('input[name=other]').evaluate('(e)=>e.files.length===1&&e.files[0].name==="zertifikat.pdf"')
             assert p.evaluate('window.absenden')==0
+            # SPA-Navigation während eines laufenden Downloads darf keine Datei auf der neuen Seite anhängen.
+            p.locator('input[name=resume]').evaluate('e=>e.value=""')
+            p.evaluate("()=>{window.verzoegereDatei=true;const alt=chrome.runtime.sendMessage;chrome.runtime.sendMessage=async m=>{if(m.art==='HELFER_DATEI'&&window.verzoegereDatei){window.verzoegereDatei=false;await new Promise(r=>setTimeout(r,150));history.pushState({},'', '/anderer-schritt');}return alt(m)}}")
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
+            p.wait_for_timeout(300)
+            assert p.locator('input[name=resume]').evaluate('e=>e.files.length')==0
             assert not p.evaluate("window.probeMeldungen.some(m=>m.ereignis==='erkannt'||m.ereignis==='submit')")
+            # Klick während eines laufenden automatischen Durchgangs wird nachgeholt (nicht still verworfen).
+            p.evaluate("(()=>{const alt=chrome.runtime.sendMessage;chrome.runtime.sendMessage=async m=>{if(m.art==='HELFER_PAKET')await new Promise(r=>setTimeout(r,400));return alt(m)}})()")
+            p.locator('form').evaluate('e=>{const f=document.createElement("input");f.name="spaet";f.autocomplete="given-name";e.append(f)}')
+            p.wait_for_timeout(100)
+            p.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
+            expect(p.locator('input[name=spaet]')).to_have_value('Alex')
+            assert dialoge==[]
             # Eine Bestätigung ohne Nutzer-Klick darf keinen Status auslösen.
             p.locator('body').evaluate("e=>{const d=document.createElement('p');d.id='alte-bestaetigung';d.textContent='Vielen Dank für Ihre Bewerbung';e.append(d)}")
             p.wait_for_timeout(400)
@@ -56,18 +95,21 @@ with sync_playwright() as pw:
             assert len(p.evaluate("window.probeMeldungen.filter(m=>m.ereignis==='erkannt')"))==1
             assert p.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
             for mehrfach in [True,False]:
-                q=ctx.new_page();q.goto('http://localhost:3002/allgemein')
+                q=ctx.new_page();q.on('dialog',lambda d:dialoge.append(d.message));q.goto('http://localhost:3002/allgemein')
                 if not mehrfach:q.locator('input[type=file]').evaluate('e=>e.multiple=false')
-                q.evaluate("""paket=>{window.chrome={runtime:{sendMessage:async m=>m.art==='HELFER_HELLO'?{rolle:'ziel',paket}:m.art==='HELFER_PAKET'?{paket}:m.art==='HELFER_DATEI'?{base64:btoa('%PDF-fake'),ende:true,groesse:9,typ:'application/pdf',name:paket.dateien[m.index].name}:{ok:true}}}}""",PAKET)
+                q.evaluate("""paket=>{paket.konto={email:'anderes-konto@example.invalid',angelegt_am:'2026-01-01'};window.chrome={runtime:{sendMessage:async m=>m.art==='HELFER_HELLO'?{rolle:'ziel',paket}:m.art==='HELFER_PAKET'?{paket}:m.art==='HELFER_DATEI'?{base64:btoa('%PDF-fake'),ende:true,groesse:9,typ:'application/pdf',name:paket.dateien[m.index].name}:{ok:true}}}}""",PAKET)
                 q.add_script_tag(path=str(ROOT/'danke.js'))
                 q.add_script_tag(path=str(ROOT/'inhalt.js'))
+                expect(q.locator('input[name=fullName]')).to_have_value('')
+                assert not q.locator('#jobradar-ausfuellhilfe').evaluate('e=>e.shadowRoot.textContent.includes("anderes-konto@example.invalid")')
+                q.get_by_role('button',name='Jetzt ausfüllen',exact=True).click()
                 expect(q.locator('input[name=fullName]')).to_have_value('Alex Beispiel')
                 expect(q.locator('input[name=linkedin]')).to_have_value('https://example.invalid/alex')
                 expect(q.locator('input[name=referrer_first_name]')).to_have_value('')
                 q.wait_for_function('document.querySelector("input[type=file]").files.length==='+str(3 if mehrfach else 1))
                 assert q.locator('input[type=file]').evaluate('(e)=>e.files[0].name')=='cv.pdf'
                 q.close()
-            print(f'OK {width}px: Standardfelder, eigene Werte, Dateien nach Art, Schutz und Erkennung erst nach echtem Nutzer-Klick',flush=True)
+            print(f'OK {width}px: Ein Knopf (Q546), Standardfelder, eigene Werte, Dateien nach Art, Schutz und Erkennung erst nach echtem Nutzer-Klick',flush=True)
         except Exception:
             ziel=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT.parents[1]/'.test-temp'
             ziel.mkdir(parents=True,exist_ok=True)

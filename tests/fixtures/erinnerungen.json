@@ -1,0 +1,428 @@
+[
+ {
+  "name": "Tag 23 von 30: nur in der Vorschau",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-11-10",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-12-10",
+    "tage": 23
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Tag 22 von 30: noch nicht",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-11-11",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Tag 30 heute fällig",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-11-03",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "eigene 14 Tage",
+  "heute": "2026-12-03",
+  "einstellung": {
+   "nachfass_an": true,
+   "nachfass_tage": 14
+  },
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-11-19",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 14
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 14
+   },
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Erinnerung aus",
+  "heute": "2026-12-03",
+  "einstellung": {
+   "nachfass_an": false,
+   "nachfass_tage": 30
+  },
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Nachfassen erledigt",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [],
+   "nachfass_erledigt_am": "2026-12-01",
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Status im Gespräch",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "im_gespraech",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Altbestand ohne Datum und ohne Ereignis",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "beworben, Gespräch, zurück auf beworben: zählt ab neuem Wechsel",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [
+    {
+     "datum": "2026-10-01",
+     "neuer_status": "beworben"
+    },
+    {
+     "datum": "2026-10-15",
+     "neuer_status": "im_gespraech"
+    },
+    {
+     "datum": "2026-11-03",
+     "neuer_status": "beworben"
+    }
+   ],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "zurück auf beworben, aber erledigt",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [
+    {
+     "datum": "2026-11-03",
+     "neuer_status": "beworben"
+    }
+   ],
+   "nachfass_erledigt_am": "2026-11-20",
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Einstellungszeile fehlt: Standard 30",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-11-03",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": {
+    "datum": "2026-12-03",
+    "tage": 30
+   },
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "seit 63 Tagen: überfällig",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "beworben",
+   "beworben_am": "2026-10-01",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": {
+    "datum": "2026-10-31",
+    "tage": 63
+   },
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Antwortfrist in 5 Tagen: ab Frist minus 2 Tage in der Vorschau",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "angebot",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": "2026-12-08"
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": {
+    "datum": "2026-12-06",
+    "frist": "2026-12-08"
+   }
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Antwortfrist in 17 Tagen: noch nicht",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "angebot",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": "2026-12-20"
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Fristtag heute",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "angebot",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": "2026-12-03"
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": {
+    "datum": "2026-12-01",
+    "frist": "2026-12-03"
+   }
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": {
+    "datum": "2026-12-01",
+    "frist": "2026-12-03"
+   }
+  }
+ },
+ {
+  "name": "Frist vorbei, Status noch Angebot: überfällig",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "angebot",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": "2026-11-30"
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": {
+    "datum": "2026-11-28",
+    "frist": "2026-11-30"
+   }
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "abgeschlossen mit Frist",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "abgeschlossen",
+   "beworben_am": "2026-11-03",
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": "2026-12-03"
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ },
+ {
+  "name": "Angebot ohne Frist",
+  "heute": "2026-12-03",
+  "einstellung": null,
+  "bewerbung": {
+   "status": "angebot",
+   "beworben_am": null,
+   "ereignisse": [],
+   "nachfass_erledigt_am": null,
+   "angebot_antwort_bis": null
+  },
+  "erwartet": {
+   "nachfassen": null,
+   "antwortfrist": null
+  },
+  "erwartet_digest": {
+   "nachfassen": null,
+   "antwortfrist": null
+  }
+ }
+]

@@ -74,7 +74,19 @@ def xml_aus(inhalt):
     return wurzel
 
 
+_ZWISCHENSPEICHER = {}  # (Sitemap-Adresse ohne #-Fragment, index_aufloesen) -> Adressen; gilt nur innerhalb eines Prozesses/Laufs
+
+
 def _urls(sitemap, index_aufloesen=True):
+    """Adressen der Sitemap, je Prozess nur einmal geladen (mehrere Firmenzeilen teilen oft eine Sitemap).
+    Fehler werden nicht gespeichert; der Fragment-Filter wirkt weiter je Zeile in hole_stellen."""
+    schluessel = (sitemap, index_aufloesen)
+    if schluessel not in _ZWISCHENSPEICHER:
+        _ZWISCHENSPEICHER[schluessel] = _urls_laden(sitemap, index_aufloesen)
+    return list(_ZWISCHENSPEICHER[schluessel])
+
+
+def _urls_laden(sitemap, index_aufloesen):
     wurzel = _xml(sitemap)
     if wurzel.tag == "rss":  # SuccessFactors (Hornbach): „sitemap.xml“ ist ein RSS-Stellenfeed, Adresse in <item><link>
         links = [i.findtext("link") for i in wurzel.iter("item")]
@@ -250,6 +262,24 @@ def _ort(jp):
     return ", ".join(dict.fromkeys(str(t).strip() for t in teile if t))
 
 
+def _arbeitsorte(jp):
+    result = []
+    for ort in _liste(jp.get('jobLocation'))[:20]:
+        a = ort.get('address') if isinstance(ort, dict) else None
+        if not isinstance(a, dict):
+            continue
+        a = dict(a)
+        if isinstance(a.get('addressCountry'), dict):
+            a['addressCountry'] = a['addressCountry'].get('name')
+        felder = {'streetAddress': 300, 'postalCode': 20, 'addressLocality': 160, 'addressCountry': 100}
+        if any(a.get(k) is not None and (not isinstance(a[k], str) or len(a[k]) > grenze) for k, grenze in felder.items()):
+            continue
+        if not all(isinstance(a.get(k), str) and a[k].strip() for k in ('streetAddress', 'addressLocality')):
+            continue
+        result.append({k: a[k].strip() for k in felder if a.get(k)})
+    return result
+
+
 def _stelle(seite, url, ext_id, heute):
     jp = _jobposting(seite)
     ablauf = str(jp.get("validThrough") or "")[:10]
@@ -275,6 +305,7 @@ def _stelle(seite, url, ext_id, heute):
         "abschnitte": abschnitte(roh),
         "abteilung": "",
         "arbeitsmodell": "Remote" if remote else "",
+        "arbeitsorte": _arbeitsorte(jp),
         "vertragsart": next((v for k, v in _VERTRAG if k in typen), ""),
     }
 

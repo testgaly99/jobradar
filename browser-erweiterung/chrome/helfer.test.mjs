@@ -74,3 +74,32 @@ test('Schon sichtbares Danke zählt erst bei neuer Bestätigungsseite; fremder L
   const t=await v.h.uebernehmen(p,v.app);v.tabs.get(t.tabId).url='https://jobs.eu.lever.co/fremde-firma/abc';
   assert.equal(await v.h.paketFuer({tab:v.tabs.get(t.tabId),frameId:0,url:v.tabs.get(t.tabId).url}),null);
 });
+
+test('Pfad-Mandanten bleiben auch bei Ashby, Workable, Manatal und JOIN getrennt',async()=>{
+  for(const [eigen,fremd] of [
+    ['https://jobs.ashbyhq.com/eigen/1','https://jobs.ashbyhq.com/fremd/2'],
+    ['https://apply.workable.com/eigen/j/1','https://apply.workable.com/fremd/j/2'],
+    ['https://apply.manatal.com/eigen/job/1','https://apply.manatal.com/fremd/job/2'],
+    ['https://join.com/companies/eigen/1','https://join.com/companies/fremd/2'],
+  ]){
+    const u=probe(),p=paket();p.bewerbung.link=eigen;
+    const r=await u.h.uebernehmen(p,u.app);
+    assert.ok(await u.h.paketFuer({tab:u.tabs.get(r.tabId),frameId:0,url:eigen}));
+    u.tabs.get(r.tabId).url=fremd;
+    assert.equal(await u.h.paketFuer({tab:u.tabs.get(r.tabId),frameId:0,url:fremd}),null,fremd);
+  }
+});
+
+test('Ein fremder ATS-Mandant im Frame umgeht die Zielbindung nicht',async()=>{
+  const u=probe(),p=paket();p.bewerbung.link='https://boards.greenhouse.io/eigen/jobs/1';
+  const r=await u.h.uebernehmen(p,u.app),tab=u.tabs.get(r.tabId);
+  assert.equal(await u.h.paketFuer({tab,frameId:1,url:'https://boards.greenhouse.io/fremd/jobs/1'}),null);
+  assert.equal(await u.h.paketFuer({tab,frameId:1,url:'https://jobs.lever.co/fremd/1'}),null);
+});
+
+test('Ein abschließender Domainpunkt umgeht die ATS-Sperre nicht',()=>{
+  for(const host of ['jobs.smartrecruiters.com.','firma.myworkdayjobs.com.','workday.com.']){
+    assert.equal(ausfuellenGesperrt(host),true,host);
+    assert.throws(()=>pruefeHelferPaket({...paket(),bewerbung:{...paket().bewerbung,link:'https://'+host+'/apply'}},ORIGIN));
+  }
+});

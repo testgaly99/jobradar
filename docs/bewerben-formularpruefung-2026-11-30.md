@@ -17,6 +17,12 @@
 
 **SmartRecruiters – Zwischenstand:** [Candidate Terms](https://www.smartrecruiters.com/legal/terms-of-use/), „Last modified on 14th May 2019“ (gehosteter Abruf 02.12.): verbieten automatischen Zugriff auf Daten **anderer** Nutzer, Datensammeln über andere und Überlastung; keine Klausel zu Erweiterungen/Ausfüllhilfen für eigene Bewerbungen. Aktive Formulare noch nicht geprüft; bleibt gesperrt.
 
+**SmartRecruiters – Nachprüfung 04.12.2026 (Claude-Helfer, nur gehostete Websuche, Zitate aus Suchauszügen, Originaltexte nicht gelesen) – Ergebnis: bleibt GESPERRT.**
+- Bewerberbedingungen: weiterhin kein Verbot von Ausfüllhilfen für die eigene Bewerbung gefunden; das Verbot „software or automated agents or scripts“ steht in den **Customer Terms** (bindet Arbeitgeber-Kunden, nicht Bewerber). Ob die Fassung von 2019 noch gilt: nicht belegt. → ungeklärt, tendenziell unkritisch.
+- Arbeitgeber mit SmartRecruiters-Formular gefunden: Bosch (`jobs.smartrecruiters.com/boschgroup/…`), Ubisoft, Inter IKEA; nur Datenschutzhinweise gefunden, ein eingebundenes Automatisierungsverbot weder belegt noch ausgeschlossen. → ungeklärt.
+- Technik: laut Herstellerfallstudie Bot-Schutz **DataDome** (mit Cloudflare) – eine Erweiterung, die Felder setzt, könnte als Bot gewertet werden und das Bewerberkonto/die IP treffen (Regel 3.8). Eigenes „Easy Apply/1-Click Apply“ mit Lebenslauf-Parsing vorhanden = risikofreie Ausfüllhilfe wie bei Workday. → spricht für Vorsicht.
+- **Zur Klärung bräuchte es Nutzer-Screenshots (nur ansehen, nichts ausfüllen/absenden):** Seitenfuß einer Bosch-Stellenseite samt Linkzielen; erste Formularseite nach „Apply“ (Pflichthäkchen, Terms-Link, Captcha); dasselbe bei einem zweiten Arbeitgeber; Adressleiste jeweils sichtbar. Arbeitsdatei: `.superpowers/sdd/smartrecruiters-pruefung-2026-12-04.md` (lokal, ignoriert).
+
 ## Codex-Vorprüfung – 30.11.2026
 
 Auf Nutzerauftrag durch Codex, nicht durch Claude. Nur bereitgestellte Websuche, keine Nutzer-IP, Anmeldung, Eingabe oder Bewerbung. Dies ist eine dokumentierte technische Bauentscheidung, keine pauschale rechtliche Zusage und keine unabhängige Live-Abnahme. Arbeitgeberbedingungen können zusätzlich gelten. Fixtures werden frei nachgebaut, kein fremdes HTML übernommen.

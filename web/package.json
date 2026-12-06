@@ -3,10 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs",
-    "dev": "next dev",
-    "prebuild": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs",
-    "build": "next build",
+    "dev": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs && next dev",
+    "build": "node scripts/erweiterung-zip.mjs && node scripts/cv-assets.mjs && next build",
     "start": "next start",
     "test": "node --test tests/*.test.ts",
     "pruefe:build": "node scripts/offline/pruefe.cjs",

@@ -3,8 +3,8 @@ export const darfEntmerken = (status: string | null | undefined) => status === "
 
 // C1: Felder, die nur der Nutzer füllt (Merken setzt nur Firma, Titel, Link, Quelle, Standort, Präsenzmodell, Snapshot).
 export const EIGENE_FELDER = [
-  "anforderungen", "beworben_am", "bewerbungsweg", "referenznummer", "portal_hinweis", "cv_dokument_id", "anschreiben_dokument_id",
-  "gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits", "gehalt_aktuell_vergleich",
+  "anforderungen", "beworben_am", "bewerbungsweg", "referenznummer", "cv_dokument_id", "anschreiben_dokument_id",
+  "gehalt_spanne_anzeige", "gehalt_wunsch", "angebot_fix", "angebot_variabel", "angebot_urlaub", "angebot_benefits",
   "starttermin", "kuendigungsfrist", "referenzen", "ergebnis", "absagegrund", "feedback", "rueckzug_grund",
   "interesse", "tags", "notizen", "naechster_schritt", "naechster_schritt_faellig", "kommentar",
 ] as const;

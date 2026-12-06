@@ -59,13 +59,10 @@ export function dateiname(firma: string | null, heute: Date, endung: "pdf" | "do
 }
 
 export const AUFTRAG = "Passe dieses Anschreiben an die folgende Stelle an. Bleib bei meinem Stil, erfinde nichts über mich. Erstelle das Ergebnis als Word-Datei und als PDF im deutschen Briefformat (DIN 5008).";
-const MAX_URL = 6000;
-
 export function claudeAuftrag(o: { briefkopf: string; anschreiben: string; anzeige: string }):
-  { art: "link"; url: string } | { art: "zwischenablage"; text: string; url: "https://claude.ai/new" } {
+  { art: "zwischenablage"; text: string; url: "https://claude.ai/new" } {
   const text = `${AUFTRAG}\n\nBriefkopf:\n${o.briefkopf}\n\nMein Anschreiben:\n${o.anschreiben}\n\nDie Stelle:\n${o.anzeige}`;
-  const url = `https://claude.ai/new?q=${encodeURIComponent(text)}`;
-  return url.length > MAX_URL ? { art: "zwischenablage", text, url: "https://claude.ai/new" } : { art: "link", url };
+  return { art: "zwischenablage", text, url: "https://claude.ai/new" };
 }
 
 // Was Claude über die Stelle bekommt: Aufgaben/Anforderungen aus dem Snapshot, sonst der Auszug, dazu der Link.

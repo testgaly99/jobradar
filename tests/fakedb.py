@@ -30,6 +30,8 @@ class FakeDB:
         self.ohne_original = True
         self.ohne_whitelist = False
         self.ohne_deutsch = False
+        self.ohne_ki_version = False
+        self.pruefungen_ki_version = 0
         self.ohne_verworfene = False
         self.rpc_nein = 0
         self.nachgeruestet = 0
@@ -70,6 +72,8 @@ class FakeDB:
                 if self.ohne_deutsch:
                     assert "deutsch_stufe" not in z
                 self.t[pfad].setdefault(z[key], {}).update(z)  # merge wie PostgREST
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "arbeitsorte":
+            return []  # Migration 036 vorhanden
         elif method == "GET" and pfad == "jobs" and params.get("select") == "deutsch_stufe":
             if self.ohne_deutsch:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.deutsch_stufe does not exist")
@@ -80,6 +84,24 @@ class FakeDB:
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "ki_version":
+            self.pruefungen_ki_version += 1
+            if self.ohne_ki_version:
+                raise RuntimeError("Supabase GET jobs: 400 column jobs.ki_version does not exist")
+            return []
+        elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,unternehmen,titel,status,"):
+            assert (params["status"], params["sichtbar"]) == ("eq.offen", "eq.true")
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "unternehmen,titel,geschlossen_am:zuletzt_gesehen":
+            ab = params["zuletzt_gesehen"][4:]
+            rows = [z for z in self.t["jobs"].values() if z["status"] == "geschlossen" and (z.get("zuletzt_gesehen") or "") >= ab]
+            return [{"unternehmen": z["unternehmen"], "titel": z.get("titel"), "geschlossen_am": z["zuletzt_gesehen"]}
+                    for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+        elif method == "GET" and pfad == "applications" and params.get("select") == "job_id" and "status" in params:
+            assert (params["status"], params["job_id"]) == ("eq.gemerkt", "not.is.null")
+            rows = [a for a in self.t["applications"] if a.get("status") == "gemerkt" and a.get("job_id")]
+            return [{"job_id": a["job_id"]} for a in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "ki":
             if self.ohne_ki_spalten:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.ki does not exist")
@@ -103,6 +125,7 @@ class FakeDB:
                 z.update(json)
             return [{"id": z["id"]} for z in treffer]
         elif method == "PATCH" and pfad == "jobs" and params["id"].startswith("eq."):
+            assert not (self.ohne_ki_version and "ki_version" in json)
             self.t["jobs"][params["id"][3:]].update(json)
         elif method == "GET" and pfad == "applications" and params.get("select") == "id,snapshot_text":
             assert params["firma"] == params["titel"] == "is.null"

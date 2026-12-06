@@ -92,3 +92,12 @@ def test_einbetten_mit_echtem_modell():
     w = s1.einbetten(['Regelmäßig SQL-Abfragen erstellt', 'Führerschein Klasse B'], 'passage')
     assert len(v[0]) == 384 and abs(sum(x * x for x in v[0]) - 1) < 1e-3
     assert sum(a * b for a, b in zip(v[0], w[0])) > sum(a * b for a, b in zip(v[0], w[1]))
+
+
+@pytest.mark.parametrize('text,erwartet', [
+    ('Reisebereitschaft', True), ('Leidenschaft für Logistik', True), ('Sicheres Auftreten', True),
+    ('Hohe Flexibilität', True), ('Bereitschaft zu Schichtarbeit', True),
+    ('Erfahrung mit SAP EWM', False), ('Leidenschaft für Python und gute Kenntnisse in SQL', False),
+    ('Abgeschlossenes Studium', False), ('', False)])
+def test_zusagbar_nur_haltung_ohne_fachliches(text, erwartet):
+    assert s1.zusagbar(text) is erwartet

@@ -1,0 +1,7 @@
+stop_id,stop_name,stop_lat,stop_lon
+S1,Start,48.1000,11.5000
+S2,Mitte,48.1400,11.5800
+S3,Ziel,48.2000,11.6500
+S4,Nord,48.2500,11.7000
+S5,Mitte Nebenhaltestelle,48.1418,11.5800
+S6,Berlin weit weg,52.5200,13.4000

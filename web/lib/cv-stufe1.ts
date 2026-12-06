@@ -14,6 +14,12 @@ export function fachbegriffe(text: string, regeln: Pick<Regeln, "fachbegriff"> =
   return [...new Set(text.match(muster))];
 }
 
+// Haltung/Bereitschaft (Q464): kann man zusagen, braucht keinen CV-Beleg; nicht, wenn zugleich Fachliches verlangt wird.
+export function zusagbar(text: string): boolean {
+  const t = text.toLowerCase();
+  return new RegExp(regelnStandard.zusagbar, "u").test(t) && !new RegExp(regelnStandard.zusagbar_nicht, "u").test(t);
+}
+
 function verneint(text: string, regeln: Regeln): string[] {
   // Python re.I erkennt zusätzlich I mit/ohne Punkt und das lange s als ASCII-Varianten.
   const vergleich = text.replace(/[İı]/gu, "i").replace(/ſ/gu, "s");

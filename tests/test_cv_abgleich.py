@@ -455,3 +455,48 @@ def test_unerwarteter_fehler_eines_kontos_bricht_die_anderen_nicht_ab(capsys):
     assert [o for o, _ in db.ergebnisse] == ['admin-2']
     log = capsys.readouterr().out
     assert 'Konto übersprungen (RuntimeError)' in log and 'geheimer-name' not in log
+
+
+def test_nicht_belegtes_geht_an_claude_zusagbares_bleibt_gruen_ohne_claude():
+    # Q463/Q464: auch nicht_belegt prüft Claude (übertragbar?), Haltung/Bereitschaft ist ohne Claude zusagbar.
+    db, gesendet = FakeDB(), []
+    db.stellen[0]['anforderungen'].append({'id': 'a3', 'text': 'Reisebereitschaft', 'muss': True})
+
+    def claude(prompt, bilder=()):
+        if '<cv>' in prompt:
+            return _profil_antwort()
+        nutzlast = json.loads(prompt[prompt.rindex('<daten>') + 7:prompt.rindex('</daten>')])
+        gesendet.extend(a['id'] for s in nutzlast for anf in s['grenzfaelle'].values() for a in anf)
+        return [{'stelle': 0, 'id': 'a2', 'cv': 'cv1', 'farbe': 'gruen', 'grund': 'uebertragbar',
+                 'beleg': 'Datenbankabfragen regelmäßig erstellt.', 'begruendung': 'übertragbar: Abfragen schreiben'}]
+    _lauf(db, claude)
+    assert sorted(gesendet) == ['a1', 'a2']
+    je = {a['id']: a['je_cv']['cv1'] for a in db.ergebnisse[0][1]['anforderungen']}
+    assert je['a2']['grund'] == 'uebertragbar' and je['a2']['farbe'] == 'gruen'
+    assert je['a3'] == cv_abgleich.ZUSAGBAR
+
+
+@pytest.mark.parametrize('eintrag,erwartet', [
+    ({'farbe': 'gruen', 'grund': 'zusagbar', 'beleg': None, 'begruendung': 'kannst du zusagen'}, 'zusagbar'),
+    ({'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': 'Datenbankabfragen regelmäßig erstellt.', 'begruendung': 'übertragbar: SQL'}, 'uebertragbar'),
+    ({'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': 'Datenbankabfragen regelmäßig erstellt.', 'begruendung': ''}, 'nicht_pruefbar'),
+    ({'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': None, 'begruendung': 'übertragbar: erfunden'}, 'nicht_pruefbar'),
+    ({'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': 'nicht im CV', 'begruendung': 'übertragbar: x'}, 'nicht_pruefbar')])
+def test_neue_gruengruende_nur_mit_pflichtangaben(eintrag, erwartet):
+    assert cv_abgleich._eintrag(eintrag, GEHEIM_CV)['grund'] == erwartet
+
+
+def test_schaetzung_zusagbar_gruen_sonst_gelb_nicht_belegt():
+    db = FakeDB(stellen=0)
+    db.schaetz = _schaetz_stellen(1)
+    db.schaetz[0]['anforderungen'].append({'id': 'a3', 'text': 'Reisebereitschaft', 'muss': True})
+    _lauf(db, Claude())
+    je = {a['id']: a['je_cv']['cv1'] for a in db.ergebnisse[0][1]['anforderungen']}
+    assert je['a3']['grund'] == 'zusagbar' and je['a2'] == {**cv_abgleich.GELB_NICHT_BELEGT, 'beleg': None}
+
+
+def test_begruendung_wird_auf_500_zeichen_gekuerzt():
+    # Migration 037 lehnt längere Begründungen ab; sonst ginge das ganze Ergebnis verloren.
+    e = {'farbe': 'gruen', 'grund': 'uebertragbar', 'beleg': 'Datenbankabfragen regelmäßig erstellt.',
+         'begruendung': '  übertragbar: ' + 'ä' * 800}
+    assert len(cv_abgleich._eintrag(e, GEHEIM_CV)['begruendung']) == 500

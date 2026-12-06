@@ -45,6 +45,7 @@ function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen })
     if (mode.startsWith('import-fortgeschritten-')) Object.assign(a, { firma: 'Vorhandene Prüffirma', titel: 'Vorhandene Bewerbung',
       link: 'https://karriere.example.invalid/stellen/123', status: 'im_gespraech', snapshot_text: 'Bestehender künstlicher Text' });
     const applications = /^(import-neu|original-formular)-/.test(mode) ? [] : [a];
+    if (mode.startsWith('tracker-stelle-')) a.job_id = 'Testfirma A:1'; // 11b: bekannte Stelle als Text mit ✎
     if(mode.startsWith('bewerben-')) Object.assign(a,{status:'gemerkt',beworben_am:null,abgeschickt_quelle:null,bewerbungsweg:null,starttermin:null,anschreiben_dokument_id:null,job_id:null,
       helfer_geoeffnet_am:new Date(Date.now()-31*60*1000).toISOString(),link:mode.startsWith('bewerben-portal-')?PORTAL_URL:'https://karriere.example.invalid/stellen/offline'});
     if (mode.startsWith('original-')) {

@@ -1,8 +1,259 @@
 # Projektweite Fragen und Antworten
 
-## Q521 – 2026-12-04 (Codex)
+## Q604–Q605 – 2026-12-06 ~17:30 Berlin (Claude, Websuche als Mensch-Schritt)
 
-Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerantwort im Wortlaut: „okay“. Kein Push, Merge, Live-Lauf oder Einspielen von Migrationen freigegeben.
+- Nutzer (Wortlaut): „Kann man nicht Karrieresche einfach so durchführen: Claude macht einfach eine Google-Suche, sucht zum Beispiel Apple Karriere München und sucht dann den ersten Link, der nicht gesponsert ist, oder sucht die ersten 5 Links ab, die dann bei Google angezeigt werden. Und meine Idee ist, dass man sowas als zusätzliche Suche für Karriereseiten hinzufügt, weil ich glaube, damit findet man am meisten. Das geht in dieselbe Richtung wie die Regel, dass wir immer zuerst den Schritt machen würden, den ein Mensch machen würde.“ Danach: „Kann man das nicht über die VM bei GitHub machen?“
+- Claude: Stichprobe mit 5 öffentlichen Firmen über Claudes Websuche (Anthropic-Server, nicht Nutzer-IP), Suchbegriff „<Firma> Karriere Jobs Deutschland“: Apple → Platz 1 Indeed, offizielle Stellenseite Platz 2; Analog Devices → Plätze 1–6 Jobportale/Aggregatoren, offizielle Seite Platz 7; C.B. Boehringer Sohn (Holding) → nur Seiten des operativen Konzerns; Deutsche Ausrüstungswerke und Eibia (Bomlitz) → historische Betriebe der NS-Zeit, existieren nicht mehr (Wikidata ohne Auflösungsdatum). Lehre: „erster Link“/„erste 5“ reicht nicht, Jobportale filtern und Claude urteilen lassen, danach prüft die Einrichtung wie heute. Google direkt automatisiert abfragen verbieten Googles Bedingungen und CAPTCHAs (CLAUDE.md 3.5); auf der GitHub-VM läuft stattdessen Claudes Websuche mit dem Abo-Token (Probe bestanden, Q520) = Plan Nr. 15 Task 8.
+- **Q604** Soll die Websuche (Nr. 15 Task 8, auf GitHub) zur ersten Stufe für alle Firmen ohne Website/Karriereseite werden, und die Regel-Stufe (Task 5, Marken-Adressen) erst danach und nur bei Bedarf gebaut werden? Optionen „Ja, Websuche zuerst (Empfohlen)“ / „Nein, Reihenfolge wie Q514“. Antwort (Klickfrage, ~17:40): „Ja, Websuche zuerst (Empfohlen)“ → Plan-Nachtrag Nr. 15 beim Start: Task 8 vor Task 5, Suchbegriff „<Firma> Karriere Jobs Deutschland“, ca. 10 Ergebnisse, Jobportale raus, Claude urteilt (auch „existiert nicht mehr“), Einrichtung prüft; Kontingent beim ersten Bündel messen.
+- **Q605** Die zwei historischen Betriebe (Deutsche Ausrüstungswerke, Eibia) über `data/arbeitgeber_ausschluss.csv` aus „Top 200 Arbeitgeber“ ausschließen? Optionen „Ja, beide ausschließen (Empfohlen)“ / „Nein“. Antwort (Klickfrage, ~17:40): „Ja, beide ausschließen (Empfohlen)“ → zwei `name`-Zeilen in `data/arbeitgeber_ausschluss.csv`, `tests/test_quellen.py` grün, trifft genau die zwei Firmen.
+
+## Q602–Q603 – 2026-12-06 ~16:50 Berlin (Claude, Analyse offene Firmen)
+
+- Nutzer (während der Analyse, Wortlaut): „Sei kreativ bei der Suche nach Karriereseiten für alle Firmen. Mir ist sehr wichtig, dass alles ausgelesen wird, damit ich eine Umfassende Sammlung aller relevanter Firmen habe“ und „Wie viele Firmen werden wir stand jetzt gesamt haben in unserer Website? Fehlt noch etwas? Durchsuche frühere Unterhaltungen dazu“. → Claude: Ergebnis HANDOFF 6.0; der Wunsch entspricht dem freigegebenen Weg Q512–Q514 (Nr. 15 Teil C), frühere Nutzerziele: 07.11. „eher so 1000 Firmen“, 10.11. „grob 1.500 bis 2.000 verschiedene Firmen ist okay“.
+- **Q602** Soll die Diagnose (Nr. 15 Task 6) zusätzlich den Anbieter des Bewerberportals am Quelltext der schon geladenen Karriereseite erkennen (z. B. Phenom, Radancy, Workday, Avature, Eightfold, SuccessFactors) und eingebettete Stellen-Widgets bereits unterstützter Anbieter (Greenhouse, Personio, Ashby, Recruitee) direkt einrichten? Optionen „Ja, als Nachtrag (Empfohlen)“ / „Nein, Plan wie freigegeben“. Antwort (Klickfrage, ~17:00): „Ja, als Nachtrag (Empfohlen)“ → Nachtrag in Plan Nr. 15 Task 6 beim Start von Nr. 15; Eintrag ENTSCHEIDUNGEN folgt, sobald Codex’ uncommittete Änderungen an der Datei geklärt sind.
+- **Q603** Was zuerst? Optionen „Nr. 15 fortsetzen (Empfohlen)“ / „Erst Folgearbeit laut Wegweiser“ / „Erst Abruf-Engpass messen und bauen“. Antwort (Klickfrage, ~17:00): „Erst Folgearbeit laut Wegweiser“ → zuerst die drei Folgeaufträge laut Wegweiser `../CLAUDE.md`, danach Nr. 15.
+
+## Q-Codex-Google-Fortsetzung/Pause – 2026-12-06, 13:48 Europe/Berlin
+
+- Nutzerauftrag im Wortlaut: „Arbeite weiter an dem Google Paket“. Nach rein lesender Planung im Planmodus: „Please implement the plan.“ → lokale Umsetzung Nr. 13 bis Halt nach Task 11 autorisiert. Bereits beantwortet: Q552 `cryptography` freigegeben, Q553 nur Hauptkalender; keine erneute Freigabefrage.
+- Neue Nutzeranweisung im Wortlaut: „Leg eine Pause ein bei einem Punkt, ab dem du nächstes mal wieder gut starten kannst“. Umsetzung: aktive Helfer stoppen, laufende Dateiblöcke abschließen, begrenzte Checkpoint-Prüfung und genaue Übergabe; keine neue Feature-Arbeit. **Status pausiert auf Nutzerwunsch**, Fortsetzung erst nach neuem Auftrag. Keine Veröffentlichung oder Live-Verarbeitung freigegeben.
+
+## Q588–Q594 – 2026-12-06 ~12:45 Berlin (Claude, Website-Suche, Phenom-Probe, Titel-Probe)
+
+- **Nutzermeldung (Wortlaut):** „Ich war gerade auf der website und die Suche funktioniert irgendwie nicht“ (+ Screenshot: Stellen-Seite, 3225 Treffer, „Name für diese Suche“ = „learning“, „Meine Suchen: learning“, „Stichwort (im Titel)“ leer, Knopf „Suchen“ fokussiert).
+- **Q588** Was genau passiert? Optionen: Keine Treffer / Fehlermeldung / Nichts passiert / Falsche Treffer. **Antwort: „Nichts passiert“.**
+- **Q589** Welches Suchelement? Optionen: Suchbegriff-Feld / Filter / Meine Suchen / Pendeln. **Antwort: „Suchbegriff-Feld“.**
+- Diagnose Claude (angenommen, nicht live belegt): Eingabe in „Name für diese Suche“ (oberstes Feld, nie vorbelegt, `web/app/stellen/page.tsx:167`) statt „Stichwort (im Titel)“; Website-Code seit PR #46 unverändert, `FilterClient` seit 04.12., Live-Klicktest Q577 danach grün.
+- **Q590** Test: Stichwort-Feld mit „learning“ → Liste kleiner? Optionen: Ja, klappt / Nein, weiterhin nichts. **Antwort: „Ja, klappt“** → Diagnose bestätigt: Bedienungsfalle, kein Codefehler.
+- **Q591** Wie unauffällig soll „Meine Suchen / Suche speichern“ werden? Optionen: Eingeklappt unter Filter (Empfohlen) / Nur noch auf Konto-Seite / Nur Links, Speichern klein. **Antwort: „Eingeklappt unter Filter (Empfohlen)“.** Vorher Nutzer (Wortlaut): „Wie kann ich gespeicherte Suchen entfernen? Das soll nicht so prominent angezeigt werden. Ich habe das Speichern der Suche verwechselt mit der Suche selbst“ → Löschen über Konto → Meine Suchen erklärt.
+- **Q597** PR „entwurf-ui → main“ erstellen und nach grünen Prüfungen übernehmen? Optionen: Ja, PR + Merge (Empfohlen) / Nur PR, Merge später / Noch nicht. **Antwort: „Ja, PR + Merge (Empfohlen)“** → PR #49 gemergt (2d0d63c).
+- Nutzer (Wortlaut): „Wie kommen wir voran? Wann ist Version 1 fertig? Wann sind alle Positionen der Firmenlisten eingelesen und wann die KI Auswertung?“ → im Chat mit Zahlen beantwortet (HANDOFF 6.1). Danach: Auftrag zur Repo-Hygiene (Wortlaut und Ergebnis außerhalb dieses Repos). Danach (Wortlaut): „Starte die Auswertung der 307 offenen Firmen nach dem nächsten Clear“ → HANDOFF 6.0.
+- **Q595** „Suche speichern“ nur bei aktivem Filter/Stichwort? Optionen: Ja, nur mit Filter (Empfohlen) / Nein, immer anbieten. **Antwort: „Ja, nur mit Filter (Empfohlen)“.**
+- Nutzer (Wortlaut): „Was für ein Arbeitspaket kannst du parallel starten?“ → **Q596** (Mehrfachauswahl) Firmen-Stichprobe KW 50 / Privaten Stand abhaken / Dependabot #42 neu aufbauen / Radancy-Probe starten. **Antwort: alle vier.** Hinweis: Proben auf `--ref entwurf-ui` liefen wegen `ref: main` im Workflow mit altem Code (Fehlgriff Claude, HANDOFF 5).
+- **Q592** Zweig `entwurf-ui` hochladen (a139f22 Phenom-Korrektur + Doku, kein Merge)? **Antwort: „Ja, hochladen (Empfohlen)“** (mitgeschickt: gemischte Titelauswahl für Q594, im Chat genannt).
+- **Q593** Phenom-Probe auf Zweig `entwurf-ui` erneut (`adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`)? **Antwort: „Ja, starten (Empfohlen)“**.
+- **Q594** Titel-Vorprüfung auf 20b? Probe 47643864326: 200 Titel nur Vonovia, 86,5 % gleich, 12× 20b „nein“ wo 120b „unklar“ (alle Handwerk/Meister/Reinigung), 0× 20b „nein“ wo 120b „ja“. Empfehlung: erst zweite Probe gemischt (max. 10 Titel je Firma). **Antwort: „Erst zweite Probe (Empfohlen)“** → `titel_probe.auswahl(je_firma=10)`.
+
+## Q586–Q587 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen nach Merge PR #48)
+
+- **Q586** Phenom-Probe auf GitHub starten (`portal-probe.yml`, Modus `adapter:EnBW,Thales Group,PricewaterhouseCoopers (Deutschland)`, nur lesend, höchstens 20 Detailseiten je Firma, GitHub-IP)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643861108.
+- **Q587** Titel-Vergleichsprobe 120b gegen 20b starten (`titel-probe.yml`, verbraucht Groq-Gratis-Kontingent des Tages)? Optionen: Ja, starten (Empfohlen) / Später. **Antwort: „Ja, starten (Recommended)“** → Lauf 47643864326.
+
+## Q584–Q585 – 2026-12-06 ~12:30 Berlin (Claude, Klickfragen)
+
+Anlass: Nutzer „Finde eine Nachhaltige Lösung für unser Übergabe und Token Problem und arbeite sie ein“ und „Was können wir machen, um das Fragenkatalog zu verschlanken ohne Infos zu verlieren?“. STATUS nach wortgleicher Verschlankung 78.354 Zeichen (0 Zeilen verloren), Rest fast nur offene Prüfpunkte; Fragenkatalog 285.160 Zeichen, 44 Abschnitte 2026-11, 32 Abschnitte 2026-12, keine Anker-Links von außen.
+
+- **Q584** Budget für `docs/STATUS.md` im Test: 80.000 Zeichen (STATUS wird seit Q583 nicht mehr vorab gelesen) oder bei 60.000 bleiben und weitere offene Prüfpunkte einzeln zum Archivieren vorlegen? Optionen: 80.000 (Empfohlen) / 60.000 + Einzelentscheidungen. **Antwort: „80.000 Zeichen (Recommended)“.**
+- **Q585** Fragenkatalog: Monatsdateien wortgleich (Einstieg `docs/fragen-und-antworten.md` = Regeln + laufender Monat, ältere Monate nach `docs/fragen/2026-11.md`, Budget per Test) oder so lassen (seit Q583 nur noch gezielt durchsucht, kostet beim Start nichts)? Optionen: Monatsdateien + Budget (Empfohlen) / So lassen. **Antwort (eigener Text): „Erstmal so lassen, aber periodisch prüfen, ob die Anpassung später nötig sein wird“.** Umsetzung: Größe in der ersten Sitzung jedes Monats prüfen (Memory `startbudget-uebergabe`, STATUS P74), bei Bedarf Q585 erneut stellen.
+
+## Q580–Q583 – 2026-12-06 ~12:10 Berlin (Claude, Klickfragen am Rundenende)
+
+Anlass: Nutzer 06.12.: „Weiter. Was sind die nächsten Arbeitspakete? Ich habe alle relevanten Ranglisten manuell eingefügt, da wird erstmal nichts neues kommen“ und „Macht unser aktuelles Vorgehensmodell mit dem Kontextfenster, Handoff und Clear Befehlen wirklich sinn? Ich habe dir gerade einen Prompt geschrieben und du hast nur noch 39% Context window übrig“.
+
+- **Q580** `entwurf-ui` hochladen, PR nach `main` öffnen und nach grünen Prüfungen mergen (KI-Titel-Vergleich, Phenom-Code ohne CSV, Probe-Modus, Doku)? Optionen: Ja, nach grüner Testsammlung (Empfohlen) / Noch nicht. **Antwort: „Ja, nach grünen Tests (Recommended)“.**
+- **Q581** Ranglisten-PR #47 mergen (geprüft: nur 3 Doppelzeilen inaktiv, keine Stelle verloren, 1 neue inaktive Zeile)? Optionen: Ja, mergen (Empfohlen) / Nein, erst selbst ansehen. **Antwort: „Ja, mergen (Recommended)“.**
+- **Q582** Private Sicherung jetzt von Hand starten, um die gespeicherten Admin-Listen zu prüfen? Optionen: Jetzt starten (Empfohlen) / Bis morgen früh warten. **Antwort: „Jetzt starten (Recommended)“.**
+- **Q583** `docs/STATUS.md` (186.000 Zeichen) wie HANDOFF verschlanken: historische Blöcke wortgleich nach `docs/status-archiv.md`, in STATUS bleiben nur offene To-dos, P-Liste und Nächster Schritt? Optionen: Ja, verschlanken (Empfohlen) / Nein, so lassen. **Antwort: „Verschlanken und dafür sorgen, dass so ein Fehler wie jetzt nicht wieder vorkommt“ (eigener Text).**
+
+## Q579 – 2026-12-06 ~13:00 Berlin (Claude, Klickfrage)
+
+- **Q579** Admin-Liste enthält laut Claudes Wissensstand übernommene oder eingestellte Firmen. Weglassen? Optionen: Weglassen (Empfohlen) / Alle speichern. **Antwort: „Weglassen“.** (Einzelheiten archiviert)
+
+## Q578 – 2026-12-06 ~12:35 Berlin (Claude, Klickfrage)
+
+- **Q578** Eingefügte Admin-Liste ist inhaltlich identisch mit einer schon gespeicherten Rangliste. Trotzdem als eigene Liste speichern? Optionen: Nicht speichern (Empfohlen) / Trotzdem speichern. **Antwort: „Nicht speichern“.** (Einzelheiten archiviert)
+
+## Q577 – 2026-12-06 ~12:00 Berlin (Claude, Klickfrage)
+
+- **Q577** Live-Klicktest 11b/11c/Phase 5: Claudes Auto-Modus-Prüfer hat den Start des Skripts blockiert (liest Generalschlüssel aus `web/.env.local`, legt Wegwerf-Konto an/löscht es). Wie weiter? Optionen: Du startest es selbst im Terminal (Empfohlen) / Einmal-Freigabe für Claude / Später. Endgültige Klickfrage-Optionen: Ja, Claude startet es (Empfohlen) / Ich starte es selbst / Später. **Antwort: „Ja, Claude startet es“.**
+
+## Q571–Q576 – 2026-12-06 ~11:00 Berlin (Claude; Nutzerfrage „Was machen wir gegen den KI-Stau?“)
+
+Befund: 06.12. 1.385 neu, 48 voll ausgewertet, 2.967 wartend; Titel-Vorprüfung 1.085 Titel.
+- **Q571** Hebel 1: Bericht zeigt Wartende in München/Umland/Remote (lokal bauen)? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q572** Hebel 2: bei Token-Limit nur Anforderungsprofil an Groq (Probe vorher)? Optionen: Ja, mit Probe vorher (Empfohlen) / Nein. **Freie Antwort: „Sicher, dass das kein Problem ist? Geht es hier um den CV Ablgeich?“** → Claude prüfte: nicht CV-Abgleich (der nutzt regelbasierte Anforderungen, keine Groq-Felder); Groq liefert Zusammenfassung + Filterfelder (u. a. geschaeftsmodell, kundenbranche, familienunternehmen), die oft außerhalb des Profils stehen; Kürzung `kuerze_fuer_ki` (ki.py:82) gibt es schon. **Hebel 2 von Claude zurückgezogen** (falsche Annahme „3–4×“).
+- **Q573** Hebel 3: andere Regionen erst nach Abbau voll auswerten? Optionen: Erst nach Messung (Empfohlen) / Ja, sofort / Nein. **Antwort: „Ja, sofort“.** → Claude fand: als Reihenfolge längst eingebaut (Q442/Q445, `_MUENCHEN` ki.py:296 inkl. Umland); harter Filter ließe Restkontingent verfallen → Q575.
+- Nutzerfrage (frei): „Macht es vielleicht Sinn, für die Titel Vorprüfung ein kleineres Groq Modell zu nehmen?“ → Groq-Limits je Modell (Doku-Beispielwerte gpt-oss-120b und -20b je 1K RPD/200K TPD), llama-3.1-8b abgeschaltet 16.08.2026.
+- **Q574** Titel-Vorprüfung auf gpt-oss-20b (ändert Regel „nur gpt-oss-120b“ für diesen Schritt)? Optionen: Ja, erst Vergleich (Empfohlen) / Nein, 120b bleibt. **Antwort: „Ja, erst Vergleich“.**
+- **Q575** Hebel 3 als Reihenfolge so lassen? Optionen: So lassen (Empfohlen) / Trotzdem harter Filter. **Antwort: „So lassen“** (ersetzt Q573).
+- **Q576** Plan-Nachtrag + Phenom-Adapter (Task 2) bauen? Optionen: Ja, bauen (Empfohlen) / Erst Nachtrag zeigen. **Antwort: „Ja, bauen“.**
+
+## Q568–Q570 – 2026-12-06 ~04:30 Berlin (Claude, Klickfragen; alle beantwortet)
+
+- **Q568** Arbeitszweig hochladen, PR nach main, bei grünen Prüfungen mergen? Optionen: Ja, hochladen + mergen (Empfohlen) / Nur hochladen + PR / Noch nicht. **Antwort: „Ja, hochladen + mergen“.**
+- **Q569** Nach Merge Workflow „Portal-Probe“ einmal starten (29 Gruppen, ≤3 Anfragen + robots.txt, GitHub)? Optionen: Ja, starten (Empfohlen) / Nein. **Antwort: „Ja, starten“.**
+- **Q570** Nach Merge PR #37 schließen und Ranglisten-Lauf neu starten (vorher Dezember-Stand prüfen; Merge des neuen PR fragt extra)? Optionen: Ja, so machen (Empfohlen) / Nein. **Antwort: „Ja, so machen“.**
+
+## Q565–Q567 – 2026-12-06 ~03:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Vorher Nutzer (Freitext, ~02:50): „Lösungsweg d) macht absolut Sinn, ich dachte du machst das sowieso schon. Ich möchte, dass du jeden Schritt in unserem Lösungsmodell nochmal validierst. Dir ist hier ein sehr einfacher Fix durch die Lappen gegangen und ich möchte, dass das nie wieder vorkommt. Ich will, dass du in Zukunft alles prüfst nach der simpelsten Lösung, also nach einer Lösung, die ein Mensch wählen würde. […] Schreibe einen Plan, wie das am besten gehen kann, nutze passende Skills dazu und suche nach Optimierungspotenzial anhand dieses Beispiels.“ Und: „Das sollte deine Aufgabe sein, nicht meine!!“ (zu Claudes „Was du daraus lernst“). → Plan `docs/plans/2026-12-06-abrufmodell-filter-zuerst.md`; (a)–(c) aus Q556–Q558 dort als bedingte Task 5.
+- **Q565** Plan freigeben und die probe-unabhängigen Schritte starten (Task 0 Probe-Skript, Task 3, Task 4-Messung; lokal, Hochladen extra)? Optionen: Freigeben, starten (Empfohlen) / Erst ändern. **Antwort: „Freigeben, starten“.**
+- **Q566** PR #37 nicht sauber (Daiichi Sankyo, Becton Dickinson: abweichende Website → neue inaktive Zeile, aktive verliert Quelle)? Optionen: Erst Zuordnung reparieren (Empfohlen) / Trotzdem mergen. **Antwort: „Erst Zuordnung reparieren“.**
+- **Q567** DLR fällt regulär aus top200 → trotzdem weiter abrufen? Optionen: Weiter abrufen / Regel gilt, abschalten (keine Empfehlung). **Antwort: „Weiter abrufen“.**
+
+## Q556–Q564 – 2026-12-06 ~02:45 Berlin (Claude, Klickfragen; alle beantwortet)
+
+Anlass: Nutzer „Weiter“ und „Ich möchte, dass du mehrere Arbeitspakete gleichzeitig startest solange das nicht die Qualität beeinträchtigt“. Befunde: STATUS P72 „Vorab-Ergebnis“, PR-Prüfung (Helfer sonnet, von Claude nachgeprüft: CI-Stände, #42 nur `tests/test_workflows_4f.py:51` alte SHA, #43 TypeScript ^5→^7 und @types/node ^20→^26, keine Workflows mit `pull_request_target`/`workflow_run`).
+- **Q556** P72 (a) Reihenfolge „am längsten nicht abgerufen zuerst“ statt Zufallsstart lokal bauen? Optionen: Ja, bauen (Empfohlen) / Nein. **Antwort: „Ja, bauen“.**
+- **Q557** P72 (b) große Sitemap-Firmen 100 statt 300 Seiten je Nacht? Optionen: Ja, 100 Seiten (Empfohlen) / Nein, 300 bleiben. **Antwort: „Ja, 100 Seiten“.**
+- **Q558** P72 (c) „Ausland“-Seiten 90 statt 30 Tage merken (abgelaufen/kaputt bleiben 30)? Optionen: Ja, 90 Tage (Empfohlen) / Nein. **Antwort: „Ja, 90 Tage“.**
+- **Q559** P72 (d) Entwurf Länderfilter über öffentliche Portal-Suchschnittstellen vorbereiten (nur Plan, Probe nur GitHub Actions)? Optionen: Ja, Entwurf (Empfohlen) / Später. **Antwort: „Ja, Entwurf vorbereiten“.**
+- **Q560** PR #44 (Python-Pakete, grün) mergen? Optionen: Ja (Empfohlen) / Nein. **Antwort: „Ja, mergen“.**
+- **Q561** PR #37 (Ranglisten 05.12.)? Optionen: Erst Stichprobe, dann mergen (Empfohlen) / Direkt mergen / Offen lassen. **Antwort: „Erst Stichprobe, dann mergen“.**
+- **Q562** PR #43 schließen + Dependabot anweisen, TypeScript- und @types/node-Major auszulassen? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, so machen“.**
+- **Q563** PR #42 auf eigenem Zweig vorbereiten (Test anpassen; Probeläufe und Merge je eigene Rückfrage)? Optionen: Ja (Empfohlen) / Offen lassen. **Antwort: „Ja, vorbereiten“.**
+- **Q564** Live-Klicktests 11b/11c/Phase 5, nachdem die Sicherheitsprüfung den Helfer gestoppt hat? Optionen: Claude selbst, sichtbar (Empfohlen) / Später / Ich klicke selbst. **Antwort: „Claude selbst, sichtbar“.**
+
+## Q554–Q555 – 2026-12-06 ~01:45 Berlin (Claude, nach /clear)
+
+- **Q554** Während der Migrationen parallel den Wortfilter-Entwurf (Q551) beginnen? Optionen: „Ja, gleichzeitig (Recommended)“ / „Nein, erst die Migrationen“. **Antwort:** „Ja, gleichzeitig (Recommended)“ (dann wegen 033-Fehler unterbrochen).
+- **Q555** Befund: Wortliste spart höchstens ~1 Groq-Anfrage/Nacht (Titel-Vorprüfung bündelt 50 Titel; 05.12.: 160 geprüft/42 nein ≈ 4 Anfragen; „nein“-Stellen werden nie voll ausgewertet), Stau sind 1708 wartende Vollauswertungen bei 74/Nacht. Optionen: „In den Backlog, Fokus P72 (Recommended)“ / „Trotzdem planen“ / „Ganz verwerfen“. **Antwort:** „In den Backlog, Fokus P72 (Recommended)“. Ersetzt Q551.
+
+## Q550–Q553 – 2026-12-06 ~00:40 Berlin (Claude, Rundenende nach Korrekturen P71)
+
+- **Q550** Geprüften Stand hochladen + PR nach main (Merge separat)? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. **Antwort:** „Ja, hochladen + PR (Recommended)“.
+- **Q551** Nutzeridee 06.12. („Gibt es vielleicht eine geschicktere Option … rein deterministisch über einen Wort-Filter … Zusteller immer rausfallen … kein KI Kontingent verschwenden“; Antwort Claude: Wortfilter `scraper/filter.py` läuft schon vor Groq) → Paket planen, das monatlich häufige Groq-„nein“-Berufswörter als Vorschlag für die feste Liste vorlegt? Optionen: „Ja, planen (Recommended)“ / „In den Backlog“ / „Nein, nicht nötig“. **Antwort:** „Ja, planen (Recommended)“.
+- **Q552** (= Codex-Frage cryptography aus `Q-Codex-Google-Voraussetzungen`) Python-Bibliothek „cryptography“ ergänzen? Optionen: „Ja, ergänzen (Recommended)“ / „Nein, vorerst anhalten“. **Antwort:** „Ja, ergänzen (Recommended)“.
+- **Q553** (= Codex-Frage Kalender) Alle eigenen Kalender (Zusatzrecht `calendar.calendarlist.readonly`) oder nur Hauptkalender? Optionen: „Alle eigenen Kalender (Recommended)“ / „Nur Hauptkalender“. **Antwort:** „Nur Hauptkalender“ → keine sechste Berechtigung; Plan/038/Tests Nr. 13 auf Hauptkalender ausrichten.
+
+## Q545–Q549 – 2026-12-05 abends Berlin (Claude, Prüfung der Codex-Arbeit vom 05.12.)
+
+Anlass: Nutzer „Prüfe alles, was Codex in deiner Abwesenheit gemacht hat und Validiere, dass alles passt“. Befunde im Agentenprotokoll (Prüfvermerk 05.12. abends) und STATUS P71.
+- **Q545** Schon 032/033/036 in Supabase eingespielt (laut To-do 65 aus main, dort alte Fassungen)? Optionen: „Nein, noch keine davon“ / „Ja, mindestens eine davon“ / „Weiß ich nicht mehr“. **Antwort:** „Nein, noch keine davon“.
+- **Q546** Erweiterung: Codex baute über Q542 hinaus zwei Knöpfe („Jetzt ausfüllen“, „Dateien anhängen“) mit je einem nativen Chrome-Bestätigungsfenster. Optionen: „Codex-Fassung behalten (Recommended)“ / „Ein Knopf, Bestätigungsfenster behalten“ / „Nur ein Knopf ohne Fenster“. **Antwort:** „Nur ein Knopf ohne Fenster“ (= genau Q542).
+- **Q547** Titel-Vorprüfung: 80-%-„nein“-Regel bei Bündeln nur einer Firma? Optionen: „80-%-Regel entfernen (Recommended)“ / „Regel behalten“. **Antwort:** „80-%-Regel entfernen (Recommended)“.
+- **Q548** Link-Schnellstart: robots.txt antwortet 401/403/429 – trotzdem abrufen? Erste Fassung (technisch: Abbrechen wie Codex / Wie der Standard erlauben) – **Antwort:** „Ich verstehe die Frage nicht“. Neu gestellt: „Manche Firmen antworten darauf nur mit ‚Kein Zugriff‘ … Soll die Website die Seite dann trotzdem abrufen?“ Optionen: „Nein, dann nicht abrufen (Recommended)“ / „Ja, trotzdem abrufen“. **Antwort:** „Nein, dann nicht abrufen (Recommended)“. (Weiterleitungen der robots.txt sind keine Ablehnung und werden verfolgt – Fehlerbehebung, keine Nutzerentscheidung.)
+- **Q549** Korrekturen jetzt selbst umsetzen (Codex pausiert im Entwurfsordner)? Optionen: „Ja, Claude setzt um (Recommended)“ / „Nein, Codex soll es machen“. **Antwort:** „Ja, Claude setzt um (Recommended)“.
+
+## Q-Codex-Google-Voraussetzungen – 2026-12-05, 16:11 Europe/Berlin
+
+- Frage: „Darf ich die kostenlose, gepflegte Python-Bibliothek ‚cryptography‘ ergänzen? Sie wird benötigt, damit ausschließlich der geschützte Hintergrundlauf die verschlüsselten Google-Zugangsdaten öffnen kann. AGENTS.md, Abschnitt 2, verlangt dafür deine ausdrückliche Zustimmung.“ Optionen: „Ja, cryptography ergänzen (empfohlen)“ / „Nein, diesen Teil vorerst anhalten“. Empfehlung: ja, für die standardisierte RSA-OAEP-/AES-GCM-Entschlüsselung statt eigener Kryptografie. **Antwort (06.12., über Claude, Q552): „Ja, ergänzen (Recommended)“.**
+- Frage: „Soll Jobradar wie geplant Termine aus allen deinen eigenen Google-Kalendern erkennen? Dafür ist zusätzlich das Leserecht ‚calendar.calendarlist.readonly‘ nötig, das die Liste deiner Kalender zugänglich macht.“ Optionen: „Alle eigenen Kalender; zusätzliches Leserecht erlauben (empfohlen)“ / „Nur den Hauptkalender; keine zusätzliche Berechtigung“. Empfehlung: alle eigenen Kalender, damit der freigegebene Funktionsumfang erhalten bleibt. **Antwort (06.12., über Claude, Q553): „Nur Hauptkalender“.** Anlass: offizielle Dokumentation von CalendarList.list; die bisher festgelegten fünf Scopes erlauben diese Methode nicht.
+
+## Q-Codex-Findings-Fortsetzung – 2026-12-05
+
+- Nutzerauftrag im Wortlaut: „Setze alle Änerungen aus deinen Findings um und beginne anschließend mit dem nächsten Arbeitspaket“.
+- Einordnung: zusätzliche eigene Codefindings sind im vorherigen Sicherheitsdiff bereits umgesetzt und unabhängig geprüft; verbliebene Betriebs-/Kontopunkte werden jetzt abgeglichen. Bekannte Einzelentscheidungen Q296/Q541 bleiben erhalten; keine implizite Freigabe zur Kontolöschung, kostenpflichtigen Nutzung, Live-Datenbank oder Veröffentlichung.
+- Nächstes baubares freigegebenes Paket: Warteschlange Nr. 13, Phase 3 Gmail/Google Kalender. Nr. 15 Teil C bleibt hinter Halt B, Pendelpaket lokal gebaut/Halt live. Task 1 als lokale Grundlage vorgezogen (nächste freie Migration 038 statt alter Plannummer 022); Task 0/Google-Projekt/echte Schlüssel bleiben bei Claude/Nutzer. Persönliche Daten nicht zugänglich machen. Neue Abhängigkeit cryptography noch nicht freigegeben/installiert.
+
+## Q-Codex-Sicherheit-2026-12-05 – lokaler Gesamtauftrag
+
+- Nutzerauftrag im Wortlaut: „Ich möchte, dass du alle Sicherheitsprobleme aus Claudes Sicherheitsprüfung behebst und dann eine unabhängige Prüfung durchführst“.
+- Codex-Rückfrage: „Im Entwurfsordner liegen bereits ungespeicherte Änderungen, unter anderem an genau dem betroffenen Einrichtungs-Workflow. Arbeitet Claude dort noch, oder sind seine Änderungen für mich freigegeben?“ Optionen: „Claude ist fertig; Änderungen übernehmen“ / „Claude arbeitet noch“. Nutzerantwort im Wortlaut: „Claude ist fertig; Änderungen übernehmen“.
+- Codex-Rückfrage: „Node.js fehlt derzeit auf dem Rechner. Darf ich die zuvor verwendete Node.js-24-Laufzeit als lokale, portable Kopie wiederherstellen, damit ich Website und Erweiterung vollständig testen kann? Der Download kommt von nodejs.org; dafür werden keine Konten oder kostenpflichtigen Dienste verwendet.“ Optionen: „Ja, lokal wiederherstellen“ / „Nein, nur verfügbare Prüfungen nutzen“. Antwort noch offen; keine Installation daraus abgeleitet.
+- Umsetzung: `docs/plans/2026-12-05-sicherheitskorrekturen.md`; Q541 bleibt verbindlich. Keine neue Live-/Push-/Mergefreigabe.
+
+Nachtrag: Vor einer Antwort vorhandene Node-Laufzeit im installierten Playwright gefunden (v26.13.1). Download/Installation damit nicht erforderlich und nicht ausgeführt; die Frage ist gegenstandslos, keine Freigabe angenommen.
+
+## Q541–Q544 – 2026-12-05 ~10:05 Berlin (Claude, Folgen der Sicherheitsprüfung Dezember; Details nur im privaten Bericht)
+
+- **Q541** Pendel-Start (Migration 036, noch nicht live) nur für Admin-Konten erlauben, bis die Registrierung geschlossen ist? Optionen: „Nur Admins (Recommended)“ / „Alle Konten“.
+- **Q542** Ausfüllhilfe der Erweiterung: erst nach Klick „Jetzt ausfüllen“ ausfüllen und Dateien anhängen statt sofort beim Laden? Optionen: „Erst nach Klick (Recommended)“ / „Sofort wie bisher“.
+- **Q543** Automatische Firmen-Übernahme absichern (Prüfung aus `main` statt aus dem Zweig, Merge nur für den geprüften Stand)? Optionen: „Ja, absichern (Recommended)“ / „Später“.
+- **Q544** Dependabot-Vorschlag #33 (5 Action-Updates, geprüft) neu erstellen lassen, Test anpassen und nach grüner Prüfung übernehmen? Optionen: „Ja (Recommended)“ / „Später“.
+
+**Antworten im Wortlaut (Klick):** Q541 „Alle Konten“; Q542 „Erst nach Klick (Recommended)“; Q543 „Ja, absichern (Recommended)“; Q544 „Ja (Recommended)“. Umsetzung STATUS P70.
+
+## Q539–Q540 – 2026-12-05 ~00:42/~00:48 Berlin (Claude, Veröffentlichung `entwurf-ui`; nachgetragen 05.12. ~09:10 aus dem Sitzungsprotokoll, weil die Sitzung danach am 5-Stunden-Limit abbrach)
+
+- **Q539** „Vorbereitung fertig: Klicktest grün, Verlauf bereinigt, keine privaten Namen oder E-Mails. Soll ich den Zweig „entwurf-ui“ jetzt auf GitHub hochladen und einen Änderungsvorschlag (Pull Request) nach „main“ anlegen? …“ Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“.
+- **Q540** „PR #35 ist komplett grün (Codeprüfung Python + Website, Vercel-Vorschau gebaut). Soll ich ihn jetzt in „main“ übernehmen (Merge)? …“ Optionen: „Ja, mergen (Recommended)“ / „Noch nicht“.
+
+**Antworten im Wortlaut (Klick):** Q539 „Ja, hochladen + PR (Recommended)“; Q540 „Ja, mergen (Recommended)“. Umsetzung: Push abd8bdd..0a07115, PR #35, CI-Testkorrektur 1644afc, Merge a460dd4 (04.12. 23:48 UTC), Vercel „Deployment has completed“. STATUS P68.
+
+## Q536–Q537 – 2026-12-05 ~00:40 (Claude, Rundenende nach /clear, gesammelt laut Q528)
+
+- **Q536** Veröffentlichung von `entwurf-ui` lokal vorbereiten (P35/P54-Prüfung, kompletter Klicktest, Anleitung für 031/032/033/036; Hochladen separat)? Optionen: „Ja, vorbereiten (Recommended)“ / „Später“.
+- **Q537** Skill `fewer-permission-prompts` ausführen? Optionen: „Nein, lassen (Recommended)“ / „Ja, ausführen“.
+
+- **Q538** Zu bereinigender Name in 1c74dc5 (Nachricht + Text, später neutralisiert): Optionen: „Verlauf bereinigen (Recommended)“ (wie P35/Q372, lokale Sicherung der alten Kennungen) / „Nur Endstand hochladen“.
+
+**Antworten im Wortlaut (Klick):** Q536 „Ja, vorbereiten (Recommended)“; Q537 „Nein, lassen (Recommended)“; Q538 „Verlauf bereinigen (Recommended)“. Umsetzung STATUS P54.
+
+## Q535 – 2026-12-05 ~00:25 (Claude, Folge von Q533)
+
+- Anlass: Helfer-Korrektur f79a745: „Studium oder Ausbildung“ / „Ausbildung oder B.Sc.“ / Studium nur „idealerweise“ → studium „nein“ (niedrigste Alternative). Folge: solche Stellen werden ausgeblendet (nicht gelöscht; Whitelist-Firmen ausgenommen).
+- Klickfrage: Sollen solche Stellen ausgeblendet werden? Optionen: „Ausblenden (‚nein‘) (Recommended)“ – passt zur Regel „nur Stellen, die ein Studium voraussetzen“ / „Sichtbar lassen (‚unklar‘)“.
+
+**Antwort auf Q535 im Wortlaut (Klick):** „Sichtbar lassen („unklar“)“. Umsetzung: `scraper/ki_prompt.md` studium-Regel → „unklar“ statt „nein“, Test angepasst (rot → grün), Python 1704/5.
+
+## Q531–Q534 – 2026-12-05 ~00:05 (Claude, Rundenende nach /clear, gesammelt laut Q528)
+
+- **Q531** Pendel-Zweig `pendel-anbindung-codex` (36a96f9) lokal in `entwurf-ui` übernehmen? Stand: alle Prüfungen grün (STATUS P62), nichts geht dadurch live; Konflikt HANDOFF.md → `entwurf-ui`-Fassung behalten (M7). Optionen: „Jetzt lokal übernehmen (Recommended)“ / „Noch warten“.
+- **Q532** Kontext-Wächter (Nutzerwunsch: bei knapp werdendem Kontext Übergabe vorbereiten): kleines eigenes Python-Hook-Skript liest den Füllstand aus dem Sitzungsprotokoll und meldet ab 90 % einmal „HANDOFF abschließen, /clear empfehlen“. Kein Fremdcode, Ausnahme von „Übergabe ohne Hooks“. Optionen: „Einrichten (Recommended)“ / „Nicht einrichten“.
+- **Q533** Groq-Probe (Lauf 47268528388, 20 Anzeigen): Studium falsch „ja“ bei 3, Führung falsch „ja“ bei 1, Bürotage/Remote-Gebiet/Workation in allen 20 leer, Rest plausibel. Optionen: „Anleitung nachbessern (Recommended)“ / „Passt so“.
+- **Q534** PR #8 (Ranglisten-Monatslauf 01.12., ändert `companies.csv` 98 Zeilen, älter als PR #30 Börsenwert): Optionen: „Schließen, Lauf neu starten (Recommended)“ / „Prüfen und übernehmen“ / „Liegen lassen“.
+
+**Antworten im Wortlaut (Klick):** Q531 „Jetzt lokal übernehmen (Recommended)“; Q532 „Einrichten (Recommended)“; Q533 „Anleitung nachbessern (Recommended)“; Q534 „Schließen, Lauf neu starten (Recommended)“.
+
+## Q530 – 2026-12-04 (Claude, `claudeMdExcludes` für Prüf-Arbeitsordner)
+
+- Anlass: Nutzer: „Prüfe ob das wirklich sinnvoll ist und nicht zu unerwarteten problemen und fehlern führen wird/kann“. Prüfergebnis: Die 7 Kopien in `.pruefung/wt-*/CLAUDE.md` sind ältere Teilmengen der Haupt-CLAUDE.md (diff: nur 7 fehlende Zeilen Q525/Q527/Q528, keine abweichenden); sie laden schon beim Lesen einer Worktree-Datei. Die Haupt-CLAUDE.md lädt weiter (Elternordner). Ungeprüft: ob das Muster unter Windows greift (Doku: Abgleich gegen absolute Pfade per Glob).
+- Empfehlung Claude: Muster `**/.pruefung/wt-*/CLAUDE.md` in die Nutzer-Einstellungen `~/.claude/settings.json` (gilt egal, ob die Sitzung in „Jobsuche Website“ oder `jobradar-entwurf` startet); nach dem nächsten /clear Wirkung nachweisen.
+- Optionen: Nutzer-Einstellungen (empfohlen) / nur lokal im Projekt (`.claude/settings.local.json`, beide Startordner) / nicht einrichten.
+
+**Antwort auf Q530 im Wortlaut (Klick):** „Nutzer-Einstellungen (Recommended)“. Eingerichtet 2026-12-04 in `~/.claude/settings.json`; Wirkung nach dem nächsten /clear nachweisen (HANDOFF Schritt 1).
+
+## Q529 – 2026-12-05 (Claude, Projekt-CLAUDE.md aufteilen)
+
+- Anlass: Recherche (code.claude.com `memory.md`): Anthropic empfiehlt unter 200 Zeilen je CLAUDE.md; `@import` lädt sofort mit und spart nichts. Projekt-CLAUDE.md ≈ 600 Zeilen ≈ 30.000 Token je Neustart.
+- Vorschlag Claude: Detailteile (z. B. „Funktionsumfang“, „Phasen“) in eigene, bei Bedarf gelesene Dateien; ≈ 15.000–20.000 Token je Neustart weniger.
+
+**Antwort auf Q529 im Wortlaut:** „Das sollten wir machen, aber nur, wenn dadurch wirklich nichts relevanten verloren geht. Du musst das sicherstellen“. Umsetzung nach dem /clear 05.12. (Kontext beim Beschluss ≈ 90 %), Sicherungsplan in HANDOFF. **Nachtrag:** erledigt 04.12. 23:55 (8ed7527, Zeilenabgleich 0 fehlend; Datum „05.12.“ oben war falsch, tatsächlich 04.12. abends).
+
+## Q527/Q528 – 2026-12-05 (Claude, selbstständiger arbeiten)
+
+- Nutzerwunsch im Wortlaut: „Können wir uns etwas ausdenken, damit ich dich nicht immer aufs neue anweisen muss, mehrere Aufgaben parallel zu übernehmen? Es geht mir eigenlich nur darum, dass du autonomer arbeiten kannst ohne dauernd so viel Input von mir zu brauchen. Ich bin noch nicht sicher, wie wir das machen wollen, aber schlag was vor“
+- Claudes Vorschlag: feste Regel in CLAUDE.md – standardmäßig durcharbeiten, Unabhängiges selbst parallel starten, feste Stopp-Liste (Hochladen/Merge/Migration live/echte Läufe/Kosten, Halte-Punkte, sichtbare Entscheidungen), Fragen gesammelt; optional `/loop`, `fewer-permission-prompts`.
+- Q527 Klickfrage: Wie weit ohne Nachfrage nach Paket-Halt? Optionen: „Nächstes Paket lokal (Recommended)“ / „Nur innerhalb eines Pakets“ / „Auch neue Pläne vorbereiten“. **Antwort im Wortlaut:** „Nächstes Paket lokal (Recommended)“.
+- Q528 Klickfrage: Wie sollen Entscheidungsfragen kommen? Optionen: „Gesammelt am Ende (Recommended)“ / „Sofort wie bisher“. **Antwort im Wortlaut:** „Gesammelt am Ende (Recommended)“.
+- Umsetzung: CLAUDE.md Abschnitt 7 „Selbstständig arbeiten“; Memory `unterbrechung-nachfragen` angepasst (festhalten ja, „Weitermachen?“ bei freigegebener Arbeit nein).
+
+## Q526 – 2026-12-05 (Claude, Remote bei „nur bekannte Pendelzeit“)
+
+- Anlass: Abschlussprüfung Pendelzeit, Befund M4 (Remote-Stellen haben keine Zeile in `pendelzeiten` und verschwinden beim Häkchen „nur bekannte Pendelzeit“, bei „höchstens N Min.“ bleiben sie sichtbar; Design schweigt).
+- Klickfrage: Remote-Stellen beim Häkchen weiter anzeigen? Optionen: „Remote bleibt sichtbar (Recommended)“ / „Remote ausblenden“.
+
+**Antwort auf Q526 im Wortlaut:** „Remote bleibt sichtbar (Recommended)“. Umsetzung im laufenden Korrektur-Helfer (036 `pendel_passt`, `web/lib/pendeln.ts`, Attrappe, Test).
+
+## Q525 – 2026-12-05 (Claude, Obergrenze HANDOFF)
+
+- Nutzerfrage im Wortlaut: „Macht es Sinn, den Handoff generell bei einer bestimmten Token Grenze zu cappen?“
+- Claudes Antwort (gekürzt): weiche Grenze statt hartem Schnitt; in Zeichen messen (deutscher Text ≈ 2 Zeichen je Token); Regel in CLAUDE.md und AGENTS.md (Codex pflegt dieselbe Datei); kein Hook, weil CLAUDE.md die Übergabepflege ohne Automatismus verlangt.
+- Klickfrage: weiche Obergrenze? Optionen: „20.000 Zeichen (Recommended)“ / „10.000 Zeichen“ / „40.000 Zeichen“ / „Keine feste Grenze“.
+
+**Antwort auf Q525 im Wortlaut:** „20k Zeichen, aber nur, wenn du sicher bist, dass trotzdem alle relevanten Daten weitergegeben werden“. Umsetzung: Grenze in CLAUDE.md/AGENTS.md mit Vorrang der Vollständigkeit (offene Punkte bleiben, Grenze darf dafür überschritten werden), Verschieben nur wortgleich ins Archiv, Zeilenprüfung danach (05.12.: 0 von 210 Zeilen fehlen; neue HANDOFF 13.370 Zeichen).
+
+## Q524 – 2026-12-05 (Claude, HANDOFF verschlanken)
+
+- Nutzerfrage im Wortlaut: „Wenn du bedenkst, wie viel Kontext du immer abrufen musst nach einem clear: Macht es überhaupt Sinn ein 400k Kontextwindow zu haben, wenn du dann jedes mal so viel abrufen musst? Sparen wir mit diesen clear Befehlen wirklich viele Token?“
+- Claudes Antwort (gekürzt): /clear spart erst, wenn der Kontext deutlich über die Neustartkosten (~110.000 Token: Grundausstattung, CLAUDE.md, wegen Worktree-Wechsel CLAUDE.md doppelt, halbe HANDOFF) wächst, Faustregel ab ~200.000 oder bei Themenwechsel; Anrechnung auf das Abo-Kontingent nicht geprüft. Hebel: HANDOFF.md (~46.000 Token) verschlanken; nicht per `cd` in Worktrees wechseln.
+- Klickfrage: HANDOFF.md verschlanken, alte Blöcke unverändert in Archivdatei? Optionen: „Ja, archivieren (Recommended)“ / „Nein, so lassen“.
+
+**Antwort auf Q524 im Wortlaut:** „Ja, archivieren (Recommended)“. Umsetzung nach Abschluss von Browserlauf 3 und Abschlussprüfung Pendel.
+
+## Q523 – 2026-12-04 (Codex, nächstes Arbeitspaket)
+
+- Nutzerfrage im Wortlaut: „Was ist das nächste Arbeitspaket?“
+- Antwort: nächstes Baupaket nach Abnahme ist die Pendelzeit-Anbindung (Task 4, restlicher Task 5 und Task 6): Bürosuche/Fahrzeitberechnung im Nachtlauf, Start-Haltestelle im Konto, Pendelzeit-Anzeige/Filter, Quellen/Datenschutz und gemeinsame Tests. Vor Übernahme/Einbindung prüft Claude die fertig gebauten Grundlagen; offene Phase-5-Nachbesserungen und Linksammlung-Halt B bleiben bestehen. Migration 036 erst nach späterer Veröffentlichung und gesondertem Einspielauftrag. Diese Statusfrage ist keine neue Bau-, Merge-, Live- oder Uploadfreigabe.
+
+**Antwort auf Q523 im Wortlaut:** „Mach weiter mit dem nächsten Arbeitspaket“. Damit Task 4 + restlicher Task 5 + Task 6 lokal im getrennten Zweig vorbauen. Claude-Abnahme fehlt weiterhin; keine Übernahme in entwurf-ui/main und keine Veröffentlichung/Live-Aktionen durch diese Startfreigabe.
+
+## Q522 – 2026-12-04 (Codex, Parallelitätsprüfung)
+
+- Nutzerfrage im Wortlaut: „Prüfe welche Arbeitspakete du parallel abarbeiten kannst, ohne die Qualität der Ausgabe zu beeinträchtigen“.
+- Ergebnis: getrennt vorziehbar sind Pendelzeit Task 1 (Schema, nächste freie Migration voraussichtlich 036) und Task 3 (isolierte Bürosuche mit Attrappen); als kleiner Zusatz die reinen Text-/Filterfunktionen aus Task 5. Vor Task 3 muss der Widerspruch zwischen Abrufrhythmus im Plan und der Task-0-Recherche geklärt werden; Recherche ist keine bestätigte aktuelle Nutzungsfreigabe. Gemeinsame Einbindung in db.py/run.py/Konto/Stellen/Filter erst nacheinander nach Abnahme der Basismodule. Neue Arbeitsverzeichnisse müssen getrennt sein, Browserprüfungen wegen Port 3002 nacheinander, anschließend gemeinsame Integrationsprüfung. Google vorerst zurückstellen: Task 0 nicht als vollständig abgeschlossen belegt, neue Kryptografie-Abhängigkeit, Überschneidungen bei Konto/Bewerbungen/Export. Phase-5-Abschluss und unabhängige Linksammlungsprüfung bleiben bei Claude; Linksammlung Teil C bleibt hinter Halt B.
+- Empfehlung: zwei Bauspuren (Pendelzeit-Schema und – nach Regelabgleich – Bürosuche) parallel zu Claudes Abnahmen. Dies ist eine Prüfung/Empfehlung, keine Startfreigabe: Nr. 12a darf laut Warteschlange erst nach Nr. 15 und neuem „okay“ beginnen; ein Vorziehen braucht daher ausdrückliche Freigabe. Keine Helfer gestartet, kein Produktcode geändert, kein echter Abruf ausgeführt.
+
+**Antwort auf Q522 im Wortlaut (04.12., 19:43 Europe/Berlin): „Leg los damit“.** Freigabe zum Vorziehen der Pendelzeit-Grundlagen: Task 1 (Migration jetzt 036), Task 3 (Bürosuche nach Regelabgleich) und reine Text-/Filterfunktionen aus Task 5 parallel in getrennten Arbeitsverzeichnissen, jeweils mit Tests/Prüfung. Keine Freigabe für Nachtlauf-/Oberflächenintegration, Google, Linksammlung Teil C, Push/Merge oder Live-Daten.
+
+**Nachtrag Q522 (04.12., Codex):** Nutzer „Continue“ während der Abschlussprüfung, gleicher Auftrag fortgesetzt. Vorgezogene Grundlagen lokal fertig: d6554b5 (036), da05375 (reine Funktionen), 248fd37 (Bürosuche). Claude-Prüfung vor Übernahme; Task 4 und vollständige Task-5-Einbindung bleiben offen. Keine Live-Freigabe.
+
+**Nachtrag Q522 (Fassung aus Zweig `pendel-anbindung-codex`, wortgleich übernommen beim Merge):** Nutzer auf Parallelitätsvorschlag im Wortlaut: „Leg los damit“. Damit Tasks 1/3 und reine Text-/Filterfunktionen aus Task 5 im Plan Pendelzeit vorgezogen freigegeben, in getrennten Arbeitsverzeichnissen, nur lokale synthetische Prüfungen. Migration 036, 035 bleibt Linksammlung. Task 4 und Oberflächenintegration bleiben offen; keine Live-Freigabe. Details der Anfrage/Empfehlung im Hauptcheckout-Fragenprotokoll.
+
+## Q521 – 2026-12-04 (Codex, Wiederaufnahme)
+
+- Nutzer im Wortlaut: „Continue“. Nächster offener Eintrag ist Nr. 15; Startbedingung geprüft: Worktree bei 286c3ed sauber, Task-1-Prüfung „Approved“. Frage gemäß AGENTS.md Abschnitt 0: „Soll ich mit Nr. 15 ab Aufgabe 2 loslegen? Ein ‚okay‘ genügt.“ Empfehlung: Tasks 2–4 des Plans `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md` lokal umsetzen, danach Halt B vor Veröffentlichung und Live-Migration. Optionen: „okay“ / „noch nicht“. Antwort im Wortlaut: „okay“. Damit Nr. 15 Tasks 2–4 freigegeben; Halt B bleibt verbindlich. Kein Push oder Live-Lauf.
 
 ## Q412 – 2026-12-02 (Claude)
 
@@ -26,7 +277,7 @@ Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerant
 - **Q426** Frage: Korrektur 1 (Zeilen ohne Kennung zuerst) hochladen + PR? Optionen: „Ja, hochladen + PR (Recommended)“ / „Noch nicht“. Antwort: „Ja, hochladen + PR (Recommended)“ → PR #14, vom Nutzer übernommen; Lauf blieb rot.
 - **Q427** Frage: Korrektur 2 (übersprungene Portal-Dubletten geben Kennung frei) hochladen + PR? Gleiche Optionen. Antwort: „Ja, hochladen + PR (Recommended)“ → PR #15, vom Nutzer übernommen.
 - **Q428** Nutzer im Wortlaut: „Kannst du parallel schon das nächste Arbeitspaket starten? Was ist übrigens mit dem manuellen Einfügen von rankings? Wie ist da der Stand?“ Frage: Welches Paket? Optionen: „Ranglisten-Eingabe abnehmen (Recommended)“ / „Bewerben-Helfer abnehmen“ / „main in entwurf-ui holen“. Antwort: „Ranglisten-Eingabe abnehmen (Recommended)“.
-- **Q429–Q432** Frage je Link: Kategorie von vier Hand-Links mit unklarer Einordnung (Namen nur privat in `jobradar-privat/docs-privat/linksammlung-plan.md`). Optionen jeweils zwei Kategorien. Antworten: dreimal „Top-Arbeitgeber (Recommended)“, einmal „Beliebt bei Studierenden (Recommended)“. Alle 20 Links danach mit Kategorie und Herausgeber in der Datenbank.
+- **Q429–Q432** Frage je Link: Kategorie von vier Admin-Links mit unklarer Einordnung. Optionen jeweils zwei Kategorien; Antworten je Link (Einzelheiten archiviert). Alle Links danach mit Kategorie und Herausgeber in der Datenbank.
 - **Q433** Frage: Quelle/Lizenz offener Listen (CC BY) wird nirgends mehr angezeigt – wie lösen? Optionen: „Eigene Seite „Quellen“ (Recommended)“ / „Zeile auf der Detailseite“. Antwort: „Eigene Seite „Quellen“ (Recommended)“.
 - **Q434** Frage: Freunde sehen auf der Detailseite keine Kategorie mehr – wieder anzeigen? Optionen: „Wieder anzeigen (Recommended)“ / „Ausgeblendet lassen“. Antwort: „Wieder anzeigen (Recommended)“.
 - **Q435** Nutzer im Wortlaut: „Fahre fort mit dem nächsten Arbeitspaket“. Wöchentliche Firmen-Stichprobe nach erster automatischer Übernahme (4d647d6, 42 neu aktiv) fand 7 Tochterportale. Frage: Jetzt korrigieren? Optionen: „Ja, jetzt korrigieren (Empfohlen)“ / „Nur notieren“. Antwort: „Nur notieren“ → P40.
@@ -56,6 +307,83 @@ Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerant
 - **Q459** Nutzer im Wortlaut: „Kannst du 11b, 11c und 12 auch parallel beginnen und überall alle Basisbausteine bauen, damit alles schneller wird, aber immernoch die selbe Qualität hat?“ (gilt als neues „okay“ für 11b/11c/12, durch Claude statt Codex; 11a-Abnahme noch offen). Frage: Arbeitet Codex gerade im Checkout? Optionen: „Codex ruht (Empfohlen)“ / „Codex arbeitet gerade“. Antwort: „Codex ruht (Empfohlen)“.
 - **Q460** Frage: Phase-5-Regeln (Task 2/3/3b) schon vor der Groq-Probe (Haltepunkt nach Task 1) bauen? Optionen: „Ja, Regeln vorab (Empfohlen)“ / „Nein, erst die Probe“. Antwort: „Ja, Regeln vorab (Empfohlen)“.
 - **Q461** Frage: `main` (42 Commits, u. a. `scraper/ki.py`, `db.py`, `run.py`) lokal in `entwurf-ui` zusammenführen, kein Push? Optionen: „Ja, lokal zusammenführen (Empfohlen)“ / „Nein, später“. Antwort: „Ja, lokal zusammenführen (Empfohlen)“.
+- **Q462** Nutzer im Wortlaut: „Das mit den manuell eingefügten Ranglisten klappt immernoch nicht“ (Screenshot live: „Bitte in Teilen einfügen (höchstens 12.000 Zeichen).“). Ursache: live läuft `main` mit alter Grenze; Nr. 14 nur auf `entwurf-ui`, nicht allein übertragbar. Frage: Wie weiter? Optionen: „Veröffentlichen (Empfohlen)“ (Stand e51ce26, vorher P35, Tests, Build, Klicktest, Migrationsabgleich, Merge erst nach Klick-OK) / „Erst nach 11a-Abnahme“ / „Alte Fassung in Teilen“. Antwort: „Veröffentlichen (Empfohlen)“.
+- **Nutzer im Wortlaut (CV-Check, Screenshot SAP-EWM-Stelle „geschätzt“):** „Ich schaue mir gerade den CV Check an und das ist sehr schlecht: Bei den Anforderungen ist viel mehr reingekommen, was nur die Stelle betrifft, nicht die Qualifikationen. Außerdem sind hier wirklich sehr viele Gelb. Gibt es nicht etwas, was man mit meinem CV hinbiegen könnte? So musst du immer denken bei erfülllt/nicht erfüllt“. Ursache 1: live (`main`) alte Zerlegung; Korrektur nur auf `entwurf-ui`, verwirft dort aber auch „Sprache:“/„Reisebereitschaft“. Ursache 2: „geschätzt“ = Stufe 1 ohne KI (nur wörtliche Treffer grün). Ursache 3: Claude-Anleitung streng nach Q28.
+- **Q463** Übertragbare Erfahrung? Optionen: „Grün mit „übertragbar“ (Empfohlen)“ / „Eigene Farbe hellgrün“ / „Gelb lassen (wie Q28)“. Antwort: „Grün mit „übertragbar“ (Empfohlen)“ – ersetzt Q28.
+- **Q464** Haltung/Bereitschaft (Leidenschaft, Reisebereitschaft, Flexibilität, Auftreten) ohne direkten CV-Beleg? Optionen: „Grün: kannst du zusagen (Empfohlen)“ / „Grün nur mit CV-Beleg“. Antwort: „Grün: kannst du zusagen (Empfohlen)“.
+- **Q465** Schätzung ohne KI: nicht wörtlich belegte Punkte? Optionen: „Neutral „wird noch geprüft“ (Empfohlen)“ / „So lassen“. Antwort: „Neutral „wird noch geprüft“ (Empfohlen)“.
+- **Q466** (03.12.) PR #24 (Veröffentlichung e51ce26: Nr. 14, 6b, 11a-Vorbereitung, CV-Rahmendaten-Korrektur) nach grüner CI in `main` übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“.
+- **Q467** (03.12., nach `/clear`) Womit nach dem Neustart weitermachen? Empfehlung: Phase 5 Task 4 Python. Optionen: „Phase 5 Task 4 Python (Empfohlen)“ / „P44 Titel-Bündel“ / „CV-Check-Paket“. Antwort: „Phase 5 Task 4 Python (Empfohlen)“; dazu Nachricht „Starte das nächste Arbeitspaket“.
+- **Q468** (03.12.) Nach Task 4: Halt Groq-Probe 20 Anzeigen – wie weiter? Optionen: „Probe vorbereiten (Empfohlen)“ / „Erst P44 Titel-Bündel“ / „Erst CV-Check-Paket“. Antwort: „Probe vorbereiten (Empfohlen)“. Korrektur Claude: in der Frage genannte Kosten 46.000 Tokens falsch, richtig ≈ 68.000 (34 % eines Tages, Wert aus `scraper/ki.py`); in Q469 richtig genannt.
+- **Q469** (03.12.) Lokalen Stand als Zweig `groq-probe` hochladen, damit die Probe startet (80 Commits werden öffentlich, ≈ 68.000 Groq-Tokens, Vercel-Vorschau)? Optionen: „Ja, hochladen (Empfohlen)“ / „Nein, später“. Antwort: „Ja, hochladen (Empfohlen)“.
+- **Q470** (03.12.) Probe nach 2 Anzeigen am Groq-Tageslimit gescheitert – wie wiederholen? Optionen: „Morgen früh vor Nachtlauf (Empfohlen)“ (kleiner PR nach main nur mit Workflow, einmalig 4.12. 4:45) / „Probe später, erst P44“ / „Probe später, erst CV-Check“. Antwort: „Morgen früh vor Nachtlauf (Empfohlen)“. Umsetzung Claude: 03:30 UTC = 04:30 Berlin statt 04:45 (Puffer für verspätete Zeitpläne), dem Nutzer mitgeteilt.
+- **Q471** (03.12.) PR #25 (nur `.github/workflows/groq-probe.yml`, CI grün) in main übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“ → Merge 300fc57.
+- **Q472** (03.12. abends) Nutzerfrage im Wortlaut: „Wie sind wir vorangekommen? Wann sind wir fertig mit Version 1?“ → Stand je Block und Schätzung (STATUS „Zeitschätzung Version 1“). Rückfrage: CV-Check gehört nicht zu Version 1 (+½–1 Tag), trotzdem jetzt? Optionen: „Ja, CV-Check jetzt (Empfohlen)“ / „Nein, erst Version 1“. Antwort: „Ja, CV-Check jetzt (Empfohlen)“. Nachtrag Nutzer im Wortlaut: „Vergiss bei den Zeitschätzungen nicht, dass alle manuellen Listen auch noch geprüft werden müssen und alle Firmen von dort extrahiert werden müssen. Das dauert auch lange“ → Schätzung um die 20 Admin-Listen erhöht.
+- **Q473** (03.12. abends) Nutzerfrage im Wortlaut: „Kannst du parallel schon weitere Workstreams abarbeiten?“ → Frage: Welche Pakete sollen Helfer parallel bauen? (Mehrfachauswahl) Optionen: „P44 Titel-Bündel“ / „Formular-Kästen 11b“ / „Nein, nacheinander“. Antwort: „P44 Titel-Bündel, Formular-Kästen 11b“. Dazu Nutzerfrage im Wortlaut: „Ich lese dauernd was von migration 33 aber ich sehe nur bis sql28. Ist das okay?“ → Antwort Claude: Ordner `jobradar` ist alter Checkout (Stand 028); 029/030 live, 031–033 nur in `jobradar-entwurf`, absichtlich noch nicht eingespielt.
+- **Q474** (03.12. abends) Prüflauf für eingefügte Admin-Listen (Claude prüft Namen und sucht fehlende Websites, privater Lauf)? Optionen: „Ja, mit Linksammlung B (Empfohlen)“ / „Ja, sofort als Nächstes“ / „Nein, nur Text in den Chat“. Antwort: „Ja, mit Linksammlung B (Empfohlen)“.
+- **Q475** (03.12. abends) Nutzerfrage im Wortlaut: „Wo sehe ich meine von Hand eingefügte Liste?“ → Antwort Claude: grauer Link „eingetragen“ unter Admin → Ranglisten, Seite „Quellen“, Firmen mit Stellen im Kategorie-Filter; Korrektur: Admin → Firmen zeigt keine Admin-Listen-Firmen. Frage: Admin-Ansicht je Liste mit allen Firmen samt Stand? Optionen: „Ja, mit dem Prüflauf (Empfohlen)“ / „Ja, sofort“ / „Nein, nicht nötig“. Antwort: „Ja, mit dem Prüflauf (Empfohlen)“.
+- **Q476** (03.12. abends) Nutzerfrage im Wortlaut: „Muss noch was passieren, damit das live ist?“ → Frage: Was heute schon getrennt veröffentlichen? (Mehrfachauswahl) Optionen: „Grauer Listen-Link“ / „Liste im neuen Tab“ / „CV-Check“ / „Nichts heute“. Antwort: „Grauer Listen-Link, Liste im neuen Tab“. Dazu Nutzer im Wortlaut (Screenshot Admin-Liste, „Keine verlässlichen Einträge erkannt“): „Hier hat etwas nicht geklappt. Fix das“ → Blockformat-Erkennung ohne KI + Tageslimit-Meldung, mit in denselben PR genommen.
+- **Q477** (03.12. abends) PR #26 (graue Einträge, neuer Tab, Blockformat, Tageslimit-Meldung; CI grün) in main übernehmen? Optionen: „Übernehmen (Empfohlen)“ / „Noch nicht“. Antwort: „Übernehmen (Empfohlen)“ → Merge 735162a, Vercel live „Deployment has completed“.
+- **Q478** (03.12. abends) Nutzerfrage im Wortlaut: „Aber ich habe ehrlich gesagt über 200 Firmen hier eingefügt. Könnte das ein Problem sein? Ich möchte nicht immer zählen …“ → Antwort Claude: kein Problem; Ränge über 200 werden übersprungen (`web/lib/listen-speichern.ts`), ohne Nummern zählt die Reihenfolge und nach 200 wird abgeschnitten; Teilen erst ab 200.000 Zeichen. Keine Optionen (reine Auskunft).
+- **Q479** (03.12. nach /clear) Fix Blockformat (Zweig `live-bloecke`, b6c8440; lokal tsc, 639 Tests, Build grün) hochladen und PR öffnen? Optionen: „Ja, hochladen (Recommended)“ / „Nein, noch warten“. Antwort: „Ja, hochladen (Recommended)“ → PR #27.
+- **Q480** (03.12. nach /clear) PR #27 (CI grün: Website/Python offline, Vercel-Vorschau) in main übernehmen? Optionen: „Übernehmen (Recommended)“ / „Noch nicht“. Antwort: „Übernehmen (Recommended)“ → Merge 93fa6d2, Vercel live „Deployment has completed“.
+- **Q481** (03.12. spät) Nach erneutem Fehlschlag einer Admin-Liste: Woher echte Beispiel-Layouts für die Listen-Erkennung? Optionen: „Meine Kopien (Recommended)“ / „Einmal per GitHub abrufen“ / „Nur aus deinem Wissen“. Antwort (Freitext): Nutzer kopiert die Listen in den Chat, Claude wertet sie aus.
+- **Q482** (03.12. spät) Ablauf Admin-Listen über den Chat, ohne Code-Umbau? Optionen: „Ja, so machen (Recommended)“ / „Zusätzlich Code robuster“. Antwort: „Ja, so machen (Recommended)“.
+- **Q483** (03.12. spät) Admin-Liste ohne Ränge scheitert in der Vorschau („Keine verlässlichen Einträge“, Groq-Weg). Optionen: „Regel für alphabetische Namenslisten (Recommended)“ (kleine Code-Änderung: reine, alphabetische Namenszeilen ab 10 direkt ohne Groq und ohne Rang; eigener PR) / „Erst nochmal versuchen“ / „In kleinen Teilen einfügen“. Antwort: „Regel ohne KI (Recommended)“.
+- **Q484** (03.12. spät) Zweig `live-namensliste` (c802757, 640/640 Tests) hochladen und PR öffnen? Optionen: „Ja, hochladen (Recommended)“ / „Noch nicht“. Antwort: „Ja, hochladen (Recommended)“. → PR #28, alle Prüfungen grün.
+- **Q485** (03.12. spät) PR #28 übernehmen (Merge, danach live)? Optionen: „Übernehmen (Recommended)“ / „Noch nicht“. Antwort: „Übernehmen (Recommended)“.
+- **Q486** (03.12. spät, nach /clear) Weiter mit der nächsten Admin-Liste? Empfehlung: einfügen. Optionen: „Nächste Liste einfügen (Recommended)“ / „Keine weitere Liste heute“. Antwort: „Nächste Liste einfügen (Recommended)“.
+- Nutzer danach: „Irgendwas ist falsch auf der Website. Da ist nichts ausgegraut und es steht nirgendwo, dass eine Liste schon eingefügt wurde“ / „Siehst du aber, dass ich schon 3 Listen eingefügt habe?“. Befund (Sicherung 04.12. per Hand gestartet): 3 Hand-Ausgaben gespeichert, sichtbar, passend zu ihren Links; Grau war live, aber der Einfügen-Link stand weiter dahinter.
+- **Q487** (04.12. ~00:00) Wo fehlt „eingetragen“? Optionen: „Oben im Menü Ranglisten“ / „Woanders“. Antwort: „Ich sehe es doch. Ich habe das eingetragen übersehen, weil da erwartet habe, wo sonst "Diese Liste einfügen" steht. Das macht ja keinen Sinn, dass ich die Liste einfügen kann, wenn sie eingentlich schon eingefügt ist“.
+- **Q488** Was steht bei eingetragener Liste statt „Diese Liste einfügen ↗“? Empfehlung: „✓ eingetragen“ ohne Link. Optionen: ohne Link / „✓ eingetragen“ + kleiner Link „erneut einfügen“. Antwort: „„✓ eingetragen“ ohne Link (Recommended)“.
+- Nutzer: „Wir machen morgen weiter mit den nächsten Listen. Passe das mit dem Link ein und arbeite im Anschluss das nächste Arbeitspaket ein“ und „Du kannst weiter machen mit den nächsten 3 Arbeitspaketen. Stell mir jetzt schon die Fragen, die du dafür brauchen könntest. Ich werde für die nächsten Stunden nicht am Laptop sein, möchte aber, dass du arbeitest in der Zwischenzeit“.
+- **Q489** Link-Änderung live bringen, während der Nutzer weg ist (Zweig aus main, PR, Merge nur bei grünen Prüfungen)? Optionen: „Ja, bei Grün mergen (Recommended)“ / „Nur PR, Merge später“ / „Noch nicht hochladen“. Antwort: „Ja, bei Grün mergen (Recommended)“.
+- **Q490** Phase 5 Task 6/7 lokal vor Abnahme der Groq-Probe bauen? Optionen: „Ja, lokal vorbauen (Recommended)“ / „Erst nach der Probe“. Antwort: „Ja, lokal vorbauen (Recommended)“.
+- **Q491** Filter Kundenbranche: Stellen von Nicht-Beratungen? Empfehlung: „Fallen raus“. Optionen: „Fallen raus (Recommended)“ / „Bleiben sichtbar mit Hinweis“. Antwort: „Bleiben sichtbar mit Hinweis“ (also `f_kundenbranche` = null/keine Angabe für Nicht-Beratungen).
+- Nutzer (04.12., mit Screenshots „Nach Rangliste“ und „Empfohlen“): „Das sieht kacke aus. Die ausgeklappten Stellen sollen so aussehen wie auf der Startseite bei Empfohlen. Außerdem habe ich zwar gesagt, dass die genaue Stelle im Ranking nicht angezeigt werden soll, ich meinte damit aber die Anzeige bei einzelnen Positionen bei Empfohlen. Wenn ich nach Rankings filter, und dort dann auf DAX klicke, möchte ich die auch sortieren können und sehen, ob Siemens auf der 1 oder auf der 200 im DAX ist“. Befund: `data/ranglisten/dax.json` (Wikidata) hat nur Mitglieder, `rang` überall null → Stufe „Top 200“.
+- **Q492** Indizes ohne Platz: wonach ranken? Optionen: „Börsenwert aus Wikidata (Recommended)“ / „Keine Plätze bei Indizes“. Antwort: „Börsenwert aus Wikidata (Recommended)“.
+- **Q493** Stellen unter einer Firma in „Nach Rangliste“: Optionen: „Wie Empfohlen, ohne Doppeltes (Recommended)“ / „Exakt wie Empfohlen“. Antwort: „Exakt wie Empfohlen“.
+- **Q494** Ranglisten-Ansicht-Änderungen bei Grün selbst live bringen? Optionen: „Ja, bei Grün mergen (Recommended)“ / „Nur PR, Merge später“. Antwort: „Ja, bei Grün mergen (Recommended)“.
+- Nutzer (04.12., zum Einrichtungs-Absturz 409): „Wenn du sicher bist, dass alles behoben ist, dann darfst du hochladen. Das darf aber nicht wieder vorkommen“ → PR #31 (zusätzlich Einzelfirmen-Fehler überspringen).
+- Nutzer (04.12.): „Mein Limit für den Nachtlauf ist auf 75min gesetzt worden. Ich möchte, dass du prüfst, ob hier noch Optimierungsbedarf ist. Bei 10 Firmen pro Nacht werden wir ja erst in 6 Monaten fertig. Können wir den Lauf vllt. mehrmals am Tag schedulen? Macht das Sinn?“
+- **Q495** PR #30 (Paket B) in main übernehmen? Optionen: „Ja, übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, übernehmen (Empfohlen)“ → Merge d01bcd8. (Der Auto-Modus hatte den Merge auf Grundlage von Q494 blockiert.)
+- **Q496** PR #31 (Einrichtung 409) bei Grün übernehmen? Optionen: „Ja, bei Grün übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, bei Grün übernehmen (Empfohlen)“ → Merge 7a1b51b.
+- **Q497** Nachtlauf (~10 Firmen/Nacht): Optionen „Verworfene merken (Empfohlen)“ / „Nur Zeitgrenze erhöhen“ / „Mehrmals am Tag laufen“. Antwort (Freitext): „Ich möchte die Hintergründe und Optionen besser verstehen“ → Erklärung mit Zahlen im Chat.
+- **Q498** Industrie-Fassung der Liste 4 als Link (Adresse per Websuche nicht gefunden): Optionen „Ich schicke dir den Link“ / „Liste direkt einfügen“ / „Später“. Antwort: „Später“.
+- **Q499** Nachtlauf, Weg nach Erklärung: Optionen „A + B als Sofort-Schritt (Empfohlen)“ / „Nur A“ / „Nur B“ / „Mehrere Läufe pro Tag“. Antwort: „A + B als Sofort-Schritt (Empfohlen)“ → B: Firmen-Budget 75 → 180 Min., Workflow-Grenze 180 → 330 Min.; A: verworfene Sitemap-Seiten merken (Paket mit Plan, Migration), danach Budget zurück.
+- **Q500** PR #32 (Budget 180/330 Min.) bei Grün übernehmen? Optionen: „Ja, bei Grün übernehmen (Empfohlen)“ / „Nein, erst selbst ansehen“. Antwort: „Ja, bei Grün übernehmen (Empfohlen)“.
+- Nutzer (04.12., nach Q500): „Warum hatten wir uns davor auf 75min geeinigt?“ → Claude: Q448 entschied nur „Zeitbudget statt höheres Limit“; die Zahl 75 hat Claude selbst gewählt (180 − Rest nach dem Abruf, bisher < 45 Min.), unter der falschen Annahme, der Rückstand sei einmalig und baue sich in wenigen Tagen ab.
+- **Q501** (04.12.) Paket A „verworfene Sitemap-Seiten merken“: Entwurf (Migration 034, 30 Tage überspringen, Netzfehler weiter täglich, Budget erst nach Lauf mit „verschoben: 0“ zurück auf 75) – Optionen „Passt so (Empfohlen)“ / „Kürzer merken (7 Tage)“ / „Länger merken (90 Tage)“. Antwort: „Passt so (Empfohlen)“. Entwurf: `docs/superpowers/specs/2026-12-04-verworfene-sitemap-seiten-design.md`.
+- **Q500a** (04.12.) Weitere Admin-Listen gespeichert? Antwort: „Ja, alle gespeichert“.
+- **Q502** (04.12.) Paket A: Plan `docs/superpowers/plans/2026-12-04-verworfene-sitemap-seiten.md` umsetzen – Optionen „Selbst, Prüfung am Ende (Empfohlen)“ / „Helfer je Schritt“ / „Erst Plan selbst lesen“. Antwort: „Helfer je Schritt“ (= Plan freigegeben, subagent-driven).
+- **Q503** (04.12.) Paket A fertig geprüft (Endprüfung + Nachprüfung sauber): Zweig `live-verworfene` hochladen + PR nach main? Optionen „Ja, hochladen + PR (Empfohlen)“ / „Noch nicht“. Antwort: „Ja, hochladen + PR (Empfohlen)“.
+- **Q504** (04.12.) PR Paket A bei grüner CI selbst mergen? Optionen „Ja, bei Grün mergen (Empfohlen)“ / „Erst nach Rückfrage“. Antwort: „Ja, bei Grün mergen (Empfohlen)“.
+- Nutzer (04.12., nach /clear): „Was kannst du sonst noch abarbeiten?“
+- **Q505** (04.12.) Was parallel zum laufenden Klicktest? Optionen „Doku 11b/11c (Empfohlen)“ / „Groq-Probe vorlegen“ / „Phase 5 Task 6/7 beginnen“ / „Nichts, nur warten“. Antwort: „Doku 11b/11c (Empfohlen)“.
+- Nutzer (04.12.): „Kannst du parallel auch weitere Arbeitspakete beginnen, für die du mich nichts brauchst?“ → Claude: Recherche-Helfer für Task 0 von Phase 3 (Limited Use) und Pendelzeit (Fahrplanlizenz, Nominatim, Wikidata) gestartet; Phase 5 Task 6/7 zurückgestellt, weil Admin-Listen Vorrang haben.
+- Nutzer fügte vier Admin-Listen ein (Einzelheiten archiviert).
+- **Q506** (04.12.) Ein Admin-Link hat eine ältere, fehlerhafte Ausgabe; alte Einträge per SQL löschen, damit die neue speicherbar wird? Optionen „Ja, alte löschen (Empfohlen)“ / „Nein, so lassen“. Antwort: „Ja, alte löschen (Empfohlen)“ (Einzelheiten archiviert).
+- **Q507** (04.12.) Die obersten Plätze der alten Ausgabe vorne ergänzen? Antwort: Empfehlung gewählt (Einzelheiten archiviert).
+- **Q508** (04.12.) Admin-Liste vollständig? Optionen „Vollständig“ / „Unvollständig, ich reiche nach“. Antwort: „Vollständig“.
+- Nutzer (04.12.): „Schreibe eine Liste aller offenen Arbeitspakete und erarbeite einen Plan, was davon du parallel abarbeiten kannst. Version 1 hat prio, aber es ist auch okay schon Funktionen für Version 2 zu erarbeiten, wenn sich einiges aus Version1 nicht parallelisieren lässt“ → Claude: Liste V1-1…V1-11, V2-1…V2-3, Spuren A (Phase 5), B (Studiums-Regel P41 → Pendelzeit RAPTOR), C (Linksammlung Teil B, privates Repo), D (SmartRecruiters-Prüfung); 6b-Reste und P22 nach Spur A (gleiche CSS-Datei).
+- **Q509** (04.12.) Welche Spuren jetzt parallel starten (Mehrfachauswahl: B / C / D)? Antwort (Freitext): „Frag mich gleich nach dem Clear Befehl nochmal“.
+- Nutzer (04.12., nach /clear): „Warum has du nicht die Handover Datei gelesen“ → Claude: zuerst im falschen Checkout `jobradar` gesucht (veraltete HANDOFF vom 03.12.) und STATUS vor HANDOFF geöffnet; danach `jobradar-entwurf/HANDOFF.md` vollständig gelesen, nichts geändert.
+- **Q510** (04.12., Wiederholung von Q509 nach /clear) Welche Zusatzspuren parallel zu Spur A? Optionen „B: Studium + Pendelzeit“ / „C: Linksammlung Teil B“ / „D: SmartRecruiters-Prüfung“ / „Keine Zusatzspur“ (Mehrfachauswahl, keine Empfehlung). Antwort: „B: Studium + Pendelzeit, C: Linksammlung Teil B, D: SmartRecruiters-Prüfung“.
+- **Q511** (04.12.) Nach Transitous-Recherche (nur Websuche: one-to-all vorhanden, arriveBy/MVV-Abdeckung ungeklärt, nicht-kommerziell/„best effort“, Kontakt im User-Agent Pflicht): Pendelzeit bei eigener Rechnung (DELFI + RAPTOR, Q208) bleiben oder Transitous erst per GitHub-Actions-Probe testen? Optionen „Eigene Rechnung (Empfohlen)“ / „Erst Transitous testen“. Antwort: „Eigene Rechnung (Empfohlen)“. Transitous nur als späterer Gegencheck (Backlog).
+- **Q512** (04.12., Brainstorming Spur C) Teil C (Listen-Prüflauf): Namensprüfung läuft schon im Chat – wie viel noch bauen? Optionen „Nur Websites + Übersicht (Empfohlen)“ / „Teil C komplett“ / „Nur die Übersicht“ / „Teil C streichen“. Antwort: „Nur Websites + Übersicht (Empfohlen)“. Dazu Claude-Befunde (noch ohne Nutzerantwort): Telegram-Secrets fehlen in beiden Repos (To-do 42); „Tabelle ersetzen“ (früherer Plan Teil B) würde `hand-link-<id>`-Zuordnung zerstören → Links aktualisieren statt ersetzen (Claudes Vorschlag); Reihenfolge erst B, dann C.
+- Nutzer (04.12., nach Q512): „Im Nachgang müssen alle offenen Karriereseiten aber wieder gefunden werden“ → Claude: öffentlich 180 Firmen „Karriereseite nicht gefunden“, 12 „keine Website bekannt“ (companies.csv main), dazu Admin-Listen-Firmen (nur Datenbank); Nachteinrichtung versucht solche erst sonntags/nach 30 Tagen erneut.
+- **Q513** (04.12.) Was soll der Prüflauf (Teil C) suchen? Optionen „Website + Karriereseite (Empfohlen)“ / „Nur Website, Rest wie heute“ / „Erst die 180 einmalig“. Antwort: „Website + Karriereseite (Empfohlen)“ (Websuche auf GitHub, nur eindeutige Treffer, danach Firma für die nächste Nacht zum Einrichten freigeben; ≈ 200 Firmen einmalig, danach nur neue).
+- Nutzer (04.12.): „Sei kreativ bei der Suche nach Karriereseiten. Durchsuche dazu alle Links von gefundenen Karriereseiten nach Regelmäßigkeiten und finde Lösungen wenn du feststeckst. Das kriegst du hin!“ → Claude: Offline-Musteranalyse der 233 aktiven `careers_url` (companies.csv main): 145 Subdomain (jobs. 70, careers. 55, karriere. 7, career. 6), 57 fremde Domain (`<marke>.jobs`, `jobs.<marke>`, `<marke>-jobs.com`, `jobs-<marke>.com`, Konzern-/`-group`-Domains, ATS), 31 Pfad auf der Website; 217 über Sitemap-Adapter. Offen 180, davon 21 DAX/MDAX; vermutete Ursachen: Karriere auf anderer Endung/Marke als die Website, unbekannte JS-Bewerbersysteme, Marken-Domains.
+- **Q514** (04.12.) Wie soll Teil C offene Karriereseiten finden? Optionen „Stufen: Regeln → Diagnose → Claude (Empfohlen)“ / „Direkt Claude-Websuche für alle“ / „Nur Regeln + Diagnose“. Antwort: „Stufen: Regeln → Diagnose → Claude (Empfohlen)“.
+- Nutzer (04.12.): „Ich muss wissen, was ich in welche liste eintragen muss. Das muss unmissverständlich sein.“ → Claude: Zuordnung mit exakten Link-Titeln, je Liste eine Datei mit dem Link-Titel als Namen.
+- **Q515** (04.12., Brainstorming Spur C, Teil B) Wie soll ein Link auf Admin → Ranglisten aussehen, wenn der Monatslauf eine neue Ausgabe gefunden hat? Optionen „Gelb + Text ‚Neue Ausgabe – eintragen‘ (Empfohlen)“ / „Rot + Text“ / „Nur Text, keine Farbe“. Antwort: „Gelb + Text (Empfohlen)“.
+- **Q516** (04.12., Brainstorming Spur C, Teil B) Was soll passieren, wenn der Monatslauf nicht sicher erkennt, ob eine Ausgabe neu ist? Optionen „Eigene Markierung ‚Bitte prüfen‘ + Telegram (Empfohlen)“ / „Nichts markieren, nur Telegram“ / „Wie neue Ausgabe behandeln“. Antwort: „Wie neue Ausgabe behandeln“ (nicht die Empfehlung: im Zweifel gelb „Neue Ausgabe – eintragen“; das Risiko, eine alte Ausgabe doppelt einzutragen, nimmt der Nutzer in Kauf).
+- **Q517** (04.12., Brainstorming Spur C, Teil B) Bauweg für die Markierung? Optionen „Kleine Datenbank-Ergänzung (Empfohlen)“ (zwei Spalten an `stoebern_links`: gefundenes Jahr und Datum des Funds; gelb, bis eine Ausgabe dieser Liste nach dem Fund gespeichert ist; Links je Nummer aktualisieren statt Tabelle ersetzen) / „Ohne Datenbank-Änderung“ (nur neue Adresse eintragen; gelb, wenn die gespeicherte Ausgabe eine andere Adresse hat; erkennt Seiten mit gleicher Adresse und unsichere Fälle nicht, widerspricht Q516). Antwort: „Kleine DB-Ergänzung (Empfohlen)“.
+- **Q518** (04.12., Spur C) Entwurf `docs/superpowers/specs/2026-12-04-linksammlung-pruefung-design.md` freigeben? Optionen „Freigeben (Empfohlen)“ / „Änderungen nötig“. Antwort: „Freigeben (Empfohlen)“ (umfasst Claudes fünf genannte Entscheidungen: Jahreszahl im Titel tauschen, Lauf ohne Telegram grün, private Firmen im Sonntagslauf, eigene Diagnose-Spalte, eigener Suchlauf mit PR für öffentliche Firmen).
+- Claude (04.12., nach Q518, eigene Entscheidung, Speicherort): Diagnose nicht als `companies`-Spalte, sondern eigene Admin-Tabelle `firmen_diagnose`, weil angemeldete Nutzer `companies` ganz lesen dürfen (Freunde sähen sie). Für den Nutzer ändert sich nichts.
+- **Q519** (04.12., Spur C) Bauplan `docs/superpowers/plans/2026-12-04-linksammlung-pruefung.md` freigeben, und wie bauen? Optionen „Freigeben, mit Helfern (Empfohlen)“ / „Freigeben, Claude baut selbst“ / „Änderungen nötig“. Antwort: „Freigeben, mit Helfern (Empfohlen)“.
+- Nutzer (04.12.): „Immer wenn ich in Zukunft sage, bereite einen Clear-Befehl vor, muss festgeschrieben sein, dass nichts vorzeitig beendet wird und alles, was potenziell vorzeitig beendet wird, genauso dokumentiert wird. Aber generell, wenn ich sage Clear vorbereiten, soll erstmal nichts beendet werden.“ → Claude: als dauerhafte Regel im Claude-Memory abgelegt (`clear-vorbereiten`).
+- **Q520** (04.12., Spur C, Task 0) Websuche-Probe `websuche-probe.yml` ins private Repo hochladen und einmal starten? Hintergrund: lokal liegen dort 19 noch nie hochgeladene Doku-Commits (Admin-Listen); Empfehlung lädt nur die Probe hoch. Optionen „Nur die Probe hochladen (Empfohlen)“ / „Probe und die 19 Commits hochladen“ / „Noch nicht“. Antwort: „Nur die Probe hochladen (Empfohlen)“.
 
 ## Q407–Q410 – 2026-12-02 (Claude)
 
@@ -94,7 +422,7 @@ Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerant
 ## Q-Codex-Übergabe-Aktualität – 2026-11-30
 
 - Nutzer fragt zur Rückversicherung im Wortlaut: „Die aktuellen Infos sind aber enthalten“.
-- Bestätigt nach vollständigem Lesen von `HANDOFF.md` und aktuellem Git-Abgleich: aktueller Stand von 11a/Erweiterung 0.2.0, Nr. 14/Firmenkacheln/Handlisten, Nutzerbestätigung 029/030, ausdrückliche offene Claude-Nachprüfung Workday/SmartRecruiters, bestandene künstliche Prüfungen und Grenzen, CSV-Korrekturen, Veröffentlichungshalt P35 und nächste Schritte enthalten. Keine neue Anforderung oder Funktionsfreigabe; offene Abnahmen bleiben offen.
+- Bestätigt nach vollständigem Lesen von `HANDOFF.md` und aktuellem Git-Abgleich: aktueller Stand von 11a/Erweiterung 0.2.0, Nr. 14/Firmenkacheln/Admin-Listen, Nutzerbestätigung 029/030, ausdrückliche offene Claude-Nachprüfung Workday/SmartRecruiters, bestandene künstliche Prüfungen und Grenzen, CSV-Korrekturen, Veröffentlichungshalt P35 und nächste Schritte enthalten. Keine neue Anforderung oder Funktionsfreigabe; offene Abnahmen bleiben offen.
 
 ## Q-Codex-Persistente-Übergabe – 2026-11-30
 
@@ -137,13 +465,13 @@ Startfreigabe Nr. 15, Tasks 2–4 im Worktree linksammlung bis Halt B. Nutzerant
 - Nächstes Baupaket Nr. 11a (Bewerben-Helfer), keine erneute Startfrage. Lokal sichere, unabhängige Grundlagen vorziehen; Veröffentlichung/Metadaten von Nr. 14 bleiben bei Claude. Task 0 mit konkreten Freigaben/Formularmerkmalen der fünf Systeme fehlt weiterhin, systemspezifische Adapter werden nicht als freigegeben behandelt.
 - Migrationsnummer 024 ist inzwischen durch CV-Einwilligung belegt; für Bewerben-Helfer nächste freie Nummer 030 verwenden. Bestehende Migration nicht überschreiben. Keine Installation des im alten Plan genannten jsdom, keine Live-Daten/echten Formulare und keine Änderung der Erweiterungsberechtigungen für die Grundlagen.
 
-## Q-Codex-Claude-Auftrag-Handlisten – 2026-11-30
+## Q-Codex-Claude-Auftrag-Admin-Listen – 2026-11-30
 
 - Nutzerfrage im Wortlaut: „Was muss ich Claude schreiben damit er das umsetzt?“
 - Kopierbaren Auftrag vorbereitet: Nr. 14/P37 bis zur nutzbaren veröffentlichten Website abschließen, vorhandenen lokalen Code prüfen, P35 gemäß Q372 zuerst bereinigen, Link-Metadaten ergänzen, erforderliche Änderungen gezielt veröffentlichen und echte Importabnahme vornehmen. Firmenkacheln/Sortierung beibehalten, keine erneute Konzeptfrage. Vorhandene Firmen-CSV-Änderungen erhalten und getrennt prüfen, keine pauschale Übernahme alter Rechercheexports.
 - Der Text ist ein Entwurf zur Übergabe durch den Nutzer, keine von Codex ausgeführte Veröffentlichung, Historienänderung oder Nachricht an Claude. Freigaben im Entwurf werden erst durch tatsächliche Nutzeranweisung an Claude wirksam.
 
-## Q-Codex-Handlisten-noch-nicht-sichtbar – 2026-11-30
+## Q-Codex-Admin-Listen-noch-nicht-sichtbar – 2026-11-30
 
 - Nutzerfrage im Wortlaut: „Warum wurden meine Anweisungen bezüglich manuell eingefügter Listen noch nicht umgesetzt?“
 - Tatsächlichen lokalen Stand geprüft: Formular enthält nur Text/Vorschau/Speichern; Action lädt Metadaten aus dem gewählten Link. Paketcommit lokal, nicht hochgeladen. Migration 029 ergänzt Datenbankspalten, veröffentlicht keine Oberfläche. Die frühere Fertigmeldung bezog sich auf lokalen Code und war als Antwort auf die praktische Nutzbarkeit zu unpräzise.
@@ -411,7 +739,7 @@ Präzisierungen zur Probe (Nutzer, 2026-11-17, ohne Q-Nummer): Sprachmix in eine
 | Q44 | Was zählt als „Stelle in Deutschland“ | „Auch Remote weltweit“ | Zusätzlich zu Ort in DE und Remote Europa/EMEA auch Remote-Stellen ohne Länderbeschränkung („worldwide“, „anywhere“). Filteränderung in `scraper/filter.py` offen. | entschieden |
 | Q45 | Whitelist: für welche Stellen | „Alle Stellen der Firma“ | Bei Whitelist-Firmen wird keine Stelle wegen „Studium: nein“ ausgeblendet, auch einfache Tätigkeiten nicht. | entschieden |
 | Q46 | Whitelist: Pflege | „Häkchen, sofort wirksam (Empfohlen)“ | Admin-Häkchen je Firma auf der Konto-Seite, ohne Nachtlauf wirksam. | entschieden |
-| Q47 | Prestige-Listen vs. Whitelist | „Prestige ergänzt (Empfohlen)“ | Prestige-Firmen kommen automatisch dazu; Admin-Häkchen haben Vorrang (auch Abwählen). Welche Listen erlaubt sind, hängt an Q41. | entschieden |
+| Q47 | Prestige-Markierung von Listen vs. Whitelist | „Prestige ergänzt (Empfohlen)“ | Prestige-Firmen kommen automatisch dazu; Admin-Häkchen haben Vorrang (auch Abwählen). Welche Listen erlaubt sind, hängt an Q41. | entschieden |
 
 | Q48 | KI-Kapazität: Vorrang | „Neue + Filterprofil zuerst (Empfohlen)“ | Nachtlauf fasst zuerst neue Stellen zusammen, dann zu gespeicherten Filtern/Stichwörtern passende, dann den Rest. | entschieden |
 | Q49 | TK per Playwright | „Erst bei Bedarf (Empfohlen)“ | Kein Browser im Nachtlauf, bis mehrere wichtige Firmen ihn brauchen. | entschieden |
@@ -494,7 +822,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q89 | Welche EIC-Startups? | „Accelerator, ganz Europa“ | EIC-Accelerator-Geförderte aus ganz Europa; aktiv nur mit Stellen in DE/remote. | entschieden |
 | Q90 | Firma fällt von allen Listen – was dann? | „Stellen verschwinden (Empfohlen)“ | Wie CLAUDE.md 4.8; Bewerbungen bleiben. | entschieden |
 | Q91 | Behörden in „Top 300“? | Nutzer: „Alle Behörden außer Auswärtiges Amt und BND raus“ | Behörden und Verwaltungen raus, Ausnahmen Auswärtiges Amt und BND; Bundesbank bleibt als öffentliche Bank. | entschieden |
-| Q92 | Unicorns (wertvolle Startups) als Quelle? | Nutzer wünscht deutsche und europäische Unicorns | Keine Liste mit offener Lizenz vorhanden; keine automatische Quelle. | entschieden |
+| Q92 | Unicorns (wertvolle Startups) als Quelle? | Nutzer wünscht deutsche und weitere Startup-Listen (Einzelheiten archiviert) | Keine Liste mit offener Lizenz vorhanden; keine automatische Quelle. | entschieden |
 | Q93 | Die 13 heutigen Firmen: für wen sichtbar? | „Nur für mich“ | Werden mit 4e private Firmen des Admins; Zusatzfirmen-Limit 50 gilt nicht für den Admin (Nutzer: „Es soll außerdem zwar für alle ein Limit von 50 eigenen Firmen gelten, für den Admin gilt das aber nicht“). | entschieden |
 | Q94 | Wie viele Firmen je Liste? (Nutzer 2026-11-19: „Als zweites möchte ich festlegen, dass wir aus jeder Liste, auch die, bei denen ich gesagt habe top 300, doch nur die top 200 Companies nehmen. Wie viele Firmen haben wir dann etwa in Summe?“) | Nutzerfestlegung | Aus jeder Liste höchstens Top 200 (Arbeitgeber-Liste 200 statt 300, Scoreboard 200 statt 250). Schätzung Claude: roh ~3.100, ohne Doppelte ~1.500–2.000, aktiv ~900–1.300. | entschieden |
 | Q95 | Listen ohne Rang (EIC) und Listen unter 200 Firmen? | Nutzer: „Ausnahme von der 200 Grenze, wenn eine Liste weniger als 200 Firmen hat“ | Kleinere Listen ganz. Für EIC (mehr als 200, ohne Rang) Claudes Vorschlag bis zur Gegenrede: die 200 zuletzt geförderten; ersetzt durch Q97. | entschieden (Q97) |
@@ -625,7 +953,7 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q220 | Wie oft ans Nachfassen erinnern? | Nutzer: „Nach 30 Tagen einmal, dann gar nicht mehr. Das soll aber in den Einstellungen änderbar sein. Ich möchte das auch ausstellen können“ | Einmal nach 30 Tagen (Standard), Tage einstellbar, abschaltbar. | entschieden |
 | Q221 | Design Erinnerungen freigeben? | Nutzer: „Freigeben, Plan schreiben (Empfohlen)“ | Plan geschrieben, Warteschlange Nr. 11c. | entschieden |
 | Q222 | Doku-Bereinigung, Design und Plan Erinnerungen hochladen? | Nutzer: „Ja, hochladen (Empfohlen)“ | Hochgeladen auf `entwurf-ui`. | entschieden |
-| Q223 | Was als Nächstes? | Nutzer: „Kleine Pakete planen“ | Erweiterung verteilen (Q63), Hand-Listen-Links, monatliche Linksammlung (Claude hatte Task 0 von Runde 1 empfohlen). | entschieden |
+| Q223 | Was als Nächstes? | Nutzer: „Kleine Pakete planen“ | Erweiterung verteilen (Q63), Admin-Listen-Links, monatliche Linksammlung (Claude hatte Task 0 von Runde 1 empfohlen). | entschieden |
 | Q224 | Pläne der kleinen Pakete hochladen (öffentlich und privat)? | Nutzer: „Ja, hochladen + Ja, privat hochladen (Empfohlen)“ | Beide hochgeladen. | entschieden |
 | Q225 | Link-Prüfung (privat) gleich erledigen? | Nutzer: „Ja, jetzt (Empfohlen)“ | Claude prüft per Websuche, Ergebnis privat. | entschieden |
 | Q226 | Runde 1 Task 0: Was steht nach Öffnen von `claude.ai/new?q=Hallo%20Test` im Eingabefeld? | Nutzer zuerst: „Ich kann den Link nicht kopieren“ (Claude öffnete ihn per `Start-Process`); dann Bildschirmfoto: „Hallo Test“ im Feld, darüber Warnhinweis „Sei vorsichtig, bevor du diesen Prompt ausführst…“ | Link-Weg funktioniert; Warnhinweis wird im Knopf-Hinweis erklärt. | entschieden |
@@ -689,9 +1017,9 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q296 | Sicherheitsprüfung 2026-11-25: E-Mail-Registrierung schließen? | Nutzer: „Offen lassen“ | Bleibt bis zum Mail-Paket offen (wie Entscheidung 2026-11-08); Risiko bewusst getragen. | entschieden |
 | Q297 | Sicherheitsprüfung: Klarname und E-Mail aus dem öffentlichen Repo entfernen? | Nutzer: „Wenn es unbedeklich ist für alle Datenschutzrichtlinien, Ersetzen und Verlauf bleibt“ | Unbedenklich: Datenschutzseite und Impressum lesen Name/E-Mail aus den Vercel-Einstellungen. In CLAUDE.md, ENTSCHEIDUNGEN und Plan Phase 2 durch Platzhalter ersetzt; Git-Verlauf und Commit-Autorangaben bleiben. | entschieden |
 | Q298 | Sicherheitsprüfung: Vorschläge des Reparatur-Laufs, die Code ändern, nur nach zweiter Prüfung durch Claude übernehmen? | Nutzer: „Ja, zweite Prüfung Pflicht (Empfohlen)“ | CLAUDE.md 4.3 und AGENTS.md 2 ergänzt. | entschieden |
-| Q299 | Einrichtung (5-Std.-Läufe, 4–8 Läufe für 599 Firmen) wie weiterlaufen? Anlass Nutzer: „Muss ich diesen 5 Stunden lauf dauernd manuell starten indem ich dir schreibe?“ | Nutzer: „Jede Nacht automatisch (Empfohlen)“ | Jede Nacht 21:00 UTC auf dem festen Vorschlagszweig `einrichtung-laufend`, stoppt von selbst; Übernahme nur durch den Nutzer nach Claudes Prüfung. Dazu Nutzerwunsch „Wir brauchen auch eine Lösung dafür, wie wir das regeln werden mit Listen, die ich manuell auf der Seite einfügen werde“: neue Datenbank-Firmen (Handlisten, eigene Firmen) jede Nacht zuerst, Website über Wikidata, Wiederholungen sonntags; nichts davon in öffentliche Dateien oder Logs. | entschieden |
+| Q299 | Einrichtung (5-Std.-Läufe, 4–8 Läufe für 599 Firmen) wie weiterlaufen? Anlass Nutzer: „Muss ich diesen 5 Stunden lauf dauernd manuell starten indem ich dir schreibe?“ | Nutzer: „Jede Nacht automatisch (Empfohlen)“ | Jede Nacht 21:00 UTC auf dem festen Vorschlagszweig `einrichtung-laufend`, stoppt von selbst; Übernahme nur durch den Nutzer nach Claudes Prüfung. Dazu Nutzerwunsch „Wir brauchen auch eine Lösung dafür, wie wir das regeln werden mit Listen, die ich manuell auf der Seite einfügen werde“: neue Datenbank-Firmen (Admin-Listen, eigene Firmen) jede Nacht zuerst, Website über Wikidata, Wiederholungen sonntags; nichts davon in öffentliche Dateien oder Logs. | entschieden |
 | Q300 | Karriereseite mit 7 Tagesläufen Fehler/0 Stellen automatisch neu suchen? Anlass Nutzer: „Und was wenn sich eine Karriereseite mit der Zeit ändert?“ | Nutzer: „Ja, automatisch neu suchen (Empfohlen)“ | `defekte_quellen` in der Einrichtung: öffentliche Firmen zurück auf offen (im Vorschlag), Datenbank-Firmen mit leerem Grund (nächste Nacht zuerst); eingetragene Korrekturen gelten weiter. | entschieden |
-| Q301 | Nächtliche Einrichtung, Handlisten, Selbstheilung, Korrekturen beider Prüfungen und Sicherheitsregeln hochladen und in main übernehmen? | Nutzer: „Hochladen und in main (Empfohlen)“ | Push entwurf-ui, Merge in main. | entschieden |
+| Q301 | Nächtliche Einrichtung, Admin-Listen, Selbstheilung, Korrekturen beider Prüfungen und Sicherheitsregeln hochladen und in main übernehmen? | Nutzer: „Hochladen und in main (Empfohlen)“ | Push entwurf-ui, Merge in main. | entschieden |
 | Q302 | Was ist an der Erweiterung um große Firmen anderer Länder am wichtigsten? Anlass Nutzer: „Warum nicht z.b die größten 10 Unternehmen aus jedem Land in den top xx was BIP angeht. Außer Russland und Iran und anderen Terrorstaaten natürlich. Israel schon. Spricht da etawas dagegen?“ | Nutzer: „Internationale Firmen in DE, Mehr Mittelstand in DE, Prestige/Bekanntheit, Remote-Stellen weltweit“ | Paket „Firmenauswahl erweitern“: je Ziel eine offene Quelle; Planung nach Messung der Nachtlaufzeit (P3). | entschieden (Planung offen) |
 | Q303 | Länderausschluss? | Nutzer: „Ich möchte jetzt schon mit dir klären, welche Länder dabei sind. Sanktionsliste ist gut, aber es gibt auch daraus Länder, die ich als Ausnahmen schon möchte“ | Nachfrage Q305. | geklärt |
 | Q304 | Umfang der internationalen Erweiterung? | Nutzer: „Top 10 je Land, 30 größte Volkswirtschaften (Empfohlen)“ | Bis ~300 Firmen, nur mit Standort in Deutschland oder Remote-Stellen. | entschieden |
@@ -762,13 +1090,13 @@ Nutzer 2026-11-18 nach erfolgreichem Vercel-Test der Groq-Erkennung aus Text: �
 | Q370 | Prüfung ffaa86b, Befund 1 (neutrale Zwischenüberschriften verwerfen Anforderungen): wer korrigiert? | Nutzer: „Codex korrigiert (Empfohlen)“ | Übergabe Punkt 7c, Claude prüft danach |
 | Q371 | Befund 2: „Sonstiges“ aus den Rahmenangaben streichen? | Nutzer: „Ja, streichen (Empfohlen)“ | Teil von Übergabe 7c |
 | Q372 | Echter Studiengang in drei älteren, nicht hochgeladenen Commits (187317e, f5d91df, ffaa86b): Verlauf bereinigen? | Nutzer: „Ja, direkt vor dem Hochladen (Empfohlen)“ | STATUS P35: Claude schreibt den unveröffentlichten Verlauf unmittelbar vor dem nächsten Push um (nur wenn Codex nicht arbeitet), sucht danach den ganzen zu veröffentlichenden Verlauf erneut ab; der Push selbst braucht weiterhin ein eigenes OK |
-| Q373 | Geprüfte Ranglisten-Links zum Einfügen von Hand jetzt einmalig in die Datenbank schreiben? | Nutzer: „Ja, jetzt einmalig eintragen (Empfohlen)“ | Erledigt 2026-11-28: 20 Links, vorher leer, nur Admin sichtbar; Details nur im privaten Repo |
+| Q373 | Geprüfte Ranglisten-Links zum Einfügen von Hand jetzt einmalig in die Datenbank schreiben? | Nutzer: „Ja, jetzt einmalig eintragen (Empfohlen)“ | Erledigt 2026-11-28: 20 Links, vorher leer, nur Admin sichtbar |
 | Q374 | Wann baut Claude den monatlichen Linksammlungs-Ablauf? | Nutzer: „Wenn mein Claude-Limit wieder voll ist (Empfohlen)“ | STATUS P36; dazu Nutzerwunsch 2026-11-28: Telegram-Hinweis bei neuer Ausgabe und farbliche Markierung auf der Website, bis eingetragen |
-| Q375 | Hand-Liste nur mit Text: Kategorie je Link einmalig hinterlegen oder Auswahlfeld? (Anlass, Nutzer 2026-11-28: „Es sollen nicht so viele Felder Pflicht sein. Die Nutzungserlaubnis z.b. ist unnötig. Wir haben bereits festegestellt, dass wir hier in einer Grauzone arbeiten. Das selbe gilt für Herausgeber etc. Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“) | Nutzer: „Einmalig je Link hinterlegen (Empfohlen)“ | Migration 029 (Spalten `kategorie`, `herausgeber` in `stoebern_links`), Claude trägt die Werte ein |
+| Q375 | Admin-Liste nur mit Text: Kategorie je Link einmalig hinterlegen oder Auswahlfeld? (Anlass, Nutzer 2026-11-28: „Es sollen nicht so viele Felder Pflicht sein. […] Ich möchte einfach den gesamten Text von der Website einfügen können und fertig. Es soll automatisch alles nötige extrahiert werden“ und „Ich habe die Links ja von dir. Ich möchte das nicht nochmal einfügen“; gekürzt, Einzelheiten archiviert) | Nutzer: „Einmalig je Link hinterlegen (Empfohlen)“ | Migration 029 (Spalten `kategorie`, `herausgeber` in `stoebern_links`), Claude trägt die Werte ein |
 | Q376 | Liste ohne Platznummern: Rang? | Nutzer: „Reihenfolge auf der Seite (Empfohlen)“ | erste Firma = Platz 1 |
-| Q377 | Lizenzangabe und Hinweis „geklärte Nutzungserlaubnis“ für Hand-Listen streichen (CLAUDE.md 4.8)? | Nutzer: „Ja, für Hand-Listen streichen (Empfohlen)“ | CLAUDE.md 4.8 angepasst; intern fester Vermerk „Hand-Liste, nur Admin“; offene Quellen unverändert |
+| Q377 | Lizenzangabe und Hinweis „geklärte Nutzungserlaubnis“ für Admin-Listen streichen (CLAUDE.md 4.8)? | Nutzer: „Ja, für Admin-Listen streichen (Empfohlen)“ | CLAUDE.md 4.8 angepasst; intern fester Vermerk `Hand-Liste, nur Admin`; offene Quellen unverändert |
 | Q378 | Wer baut den Formular-Umbau? | Nutzer: „Codex baut, Claude prüft (Empfohlen)“ | Plan `docs/plans/2026-11-28-handliste-nur-text.md`, Warteschlange Nr. 14 |
-| Q379 | Was zählt nach dem Zusammenlegen mehrerer Ranglisten einer Kategorie? (Fragerunde Ranglisten nach Kategorien, Nutzer 2026-11-28: „Die Listen auf der Website sollen außerdem thematisch sortiert sein nach Kategorien. Dazu brauchen wir außerdem nochmal eine Fragerunde. Mir persönlich ist eigentlich egal um welches Ranking es genau geht. Vielleicht können wir hier doch mehrere Rankings zusammenlegen. Dabei ergeben sich aber einige Fragen, die wir gemeinsam klären müssen“ und „Dabei stellt sich natürlich noch die Frage, wie das beim Sortieren gehanddhabt wird. Das müssen wir auch noch besprechen“; Wortlaut mit Listennamen nur im privaten Repo) | Nutzer: „Bester Platz je Thema“ (Empfehlung war „Anzahl Rankings je Thema“) | Je Kategorie zählt der beste Platz einer Firma über alle Listen der Kategorie |
+| Q379 | Was zählt nach dem Zusammenlegen mehrerer Ranglisten einer Kategorie? (Fragerunde Ranglisten nach Kategorien, Nutzer 2026-11-28: „Die Listen auf der Website sollen außerdem thematisch sortiert sein nach Kategorien. Dazu brauchen wir außerdem nochmal eine Fragerunde. Mir persönlich ist eigentlich egal um welches Ranking es genau geht. Vielleicht können wir hier doch mehrere Rankings zusammenlegen. Dabei ergeben sich aber einige Fragen, die wir gemeinsam klären müssen“ und „Dabei stellt sich natürlich noch die Frage, wie das beim Sortieren gehanddhabt wird. Das müssen wir auch noch besprechen“) | Nutzer: „Bester Platz je Thema“ (Empfehlung war „Anzahl Rankings je Thema“) | Je Kategorie zählt der beste Platz einer Firma über alle Listen der Kategorie |
 | Q380 | Themen = die 7 bestehenden Kategorien? | Nutzer: „Feiner aufteilen“ | durch Q381/Q382 („Zusammen lassen“) faktisch: es bleiben die 7 Kategorien |
 | Q381 | Kategorie Wachstum/Startups aufteilen? | Nutzer: „Zusammen lassen“ | keine Aufteilung |
 | Q382 | Kategorie Top-Arbeitgeber aufteilen? | Nutzer: „Zusammen lassen“ | keine Aufteilung |
@@ -1057,9 +1385,9 @@ Fragetexte Q373 (Claude, 2026-11-28, Auswahl): Ja, jetzt einmalig eintragen (Emp
 Fragetexte Q374 (Claude, 2026-11-28, Auswahl): Wenn mein Claude-Limit wieder voll ist (Empfohlen) / Jetzt sofort / Gar nicht, ich pflege von Hand.
 Fragetexte Q375 (Claude, 2026-11-28, Auswahl): Einmalig je Link hinterlegen (Empfohlen) / Auswahlfeld, schon vorausgewählt.
 Fragetexte Q376 (Claude, 2026-11-28, Auswahl): Reihenfolge auf der Seite (Empfohlen) / Ohne Rang speichern.
-Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Hand-Listen streichen (Empfohlen) / Nein, Hinweis behalten.
+Fragetexte Q377 (Claude, 2026-11-28, Auswahl): Ja, für Admin-Listen streichen (Empfohlen) / Nein, Hinweis behalten.
 Fragetexte Q378 (Claude, 2026-11-28, Auswahl): Codex baut, Claude prüft (Empfohlen) / Claude baut jetzt.
-Fragetexte Q379–Q390 (Claude, 2026-11-28, Auswahl): Optionen mit Listennamen nur im privaten Repo (`docs-privat/rankings-privat.md`, Abschnitt „Fragerunde 2026-11-28“); Antworten oben im Wortlaut.
+Fragetexte Q379–Q390 (Claude, 2026-11-28, Auswahl): Optionen: Einzelheiten archiviert; Antworten oben im Wortlaut.
 Fragetexte Q391–Q400 (Claude, 2026-11-28, Auswahl): Q391/Q400 Ja, so an Codex geben (Empfohlen) / Nein, etwas stimmt nicht · Q392 Top 3·10·20·50·100·200 (Empfohlen) / Top 10·50·200 / Top 3·10·25·100 · Q393 Nach Platz (Empfohlen) / Nach Anteil · Q394 Feste Grenze „oben“ (Empfohlen) / Stufe für Stufe · Q395 Stufe + Anzahl Listen (Empfohlen) / Nur die Stufe · Q396 Top 20 (Empfohlen) / Top 10 / Top 50 · Q397 Automatisch erkennen, dann ohne Stufe (Empfohlen) / Immer Reihenfolge = Platz · Q398 Listen, in denen sie oben ist (Empfohlen) / Alle Listen, in denen sie steht · Q399 Auch dort nur Stufen (Empfohlen) / Dort genauer Platz.
 Fragetexte Q401 (Claude, 2026-11-28, Mehrfachauswahl): Bewerben + Erinnerungen / Filter Phase 5 / Pendelzeit / Gmail + Kalender.
 
