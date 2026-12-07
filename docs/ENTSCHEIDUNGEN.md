@@ -283,8 +283,12 @@
 
 ## 2026-12-06 – Linksammlung C: Diagnose (Q602/Q622)
 
-Anbieterkennung verwendet bereits geladenes HTML und bestehende Portal-/Probewege; unbekannte Systeme bleiben Diagnose, Workday bleibt gesperrt. 040 erweitert nur die Checkliste, weil 035 bereits separat veröffentlicht werden kann.
+Anbieterkennung verwendet bereits geladenes HTML und bestehende Portal-/Probewege; unbekannte Systeme bleiben Diagnose, Workday bleibt gesperrt. 040 erweitert die Checkliste und nach Abschlussreview die weiterhin admin-exklusiven Suchmetadaten, weil 035 bereits separat veröffentlicht werden kann.
 
 ## 2026-12-06 – Linksammlung C: Suche und Übersicht (Q604/Q622)
 
 Neue Hosts teilen das bestehende Seitenbudget; Namensähnlichkeit wird nicht gegen ein fremdes Impressum durchgesetzt. Geratene ATS-Kennungen ohne belegte Firmendomain werden nicht genutzt. Websuche bleibt auf nachgewiesene Kandidaten und Quellen begrenzt, bei gesperrten Firmen nur anderer Host gemäß Design §6. Firmenstand wird nur serverseitig nach Admin-Prüfung gelesen und als native aufklappbare Liste gezeigt.
+
+## 2026-12-07 – Korrekturen aus unabhängiger Teil-C-Prüfung
+
+Öffentliche DB-Diagnosen ausschließlich bei bestätigter Herkunft datei lesen/schreiben, damit private Namensvetter niemals im öffentlichen Bericht auftauchen. Eindeutigkeit verlangt einen tatsächlichen Quellen-Link; geratene Domains brauchen Rückverweis und Stellenprobe. Suchmetadaten bleiben admin-exklusiv in 040 und erhalten ursprüngliche Hostsperren sowie abgeschlossene Versuche je URL/Suchversion auch nach dem Löschen der sichtbaren Diagnose. Dadurch kommen Folgeläufe über die ersten 40 Nichttreffer hinaus und umgehen keine frühere Sperre. Q625 ist laut neuem Nutzerprotokoll freigegeben: same-origin als notwendige Browser-Prüfgrundlage auch in diesem isolierten Zweig, Regression mit echtem Chrome ohne JavaScript zuerst rot.

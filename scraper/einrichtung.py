@@ -90,7 +90,21 @@ def portal_links(html, basis):
 
 
 def _quelltext_adressen(html):
-    return re.findall(r'https://[^\s"\'<>\\]+', unescape(html).replace('\\/', '/'))
+    # Nur echte Einbettungen oder Job-Konfigurationen, keine ausgeschriebenen Kunden-URLs im Seitentext.
+    teile = re.findall(r'<(?:iframe|script)\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', html, re.I)
+    for script in re.findall(r'<script\b[^>]*>(.*?)</script\s*>', html, re.I | re.S):
+        if re.search(r'board|ashby|greenhouse|personio|recruitee|phApp', script, re.I):
+            teile.append(script)
+    if 'phApp.ddo' in html:
+        teile += re.findall(r'<link\b[^>]*href\s*=\s*["\']([^"\']+)["\']', html, re.I)
+    result = []
+    for url in re.findall(r'https://[^\s"\'<>\\]+', unescape(' '.join(teile)).replace('\\/', '/')):
+        try:
+            if urlsplit(url).hostname:
+                result.append(url)
+        except ValueError:
+            continue
+    return result
 
 
 def anbieter_im_quelltext(html: str) -> tuple[str, str | None] | None:
@@ -377,8 +391,37 @@ def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
 
 
 def _finde_portal(firma, holen=None):
-    with http.zielschutz(pruefe_ziel, gepinnt=True):
-        return _finde_portal_geprueft(firma, holen)
+    echt = holen or http.hole
+    pruefung = host_pruefung(sperrhosts(firma))
+    def sicher(url):
+        pruefung(url)
+        return echt(url)
+    with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
+        return _finde_portal_geprueft(firma, sicher)
+
+
+def hostname(url):
+    try:
+        return (urlsplit(http._adresse(url)[0]).hostname or '').encode('idna').decode('ascii').lower().rstrip('.')
+    except (ValueError, UnicodeError):
+        return ''
+
+
+def sperrhosts(firma):
+    hosts = set((firma.get('_suchstand') or {}).get('gesperrte_hosts', []))
+    if (firma.get('status_grund') or '').startswith(('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')):
+        hosts.update(hostname(firma.get(k)) for k in ('website', 'careers_url'))
+        # Bei einer belegten Alternative bezeichnet die gespeicherte Sperrliste die alten Hosts.
+        if (firma.get('_suchstand') or {}).get('gesperrte_hosts'):
+            hosts = set(firma['_suchstand']['gesperrte_hosts'])
+    return hosts - {''}
+
+
+def host_pruefung(hosts):
+    def pruefe(url):
+        if hostname(url) in hosts:
+            raise http.VerbotenDurchRobots('Gespeicherte Hostsperre')
+    return pruefe
 
 
 def _finde_portal_geprueft(firma, holen=None):
@@ -390,11 +433,12 @@ def _finde_portal_geprueft(firma, holen=None):
     url = firma.get('careers_url') or firma.get('website')
     if not url:
         return dict(result, status_grund='keine Website bekannt', diagnose='keine_website')
-    if firma.get('status_grund') in ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal (nicht abgerufen)'):
-        return dict(result, status_grund=firma['status_grund'])
+    if hostname(url) in sperrhosts(firma):
+        return dict(result, status_grund=firma.get('status_grund') or 'robots.txt verbietet Abruf')
     if ist_portal(urlsplit(url).hostname or ''):  # LinkedIn, StepStone, Indeed …: nie abrufen
         return dict(result, status_grund='Website ist ein Jobportal (nicht abgerufen)')
     kandidaten, unbekannt, verboten, abgelehnt, erreicht = {}, [], False, False, 1
+    marken = []
     robots = _Robots(holen)
     try:
         direkt = erkenne_portal(url)
@@ -420,15 +464,14 @@ def _finde_portal_geprueft(firma, holen=None):
                     # Geratene Hosts brauchen Firmenbezug; ein fremdes Impressum widerlegt die Namensähnlichkeit.
                     if any('impressum' in l.lower() and not _gleiche_firma(urlsplit(l).hostname, original) for l in links):
                         continue
-                    if not (_gleiche_firma(urlsplit(ziel).hostname, original)
+                    if not (_regdom(urlsplit(ziel).hostname) == _regdom(original)
                             or any(_regdom(urlsplit(l).hostname) == _regdom(original) for l in links)):
                         continue
                     neu = _suche(kandidat, lambda u: seite if u == kandidat else holen(u), robots,
                                  budget=MAX_SEITEN - e['seiten'] + 1)
                     e['seiten'] += neu['seiten'] - 1
                     if neu['kandidaten']:
-                        e = neu
-                        break
+                        marken.extend(neu['kandidaten'].values())
                     e['erreicht'] += neu['erreicht']
                     if not e['diagnose'].startswith('anbieter_'):
                         e['diagnose'] = neu['diagnose'] if neu['diagnose'].startswith('anbieter_') else 'andere_endung_ohne_stellen'
@@ -454,6 +497,8 @@ def _finde_portal_geprueft(firma, holen=None):
             result['diagnose'] = 'mehrere_portale'
             return result
         if not kandidaten:
+            if marken:
+                return dict(result, marken_kandidaten=marken)
             if unbekannt:
                 result.update(status='portal_nicht_unterstuetzt', careers_url=unbekannt[0],
                               status_grund=portal_art(unbekannt[0]) or 'sonstige')
@@ -491,16 +536,27 @@ def finde_portal(website, holen=None):
 def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
     adapter = ADAPTER if adapter is None else adapter
     result = _finde_portal(firma, holen)
+    marken = result.pop('marken_kandidaten', [])
+    if marken and not ats_korrektur:
+        for kandidat in marken:
+            ergebnis = _probe(dict(result, **kandidat), adapter)
+            if ergebnis.get('status') == 'aktiv':
+                return ergebnis
+        return result  # Geratene, leere Boards niemals als neue Startadresse speichern.
     if ats_korrektur:
         result.update({feld: ats_korrektur.get(feld, firma.get(feld) or result.get(feld))
                        for feld in ('ats_typ', 'ats_id')})
     if not result.get('ats_typ') or not result.get('ats_id'):
         return result
+    return _probe(result, adapter)
+
+
+def _probe(result, adapter):
     k = result
     try:
         if k['ats_typ'] not in adapter:
             return dict(result, status='portal_nicht_unterstuetzt', status_grund=k['ats_typ'])
-        with probegrenzen(), http.zielschutz(pruefe_ziel, gepinnt=True):
+        with probegrenzen(), http.zielschutz(host_pruefung(sperrhosts(result))), http.zielschutz(pruefe_ziel, gepinnt=True):
             antwort = adapter[k['ats_typ']](k['ats_id'])
         if not isinstance(antwort, list):
             raise ValueError('Ungültige Probeantwort')
@@ -682,24 +738,27 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
             for f in firmen:
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
+        suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
         for f in firmen:
             if time.monotonic() - start >= max(0, budget_s - 60):
                 break
-            if not f.get('website') and not f.get('careers_url'):
-                ergebnis = dict(f, status='offen', aktiv='nein', status_grund='keine Website bekannt')
-            else:
-                ergebnis = richte_ein(f)
-            if not speichern(f['name'], ergebnis):
+            f['_suchstand'] = suchstand.get(f['name'], {})
+            ergebnis = richte_ein(f)
+            gespeichert = speichern(f['name'], ergebnis)
+            if not gespeichert:
                 privat.append((f['name'], 'Speichern fehlgeschlagen'))
             elif ergebnis.get('status') != 'aktiv':
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
-            _diagnose_speichern(ergebnis)
+            if gespeichert:
+                _diagnose_speichern(ergebnis)
     return privat
 
 
-def _diagnose_speichern(firma):
+def _diagnose_speichern(firma, oeffentlich=None):
     from scraper import db
     if not db.herkunft_da():
+        return
+    if oeffentlich is not None and firma['name'] not in oeffentlich:
         return
     if firma.get('status') == 'aktiv':
         db.loesche_diagnose(firma['name'])
@@ -711,6 +770,9 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     """Eine Nacht der Einrichtung. Reihenfolge: neue eigene Firmen und Handlisten (wenige, vom Nutzer gewollt) zuerst,
     dann die öffentliche Firmenliste nach Rang, sonntags/von Hand zuletzt alle offenen Datenbank-Firmen erneut."""
     start, d = time.monotonic(), Path(datenordner)
+    from scraper import db
+    db_namen = db.oeffentliche_firmennamen() if mit_db and db.herkunft_da() else set()
+    suchstand = (db.suchstaende() or {}) if mit_db and db.herkunft_da() else {}
     if mit_db:
         _db_selbstheilung()
     privat = _db_firmen(start, budget_s, nur_neue=True, finden=finden) if mit_db else []
@@ -745,9 +807,11 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
         if neue_korrektur and 'website' in korrektur and 'careers_url' not in korrektur:
             f = dict(f, careers_url='')  # Eine alte Karriereseite darf die ausdrücklich korrigierte Website nicht verdrängen.
         ats_korrektur = {feld: korrektur[feld] for feld in ('ats_typ', 'ats_id') if feld in korrektur}
+        if f['name'] in db_namen:
+            f = dict(f, _suchstand=suchstand.get(f['name'], {}))
         firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
         if mit_db:
-            _diagnose_speichern(firmen[i])
+            _diagnose_speichern(firmen[i], oeffentlich=db_namen)
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')
         schreibe_firmen(d / 'companies.csv', firmen)
         # 429 oder noch keine Website: beim nächsten Lauf gleich wieder (Website kann über Korrekturen nachkommen)
@@ -760,11 +824,13 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     noch_offen = sum(1 for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))
                      and f.get('status_grund') not in ('keine Website bekannt',))
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))
+    from scraper import db
+    diagnosen = {n:code for n,code in db.firmen_diagnosen().items() if n in db_namen} if db_namen else {}
     def text(s):
         return str(s or '').replace('|', '/').replace('\n', ' ')
     zeilen = ['# Karriereseite nicht gefunden', '', '| Firma | Website | Bester Rang | Grund | Diagnose |', '|---|---|---|---|---|']
     for f in offen:
-        zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'), f.get('diagnose'))) + ' |')
+        zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'), f.get('diagnose') or diagnosen.get(f['name']))) + ' |')
     statistik = portal_statistik(firmen, raenge)
     zeilen += ['', '## Portal-Arten', '', '| Art | Anzahl Firmen | Bester Rang | Beispiele |', '|---|---|---|---|']
     for art, z in sorted(statistik.items()):

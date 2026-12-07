@@ -20,6 +20,8 @@ from scraper.fehler import DatenbankFehler
     ('<script src="https://boards.greenhouse.io/widget.js"></script>', ('greenhouse', None)),
     ('<script src="https://boards.greenhouse.io.evil.example/beispiel"></script>', None),
     ('<p>Willkommen auf unserer Website</p>', None),
+    ('<script>url="https://[kaputt"</script>', None),
+    ('<p>Unser Kunde nutzt https://boards.greenhouse.io/fremde</p>', None),
 ])
 def test_anbieter_im_quelltext(html, erwartet):
     assert e.anbieter_im_quelltext(html) == erwartet
@@ -93,3 +95,58 @@ def test_aktive_firma_loescht_diagnose(monkeypatch):
     monkeypatch.setattr(db, 'loesche_diagnose', lambda name: aufrufe.append(name))
     e._diagnose_speichern({'name': 'Beispiel', 'status': 'aktiv'})
     assert aufrufe == ['Beispiel']
+
+
+@pytest.mark.parametrize('oeffentlich', [True, False])
+def test_bericht_behaelt_nur_oeffentliche_diagnose_ohne_neuen_abruf(tmp_path, monkeypatch, oeffentlich):
+    from scraper.ranglisten_holen import schreibe_firmen
+    schreibe_firmen(tmp_path / 'companies.csv', [{'name': 'Beispiel', 'website': 'https://beispiel.example', 'status': 'offen'}])
+    monkeypatch.setattr(e, '_db_selbstheilung', lambda: None)
+    monkeypatch.setattr(e, '_db_firmen', lambda *a, **k: [])
+    monkeypatch.setattr(e, '_selbstheilung', lambda *a: False)
+    monkeypatch.setattr(e, 'websites_ergaenzen', lambda *a: 0)
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'firmen_diagnosen', lambda: {'Beispiel': 'anbieter_avature', 'Privat': 'anbieter_workday'})
+    monkeypatch.setattr(db, 'oeffentliche_firmennamen', lambda: {'Beispiel'} if oeffentlich else set(), raising=False)
+    monkeypatch.setattr(db, 'suchstaende', lambda: {})
+    e.lauf(tmp_path, budget_s=0)
+    text = (tmp_path / 'karriereseite_nicht_gefunden.md').read_text(encoding='utf-8')
+    assert ('anbieter_avature' in text) == oeffentlich
+    assert 'Privat' not in text
+
+
+def test_oeffentliche_namenskollision_darf_private_diagnose_nicht_aendern(monkeypatch):
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'oeffentliche_firmennamen', lambda: set(), raising=False)
+    monkeypatch.setattr(db, 'setze_diagnose', lambda *a: pytest.fail('private Diagnose überschrieben'))
+    e._diagnose_speichern({'name':'Beispiel','diagnose':'nur_javascript'}, oeffentlich=set())
+
+
+def test_suchstand_und_oeffentliche_herkunft_db(monkeypatch):
+    seen=[]
+    def req(method,pfad,params=None,**kw):
+        seen.append((method,pfad,params,kw))
+        if pfad=='companies':
+            assert params['herkunft']=='eq.datei'
+            return [{'name':'Beispiel'}]
+        return [{'name':'Beispiel','suche':{'gesperrte_hosts':['jobs.beispiel.de']}}]
+    monkeypatch.setattr(db,'_req',req)
+    monkeypatch.setattr(db,'_suchspalten',None)
+    monkeypatch.setattr(db,'_diagnose',True)
+    assert db.oeffentliche_firmennamen()=={'Beispiel'}
+    assert db.suchstaende()['Beispiel']['gesperrte_hosts']==['jobs.beispiel.de']
+    db.loesche_diagnose('Beispiel')
+    assert seen[-1][0]=='PATCH' and seen[-1][3]['json']=={'diagnose':None}
+
+
+def test_privater_statusfehler_darf_diagnose_nicht_loeschen(monkeypatch):
+    import time
+    monkeypatch.setattr(db,'db_firmen',lambda *a: [{'name':'Beispiel','website':''}])
+    monkeypatch.setattr(db,'herkunft_da',lambda:True)
+    monkeypatch.setattr(db,'suchstaende',lambda: {})
+    monkeypatch.setattr(e,'websites_ergaenzen',lambda *a:0)
+    def kaputt(*a):
+        raise DatenbankFehler('PATCH','companies',409,'23505')
+    monkeypatch.setattr(db,'setze_einrichtung',kaputt)
+    monkeypatch.setattr(e,'_diagnose_speichern',lambda *a:pytest.fail('Diagnose trotz Fehler geändert'))
+    assert e._db_firmen(time.monotonic(),1000,True)==[('Beispiel','Speichern fehlgeschlagen')]

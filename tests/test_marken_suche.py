@@ -28,8 +28,9 @@ def holen_mit(antworten, gesehen):
 
 def test_karriere_host_mit_passender_firma_wird_gefunden():
     gesehen = []
-    r = e._finde_portal({'name': 'Beispiel', 'website': 'https://beispiel.de'}, holen_mit({
-        'https://jobs.beispiel.com': '<a href="https://boards.greenhouse.io/beispiel">Jobs</a>'}, gesehen))
+    r = e.richte_ein({'name': 'Beispiel', 'website': 'https://beispiel.de'}, holen=holen_mit({
+        'https://jobs.beispiel.com': '<a href="https://beispiel.de/impressum">Firma</a><a href="https://boards.greenhouse.io/beispiel">Jobs</a>'}, gesehen),
+        adapter={'greenhouse': lambda _: [{'titel':'Engineer', 'ort':'Berlin'}]})
     assert r['ats_id'] == 'beispiel' and r['careers_url'] == 'https://boards.greenhouse.io/beispiel'
 
 
@@ -56,8 +57,32 @@ def test_robots_auf_geratenem_kandidaten_bleibt_verbindlich():
 
 def test_andere_endung_ohne_stellen_diagnose():
     r = e._finde_portal({'website': 'https://beispiel.de'}, holen_mit({
-        'https://beispiel.com': '<p>Beispiel stellt sich vor</p>'}, []))
+        'https://beispiel.com': '<p>Beispiel stellt sich vor</p><a href="https://beispiel.de">Firma</a>'}, []))
     assert r['diagnose'] == 'andere_endung_ohne_stellen'
+
+
+def test_namensgleiche_eigene_com_firma_ohne_rueckverweis_verworfen():
+    r = e.richte_ein({'website':'https://beispiel.de'}, holen=holen_mit({
+        'https://beispiel.com':'<a href="/impressum">Impressum</a><a href="https://boards.greenhouse.io/fremde">Jobs</a>'}, []),
+        adapter={'greenhouse':lambda _: [{'titel':'Engineer','ort':'Berlin'}]})
+    assert r['aktiv'] == 'nein' and not r.get('ats_id')
+
+
+def test_leeres_geratenes_board_blockiert_spaeteren_kandidaten_nicht():
+    r = e.richte_ein({'website':'https://beispiel.de'}, holen=holen_mit({
+        'https://beispiel.com':'<a href="https://beispiel.de">Firma</a><a href="https://boards.greenhouse.io/leer">Jobs</a>',
+        'https://jobs.beispiel.com':'<a href="https://beispiel.de">Firma</a><a href="https://boards.greenhouse.io/voll">Jobs</a>'}, []),
+        adapter={'greenhouse':lambda k: [] if k=='leer' else [{'titel':'Engineer','ort':'Berlin'}]})
+    assert r['aktiv'] == 'ja' and r['ats_id'] == 'voll'
+
+
+def test_alternativer_host_darf_gesperrten_host_nicht_wieder_anfragen():
+    gesehen=[]
+    r=e._finde_portal({'website':'https://beispiel.de','careers_url':'https://karriere.beispiel.de',
+       'status_grund':'lehnt Abruf ab (403)', '_suchstand':{'gesperrte_hosts':['beispiel.de','jobs.beispiel.de']}},
+       holen_mit({'https://karriere.beispiel.de':'<a href="https://jobs.beispiel.de/jobs">Jobs</a>'},gesehen))
+    assert 'https://karriere.beispiel.de' in gesehen
+    assert not any('jobs.beispiel.de' in u for u in gesehen)
 
 
 def test_suchversion_macht_offene_firma_faellig():

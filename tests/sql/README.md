@@ -69,4 +69,4 @@ Warum: SQL prüft die ursprünglichen Rollen-/Ausgabewechselregeln, HTTP zusätz
 
 Offizielle Grundlagen, am 2026-11-16 gelesen: [PostgREST-Konfiguration](https://docs.postgrest.org/en/stable/references/configuration.html), [psql-Optionen](https://www.postgresql.org/docs/current/app-psql.html), [libpq-Umgebung](https://www.postgresql.org/docs/16/libpq-envars.html). Die Testdateien sind daraus abgeleitet; konkrete Zielversion und Kompatibilität bleiben bis zur Ausführung offen.
 
-- `diagnose_anbieter.sql`: nach 035 und 040; 040 zweimal anwenden, neue Codes und unver?nderte anon/authenticated-Sperre pr?fen (nur k?nstlicher lokaler Cluster).
+- `diagnose_anbieter.sql`: nach 035 und 040; 040 zweimal anwenden, neue Codes, Suchmetadaten und unveränderte anon/authenticated-Sperre prüfen (nur künstlicher lokaler Cluster).

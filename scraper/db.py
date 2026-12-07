@@ -577,6 +577,7 @@ def db_firmen(status=None):
 
 
 _diagnose = None
+_suchspalten = None
 
 
 def diagnose_da():
@@ -599,13 +600,39 @@ def setze_diagnose(name, code):
 
 def loesche_diagnose(name):
     if diagnose_da():
-        _req('DELETE', 'firmen_diagnose', params={'name': 'eq.' + name})
+        # Dauerhafte Hostsperren und Suchfortschritt bleiben auch nach erfolgreicher Einrichtung erhalten.
+        if _suchspalten:
+            _req('PATCH', 'firmen_diagnose', params={'name': 'eq.' + name}, json={'diagnose': None})
+        else:
+            _req('DELETE', 'firmen_diagnose', params={'name': 'eq.' + name})
 
 
 def firmen_diagnosen():
     if not diagnose_da():
         return {}
     return {r['name']: r['diagnose'] for r in _alle_zeilen('firmen_diagnose', {'select': 'name,diagnose', 'order': 'name'})}
+
+
+def suchstaende():
+    global _suchspalten
+    try:
+        rows = _alle_zeilen('firmen_diagnose', {'select': 'name,suche', 'order': 'name'})
+    except DatenbankFehler as e:
+        if e.code not in ('PGRST205', '42P01', '42703', 'PGRST204'):
+            raise
+        _suchspalten = False
+        return None
+    _suchspalten = True
+    return {r['name']: r.get('suche') or {} for r in rows}
+
+
+def speichere_suchstand(name, diagnose, stand):
+    _upsert('firmen_diagnose', [{'name': name, 'diagnose': diagnose, 'suche': stand,
+                               'geaendert_am': date.today().isoformat()}], 'name')
+
+
+def oeffentliche_firmennamen():
+    return {r['name'] for r in _alle_zeilen('companies', {'select': 'name', 'herkunft': 'eq.datei', 'order': 'name'})}
 
 
 def firmen_raenge():

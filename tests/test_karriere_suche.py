@@ -45,7 +45,15 @@ def umgebung(tmp_path, firmen, privat=()):
                          setze_einrichtung=lambda *a: patches.append(a),
                          setze_diagnose=lambda *a: diagnosen.append(a),
                          firmen_raenge=lambda: {})
+    db.staende = {}
+    db.suchstaende = lambda: db.staende
+    db.oeffentliche_firmennamen = lambda: {f['name'] for f in firmen}
+    db.speichere_suchstand = lambda name, code, stand: db.staende.__setitem__(name, stand)
     return pfad, db, patches, diagnosen
+
+
+def belege(url):
+    return SimpleNamespace(text='<a href="https://jobs.beispiel.example">Stellen</a>', url=url)
 
 
 def test_privat_schreibt_nur_private_und_setzt_neu(tmp_path):
@@ -55,8 +63,8 @@ def test_privat_schreibt_nur_private_und_setzt_neu(tmp_path):
         assert kw == {'websuche': True}
         assert 'Privat' in prompt and '"name": "Beispiel"' not in prompt
         return [{**ANTWORT, 'name': 'Privat'}]
-    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert patches == [('Privat', {'website': ANTWORT['website'], 'careers_url': ANTWORT['careers_url'], 'status_grund': ''})]
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, holen=belege) == 0
+    assert patches == [('Privat', {'website': ANTWORT['website'], 'careers_url': ANTWORT['careers_url'], 'status_grund': '', 'status': 'offen'})]
     assert not pfad.exists() and not diagnosen
 
 
@@ -66,7 +74,7 @@ def test_oeffentlich_nie_private_und_vorhandene_korrekturen_bleiben(tmp_path, ca
     def frage(prompt, **kw):
         assert 'Privat' not in prompt
         return [ANTWORT, {**ANTWORT, 'name': 'Privat'}]
-    assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 6)) == 0
+    assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 6), holen=belege) == 0
     rows = list(csv.DictReader(pfad.open(encoding='utf-8')))
     assert len(rows) == 3 and rows[0]['feld'] == 'kategorie'
     assert {r['name'] for r in rows} == {'Beispiel'}
@@ -93,7 +101,7 @@ def test_limit_schreibt_aktuelles_buendel_nicht(tmp_path):
     def limit(*a, **k):
         raise AboLimit('synthetisch')
     assert k.main('oeffentlich', frage=limit, db=db, korrektur_pfad=pfad) == 1
-    assert not pfad.exists() and not patches and not diagnosen
+    assert not pfad.exists() and not patches and not diagnosen and not db.staende
 
 
 def test_ungueltiges_json_ueberspringt_buendel(tmp_path):
@@ -112,5 +120,68 @@ def test_ungueltiges_json_ueberspringt_buendel(tmp_path):
 def test_nicht_eindeutig_privat_diagnose_ohne_datei(tmp_path):
     pfad, db, patches, diagnosen = umgebung(tmp_path, [], [FIRMA])
     assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad) == 0
-    assert diagnosen == [('Beispiel', 'claude_nicht_eindeutig')]
+    assert db.staende['Beispiel']['hash']
     assert not patches and not pfad.exists()
+
+
+def test_zweiter_lauf_sucht_firma_41_statt_dieselben_vierzig(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(41)]
+    pfad, db, _, _ = umgebung(tmp_path, firmen)
+    prompts = []
+    def frage(prompt, **kw):
+        prompts.append(json.loads(prompt.split('\n')[-1]))
+        return []
+    for _ in range(2):
+        assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
+    assert len(prompts) == 5 and prompts[-1][0]['name'] == 'Firma40'
+
+
+@pytest.mark.parametrize('website', ['', 'http://beispiel.example'])
+def test_fehlender_oder_http_firmenbezug_wird_nicht_umgangen(website):
+    f = {**FIRMA, 'website': website}
+    assert k.pruefe_antwort([{**ANTWORT, 'website': 'https://fremde.example', 'quelle': 'https://fremde.example/karriere'}], [f]) == []
+
+
+def test_fremdes_board_ohne_tatsaechlichen_link_wird_nicht_gespeichert(tmp_path):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [FIRMA])
+    antwort = {**ANTWORT, 'careers_url': 'https://boards.greenhouse.io/fremde'}
+    assert k.main('privat', frage=lambda *a, **kw: [antwort], db=db, korrektur_pfad=pfad,
+                  holen=lambda u: SimpleNamespace(text='<p>Kontakt</p>', url=u)) == 0
+    assert not patches
+
+
+def test_oeffentliche_namenskollision_wird_nicht_gesucht(tmp_path):
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
+    db.oeffentliche_firmennamen = lambda: set()
+    assert k.main('oeffentlich', frage=lambda *a, **k: pytest.fail('Privater Namensvetter wurde gesucht'), db=db, korrektur_pfad=pfad) == 0
+
+
+def test_bekannte_http_website_bleibt_identitaetsbeleg():
+    assert k.pruefe_antwort([ANTWORT], [{**FIRMA,'website':'http://beispiel.example'}]) == [ANTWORT]
+
+
+def test_privat_sperrhost_wird_vor_neuer_adresse_dauerhaft_gesichert(tmp_path):
+    f={**FIRMA,'website':'https://jobs.beispiel.example','status_grund':'lehnt Abruf ab (403)'}
+    pfad,db,patches,_=umgebung(tmp_path,[],[f])
+    a={**ANTWORT,'website':f['website'],'careers_url':'https://karriere.beispiel.example','quelle':'https://karriere.beispiel.example'}
+    def speichern(*args):
+        assert db.staende['Beispiel']['gesperrte_hosts']==['jobs.beispiel.example']
+        patches.append(args)
+    db.setze_einrichtung=speichern
+    assert k.main('privat',frage=lambda *args,**kw:[a],db=db,korrektur_pfad=pfad,holen=belege)==0
+    assert patches and db.staende['Beispiel']['gesperrte_hosts']==['jobs.beispiel.example']
+
+
+def test_fehlende_website_nur_mit_unabhaengiger_identitaetsquelle(tmp_path):
+    pfad,db,patches,_=umgebung(tmp_path,[],[{**FIRMA,'website':''}])
+    assert k.main('privat',frage=lambda *args,**kw:[ANTWORT],db=db,korrektur_pfad=pfad,holen=belege,
+                  identitaeten=lambda namen:{'Beispiel':{'website':FIRMA['website']}})==0
+    assert patches
+
+
+def test_tatsaechlich_verlinktes_firmenboard_wird_uebernommen(tmp_path):
+    pfad,db,patches,_=umgebung(tmp_path,[],[FIRMA])
+    a={**ANTWORT,'careers_url':'https://boards.greenhouse.io/beispiel'}
+    assert k.main('privat',frage=lambda *args,**kw:[a],db=db,korrektur_pfad=pfad,
+                  holen=lambda u:SimpleNamespace(text='<a href="https://boards.greenhouse.io/beispiel">Stellen</a>',url=u))==0
+    assert patches[0][1]['careers_url']==a['careers_url']

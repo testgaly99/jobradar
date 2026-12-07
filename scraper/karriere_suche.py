@@ -1,5 +1,6 @@
 """Belegte Karriereadressen suchen; öffentliche Korrekturen bleiben ein PR zur Prüfung."""
 import csv
+import hashlib
 from datetime import date
 import io
 import ipaddress
@@ -10,12 +11,18 @@ from urllib.parse import urlsplit
 
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
-from scraper.einrichtung import _gleiche_firma, _raenge, portal_art
+from scraper.einrichtung import _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, SUCHVERSION, _Links, _quelltext_adressen
 from scraper.ats_erkennung import erkenne_portal
+from scraper.nachruesten import pruefe_ziel
+from scraper.quellen.websites import websites_zu_namen
 from scraper.run import _schreibe_text
 
 BUENDEL, GRENZE = 10, 40
 SPERRGRUENDE = ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')
+
+
+def such_hash(firma):
+    return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [SUCHVERSION], ensure_ascii=False).encode()).hexdigest()
 
 
 def kandidaten(firmen, diagnosen):
@@ -28,6 +35,8 @@ def kandidaten(firmen, diagnosen):
                 or grund.startswith(('Probe fehlgeschlagen', *SPERRGRUENDE)) or diagnosen.get(f['name'])):
             continue
         if f.get('fuer_alle') is False and f.get('nutzer', 0) <= 0:
+            continue
+        if (f.get('_suchstand') or {}).get('hash') == such_hash(f):
             continue
         result.append(f)
     return sorted(result, key=lambda f: (f.get('rang') or 10**9, f['name']))
@@ -68,8 +77,8 @@ def pruefe_antwort(antwort, buendel):
         website, karriere, quelle = (_host(a.get(k)) for k in ('website', 'careers_url', 'quelle'))
         if not all((website, karriere, quelle)):
             continue
-        original = _host(f.get('website'))
-        if original and not _gleiche_firma(original, website):
+        original = hostname(f.get('website'))
+        if not original or http.registrierbare_domain(original) != http.registrierbare_domain(website):
             continue
         if not _gleiche_firma(website, quelle):
             continue
@@ -77,16 +86,31 @@ def pruefe_antwort(antwort, buendel):
         ats = ats or karriere.endswith('.recruitee.com')
         if not (_gleiche_firma(website, karriere) or ats):
             continue
-        if (f.get('status_grund') or '').startswith(SPERRGRUENDE):
-            gesperrt = {urlsplit(f.get(k) or '').hostname for k in ('website', 'careers_url')}
-            if karriere in gesperrt:
-                continue
+        if karriere in sperrhosts(f):
+            continue
         gesehen.add(name)
         result.append({k: a[k] for k in ('name', 'website', 'careers_url', 'quelle')})
     return result
 
 
-def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', heute=None):
+def belegt(antwort, firma, holen):
+    pruefung = host_pruefung(sperrhosts(firma))
+    try:
+        pruefung(antwort['quelle'])
+        with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
+            seite = holen(antwort['quelle'])
+        quelle = getattr(seite, 'url', None) or antwort['quelle']
+        pruefung(quelle)
+        if http.registrierbare_domain(hostname(quelle)) != http.registrierbare_domain(hostname(firma['website'])):
+            return False
+        ziel = lambda u: http._adresse(u)[0].rstrip('/')
+        links = _Links(seite.text, quelle).links + _quelltext_adressen(seite.text)
+        return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
+    except (ValueError, http.VerbotenDurchRobots, OSError):
+        return False
+
+
+def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', heute=None, holen=http.hole, identitaeten=websites_zu_namen):
     if modus not in ('privat', 'oeffentlich'):
         raise ValueError('Modus muss privat oder oeffentlich sein')
     heute = heute or date.today()
@@ -94,9 +118,18 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
     try:
         oeffentlich = wende_korrekturen_an(lade_unternehmen(pfad.parent / 'companies.csv'), pfad)
         namen = {f['name'] for f in oeffentlich}
-        firmen = oeffentlich if modus == 'oeffentlich' else [f for f in db.db_firmen() if f['name'] not in namen]
+        db_namen = db.oeffentliche_firmennamen()
+        firmen = [f for f in oeffentlich if f['name'] in db_namen] if modus == 'oeffentlich' else [f for f in db.db_firmen() if f['name'] not in db_namen]
+        staende = db.suchstaende()
+        if staende is None:
+            raise ValueError('Migration 040 erforderlich')
         raenge = _raenge(pfad.parent) if modus == 'oeffentlich' else db.firmen_raenge()
-        firmen = [dict(f, rang=raenge.get(f['name'])) for f in firmen]
+        firmen = [dict(f, rang=raenge.get(f['name']), _suchstand=staende.get(f['name'], {})) for f in firmen]
+        ohne = [f['name'] for f in firmen if not hostname(f.get('website'))]
+        identisch = identitaeten(ohne) if ohne else {}
+        for f in firmen:
+            if not hostname(f.get('website')) and identisch.get(f['name'], {}).get('website'):
+                f['website'] = identisch[f['name']]['website']
         auswahl = kandidaten(firmen, db.firmen_diagnosen())[:GRENZE]
         geschrieben = 0
         for i in range(0, len(auswahl), BUENDEL):
@@ -113,14 +146,16 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
             except (claude_cli.UngueltigeAntwort, ValueError):
                 print('Ungültiges Bündel übersprungen:', len(buendel))
                 continue
+            firmen_map = {f['name']: f for f in buendel}
+            antwort = [a for a in antwort if belegt(a, firmen_map[a['name']], holen)]
             if modus == 'privat':
                 treffer = {a['name']: a for a in antwort}
                 for f in buendel:
                     a = treffer.get(f['name'])
                     if a:
-                        db.setze_einrichtung(f['name'], {k: a[k] for k in ('website', 'careers_url')} | {'status_grund': ''})
-                    else:
-                        db.setze_diagnose(f['name'], 'claude_nicht_eindeutig')
+                        if sperrhosts(f):
+                            db.speichere_suchstand(f['name'], 'websuche_treffer', {**f['_suchstand'], 'gesperrte_hosts': sorted(sperrhosts(f))})
+                        db.setze_einrichtung(f['name'], {k: a[k] for k in ('website', 'careers_url')} | {'status_grund': '', 'status': 'offen'})
             elif antwort:
                 s = io.StringIO(newline='')
                 w = csv.DictWriter(s, fieldnames=['name', 'feld', 'wert', 'quelle'], lineterminator='\n')
@@ -133,6 +168,14 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                         w.writerow(dict(name=a['name'], feld=feld, wert=a[feld],
                                         quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}"))
                 _schreibe_text(pfad, s.getvalue())
+            treffer = {a['name'] for a in antwort}
+            for f in buendel:
+                basis = f
+                if modus == 'privat' and f['name'] in treffer:
+                    a = next(a for a in antwort if a['name'] == f['name'])
+                    basis = dict(f, website=a['website'], careers_url=a['careers_url'])
+                db.speichere_suchstand(f['name'], 'websuche_treffer' if f['name'] in treffer else 'claude_nicht_eindeutig',
+                                      {'hash': such_hash(basis), 'am': heute.isoformat(), 'gesperrte_hosts': sorted(sperrhosts(f))})
             geschrieben += len(antwort)
         print('Geprüft:', len(auswahl), 'Gefunden:', geschrieben)
         return 0
