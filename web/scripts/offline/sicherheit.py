@@ -1,4 +1,6 @@
 """Sicherheitsgrenzen am gebauten UI, ausschließlich synthetische Antworten."""
+import re
+
 from playwright.sync_api import expect
 
 
@@ -10,7 +12,7 @@ def pruefe_sicherheit(browser, width, context, session, base, log):
     response = page.goto(base + "/bewerbung/00000000-0000-4000-8000-000000000031")
     assert response.headers["x-frame-options"] == "DENY"
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
-    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["referrer-policy"] == "same-origin"
     if page.get_by_role("button", name="Alle Felder zeigen", exact=True).count():
         page.get_by_role("button", name="Alle Felder zeigen", exact=True).click()
     page.evaluate("""() => {
@@ -32,4 +34,17 @@ def pruefe_sicherheit(browser, width, context, session, base, log):
     expect(page.get_by_role("alert").filter(has_text="Auftrag konnte nicht kopiert werden")).to_be_visible()
     expect(link).to_have_count(0)
     ctx.close()
-    print(f"OK {width}px: Schutzheader, Clipboard erst nach Klick, persönliche Texte ohne URL-Parameter, Kopierfehler")
+
+    # Q625: Absenden, bevor JavaScript geladen ist (langsames Handy). Falsche Bestätigung → nichts wird gelöscht.
+    roh = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=False)
+    roh.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    session(roh, f"konto-vorhydration-{width}")
+    seite = roh.new_page()
+    seite.goto(base + "/konto")
+    seite.get_by_text("Konto löschen", exact=True).click()
+    seite.get_by_label("Tippe LÖSCHEN ein", exact=True).fill("falsch")
+    seite.get_by_role("button", name="Konto endgültig löschen", exact=True).click()
+    expect(seite).to_have_url(re.compile(re.escape(base) + r"/konto\?fehler="))
+    expect(seite.get_by_text("Bitte tippe LÖSCHEN ein", exact=False)).to_be_visible()
+    roh.close()
+    print(f"OK {width}px: Schutzheader, Clipboard erst nach Klick, persönliche Texte ohne URL-Parameter, Kopierfehler, Formular vor JavaScript")
