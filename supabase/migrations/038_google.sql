@@ -117,6 +117,8 @@ create table if not exists public.google_mail_geloescht (
 );
 alter table public.google_verbindung add column if not exists google_sub text not null default '';
 alter table public.bewerbung_mails add column if not exists google_sub text not null default '';
+-- Erfolglose Auswertungen; ab 3 geht die Mail nicht mehr automatisch an Claude (Zuordnen von Hand setzt zurück).
+alter table public.bewerbung_mails add column if not exists versuche smallint not null default 0;
 alter table public.google_mail_geloescht add column if not exists google_sub text not null default '';
 alter table public.bewerbung_mails drop constraint if exists bewerbung_mails_owner_id_gmail_id_key;
 create unique index if not exists bewerbung_mails_postfach_key on public.bewerbung_mails(owner_id,google_sub,gmail_id);
@@ -396,7 +398,7 @@ begin
   if not public.ist_admin() then return false; end if;
   perform 1 from public.applications where id=p_application and owner_id=auth.uid() for update;
   if not found then return false; end if;
-  update public.bewerbung_mails set application_id=p_application,ausgewertet=false
+  update public.bewerbung_mails set application_id=p_application,ausgewertet=false,versuche=0
     where id=p_mail and owner_id=auth.uid() and p_application=any(kandidaten) and application_id is null;
   return found;
 end $$;
@@ -438,6 +440,9 @@ begin
     update public.bewerbung_mails set art=p_daten->>'art',ausgewertet=true
       where owner_id=p_owner and google_sub=g.google_sub and id=p_id
         and application_id is not distinct from (p_daten->>'application_id')::uuid and not ausgewertet;
+  when 'versuch' then
+    update public.bewerbung_mails set versuche=versuche+1
+      where owner_id=p_owner and google_sub=g.google_sub and id=p_id and not ausgewertet;
   when 'notified' then
     update public.bewerbung_mails set benachrichtigt=true where owner_id=p_owner and google_sub=g.google_sub and id=p_id;
   when 'domains' then

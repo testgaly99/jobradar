@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import pytest
 
 from scraper.google_auswertung import pruefe, aenderungen, werte_aus
-from scraper.claude_cli import AboLimit
+from scraper.claude_cli import AboLimit, UngueltigeAntwort
 
 A = '00000000-0000-4000-8000-000000003811'
 B = '00000000-0000-4000-8000-000000003812'
@@ -93,6 +93,7 @@ class Speicher:
         self.app = deepcopy(APP)
         self.saved = []
         self.bad = []
+        self.versuche = []
         self.notifications = []
 
     def applications(self): return [self.app]
@@ -100,6 +101,7 @@ class Speicher:
         self.saved.append((mail, changes))
         return {'neu': True, 'aenderungen': changes}
     def mark_unassigned(self, mail_id, art=None, application_id=None): self.bad.append(mail_id)
+    def zaehle_versuch(self, mail_id): self.versuche.append(mail_id)
     def pending_notifications(self): return self.notifications
     def mark_mail_notified(self, mail_id): self.notifications = []
 
@@ -134,3 +136,20 @@ def test_telegram_nur_minimale_felder_und_erst_nach_erfolg_markieren():
     assert db.notifications and sent == ['Einladung von Testfirma (Teststelle) – 10.12. 10:00: https://app.example/bewerbungen?id='+A]
     werte_aus(db, [], telegram=lambda _: True)
     assert not db.notifications
+
+
+def test_offen_gebliebene_mail_zaehlt_einen_versuch_erledigte_und_limit_nicht():
+    for antworten in ([], 'kein Liste', [antwort(), antwort()], UngueltigeAntwort('kein JSON')):
+        db = Speicher()
+        def frage(_):
+            if isinstance(antworten, Exception): raise antworten
+            return antworten
+        werte_aus(db, [MAIL], frage=frage, telegram=lambda _: True)
+        assert db.versuche == [MAIL['id']] and not db.saved
+    db = Speicher()
+    werte_aus(db, [MAIL], frage=lambda _: [antwort()], telegram=lambda _: True)
+    assert db.saved and db.versuche == []
+    db = Speicher()
+    def limit(_): raise AboLimit('Test')
+    werte_aus(db, [MAIL], frage=limit, telegram=lambda _: True)
+    assert db.versuche == []
