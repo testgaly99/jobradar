@@ -96,7 +96,7 @@ def pruefe_antwort(antwort, buendel):
         ats = ats or karriere.endswith('.recruitee.com')
         if not (_gleiche_firma(website, karriere) or ats):
             continue
-        if karriere in sperrhosts(f):
+        if karriere.removeprefix('www.') in sperrhosts(f):
             continue
         gesehen.add(name)
         result.append({k: a[k] for k in ('name', 'website', 'careers_url', 'quelle')})
@@ -202,6 +202,8 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 _schreibe_text(pfad, s.getvalue())
             treffer = {a['name'] for a in antwort}
             for f in buendel:
+                if modus == 'oeffentlich' and f['name'] in treffer:
+                    continue  # erst der gemergte PR macht den Treffer erledigt; sonst gelten Firmen bei Abbruch/abgelehntem PR als gesucht
                 basis = f
                 if modus == 'privat' and f['name'] in treffer:
                     a = next(a for a in antwort if a['name'] == f['name'])

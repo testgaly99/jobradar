@@ -262,3 +262,20 @@ def test_ohne_website_name_nur_im_impressum_reicht(tmp_path):
 def test_ohne_website_ohne_gegenprobe_kein_treffer(tmp_path, tabelle):
     db, patches = privat_lauf(tmp_path, {**OHNE, 'name': 'Beispiel Technik'}, seiten(tabelle))
     assert not patches and db.staende['Beispiel Technik']['hash']
+
+
+def test_oeffentlicher_treffer_schreibt_keinen_suchstand_vor_dem_pr(tmp_path):
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
+    assert k.main('oeffentlich', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=belege) == 0
+    assert pfad.exists() and 'Beispiel' not in db.staende
+
+
+def test_sperre_gilt_auch_fuer_www_und_vereinigt_alte_und_neue_hosts():
+    from scraper.einrichtung import host_pruefung, sperrhosts
+    f = {**FIRMA, 'website': 'https://firma.example', 'status_grund': 'lehnt Abruf ab (403)'}
+    with pytest.raises(Exception):
+        host_pruefung(sperrhosts(f))('https://www.firma.example/jobs')
+    assert k.pruefe_antwort([{**ANTWORT, 'website': 'https://www.firma.example', 'careers_url': 'https://www.firma.example/jobs',
+                              'quelle': 'https://www.firma.example/karriere'}], [{**f, 'website': 'https://www.firma.example'}]) == []
+    g = {**f, 'website': 'https://neu.example', 'careers_url': 'https://neu.example/jobs', '_suchstand': {'gesperrte_hosts': ['alt.example']}}
+    assert sperrhosts(g) == {'alt.example', 'neu.example'}
