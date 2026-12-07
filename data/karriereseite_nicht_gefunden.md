@@ -354,6 +354,7 @@
 | Mitsubishi Electric | https://www.mitsubishielectric.com/ |  | Karriereseite nicht gefunden |
 | DATANG MOBILE |  |  | keine Website bekannt |
 | AUMOVIO SE | https://www.aumovio.com |  | Karriereseite nicht gefunden |
+| VALEO (Zuordnung offen) 2 |  |  | keine Website bekannt |
 
 ## Portal-Arten
 
