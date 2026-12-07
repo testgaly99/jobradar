@@ -33,8 +33,8 @@ def session(context, mode="normal"):
              "expires_at": now + 3600, "user": {"id": claims["sub"], "email": claims["email"]}}
     context.add_cookies([{"name": "sb-offline-auth-token", "value": "base64-" + b64(value), "url": BASE}])
 
-def context(browser, width):
-    ctx = browser.new_context(viewport={"width": width, "height": 900})
+def context(browser, width, java_script_enabled=True):
+    ctx = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=java_script_enabled)
     def route(r):
         url = r.request.url
         if url.startswith(BASE + "/"):
@@ -141,6 +141,13 @@ with sync_playwright() as p:
             expect(hp.get_by_text('Neue Ausgabe – eintragen (Jahr unklar)', exact=True)).to_be_visible()
             expect(hp.locator('a[href="?link=12#listentext"]')).to_have_count(0)
             expect(hp.locator('a[href="?link=9#listentext"]')).to_have_count(0)
+            stand = hp.locator('details').filter(has=hp.get_by_text('Beispiel-Liste A – Ausgabe 2026: 1 von 2 aktiv', exact=True))
+            stand.locator('summary').focus()
+            hp.keyboard.press('Enter')
+            expect(stand).to_have_attribute('open', '')
+            expect(stand).to_contain_text('Testfirma A – aktiv')
+            expect(stand).to_contain_text('Bewerbersystem Avature erkannt, noch kein Adapter')
+            assert hp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Firmenstand erzeugt Überbreite'
             hp.locator('a[href="?link=7#listentext"]').click()
             expect(hp.locator('form input:not([type="hidden"])')).to_have_count(0)
             hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG\n2. Alpha AG")
@@ -171,6 +178,9 @@ with sync_playwright() as p:
             expect(ap.get_by_role('heading', name='Ranglisten', exact=True)).to_be_visible()
             expect(ap.locator('p.neue-ausgabe')).to_have_count(0)
             expect(ap.locator('a[href="?link=7#listentext"]')).to_be_visible()
+            ap.get_by_text('Beispiel-Liste A – Ausgabe 2026: 1 von 2 aktiv', exact=True).click()
+            expect(ap.get_by_text('Karriereseite nicht gefunden', exact=False).last).to_be_visible()
+            expect(ap.get_by_text('Bewerbersystem Avature erkannt, noch kein Adapter', exact=False)).to_have_count(0)
             alt.close()
             print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]

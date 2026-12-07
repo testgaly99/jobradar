@@ -5,6 +5,7 @@ const path = require('node:path');
 const log = path.join(process.cwd(), 'anfragen.jsonl');
 const bewerbungen = new Map();
 let handlisteAktiv=false;
+let handlisteModus='';
 // Phase 5 (Migration 033): nur Modus "filter-mit033-*" hat die vier Tabellen und die f_*-Spalten, jeder andere Modus verhält sich wie live vor 033.
 const f033 = new Map();
 const NEU_TABELLEN = ['/rest/v1/sperrliste', '/rest/v1/synonymgruppen', '/rest/v1/suchen', '/rest/v1/such_einstellung'];
@@ -52,8 +53,8 @@ globalThis.fetch = async (input, init = {}) => {
   const methode = init.method ?? 'GET';
   const pendel = pendeln.bearbeiten({ url, mode, claims, body, methode, jobs, loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
   if (pendel) return pendel;
-  if(claims.mode) handlisteAktiv=mode.startsWith('handliste-');
-  if(mode.startsWith('handliste-') || (handlisteAktiv && headers.get('authorization')==='Bearer synthetischer-offline-service-schluessel' && ['/rest/v1/companies','/rest/v1/rpc/speichere_handliste'].includes(url.pathname))) {
+  if(claims.mode) {handlisteAktiv=mode.startsWith('handliste-');if(handlisteAktiv)handlisteModus=mode;}
+  if(mode.startsWith('handliste-') || (handlisteAktiv && headers.get('authorization')==='Bearer synthetischer-offline-service-schluessel' && ['/rest/v1/companies','/rest/v1/ranking_firmen','/rest/v1/firmen_diagnose','/rest/v1/rpc/speichere_handliste'].includes(url.pathname))) {
     if(url.pathname==='/auth/v1/user') return antwort({id:claims.sub,email:claims.email,aud:'authenticated',role:'authenticated',created_at:heute});
     if(url.pathname==='/rest/v1/rpc/ist_admin') return antwort(true);
     if(url.pathname==='/rest/v1/cv_einwilligung') return antwort(null);
@@ -69,10 +70,18 @@ globalThis.fetch = async (input, init = {}) => {
       const id=url.searchParams.get('id'); return antwort(id?links.find(l=>id==='eq.'+l.id):links);
     }
     if(url.pathname==='/rest/v1/ranking_ausgaben') return antwort([
-      {quelle_url:'https://quelle.example.invalid/alt',liste_id:'hand-link-9',veroeffentlicht_am:'2026-11-20'},
-      {quelle_url:'https://quelle.example.invalid/neu-2027',liste_id:'hand-link-10',veroeffentlicht_am:'2026-11-20'},
-      {quelle_url:'https://quelle.example.invalid/erledigt',liste_id:'hand-link-12',veroeffentlicht_am:heute}]);
-    if(url.pathname==='/rest/v1/companies') return antwort([]);
+      {id:'ausgabe-a',jahr:2026,quelle_url:'https://quelle.example.invalid/alt',liste_id:'hand-link-9',veroeffentlicht_am:'2026-11-20'},
+      {id:'ausgabe-b',jahr:2026,quelle_url:'https://quelle.example.invalid/neu-2027',liste_id:'hand-link-10',veroeffentlicht_am:'2026-11-20'},
+      {id:'ausgabe-c',jahr:2027,quelle_url:'https://quelle.example.invalid/erledigt',liste_id:'hand-link-12',veroeffentlicht_am:heute}]);
+    if(url.pathname==='/rest/v1/ranking_listen'&&url.searchParams.get('select')==='id,name') return antwort([{id:'hand-link-9',name:'Beispiel-Liste A'}]);
+    if(url.pathname==='/rest/v1/ranking_firmen') return antwort([
+      {ausgabe_id:'ausgabe-a',unternehmen:'Testfirma A'},{ausgabe_id:'ausgabe-a',unternehmen:'Testfirma B'}]);
+    if(url.pathname==='/rest/v1/firmen_diagnose'&&handlisteModus.startsWith('handliste-diagnose-fehler-')) return antwort({code:'42501'},403);
+    if(url.pathname==='/rest/v1/firmen_diagnose') return handlisteModus.startsWith('handliste-ohne-035-')
+      ?antwort({code:'PGRST205'},404):antwort([{name:'Testfirma B',diagnose:'anbieter_avature'}]);
+    if(url.pathname==='/rest/v1/companies') return antwort(url.searchParams.get('select')?.includes('status_grund')?[
+      {name:'Testfirma A',status:'aktiv',aktiv:true,status_grund:'',careers_url:'https://beispiel.example/jobs'},
+      {name:'Testfirma B',status:'offen',aktiv:false,status_grund:'Karriereseite nicht gefunden',careers_url:''}]:[]);
     if(url.pathname==='/rest/v1/rpc/speichere_handliste') {
       fs.appendFileSync(log,JSON.stringify({mode:'handliste-synthetisch',ereignis:'handliste-gespeichert',daten:body.p_daten})+'\n');
       return antwort(null);

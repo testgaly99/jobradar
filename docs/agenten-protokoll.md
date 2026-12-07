@@ -1,5 +1,7 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+**Nachtrag 07.12.2026 08:02 Europe/Berlin:** Frischer Gesamtbau und kompletter Chrome-Lauf jetzt Exit 0: **34 OK-Fallgruppen bei 1280/390 px**, einschließlich Formular ohne JavaScript (Origin korrekt), beider Firmenstand-Varianten und aller bestehenden Abläufe (`.pruefung/gesamt-final.log`). Q625-Korrektur ist damit tatsächlich rot→grün belegt. Codekarte abschließend **2322 Knoten/6638 Verbindungen**, vier bekannte symbollose Dateien, keine Extraktionsfehler. Backend-Korrekturen in 8e8d2bf gesichert; UI/Workflow-Abgabe folgt unmittelbar, danach eigener Dokumentationsabschluss. Kein Testserver bleibt aus dem Gesamtlauf zurück.
+
 ## 2026-12-07 07:45 Europe/Berlin – Codex – Teil C: unabhängiger Review und Korrekturen
 
 - Fortsetzung auf Nutzer „weiter“. Claude-Stand neu abgeglichen, eigener Zweig linksammlung-c; Basis 6e80a11. Bereits gesichert ac45cf7 (Task 6), 503f40c (Task 8), f818206 (Task 5), privat nur generischer Handlauf f98d541. Kein Push/Merge/Live-Zugriff.
