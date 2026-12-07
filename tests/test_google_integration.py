@@ -88,6 +88,10 @@ class Postgrest:
     def apply(self, p):
         app = next(a for a in self.tables['applications'] if a['id'] == p['p_application'])
         assert app['owner_id'] == p['p_owner']
+        for c in p['p_aenderungen']:  # Wie 038: Ende muss nach Beginn liegen, sonst bricht der Aufruf ab.
+            n = c['nachher']
+            if c['feld'] == 'interview' and n.get('ende') and datetime.fromisoformat(n['ende']) <= datetime.fromisoformat(n['datum']):
+                raise RuntimeError('Ungültiges Interview')
         if p.get('p_mail'):
             mail = next(m for m in self.tables['bewerbung_mails'] if m['id'] == p['p_mail'])
             assert mail['owner_id'] == p['p_owner'] and app['id'] in mail['kandidaten']
@@ -251,3 +255,15 @@ def test_von_hand_geloeschter_kalenderimport_kommt_nicht_wieder(welt):
     pg.tables['interviews'] = []  # „Interview löschen“ auf der Bewerbungsseite statt „Rückgängig“
     lauf(google)
     assert pg.tables['interviews'] == []
+
+
+def test_termin_mit_ende_nicht_nach_beginn_bricht_lauf_nicht_ab(welt, capsys):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    beginn = (NOW + timedelta(hours=30)).isoformat()
+    google.termine = lambda *a: [{'id': 'nullminuten', 'summary': 'Gespräch Beispiel GmbH',
+        'start': {'dateTime': beginn}, 'end': {'dateTime': beginn}}]
+    lauf(google)
+    assert '0 Fehler' in capsys.readouterr().out
+    assert all(g['letzter_lauf'] == NOW.isoformat() for g in pg.tables['google_verbindung'])
+    assert [i['ende'] for i in pg.tables['interviews']] == [None, None]
