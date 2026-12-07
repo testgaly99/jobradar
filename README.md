@@ -132,7 +132,7 @@ Einmalig vorab (nach Migration 039): Supabase Dashboard → Authentication → H
 2. Google Cloud Console → APIs & Dienste → OAuth-Zustimmungsbildschirm → Zielgruppe → Testnutzer → „Add users“ → dieselbe Gmail-Adresse eintragen und speichern. *Warum:* Google lässt im Testmodus nur eingetragene Adressen durch. Erfolg: Die Adresse steht in der Testnutzer-Liste.
 3. Schicke dem Freund den Link zur Website. *Warum:* Er meldet sich dort selbst mit Google an. Seine Daten sind für dich unsichtbar. Erfolg: In der Liste steht „angemeldet am …“, und er taucht in der Nutzertabelle auf `/admin/nutzer` auf. Dort kannst du ihn mit „Entfernen“ samt allen Daten löschen.
 
-„Entfernen“ in der Liste erlaubter Adressen sperrt nur künftige Neuanmeldungen und löscht kein Konto. Jeder Nutzer kann sein Konto selbst unter „Konto“ löschen; dabei verschwindet auch sein Listeneintrag. Das Admin-Konto kann nicht gelöscht werden, weder dort noch auf der Admin-Seite. Was gespeichert wird, steht auf `/datenschutz`.
+„Entfernen“ in der Liste erlaubter Adressen sperrt nur künftige Neuanmeldungen und löscht kein Konto. Jeder Nutzer kann sein Konto selbst unter „Konto“ löschen; dabei verschwindet auch sein Listeneintrag. Dasselbe gilt, wenn du ein Konto als Admin mit „Entfernen“ in der Nutzertabelle löschst: Die Freigabe in der Liste wird mitgelöscht (Q637); der Freund muss danach neu erlaubt werden. Das Admin-Konto kann nicht gelöscht werden, weder dort noch auf der Admin-Seite. Was gespeichert wird, steht auf `/datenschutz`.
 
 ## Anmeldung für alle öffnen
 

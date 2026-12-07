@@ -377,4 +377,4 @@ git -C "$W" commit -m "Doku und Datenschutz: Liste erlaubter Adressen"
 ## Nach dem Merge (Nutzer und Claude, je Klick-OK)
 1. Nutzer spielt 039 live ein; Claude liefert vorher eine reine Lese-Nachprüfabfrage (Tabellen, RLS an, Policies, Rechte, eine Zeile `offen = false`).
 2. Nutzer schaltet den Hook ein (README-Klickweg).
-3. 🛑 Live-Probe P1–P3 mit `@example.com`-Adressen (Design, Abschnitt Tests); Google-Erfolgsweg optional durch den Nutzer; Testeinträge danach löschen. Ergebnis von P2 (Fehlercode, Landeseite) in `fehler.ts`-Kommentar und STATUS nachtragen.
+3. 🛑 Live-Probe P1–P3 mit `@example.com`-Adressen (Design, Abschnitt Tests); Google-Erfolgsweg mit einer eigenen, noch nicht registrierten Google-Adresse durch den Nutzer (Pflicht vor dem ersten Freund, STATUS P82); Testeinträge danach löschen. Ergebnis von P2 (Fehlercode, Landeseite) in `fehler.ts`-Kommentar und STATUS nachtragen.
