@@ -154,21 +154,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       {ergebnis.error && ergebnis.error.code !== "PGRST103" && <p className="meldung fehler">Stellen konnten nicht geladen werden.</p>}
       <div className="stellen-layout">
         <aside className="filterleiste">
-          {neu && !suchen?.error && (
-            <section className="meine-suchen" aria-label="Meine Suchen">
-              {(suchen?.data ?? []).length > 0 && (
-                <>
-                  <h2>Meine Suchen</h2>
-                  <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link></li>)}</ul>
-                </>
-              )}
-              {/* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */}
-              <form className="suche-speichern" action={async (fd: FormData) => { "use server"; await sucheSpeichern(String(fd.get("name") ?? ""), adresseSpeichern); }}>
-                <label>Name für diese Suche<input name="name" required maxLength={60} autoComplete="off" /></label>
-                <button className="knopf knopf-rand knopf-schmal" type="submit">Suche speichern</button>
-              </form>
-            </section>
-          )}
           <FilterBlock titel={aktiv ? `Filter (${aktiv} aktiv)` : "Filter"}>
             <FilterClient aktion="/stellen" listeId="stellenliste">
               <div className="suchzeile">
@@ -347,6 +332,21 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
               })()}
             </FilterClient>
           </FilterBlock>
+          {neu && !suchen?.error && (
+            <details className="gruppe meine-suchen">
+              <summary>Meine Suchen</summary>
+              {(suchen?.data ?? []).length > 0 && (
+                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link></li>)}</ul>
+              )}
+              {aktiv > 0 && (
+                /* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */
+                <form className="suche-speichern" action={async (fd: FormData) => { "use server"; await sucheSpeichern(String(fd.get("name") ?? ""), adresseSpeichern); }}>
+                  <label>Name für diese Suche<input name="name" required maxLength={60} autoComplete="off" /></label>
+                  <button className="knopf knopf-rand knopf-schmal" type="submit">Suche speichern</button>
+                </form>
+              )}
+            </details>
+          )}
           {stoebern.length > 0 && (
             <details className="gruppe">
               <summary>Rankings zum Stöbern</summary>
