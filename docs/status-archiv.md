@@ -1,21 +1,5 @@
 # STATUS-Archiv
 
-## Aus STATUS verschoben 07.12.2026 (wortgleich)
-
-51. **Erledigt 05.12.2026 durch Codex:** Dependabot-Warnungen und Sicherheitsupdate-Vorschläge in beiden bekannten Repos tatsächlich eingeschaltet und per API bestätigt; aktuell keine offenen indexierten Abhängigkeitswarnungen. CodeQL-Standardprüfung im öffentlichen Repo aktiviert, erster Lauf erfolgreich und Befunde unabhängig eingeordnet (aktueller Fortsetzungsblock oben). Keine Vorschläge automatisch übernommen oder Warnungen pauschal geschlossen. Keine kostenpflichtige private CodeQL-Aktivierung. Nach Veröffentlichung des lokalen Sicherheitsdiffs CodeQL erneut abgleichen; die echte SSRF-Korrektur ist bislang nur lokal.
-
-    1. **031 `031_felder_streichen.sql`** – ⚠ unumkehrbar: Felder „Portal-Hinweis“ und „Vergleich aktuelles Gehalt“ werden gelöscht, ihr Inhalt landet vorher am Ende der Notizen. **Vorher schreibt dir Claude, dass die Sicherung der letzten Nacht geprüft ist.** Warum: Das neue Bewerbungsformular (11b) braucht die Felder nicht mehr; vor der Veröffentlichung eingespielt, bräche die alte Bewerbungsseite.
-
-    2. **032 `032_erinnerungen.sql`** – Warum: Erst damit funktionieren Nachfass-Erinnerungen, „Antwort bis“ und „Erledigt“ (11c); ohne 032 steht dort „Geht erst nach Migration 032“.
-
-    3. **033** wie To-do 64.
-
-    4. **036 `036_pendelzeit.sql`** – erst nach 033. Warum: Tabellen und Rechte für Pendelzeiten; ohne 036 zeigt die Konto-Seite unter „Pendeln“ nur einen Hinweis. Danach startet Claude (nach eigener Klickfrage) den privaten Lauf, der einmal die Haltestellenliste lädt; erst dann Konto → **Pendeln** → Start-Haltestelle suchen → auswählen → speichern.
-
-    5. **037 `037_sicherheitsgrenzen.sql`** (neu 05.12., P71) – nach 036. Warum: entzieht Browser-Konten Sonderrechte (Tabellen leeren/Trigger) und begrenzt Größe/Länge der CV-Ergebnisse; alte Einträge bleiben erhalten. Erfolg: „Success. No rows returned“. **038 (Google) gehört nicht dazu.**
-
-| P25 | ~~Gesamtprüfung To-do 49: wartende Punkte~~ **Gebaut 2026-11-26** (Plan `docs/plans/2026-11-26-aufraeumen-49.md`, Q348–Q350, Commits be615a7..372c17b, je Schritt Umsetzer + Prüfer, Gesamtprüfung Opus, eine Korrekturrunde): Schätzung neu bei neuem/geändertem CV, 027 wiederholbar (danach 028 erneut), Hinweis beim Rückfall auf Neu, Größen-Notweg entfernt, „Neu“ und „Empfohlen“ bleiben beim Filterwechsel, „Trotzdem eintragen“ beschriftet, Listen-Ansicht mit weniger Abfragen, fehlende Tests, blasse Farben ≥ 4,5:1, Fokusring im Sortiermenü nur per Tastatur. Ohne Änderung geschlossen: „geschätzt“-Überschrift, nächtliche Hinweise, Filterleiste nicht sticky. Nicht hochgeladen | Rest in P27 |
-
 ## Archiviert 2026-12-06 aus STATUS.md (wortgleich)
 
 ## Fortsetzung Sicherheitsbefunde und Paket 13 – 05.12.2026
