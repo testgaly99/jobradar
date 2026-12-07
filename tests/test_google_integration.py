@@ -46,7 +46,9 @@ class Postgrest:
             elif json['p_art']=='briefing':self.req('POST','briefings',json={**data,'owner_id':owner,'interview_id':ident},params={'on_conflict':'interview_id'})
             elif json['p_art']=='briefing_sent':self.req('POST','briefing_gesendet',json={'interview_id':ident,'art':data['art']},params={'on_conflict':'interview_id,art'})
             elif json['p_art']=='notified':self.req('PATCH','bewerbung_mails',json={'benachrichtigt':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
-            elif json['p_art']=='unassigned':self.req('PATCH','bewerbung_mails',json={**data,'ausgewertet':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
+            # Wie 038: nur noch offene Mails, nur im erwarteten Zuordnungsstand.
+            elif json['p_art']=='unassigned':self.req('PATCH','bewerbung_mails',json={'art':data['art'],'ausgewertet':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner,
+                'application_id':'eq.'+data['application_id'] if data.get('application_id') else 'is.null','ausgewertet':'eq.false'})
             elif json['p_art']=='calendar_id':self.req('PATCH','interviews',json=data,params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
             else:raise AssertionError('Unbekannte synthetische Laufaktion')
             return True
@@ -86,6 +88,10 @@ class Postgrest:
     def apply(self, p):
         app = next(a for a in self.tables['applications'] if a['id'] == p['p_application'])
         assert app['owner_id'] == p['p_owner']
+        for c in p['p_aenderungen']:  # Wie 038: Ende muss nach Beginn liegen, sonst bricht der Aufruf ab.
+            n = c['nachher']
+            if c['feld'] == 'interview' and n.get('ende') and datetime.fromisoformat(n['ende']) <= datetime.fromisoformat(n['datum']):
+                raise RuntimeError('Ungültiges Interview')
         if p.get('p_mail'):
             mail = next(m for m in self.tables['bewerbung_mails'] if m['id'] == p['p_mail'])
             assert mail['owner_id'] == p['p_owner'] and app['id'] in mail['kandidaten']
@@ -221,3 +227,43 @@ def test_neuverbindung_waehrend_lauf_nicht_ueberschreiben(welt):
     google.access_token = access
     lauf(google)
     assert all(g['status'] == 'ok' and not g['gemeldet'] for g in pg.tables['google_verbindung'])
+
+
+def test_hand_zugeordnete_mail_ohne_belegte_auswertung_nur_einmal_an_claude(welt):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    mail = '00000000-0000-4000-8000-000000003843'
+    # Stand nach „Mail zuordnen“: früher unzugeordnet ausgewertet, jetzt von Hand zugeordnet und wieder offen.
+    pg.tables['bewerbung_mails'].append({'id': mail, 'owner_id': OWNERS[0], 'google_sub': '', 'gmail_id': 'hand',
+        'application_id': APPS[0], 'kandidaten': [APPS[0]], 'text': 'Kein wörtlicher Beleg.', 'datum': NOW.isoformat(),
+        'art': 'einladung', 'ausgewertet': False, 'benachrichtigt': False})
+    lauf(google)
+    lauf(google)
+    assert sum(mail in p for p in google.prompts) == 1
+    zeile = pg.tables['bewerbung_mails'][0]
+    assert zeile['ausgewertet'] and zeile['application_id'] == APPS[0]
+    assert not google.sent
+
+
+def test_von_hand_geloeschter_kalenderimport_kommt_nicht_wieder(welt):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    google.termine = lambda *a: [{'id': 'quelle39', 'summary': 'Gespräch Beispiel GmbH',
+        'start': {'dateTime': (NOW + timedelta(hours=30)).isoformat()}}]
+    lauf(google)
+    assert len(pg.tables['interviews']) == 2
+    pg.tables['interviews'] = []  # „Interview löschen“ auf der Bewerbungsseite statt „Rückgängig“
+    lauf(google)
+    assert pg.tables['interviews'] == []
+
+
+def test_termin_mit_ende_nicht_nach_beginn_bricht_lauf_nicht_ab(welt, capsys):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    beginn = (NOW + timedelta(hours=30)).isoformat()
+    google.termine = lambda *a: [{'id': 'nullminuten', 'summary': 'Gespräch Beispiel GmbH',
+        'start': {'dateTime': beginn}, 'end': {'dateTime': beginn}}]
+    lauf(google)
+    assert '0 Fehler' in capsys.readouterr().out
+    assert all(g['letzter_lauf'] == NOW.isoformat() for g in pg.tables['google_verbindung'])
+    assert [i['ende'] for i in pg.tables['interviews']] == [None, None]

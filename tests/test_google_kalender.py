@@ -98,3 +98,10 @@ def test_erkennen_ignoriert_jobradar_organisator_und_fehlende_quellkennung():
     event = {'id': 'e', 'summary': 'Beispiel', 'start': {'dateTime': '2026-07-15T10:00:00+02:00'}}
     assert erkenne([{**event, 'organizer': {'email': 'eigener-kalender'}}], [APP], kalender_id='eigener-kalender') == []
     assert erkenne([{**event, 'id': None}], [APP]) == []
+
+
+def test_erkennen_ende_nicht_nach_beginn_wie_unlesbares_ende():
+    event = {'id': 'e', 'summary': 'Beispiel', 'start': {'dateTime': '2026-07-15T10:00:00+02:00'}}
+    for ende in ('2026-07-15T10:00:00+02:00', '2026-07-15T09:00:00+02:00'):
+        assert erkenne([{**event, 'end': {'dateTime': ende}}], [APP])[0]['ende'] is None
+    assert erkenne([{**event, 'end': {'dateTime': '2026-07-15T11:00:00+02:00'}}], [APP])[0]['ende'] == '2026-07-15T11:00:00+02:00'

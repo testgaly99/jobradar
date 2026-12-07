@@ -71,8 +71,9 @@ class GoogleStore:
         erlaubt = {'gmail_id', 'thread_id', 'von', 'betreff', 'datum', 'text', 'application_id', 'kandidaten'}
         self._schreiben('mail', daten={k: v for k, v in mail.items() if k in erlaubt} | {'google_sub': self.google_sub})
 
-    def mark_unassigned(self, mail_id, art=None):
-        self._schreiben('unassigned', str(UUID(mail_id)), {'art': art})
+    def mark_unassigned(self, mail_id, art=None, application_id=None):
+        self._schreiben('unassigned', str(UUID(mail_id)), {'art': art,
+            'application_id': str(UUID(application_id)) if application_id else None})
 
     def apply_mail(self, mail, app, checked, changes):
         if mail['owner_id'] != self.owner or app['owner_id'] != self.owner: raise ValueError('Fremde Zuordnung')
@@ -102,8 +103,9 @@ class GoogleStore:
     def interviews(self): return self._lesen('interviews')
 
     def ignored_calendar_events(self):
+        # Schon einmal übernommen: auch nach Löschen von Hand nicht erneut importieren (wie 038).
         return {r['nachher']['quelle_event_id'] for r in self._lesen('automatik_aenderungen',
-            quelle='eq.kalender', feld='eq.interview', rueckgaengig_am='not.is.null') if r['nachher'].get('quelle_event_id')}
+            quelle='eq.kalender', feld='eq.interview') if r['nachher'].get('quelle_event_id')}
 
     def briefing(self, interview_id):
         zeilen = self._lesen('briefings', interview_id='eq.'+str(UUID(interview_id)), order='interview_id')

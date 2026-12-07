@@ -51,7 +51,7 @@ def test_mail_speichern_setzt_eigenen_besitzer_und_ignoriert_dubletten(monkeypat
     with pytest.raises(ValueError): s.speichere_mail({'owner_id': 'fremd', 'gmail_id': 'synthetisch'})
 
 
-def test_rueckgaengige_kalender_quellkennungen_besitzergebunden(monkeypatch):
+def test_importierte_kalender_quellkennungen_besitzergebunden(monkeypatch):
     calls = []
     def alle(table, params):
         calls.append((table, params))
@@ -59,7 +59,7 @@ def test_rueckgaengige_kalender_quellkennungen_besitzergebunden(monkeypatch):
     monkeypatch.setattr('scraper.google_store.datenbank._alle_zeilen', alle)
     assert GoogleStore(OWNER).ignored_calendar_events() == {'source_event_39'}
     assert calls[0][1]['owner_id'] == 'eq.'+OWNER
-    assert calls[0][1]['rueckgaengig_am'] == 'not.is.null'
+    assert 'rueckgaengig_am' not in calls[0][1]  # auch noch nicht rückgängig gemachte Importe
 
 
 def test_einladung_ohne_neuen_termin_nutzt_keine_alte_runde(monkeypatch):

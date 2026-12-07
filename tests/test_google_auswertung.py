@@ -99,7 +99,7 @@ class Speicher:
     def apply_mail(self, mail, app, checked, changes):
         self.saved.append((mail, changes))
         return {'neu': True, 'aenderungen': changes}
-    def mark_unassigned(self, mail_id, art=None): self.bad.append(mail_id)
+    def mark_unassigned(self, mail_id, art=None, application_id=None): self.bad.append(mail_id)
     def pending_notifications(self): return self.notifications
     def mark_mail_notified(self, mail_id): self.notifications = []
 

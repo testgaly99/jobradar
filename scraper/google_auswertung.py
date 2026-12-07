@@ -169,7 +169,7 @@ def werte_aus(db, mails, frage=claude_cli.frage, telegram=telegram_api.sende):
             roh = next(a for a in antworten if isinstance(a, dict) and a.get('mail_id') == m['id'])
             p = pruefe(roh, m, [apps[k] for k in m['kandidaten'] if k in apps])
             if p is None or p['bewerbung_id'] is None:
-                db.mark_unassigned(m['id'], p['art'] if p else None)
+                db.mark_unassigned(m['id'], p['art'] if p else None, m.get('application_id'))
                 result['ausgewertet'] += 1
                 continue
             p['_jetzt'] = db.jetzt

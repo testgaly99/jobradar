@@ -213,3 +213,16 @@ def test_vorabpruefung_erkennt_faelliges_briefing_aus_neuem_kalendertermin(monke
     ausfuehren(monkeypatch, states, stores, db, connections, api, ['--braucht-claude'])
     assert capsys.readouterr().out == '1\n'
     assert not any(s.calls for s in stores.values())
+
+
+def test_interview_hinweis_kommt_auch_ohne_claude_budget(monkeypatch):
+    states, stores, db, connections, api = umgebung()
+    states['konto-a']['interviews'] = [{'id': 'i', 'application_id': 'a', 'datum': '2026-07-15T08:00:00+00:00'}]
+    gesendet = []
+    def frage(_):
+        raise google_lauf.claude_cli.AboLimit('Nur künstliches Limit')
+    ausfuehren(monkeypatch, states, stores, db, connections, api, frage=frage,
+        sende=lambda text, **kw: gesendet.append((text, kw['chat'])) or True)
+    assert gesendet == [('Morgen 10:00 Interview bei Beispiel GmbH (Analyse) – Briefing öffnen: '
+                         'https://app.example/bewerbung/a/briefing/i', 'chat-konto-a')]
+    assert states['konto-a']['sent'] == {('i', 'vortag')} and 'save_briefing' not in stores['konto-a'].calls

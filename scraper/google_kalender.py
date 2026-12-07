@@ -151,9 +151,11 @@ def erkenne(termine, bewerbungen, kalender_id=None):
         if not doppelt:
             ende = (e.get('end') or {}).get('dateTime')
             try:
-                ende = zeit(ende).isoformat() if ende else None
+                ende = zeit(ende) if ende else None
             except (TypeError, ValueError):
                 ende = None
+            # 038 lehnt Ende ≤ Beginn ab und bräche den ganzen Lauf; wie ein unlesbares Ende behandeln.
+            ende = ende.isoformat() if ende and ende > datum else None
             neu.append({'id': str(uuid4()), 'application_id': a['id'], 'datum': datum.isoformat(),
                         'ende': ende, 'format': None, 'teilnehmer': None, 'quelle': 'kalender', 'quelle_event_id': quelle_id})
     return neu
