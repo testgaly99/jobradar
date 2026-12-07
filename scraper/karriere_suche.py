@@ -106,7 +106,7 @@ def belegt(antwort, firma, holen):
         ziel = lambda u: http._adresse(u)[0].rstrip('/')
         links = _Links(seite.text, quelle).links + _quelltext_adressen(seite.text)
         return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
-    except (ValueError, http.VerbotenDurchRobots, OSError):
+    except (ValueError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, OSError):
         return False
 
 

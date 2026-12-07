@@ -185,3 +185,13 @@ def test_tatsaechlich_verlinktes_firmenboard_wird_uebernommen(tmp_path):
     assert k.main('privat',frage=lambda *args,**kw:[a],db=db,korrektur_pfad=pfad,
                   holen=lambda u:SimpleNamespace(text='<a href="https://boards.greenhouse.io/beispiel">Stellen</a>',url=u))==0
     assert patches[0][1]['careers_url']==a['careers_url']
+
+
+def test_robots_nicht_erreichbar_ist_nur_nicht_belegt_und_bricht_den_lauf_nicht_ab(tmp_path):
+    from scraper import http
+    pfad, db, patches, _ = umgebung(tmp_path, [], [FIRMA])
+    def holen(url):
+        raise http.RobotsNichtErreichbar('synthetisch')
+    assert k.belegt(ANTWORT, FIRMA, holen) is False
+    assert k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=holen) == 0
+    assert not patches and db.staende['Beispiel']['hash']
