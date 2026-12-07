@@ -135,8 +135,12 @@ def belegt(antwort, firma, holen):
                 return False
             pruefung(impressum)
             with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
-                if not _name_auf_seite(firma['name'], holen(impressum).text):
-                    return False
+                s = holen(impressum)
+            ziel_impressum = getattr(s, 'url', None) or impressum
+            pruefung(ziel_impressum)  # Weiterleitung des Impressums: Sperrhosts und Domain wie bei der Belegseite
+            if (http.registrierbare_domain(hostname(ziel_impressum)) != http.registrierbare_domain(hostname(quelle))
+                    or not _name_auf_seite(firma['name'], s.text)):
+                return False
         return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
     except (ValueError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, OSError):
         return False
@@ -149,7 +153,6 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
     pfad = Path(korrektur_pfad)
     try:
         oeffentlich = wende_korrekturen_an(lade_unternehmen(pfad.parent / 'companies.csv'), pfad)
-        namen = {f['name'] for f in oeffentlich}
         db_namen = db.oeffentliche_firmennamen()
         firmen = [f for f in oeffentlich if f['name'] in db_namen] if modus == 'oeffentlich' else [f for f in db.db_firmen() if f['name'] not in db_namen]
         staende = db.suchstaende()

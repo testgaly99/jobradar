@@ -601,10 +601,24 @@ def setze_diagnose(name, code):
 def loesche_diagnose(name):
     if diagnose_da():
         # Dauerhafte Hostsperren und Suchfortschritt bleiben auch nach erfolgreicher Einrichtung erhalten.
-        if _suchspalten:
+        if suchspalten_da():
             _req('PATCH', 'firmen_diagnose', params={'name': 'eq.' + name}, json={'diagnose': None})
         else:
             _req('DELETE', 'firmen_diagnose', params={'name': 'eq.' + name})
+
+
+def suchspalten_da():
+    # Spalte `suche` (Migration 040) selbst prüfen: ein DELETE würde sonst die dauerhaften Sperrhosts mitlöschen.
+    global _suchspalten
+    if _suchspalten is None:
+        try:
+            _req('GET', 'firmen_diagnose', params={'select': 'suche', 'limit': 0})
+            _suchspalten = True
+        except DatenbankFehler as e:
+            if e.code not in ('PGRST205', '42P01', '42703', 'PGRST204'):
+                raise
+            _suchspalten = False
+    return _suchspalten
 
 
 def firmen_diagnosen():

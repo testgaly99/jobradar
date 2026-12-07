@@ -279,3 +279,24 @@ def test_sperre_gilt_auch_fuer_www_und_vereinigt_alte_und_neue_hosts():
                               'quelle': 'https://www.firma.example/karriere'}], [{**f, 'website': 'https://www.firma.example'}]) == []
     g = {**f, 'website': 'https://neu.example', 'careers_url': 'https://neu.example/jobs', '_suchstand': {'gesperrte_hosts': ['alt.example']}}
     assert sperrhosts(g) == {'alt.example', 'neu.example'}
+
+
+def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
+    # N2: holen(impressum) landet nach Weiterleitung auf einer fremden Domain, die den Namen nennt.
+    def holen(url):
+        if url == ANTWORT['quelle']:
+            return SimpleNamespace(text=KARRIERE + '<a href="/impressum">Impressum</a>', url=url)
+        return SimpleNamespace(text='<p>Beispiel GmbH</p>', url='https://fremd.example/impressum')
+    db, patches = privat_lauf(tmp_path, OHNE, holen)
+    assert not patches
+
+
+@pytest.mark.parametrize('name,text,erwartet', [
+    ('Beispiel AG', '<p>BEISPIEL</p>', True),
+    ('Beispiel SE', '<p>beispiel</p>', True),
+    ('Beispiel AG & Co. KG', '<p>BeIsPiEl</p>', True),
+    ('AB GmbH', '<p>AB</p>', False),   # Kern unter 3 Zeichen
+    ('X SE', '<p>X</p>', False),
+])
+def test_name_auf_seite_gross_klein_und_kurze_namen(name, text, erwartet):
+    assert k._name_auf_seite(name, text) is erwartet
