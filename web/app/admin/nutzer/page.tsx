@@ -86,7 +86,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
           </table>
         </div>
       )}
-      <p className="gedaempft">„Entfernen“ sperrt nur künftige Neuanmeldungen; ein bestehendes Konto bleibt. Konten löschst du unten in der Nutzertabelle.</p>
+      <p className="gedaempft">„Entfernen“ sperrt nur künftige Neuanmeldungen; ein bestehendes Konto bleibt. Konten löschst du unten in der Nutzertabelle; dabei verschwindet auch ihre Freigabe in dieser Liste (Q637).</p>
       <p>Neue Freunde: 1. Adresse oben erlauben. 2. In der Google Cloud Console als Testnutzer eintragen. 3. Den Link zur Website schicken.</p>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       <div className="tabelle-rahmen">
