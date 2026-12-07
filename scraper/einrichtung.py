@@ -777,7 +777,8 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
         _db_selbstheilung()
     privat = _db_firmen(start, budget_s, nur_neue=True, finden=finden) if mit_db else []
     korrekturpfad = d / 'firmen_korrekturen.csv'
-    firmen = wende_korrekturen_an(lade_unternehmen(d / 'companies.csv'), korrekturpfad)
+    roh = {f['name']: f for f in lade_unternehmen(d / 'companies.csv')}  # Stand vor Korrekturen: dort stehen die gesperrten Adressen
+    firmen = wende_korrekturen_an(list(roh.values()), korrekturpfad)
     quellenkorrekturen = _quellenkorrekturen(korrekturpfad)
     korrektur_hashes = {name: hashlib.sha256(json.dumps(werte, sort_keys=True).encode('utf-8')).hexdigest()
                        for name, werte in quellenkorrekturen.items()}
@@ -806,9 +807,13 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
         neue_korrektur = neuer_hash and (not isinstance(vorher, dict) or vorher.get('korrektur_hash') != neuer_hash)
         if neue_korrektur and 'website' in korrektur and 'careers_url' not in korrektur:
             f = dict(f, careers_url='')  # Eine alte Karriereseite darf die ausdrücklich korrigierte Website nicht verdrängen.
+        if neue_korrektur and {'website', 'careers_url'} & set(korrektur) and (f.get('status_grund') or '').startswith(('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')):
+            # Alte Sperre gilt den alten Adressen, nicht der Korrektur (sonst bleibt sie für immer wirkungslos).
+            alt = sperrhosts(dict(roh.get(f['name'], f), status_grund=f['status_grund'], _suchstand=suchstand.get(f['name'], {})))
+            f = dict(f, status_grund='', _suchstand={**suchstand.get(f['name'], {}), 'gesperrte_hosts': sorted(alt)})
         ats_korrektur = {feld: korrektur[feld] for feld in ('ats_typ', 'ats_id') if feld in korrektur}
         if f['name'] in db_namen:
-            f = dict(f, _suchstand=suchstand.get(f['name'], {}))
+            f = dict(f, _suchstand={**suchstand.get(f['name'], {}), **f.get('_suchstand', {})})
         firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
         if mit_db:
             _diagnose_speichern(firmen[i], oeffentlich=db_namen)
