@@ -29,7 +29,7 @@ export default async function Briefing({params}:{params:Promise<{id:string;inter
     <h1>Briefing: {a.data.firma}</h1><p>{a.data.titel}</p><p>{i.data.datum?zeitDe(i.data.datum):'Ohne Datum'} · {i.data.format}</p>
     {i.data.teilnehmer&&<p>Gesprächspartner: {i.data.teilnehmer}</p>}{cv?.data?.name&&<p>Ausgewählter Lebenslauf: {cv.data.name}</p>}
     {abgleich?.zustand==='fertig'&&<p>Empfohlener Lebenslauf: {abgleich.spalten.map(s=>s.cv.name).join(' · ')}</p>}
-    <h2>Vorbereitungsfragen</h2>{liste(fragen?.fragen).length?<ol>{liste(fragen?.fragen).map((f,k)=><li key={k}>{f}</li>)}</ol>:<p>Die Vorbereitung wird beim nächsten Abgleich erstellt.</p>}
+    <h2>Vorbereitungsfragen</h2>{liste(fragen?.fragen).length?<ol>{liste(fragen?.fragen).map((f,k)=><li key={k}>{f}</li>)}</ol>:<p>Die Vorbereitung wird in der nächsten Stunde erneut versucht.</p>}
     <h2>Eigene Fragen</h2><ol>{liste(fragen?.eigene).map((f,k)=><li key={k}>{f}</li>)}</ol>
     <h2>Bisherige Gespräche</h2><ul>{(runden.data??[]).map(r=><li key={r.id}>{r.datum?zeitDe(r.datum):'Ohne Datum'} · {r.format}{r.eindruck&&<p>{r.eindruck}</p>}</li>)}</ul>
     <h2>Verlauf</h2><ul>{(e.data??[]).map(ev=><li key={ev.id}>{zeitDe(ev.datum)} · {STATUS_LABEL[ev.neuer_status as Status]??''}{ev.notiz&&<p>{ev.notiz}</p>}</li>)}</ul>

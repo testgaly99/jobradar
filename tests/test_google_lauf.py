@@ -226,3 +226,42 @@ def test_interview_hinweis_kommt_auch_ohne_claude_budget(monkeypatch):
     assert gesendet == [('Morgen 10:00 Interview bei Beispiel GmbH (Analyse) – Briefing öffnen: '
                          'https://app.example/bewerbung/a/briefing/i', 'chat-konto-a')]
     assert states['konto-a']['sent'] == {('i', 'vortag')} and 'save_briefing' not in stores['konto-a'].calls
+
+
+GUELTIG = {'fragen': [f'Frage {n}' for n in range(5)], 'eigene': ['A', 'B', 'C']}
+IN_25H = [{'id': 'i', 'application_id': 'a', 'datum': '2026-07-15T08:00:00+00:00'}]
+
+
+def test_fehlende_fragen_werden_nach_gesendetem_hinweis_nachgeholt(monkeypatch):
+    states, stores, db, connections, api = umgebung()
+    states['konto-a']['interviews'] = IN_25H
+    states['konto-a']['sent'] = {('i', 'vortag')}
+    prompts, gesendet = [], []
+    ausfuehren(monkeypatch, states, stores, db, connections, api, frage=lambda p: prompts.append(p) or GUELTIG,
+        sende=lambda text, **kw: gesendet.append(text) or True)
+    assert len(prompts) == 1 and 'i' in states['konto-a']['briefings'] and gesendet == []
+
+
+def test_vorabpruefung_meldet_bedarf_bei_fehlenden_fragen_trotz_gesendetem_hinweis(monkeypatch, capsys):
+    states, stores, db, connections, api = umgebung()
+    states['konto-a']['interviews'] = IN_25H
+    states['konto-a']['sent'] = {('i', 'vortag')}
+    ausfuehren(monkeypatch, states, stores, db, connections, api, ['--braucht-claude'])
+    assert capsys.readouterr().out == '1\n'
+    states['konto-a']['briefings'] = {'i': GUELTIG}
+    ausfuehren(monkeypatch, states, stores, db, connections, api, ['--braucht-claude'])
+    assert capsys.readouterr().out == '0\n'
+
+
+def test_ungueltige_antwort_zaehlt_als_fehlversuch_und_hinweise_kommen(monkeypatch):
+    for fehler in (google_lauf.claude_cli.UngueltigeAntwort('kein JSON'), None):
+        states, stores, db, connections, api = umgebung()
+        states['konto-a']['interviews'] = IN_25H + [{'id': 'j', 'application_id': 'a', 'datum': '2026-07-15T08:30:00+00:00'}]
+        gesendet = []
+        def frage(_):
+            if fehler: raise fehler
+            return {'fragen': ['x'] * 9, 'eigene': ['A', 'B', 'C']}  # falsche Fragenzahl -> ValueError
+        ausfuehren(monkeypatch, states, stores, db, connections, api, frage=frage,
+            sende=lambda text, **kw: gesendet.append(text) or True)
+        assert len(gesendet) == 2 and 'letzter_lauf' in states['konto-a']['connection']
+        assert states['konto-a']['briefings'] == {} and states['konto-a']['sent'] == {('i', 'vortag'), ('j', 'vortag')}

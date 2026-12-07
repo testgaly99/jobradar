@@ -49,6 +49,9 @@ class Postgrest:
             # Wie 038: nur noch offene Mails, nur im erwarteten Zuordnungsstand.
             elif json['p_art']=='unassigned':self.req('PATCH','bewerbung_mails',json={'art':data['art'],'ausgewertet':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner,
                 'application_id':'eq.'+data['application_id'] if data.get('application_id') else 'is.null','ausgewertet':'eq.false'})
+            elif json['p_art']=='versuch':
+                for m in self.tables['bewerbung_mails']:
+                    if m['id']==ident and m['owner_id']==owner and not m['ausgewertet']: m['versuche']+=1
             elif json['p_art']=='calendar_id':self.req('PATCH','interviews',json=data,params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
             else:raise AssertionError('Unbekannte synthetische Laufaktion')
             return True
@@ -62,6 +65,7 @@ class Postgrest:
                 if value.startswith('neq.') and str(actual).lower() == value[4:].lower(): return False
                 if value.startswith('is.') and (actual is None) != (value == 'is.null'): return False
                 if value == 'not.is.null' and actual is None: return False
+                if value.startswith('lt.') and not actual < int(value[3:]): return False
                 if value.startswith('in.(') and actual not in value[4:-1].split(','): return False
             return True
         matched = [r for r in rows if passt(r)]
@@ -80,7 +84,7 @@ class Postgrest:
             if 'merge-duplicates' in (headers or {}).get('Prefer', ''): duplicate.update(deepcopy(json))
             return []
         row = deepcopy(json)
-        if table == 'bewerbung_mails': row.update(ausgewertet=False, benachrichtigt=False)
+        if table == 'bewerbung_mails': row.update(ausgewertet=False, benachrichtigt=False, versuche=0)
         if table not in ('briefings', 'briefing_gesendet'): row.setdefault('id', str(uuid4()))
         rows.append(row)
         return [deepcopy(row)]
@@ -236,7 +240,7 @@ def test_hand_zugeordnete_mail_ohne_belegte_auswertung_nur_einmal_an_claude(welt
     # Stand nach „Mail zuordnen“: früher unzugeordnet ausgewertet, jetzt von Hand zugeordnet und wieder offen.
     pg.tables['bewerbung_mails'].append({'id': mail, 'owner_id': OWNERS[0], 'google_sub': '', 'gmail_id': 'hand',
         'application_id': APPS[0], 'kandidaten': [APPS[0]], 'text': 'Kein wörtlicher Beleg.', 'datum': NOW.isoformat(),
-        'art': 'einladung', 'ausgewertet': False, 'benachrichtigt': False})
+        'art': 'einladung', 'ausgewertet': False, 'benachrichtigt': False, 'versuche': 0})
     lauf(google)
     lauf(google)
     assert sum(mail in p for p in google.prompts) == 1
@@ -267,3 +271,14 @@ def test_termin_mit_ende_nicht_nach_beginn_bricht_lauf_nicht_ab(welt, capsys):
     assert '0 Fehler' in capsys.readouterr().out
     assert all(g['letzter_lauf'] == NOW.isoformat() for g in pg.tables['google_verbindung'])
     assert [i['ende'] for i in pg.tables['interviews']] == [None, None]
+
+
+def test_dauerhaft_offene_mail_geht_hoechstens_dreimal_an_claude(welt, capsys):
+    pg, google = welt
+    google.frage = lambda prompt: google.prompts.append(prompt) or []  # Claude lässt jede Mail aus
+    for _ in range(5): lauf(google)
+    assert sum('<mail id=' in p for p in google.prompts) == 3 * len(OWNERS)
+    assert all(m['versuche'] == 3 and not m['ausgewertet'] and m['application_id'] is None for m in pg.tables['bewerbung_mails'])
+    capsys.readouterr()
+    assert lauf(google, '--braucht-claude') == 0
+    assert capsys.readouterr().out == '0\n'

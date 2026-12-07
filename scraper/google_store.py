@@ -51,7 +51,7 @@ class GoogleStore:
         return self._lesen('applications')
 
     def pending_mails(self):
-        return self._lesen('bewerbung_mails', ausgewertet='eq.false', google_sub='eq.'+self.google_sub, order='datum,id')
+        return self._lesen('bewerbung_mails', ausgewertet='eq.false', versuche='lt.3', google_sub='eq.'+self.google_sub, order='datum,id')
 
     def bekannte_mail_ids(self):
         return {m['gmail_id'] for tabelle in ('bewerbung_mails', 'google_mail_geloescht')
@@ -74,6 +74,9 @@ class GoogleStore:
     def mark_unassigned(self, mail_id, art=None, application_id=None):
         self._schreiben('unassigned', str(UUID(mail_id)), {'art': art,
             'application_id': str(UUID(application_id)) if application_id else None})
+
+    def zaehle_versuch(self, mail_id):
+        self._schreiben('versuch', str(UUID(mail_id)))
 
     def apply_mail(self, mail, app, checked, changes):
         if mail['owner_id'] != self.owner or app['owner_id'] != self.owner: raise ValueError('Fremde Zuordnung')

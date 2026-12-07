@@ -7,11 +7,18 @@ from scraper import claude_cli, db, telegram
 from scraper import google_briefing, google_kalender
 
 
+def _ohne_fragen(store, jetzt):
+    """Interviews der nächsten 26 h ohne Fragen, unabhängig vom Hinweis (gleiche Bedingung für Vorprüfung und Lauf)."""
+    apps = {a['id']: a for a in store.applications() if a.get('status') in google_kalender.LAUFEND}
+    return [(i, apps[i['application_id']]) for i in google_briefing.im_fenster(store.interviews(), jetzt)
+            if i.get('application_id') in apps and not store.briefing(i['id'])]
+
+
 def _bedarf(store, token, api, jetzt, kalender_id=None):
     from scraper.google_mails import anfrage, domains_fuer, lade_ats_domains, laufend
     if store.pending_mails():
         return True
-    if any(not store.briefing(i['id']) for i, _ in google_briefing.faellig(store.interviews(), store.sent_briefings(), jetzt)):
+    if _ohne_fragen(store, jetzt):
         return True
     ats = lade_ats_domains()
     bekannt = store.bekannte_mail_ids()
@@ -46,17 +53,18 @@ def _kalender(store, token, kalender_id, api, jetzt):
 
 
 def _briefings(store, frage, sende, chat, jetzt):
+    for i, a in _ohne_fragen(store, jetzt):
+        try:
+            daten = google_briefing.fragen(a, i, store.briefing_cv(a['id']), frage=frage)
+        except (claude_cli.AboLimit, claude_cli.ClaudeFehler, claude_cli.UngueltigeAntwort, ValueError):
+            continue  # Fehlversuch: nächste Stunde erneut; der Hinweis braucht keine Fragen.
+        store.save_briefing(i['id'], daten)
     apps = {a['id']: a for a in store.applications() if a.get('status') in google_kalender.LAUFEND}
     anzahl = 0
     for i, art in google_briefing.faellig(store.interviews(), store.sent_briefings(), jetzt):
         a = apps.get(i.get('application_id'))
         if not a:
             continue
-        if not store.briefing(i['id']):
-            try:
-                store.save_briefing(i['id'], google_briefing.fragen(a, i, store.briefing_cv(a['id']), frage=frage))
-            except (claude_cli.AboLimit, claude_cli.ClaudeFehler):
-                pass  # Hinweis braucht keine Fragen; die Briefing-Seite zeigt dann „wird erstellt“.
         if chat and sende(google_briefing.nachricht(a, i, art, jetzt), chat=chat):
             # shortcut: Ein Prozessabbruch nach Telegram, vor dieser Marke kann doppelt senden;
             # bei Zustellgarantie wäre ein empfangsseitig idempotenter Kanal nötig.

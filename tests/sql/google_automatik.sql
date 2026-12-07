@@ -203,4 +203,28 @@ do $$ declare token text; begin
  if (select ausgewertet from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003944') then raise exception 'Veraltete Auswertung überschreibt Handzuordnung'; end if;
 end $$;
 reset role;
+-- Versuchslimit: nur offene Mails zählen; Handzuordnung setzt den Zähler zurück.
+insert into public.bewerbung_mails(id,owner_id,google_sub,gmail_id,text,ausgewertet,kandidaten) values
+('00000000-0000-4000-8000-000000003945','00000000-0000-4000-8000-000000003901','postfach-neu','synthetic395','Ohne Beleg.',false,array['00000000-0000-4000-8000-000000003911','00000000-0000-4000-8000-000000003912']::uuid[]),
+('00000000-0000-4000-8000-000000003946','00000000-0000-4000-8000-000000003901','postfach-neu','synthetic396','Ohne Beleg.',true,array['00000000-0000-4000-8000-000000003911','00000000-0000-4000-8000-000000003912']::uuid[]);
+set local role service_role;
+do $$ declare token text; begin
+ select token_verschluesselt into token from public.google_verbindung where owner_id='00000000-0000-4000-8000-000000003901';
+ for n in 1..3 loop
+  perform public.google_lauf_speichern('00000000-0000-4000-8000-000000003901',token,'versuch','00000000-0000-4000-8000-000000003945','{}');
+ end loop;
+ perform public.google_lauf_speichern('00000000-0000-4000-8000-000000003901',token,'versuch','00000000-0000-4000-8000-000000003946','{}');
+ if (select versuche from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003945')<>3 then raise exception 'Versuche nicht gezählt'; end if;
+ if (select versuche from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003946')<>0 then raise exception 'Erledigte Mail zählt Versuche'; end if;
+end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003901',true);
+do $$ begin
+ if not public.google_mail_zuordnen('00000000-0000-4000-8000-000000003945','00000000-0000-4000-8000-000000003911') then raise exception 'Handzuordnung nach Limit verweigert'; end if;
+end $$;
+reset role;
+do $$ begin
+ if (select versuche from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003945')<>0 then raise exception 'Handzuordnung setzt Versuche nicht zurück'; end if;
+end $$;
 rollback;

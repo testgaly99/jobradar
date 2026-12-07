@@ -161,11 +161,13 @@ def werte_aus(db, mails, frage=claude_cli.frage, telegram=telegram_api.sende):
         except (claude_cli.AboLimit, claude_cli.ClaudeFehler):
             result['limit'] = 1
             break
-        except claude_cli.UngueltigeAntwort: continue
-        if not isinstance(antworten, list): continue
+        except claude_cli.UngueltigeAntwort: antworten = []
+        if not isinstance(antworten, list): antworten = []
         haeufigkeit = Counter(a.get('mail_id') for a in antworten if isinstance(a, dict) and isinstance(a.get('mail_id'), str))
         for m in block:
-            if haeufigkeit[m['id']] != 1: continue
+            if haeufigkeit[m['id']] != 1:
+                db.zaehle_versuch(m['id'])  # Offen geblieben: nach 3 Versuchen nur noch von Hand (pending_mails).
+                continue
             roh = next(a for a in antworten if isinstance(a, dict) and a.get('mail_id') == m['id'])
             p = pruefe(roh, m, [apps[k] for k in m['kandidaten'] if k in apps])
             if p is None or p['bewerbung_id'] is None:
