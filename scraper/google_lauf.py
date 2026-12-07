@@ -53,8 +53,10 @@ def _briefings(store, frage, sende, chat, jetzt):
         if not a:
             continue
         if not store.briefing(i['id']):
-            antwort = google_briefing.fragen(a, i, store.briefing_cv(a['id']), frage=frage)
-            store.save_briefing(i['id'], antwort)
+            try:
+                store.save_briefing(i['id'], google_briefing.fragen(a, i, store.briefing_cv(a['id']), frage=frage))
+            except (claude_cli.AboLimit, claude_cli.ClaudeFehler):
+                pass  # Hinweis braucht keine Fragen; die Briefing-Seite zeigt dann „wird erstellt“.
         if chat and sende(google_briefing.nachricht(a, i, art, jetzt), chat=chat):
             # shortcut: Ein Prozessabbruch nach Telegram, vor dieser Marke kann doppelt senden;
             # bei Zustellgarantie wäre ein empfangsseitig idempotenter Kanal nötig.
@@ -124,10 +126,7 @@ def main(argv=None, *, db_module=None, api_module=None, store_factory=None, conn
                 zahlen['aenderungen'] += ergebnis.get('aenderungen', 0)
                 if g.get('kalender_id'):
                     _kalender(store, token, g['kalender_id'], api_module, jetzt)
-                try:
-                    zahlen['briefings'] += _briefings(store, begrenzt, sende, chat, jetzt)
-                except (claude_cli.AboLimit, claude_cli.ClaudeFehler):
-                    pass  # Bereits gespeicherte Fragen bleiben beim nächsten Lauf verfügbar.
+                zahlen['briefings'] += _briefings(store, begrenzt, sende, chat, jetzt)
                 store.connection_patch({'letzter_lauf': jetzt.isoformat()}, expected=expected)
             except api_module.Unterbrochen:
                 if not args.braucht_claude:
