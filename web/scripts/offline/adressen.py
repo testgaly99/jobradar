@@ -31,6 +31,14 @@ def pruefe_adressen(browser, width, context, session, base, log):
     expect(p.get_by_role("alert").filter(has_text="Diese Adresse ist schon erlaubt.")).to_be_visible()
     expect(p.get_by_role("cell", name=adresse, exact=True)).to_have_count(1)
     p.wait_for_load_state("networkidle")
+    # I1: ohne JavaScript (vor der Hydration) darf „Entfernen“ nicht absendbar sein, sonst löscht es ohne Rückfrage.
+    roh = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=False)
+    roh.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+    session(roh, modus)
+    rohseite = roh.new_page()
+    rohseite.goto(base + "/admin/nutzer")
+    expect(rohseite.get_by_role("row").filter(has_text=adresse).get_by_role("button", name="Entfernen", exact=True)).to_be_disabled()
+    roh.close()
     # Erst „Abbrechen“ in der Rückfrage: nichts passiert; dann bestätigen: Adresse verschwindet.
     zeile = p.get_by_role("row").filter(has_text=adresse)
     zeile.get_by_role("button", name="Entfernen", exact=True).click()
