@@ -320,13 +320,14 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
         return [r for r in records if r.get("mode") == f"{fall}-{width}" and r.get("ereignis") == ereignis]
     for fall in ["konto-normal", "konto-fehler"]:
         deletions = [r for r in eintraege(fall) if r.get("admin") and r["methode"] == "DELETE"]
-        expected = ["/rest/v1/applications", "/rest/v1/documents"]
+        expected = ["/rest/v1/erlaubte_adressen", "/rest/v1/applications", "/rest/v1/documents"]  # Freigabe zuerst (nutzer-loeschen-kern.ts)
         if fall == "konto-normal":
             expected += ["/storage/v1/object/dokumente", f"/auth/v1/admin/users/{konto_uid}"]
             assert [r["pfad"] for r in deletions] == expected
         else:
             assert [r["pfad"] for r in deletions] == expected
-            assert not any(r["pfad"].startswith("/storage/") or r["pfad"].startswith("/auth/v1/admin/") for r in eintraege(fall))
+            # das Lesen des Kontos (GET) vorab ist erlaubt; nach dem Fehler darf nichts mehr gelöscht werden
+            assert not any(r["pfad"].startswith(("/storage/", "/auth/v1/admin/")) and r["methode"] != "GET" for r in eintraege(fall))
     assert not any(r.get("admin") and r["methode"] == "DELETE" for r in eintraege("konto-admin"))
     assert not any(r["pfad"] == "/rest/v1/documents" and r["methode"] == "POST" for r in eintraege("dokument-uploadfehler"))
     assert any(r["methode"] == "DELETE" for r in eintraege("dokument-metadatenfehler", "browser-speicher"))
