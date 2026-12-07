@@ -8,17 +8,24 @@ from scraper import claude_cli
 from scraper.google_kalender import berlin, basis_url, zeit
 
 
+def _rest(i, jetzt):
+    try:
+        rest = zeit(i.get('datum')) - jetzt
+    except (ValueError, TypeError):
+        return None
+    return rest if timedelta(0) < rest <= timedelta(hours=26) else None
+
+
+def im_fenster(interviews, jetzt):
+    return [i for i in interviews if _rest(i, jetzt) is not None]
+
+
 def faellig(interviews, gesendet, jetzt):
     out = []
-    for i in interviews:
-        try:
-            rest = zeit(i.get('datum')) - jetzt
-        except (ValueError, TypeError):
-            continue
-        if timedelta(0) < rest <= timedelta(hours=26):
-            art = 'kurz' if rest <= timedelta(hours=2.5) else 'vortag'
-            if (i['id'], art) not in gesendet:
-                out.append((i, art))
+    for i in im_fenster(interviews, jetzt):
+        art = 'kurz' if _rest(i, jetzt) <= timedelta(hours=2.5) else 'vortag'
+        if (i['id'], art) not in gesendet:
+            out.append((i, art))
     return out
 
 
