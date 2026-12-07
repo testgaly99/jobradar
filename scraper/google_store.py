@@ -71,8 +71,9 @@ class GoogleStore:
         erlaubt = {'gmail_id', 'thread_id', 'von', 'betreff', 'datum', 'text', 'application_id', 'kandidaten'}
         self._schreiben('mail', daten={k: v for k, v in mail.items() if k in erlaubt} | {'google_sub': self.google_sub})
 
-    def mark_unassigned(self, mail_id, art=None):
-        self._schreiben('unassigned', str(UUID(mail_id)), {'art': art})
+    def mark_unassigned(self, mail_id, art=None, application_id=None):
+        self._schreiben('unassigned', str(UUID(mail_id)), {'art': art,
+            'application_id': str(UUID(application_id)) if application_id else None})
 
     def apply_mail(self, mail, app, checked, changes):
         if mail['owner_id'] != self.owner or app['owner_id'] != self.owner: raise ValueError('Fremde Zuordnung')

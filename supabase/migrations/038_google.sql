@@ -433,8 +433,10 @@ begin
         (p_daten->>'datum')::timestamptz,p_daten->>'text',array(select jsonb_array_elements_text(p_daten->'kandidaten'))::uuid[])
       on conflict(owner_id,google_sub,gmail_id) do nothing;
   when 'unassigned' then
+    -- Nur im gelesenen Zuordnungsstand: eine zwischenzeitliche Handzuordnung wird erneut ausgewertet.
     update public.bewerbung_mails set art=p_daten->>'art',ausgewertet=true
-      where owner_id=p_owner and google_sub=g.google_sub and id=p_id and application_id is null and not ausgewertet;
+      where owner_id=p_owner and google_sub=g.google_sub and id=p_id
+        and application_id is not distinct from (p_daten->>'application_id')::uuid and not ausgewertet;
   when 'notified' then
     update public.bewerbung_mails set benachrichtigt=true where owner_id=p_owner and google_sub=g.google_sub and id=p_id;
   when 'domains' then

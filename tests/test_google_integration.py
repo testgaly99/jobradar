@@ -46,7 +46,9 @@ class Postgrest:
             elif json['p_art']=='briefing':self.req('POST','briefings',json={**data,'owner_id':owner,'interview_id':ident},params={'on_conflict':'interview_id'})
             elif json['p_art']=='briefing_sent':self.req('POST','briefing_gesendet',json={'interview_id':ident,'art':data['art']},params={'on_conflict':'interview_id,art'})
             elif json['p_art']=='notified':self.req('PATCH','bewerbung_mails',json={'benachrichtigt':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
-            elif json['p_art']=='unassigned':self.req('PATCH','bewerbung_mails',json={**data,'ausgewertet':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
+            # Wie 038: nur noch offene Mails, nur im erwarteten Zuordnungsstand.
+            elif json['p_art']=='unassigned':self.req('PATCH','bewerbung_mails',json={'art':data['art'],'ausgewertet':True},params={'id':'eq.'+ident,'owner_id':'eq.'+owner,
+                'application_id':'eq.'+data['application_id'] if data.get('application_id') else 'is.null','ausgewertet':'eq.false'})
             elif json['p_art']=='calendar_id':self.req('PATCH','interviews',json=data,params={'id':'eq.'+ident,'owner_id':'eq.'+owner})
             else:raise AssertionError('Unbekannte synthetische Laufaktion')
             return True
@@ -221,3 +223,19 @@ def test_neuverbindung_waehrend_lauf_nicht_ueberschreiben(welt):
     google.access_token = access
     lauf(google)
     assert all(g['status'] == 'ok' and not g['gemeldet'] for g in pg.tables['google_verbindung'])
+
+
+def test_hand_zugeordnete_mail_ohne_belegte_auswertung_nur_einmal_an_claude(welt):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    mail = '00000000-0000-4000-8000-000000003843'
+    # Stand nach „Mail zuordnen“: früher unzugeordnet ausgewertet, jetzt von Hand zugeordnet und wieder offen.
+    pg.tables['bewerbung_mails'].append({'id': mail, 'owner_id': OWNERS[0], 'google_sub': '', 'gmail_id': 'hand',
+        'application_id': APPS[0], 'kandidaten': [APPS[0]], 'text': 'Kein wörtlicher Beleg.', 'datum': NOW.isoformat(),
+        'art': 'einladung', 'ausgewertet': False, 'benachrichtigt': False})
+    lauf(google)
+    lauf(google)
+    assert sum(mail in p for p in google.prompts) == 1
+    zeile = pg.tables['bewerbung_mails'][0]
+    assert zeile['ausgewertet'] and zeile['application_id'] == APPS[0]
+    assert not google.sent

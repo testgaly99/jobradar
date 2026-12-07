@@ -162,4 +162,28 @@ do $$ declare r jsonb; begin
  if jsonb_array_length(r->'aenderungen')<>0 then raise exception 'Rückgängiger Kalenderimport erneut angelegt'; end if;
 end $$;
 reset role;
+-- Von Hand zugeordnete Mail: ergebnislose Auswertung schließt sie ab; eine veraltete „unzugeordnet“-Auswertung nicht.
+update public.google_verbindung set status='ok' where owner_id='00000000-0000-4000-8000-000000003901';
+insert into public.bewerbung_mails(id,owner_id,google_sub,gmail_id,text,art,ausgewertet,kandidaten) values
+('00000000-0000-4000-8000-000000003943','00000000-0000-4000-8000-000000003901','postfach-neu','synthetic393','Ohne Beleg.','einladung',true,array['00000000-0000-4000-8000-000000003911','00000000-0000-4000-8000-000000003912']::uuid[]),
+('00000000-0000-4000-8000-000000003944','00000000-0000-4000-8000-000000003901','postfach-neu','synthetic394','Ohne Beleg.',null,false,array['00000000-0000-4000-8000-000000003911','00000000-0000-4000-8000-000000003912']::uuid[]);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003901',true);
+do $$ begin
+ if not public.google_mail_zuordnen('00000000-0000-4000-8000-000000003943','00000000-0000-4000-8000-000000003911') then raise exception 'Handzuordnung verweigert'; end if;
+ if not public.google_mail_zuordnen('00000000-0000-4000-8000-000000003944','00000000-0000-4000-8000-000000003912') then raise exception 'Handzuordnung verweigert'; end if;
+end $$;
+reset role;
+set local role service_role;
+do $$ declare token text; begin
+ select token_verschluesselt into token from public.google_verbindung where owner_id='00000000-0000-4000-8000-000000003901';
+ if not public.google_lauf_speichern('00000000-0000-4000-8000-000000003901',token,'unassigned','00000000-0000-4000-8000-000000003943',
+   '{"art":null,"application_id":"00000000-0000-4000-8000-000000003911"}') then raise exception 'Lauf abgewiesen'; end if;
+ if not (select ausgewertet from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003943') then raise exception 'Hand zugeordnete Mail bleibt offen'; end if;
+ if (select art from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003943') is not null then raise exception 'Unbestätigte Art löst Meldung aus'; end if;
+ -- Der Lauf las 3944 noch unzugeordnet; die Handzuordnung dazwischen braucht eine neue Auswertung.
+ perform public.google_lauf_speichern('00000000-0000-4000-8000-000000003901',token,'unassigned','00000000-0000-4000-8000-000000003944','{"art":"einladung"}');
+ if (select ausgewertet from public.bewerbung_mails where id='00000000-0000-4000-8000-000000003944') then raise exception 'Veraltete Auswertung überschreibt Handzuordnung'; end if;
+end $$;
+reset role;
 rollback;
