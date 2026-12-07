@@ -39,6 +39,25 @@ def test_mit_datei_nur_lesen_dieser_datei(tmp_path):
     assert cmd[cmd.index('--tools') + 1] == 'Read' and cmd[cmd.index('--allowedTools') + 1] == f'Read({datei})'
 
 
+def test_websuche_nur_websearch_und_json_block_mit_quellen():
+    aufrufe = []
+    result = '```json\n{"url": "https://www.siemens.com/"}\n```\n\nSources:\n- [..](..)'
+    assert claude_cli.frage('x', websuche=True, run=_run(_huelle(result), merken=aufrufe)) == {'url': 'https://www.siemens.com/'}
+    cmd = aufrufe[0][0]
+    assert cmd[cmd.index('--tools') + 1] == cmd[cmd.index('--allowedTools') + 1] == 'WebSearch'
+
+
+def test_ohne_websuche_kein_json_block_mit_nachtext():
+    result = '```json\n{"ok": 1}\n```\nNoch Text'
+    with pytest.raises(claude_cli.UngueltigeAntwort):
+        claude_cli.frage('x', run=_run(_huelle(result)))
+
+
+def test_websuche_oeffnet_keine_dateien(tmp_path):
+    with pytest.raises(ValueError):
+        claude_cli.frage('x', bilder=[tmp_path / 'x.pdf'], websuche=True)
+
+
 @pytest.mark.parametrize('stdout,code', [
     (_huelle('API Error: Rate limit reached', is_error=True), 0),      # Fehlerbericht: Exitcode 0 trotz Limit
     (_huelle('Claude AI usage limit reached|1760000000', is_error=True), 1),

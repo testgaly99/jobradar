@@ -139,3 +139,13 @@ def test_korrigierte_portal_id_behaelt_bekannten_typ_auch_ohne_neuen_portalfund(
 @pytest.mark.parametrize('eintrag', [42, ['kaputter Stand']])
 def test_unbrauchbarer_fortschrittsstand_blockiert_neue_korrektur_nicht(eintrag):
     assert e.faellig({'status': 'offen'}, eintrag, date.today(), korrektur_hash='neu')
+
+
+def test_korrektur_nach_sperre_wird_abgerufen_nur_der_alte_host_bleibt_gesperrt(tmp_path, monkeypatch):
+    gesehen = vorbereiten(tmp_path, monkeypatch)
+    firma = lade_unternehmen(tmp_path / 'companies.csv')[0]
+    schreibe_firmen(tmp_path / 'companies.csv', [dict(firma, status_grund='lehnt Abruf ab (403)')])
+    korrekturen(tmp_path, [['Testfirma', 'website', 'https://neu.example', 'Quelle A']])
+    assert lauf(tmp_path)['bearbeitet'] == 1
+    assert e.sperrhosts(gesehen[0]) == {'alt.example'}
+    assert e.hostname(gesehen[0]['website']) not in e.sperrhosts(gesehen[0])

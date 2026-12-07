@@ -277,9 +277,10 @@ def test_403_nur_auf_eigener_karriereadresse_ist_ausnahme():
     assert r['status_grund'] != 'lehnt Abruf ab (403)'  # nur der fremde Host lehnt ab
 
 
-def test_keine_geratenen_unteradressen_auf_fremder_endung():
+def test_basissuche_bleibt_auf_der_eigenen_endung():
     aufrufe = []
-    e.richte_ein(firma('https://www.firma.de'), holen=_web({'https://www.firma.de': '<p>x</p>'}, aufrufe), adapter=PROBE)
+    holen = _web({'https://www.firma.de': '<p>x</p>'}, aufrufe)
+    e._suche('https://www.firma.de', holen, e._Robots(holen))
     assert not any('firma.com' in u for u in aufrufe)
 
 

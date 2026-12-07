@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q-Codex-Linksammlung-C-Abgabe – 2026-12-07
+
+- Nutzer im Wortlaut am 06.12.: „Weiter“; am 07.12.: „weiter“. Bereits freigegebene lokale Teil-C-Arbeit fortgeführt, keine Veröffentlichung/Live-Aktion abgeleitet.
+- Claude-Stand vor Wiederaufnahme geprüft. Q625 laut neuestem Nutzerprotokoll im Hauptordner beantwortet mit „Auf same-origin ändern (Empfohlen)“; diese notwendige Prüfgrundlage im eigenen Zweig aufgenommen, ohne Claudes Arbeitsordner zu ändern. Keine neue Start-/Live-Freigabe daraus.
+- Lokale Umsetzung bis Halt C abgeschlossen. Nächste Aktion bei Claude/Nutzer: Übernahmeprüfung, Klick-OK für Veröffentlichung, danach Migrationen 035→040 und gesondert freigegebene Actions-Handläufe. Keine offene neue Funktionsfrage von Codex; echte Abnahme weiterhin offen.
+
 ## Q600, Q611–Q618 – 2026-12-06 (Claude, Liste erlaubter Adressen)
 
 Wortlaut und Umfeld: privates Protokoll `docs-privat/datenschutz-pruefung-2026-12-06.md` (Repo jobradar-privat).

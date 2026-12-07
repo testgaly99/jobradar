@@ -1,0 +1,72 @@
+name: Karriere-Suche
+
+# Erst nach geprüftem Handlauf separat über einen Zeitplan entscheiden (Halt C).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: firmen-dateien
+  cancel-in-progress: false
+
+jobs:
+  suchen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Offenen Vorschlag nicht überschreiben
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin karriere-suche > /dev/null; then
+            echo 'Vor dem nächsten Lauf den vorhandenen Vorschlag prüfen und den Zweig abschließen.'
+            exit 1
+          fi
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: npm i -g @anthropic-ai/claude-code@2.1.100
+      - name: Belegte Karriereadressen suchen
+        id: suche
+        continue-on-error: true # Bereits geprüfte Bündel auch bei anschließendem Abo-Limit als PR sichern.
+        run: python -m scraper.karriere_suche oeffentlich
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      - name: Ausschließlich Korrekturen zur Prüfung vorschlagen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          aenderungen=$(git status --porcelain --untracked-files=all)
+          if [ -z "$aenderungen" ]; then exit 0; fi
+          if [ "$aenderungen" != ' M data/firmen_korrekturen.csv' ]; then
+            echo 'Unerwartete Dateiänderung; kein Vorschlag erstellt.'
+            exit 1
+          fi
+          test -f data/firmen_korrekturen.csv
+          test ! -L data/firmen_korrekturen.csv
+          git switch -c karriere-suche
+          git add -- data/firmen_korrekturen.csv
+          test "$(git ls-files -s -- data/firmen_korrekturen.csv | cut -d' ' -f1)" = '100644'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Belegte Karriereadressen zur Prüfung vorschlagen'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/karriere-suche
+          gh pr create --base main --head karriere-suche --title 'Karriereadressen prüfen' --body 'Nur Korrekturzeilen mit Quellen. Vor Übernahme unabhängig prüfen; keine automatische Übernahme.'
+      - name: Unvollständigen Suchlauf kenntlich machen
+        if: steps.suche.outcome == 'failure'
+        run: exit 1

@@ -576,6 +576,73 @@ def db_firmen(status=None):
             return result
 
 
+_diagnose = None
+_suchspalten = None
+
+
+def diagnose_da():
+    global _diagnose
+    if _diagnose is None:
+        try:
+            _req('GET', 'firmen_diagnose', params={'select': 'name', 'limit': 0})
+            _diagnose = True
+        except DatenbankFehler as e:
+            if e.code not in ('PGRST205', '42P01'):
+                raise
+            _diagnose = False
+    return _diagnose
+
+
+def setze_diagnose(name, code):
+    if diagnose_da():
+        _upsert('firmen_diagnose', [{'name': name, 'diagnose': code, 'geaendert_am': date.today().isoformat()}], 'name')
+
+
+def loesche_diagnose(name):
+    if diagnose_da():
+        # Dauerhafte Hostsperren und Suchfortschritt bleiben auch nach erfolgreicher Einrichtung erhalten.
+        if _suchspalten:
+            _req('PATCH', 'firmen_diagnose', params={'name': 'eq.' + name}, json={'diagnose': None})
+        else:
+            _req('DELETE', 'firmen_diagnose', params={'name': 'eq.' + name})
+
+
+def firmen_diagnosen():
+    if not diagnose_da():
+        return {}
+    return {r['name']: r['diagnose'] for r in _alle_zeilen('firmen_diagnose', {'select': 'name,diagnose', 'order': 'name'})}
+
+
+def suchstaende():
+    global _suchspalten
+    try:
+        rows = _alle_zeilen('firmen_diagnose', {'select': 'name,suche', 'order': 'name'})
+    except DatenbankFehler as e:
+        if e.code not in ('PGRST205', '42P01', '42703', 'PGRST204'):
+            raise
+        _suchspalten = False
+        return None
+    _suchspalten = True
+    return {r['name']: r.get('suche') or {} for r in rows}
+
+
+def speichere_suchstand(name, diagnose, stand):
+    _upsert('firmen_diagnose', [{'name': name, 'diagnose': diagnose, 'suche': stand,
+                               'geaendert_am': date.today().isoformat()}], 'name')
+
+
+def oeffentliche_firmennamen():
+    return {r['name'] for r in _alle_zeilen('companies', {'select': 'name', 'herkunft': 'eq.datei', 'order': 'name'})}
+
+
+def firmen_raenge():
+    result = {}
+    for r in _alle_zeilen('ranking_firmen', {'select': 'unternehmen,rang', 'order': 'ausgabe_id,unternehmen'}):
+        if r.get('rang') is not None:
+            result[r['unternehmen']] = min(result.get(r['unternehmen'], r['rang']), r['rang'])
+    return result
+
+
 def setze_einrichtung(name, felder):
     erlaubt={'careers_url','ats_typ','ats_id','status','status_grund','aktiv','website','wikidata_id'}
     patch={k:v for k,v in felder.items() if k in erlaubt}
@@ -681,6 +748,41 @@ def importiere_ausgabe(daten):
 
 def bereinige_ausgaben():
     _req('POST', 'rpc/bereinige_ranking_ausgaben', json={})
+
+
+def links_fuer_lauf():
+    def alle(tabelle, spalten, ordnung):
+        zeilen = []
+        while True:
+            teil = _objektliste(_req('GET', tabelle, params={
+                'select': spalten, 'order': ordnung, 'limit': SEITE, 'offset': len(zeilen)}), 'Linksammlung')
+            zeilen.extend(teil)
+            if len(teil) < SEITE:
+                return zeilen
+    links = alle('stoebern_links', 'id,titel,url,art,neue_ausgabe_seit', 'id')
+    jahre = {}
+    for z in alle('ranking_ausgaben', 'liste_id,jahr', 'liste_id,jahr'):
+        jahre[z['liste_id']] = max(jahre.get(z['liste_id'], 0), z['jahr'])
+    return [{**z, 'letztes_jahr': jahre.get('hand-link-' + str(z['id']))} for z in links]
+
+
+def schreibe_linksammlung(aenderungen, neue):
+    erlaubt = {'id', 'url', 'titel', 'geprueft_am', 'neue_ausgabe_seit', 'neue_ausgabe_jahr'}
+    if any(not z.keys() <= erlaubt or type(z.get('id')) is not int for z in aenderungen):
+        raise ValueError('Ungültige Linkfelder')
+    if any(z.keys() != {'titel', 'url'} for z in neue):
+        raise ValueError('Ungültige neue Links')
+    _req('POST', 'rpc/aktualisiere_linksammlung', json={'p_aenderungen': aenderungen, 'p_neue': neue})
+
+
+def setze_link(id, felder):
+    if 'id' in felder:
+        raise ValueError('Linknummer nicht änderbar')
+    schreibe_linksammlung([{'id': id, **felder}], [])
+
+
+def neuer_stoebern_link(titel, url):
+    schreibe_linksammlung([], [{'titel': titel, 'url': url}])
 
 
 def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):

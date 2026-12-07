@@ -24,9 +24,13 @@ class UngueltigeAntwort(Exception):
 _LIMIT = re.compile(r'limit|rate|usage|quota|overloaded|429', re.I)
 
 
-def frage(prompt, bilder=(), run=subprocess.run, timeout=900):
+def frage(prompt, bilder=(), run=subprocess.run, timeout=900, websuche=False):
+    if websuche and bilder:
+        raise ValueError('Websuche und Dateizugriff nicht kombinieren')
     cmd = ['claude', '-p', '--model', 'haiku', '--output-format', 'json', '--no-session-persistence']
-    if bilder:
+    if websuche:
+        cmd += ['--tools', 'WebSearch', '--allowedTools', 'WebSearch']
+    elif bilder:
         cmd += ['--tools', 'Read', '--allowedTools', ','.join(f'Read({p})' for p in bilder)]
     else:
         cmd += ['--tools', '']
@@ -43,7 +47,10 @@ def frage(prompt, bilder=(), run=subprocess.run, timeout=900):
         if _LIMIT.search(meldung):
             raise AboLimit('Abo-Limit erreicht')
         raise ClaudeFehler(f'Claude Code meldet einen Fehler (Exitcode {r.returncode})')
-    text = re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', str(huelle.get('result', '')))
+    text = str(huelle.get('result', ''))
+    # Nur die Websuche hängt nach dem JSON-Block Quellen an (Ruling 4); sonst muss die ganze Antwort JSON sein.
+    block = re.search(r'```(?:json)?\s*\n?(.*?)```', text, re.S) if websuche else None
+    text = block.group(1) if block else re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', text)
     try:
         return json.loads(text)
     except ValueError:
