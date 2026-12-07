@@ -5,6 +5,9 @@ const path = require('node:path');
 const log = path.join(process.cwd(), 'anfragen.jsonl');
 const bewerbungen = new Map();
 let handlisteAktiv=false;
+let adressenAktiv=false;
+let adressenModus=null;
+const adressenListen=new Map(); // Modus -> erlaubte Adressen (Seite /admin/nutzer, Migration 039)
 // Phase 5 (Migration 033): nur Modus "filter-mit033-*" hat die vier Tabellen und die f_*-Spalten, jeder andere Modus verhält sich wie live vor 033.
 const f033 = new Map();
 const NEU_TABELLEN = ['/rest/v1/sperrliste', '/rest/v1/synonymgruppen', '/rest/v1/suchen', '/rest/v1/such_einstellung'];
@@ -68,6 +71,32 @@ globalThis.fetch = async (input, init = {}) => {
     if(url.pathname==='/rest/v1/rpc/speichere_handliste') {
       fs.appendFileSync(log,JSON.stringify({mode:'handliste-synthetisch',ereignis:'handliste-gespeichert',daten:body.p_daten})+'\n');
       return antwort(null);
+    }
+  }
+  if(claims.mode) { adressenAktiv=mode.startsWith('adressen-'); if(adressenAktiv) adressenModus=mode; }
+  const dienst=headers.get('authorization')==='Bearer synthetischer-offline-service-schluessel';
+  if(mode.startsWith('adressen-') || (adressenAktiv && dienst)) {
+    const m=mode.startsWith('adressen-')?mode:adressenModus;
+    const zeilen=adressenListen.get(m)??adressenListen.set(m,[]).get(m);
+    const p=url.pathname;
+    if(!dienst) {
+      if(p==='/auth/v1/user') return antwort({id:claims.sub,email:claims.email,aud:'authenticated',role:'authenticated',created_at:heute});
+      if(p==='/rest/v1/rpc/ist_admin') return antwort(true);
+      if(p==='/rest/v1/cv_einwilligung') return antwort(null);
+    } else {
+      if(p==='/auth/v1/admin/users') return antwort({users:[{id:'00000000-0000-4000-8000-000000000001',email:'offline-admin@example.invalid',created_at:heute+'T08:00:00Z',last_sign_in_at:null,app_metadata:{},user_metadata:{}}],aud:'authenticated'});
+      if(p==='/rest/v1/rpc/admin_einblicke') return antwort({code:'PGRST202',message:'synthetisch: Migration 005 fehlt'},404);
+      if(p==='/rest/v1/rpc/registrierung_offen') return antwort(false);
+      if(p==='/rest/v1/erlaubte_adressen') {
+        fs.appendFileSync(log,JSON.stringify({mode:m,ereignis:'adressen',methode,pfad:p,email:body.email??url.searchParams.get('email')?.replace(/^eq\./,'')})+'\n');
+        if(methode==='POST') {
+          if(zeilen.some(z=>z.email===body.email)) return antwort({code:'23505',message:'synthetisch: doppelt'},409);
+          zeilen.push({email:body.email,erlaubt_am:new Date().toISOString()});
+          return new Response(null,{status:201});
+        }
+        if(methode==='DELETE') { const e=url.searchParams.get('email'); adressenListen.set(m,zeilen.filter(z=>'eq.'+z.email!==e)); return new Response(null,{status:204}); }
+        return antwort(zeilen);
+      }
     }
   }
   fs.appendFileSync(log, JSON.stringify({ pfad: url.pathname, mode, methode, listen: body.p_listen }) + '\n');

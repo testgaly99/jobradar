@@ -1,3 +1,13 @@
+# Migration 039 – Erlaubte Adressen (06.12.2026): lokal ausgeführt
+
+`tests/sql/erlaubte_adressen.sql` (Kennung `adressen`, alles in `begin; … rollback;`) prüft: Besitzer-Einfügen, Formprüfung der Adresse (Großschreibung scheitert mit `check_violation`), genau eine Zeile in `registrierung` (startet geschlossen); den Hook `hook_vor_neuem_konto` als `supabase_auth_admin` (Google + gelistet, auch mit Leerzeichen/Großschreibung = `{}`; Google + ungelistet, E-Mail-Anbieter, fehlende E-Mail, fehlender Anbieter = 403 „Diese Adresse ist nicht freigeschaltet.“; bei `offen = true` wird alles durchgelassen); sowie, dass `anon` und `authenticated` weder Tabellen lesen noch den Hook aufrufen dürfen (`insufficient_privilege`), `registrierung_offen()` aber für beide `true` liefert.
+
+Minimal-Gerüst statt Migrationen 001–038: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55443`, Datenbank `jobradar_ranking_test` mit Testkennung, Rollen `anon`, `authenticated` (nologin), `service_role` (`bypassrls`), `supabase_auth_admin` (nologin, ohne `bypassrls`) und `alter default privileges in schema public grant all on tables to anon, authenticated, service_role` (Supabase-Vorgabe). 039 zweimal angewendet, dann Probe grün. Lokaler Hilfseinstieg `.pruefung/adressen_pg_review.py`, Protokoll `.pruefung/adressen-pg-review.log` (nicht im Repository); Server danach gestoppt.
+
+Gegenprobe: `drop policy hook_liest on public.erlaubte_adressen` (RLS für `supabase_auth_admin` entfernt) → Probe scheitert wie erwartet mit „google+gelistet abgelehnt“.
+
+Nicht geprüft: echte Supabase-Rolle `supabase_auth_admin` (RLS-Verhalten), echter Hook-Aufruf (Live-Probe P1–P5).
+
 # Google-Grundlage 038 – lokal geprüft 2026-12-05
 
 `tests/sql/google.sql` verlangt eine neue künstliche Datenbank `jobradar_ranking_test`, persistente Kennung `nur-kuenstliche-daten` und Sitzungskennung `google`. Nach dem unten beschriebenen Sicherheitsgrundgerüst alle vorhandenen Migrationen bis 037, anschließend 038 zweimal ausführen. Die Google-Probe prüft Gast-/Browser-/Servicegrenzen, zwei künstliche Admin-Konten und ein normales Konto, direkte Token-Unlesbarkeit, eigenen bereinigten Status, Besitzer-Fremdschlüssel auch beim Service, Kandidatenarrays, Eingabegrenzen und Löschkaskaden. Mail-Löschung erhält den Änderungsverlauf; Bewerbungslöschung räumt verbliebene Kandidaten auf. Alle Probeänderungen werden zurückgerollt.

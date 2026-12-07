@@ -47,9 +47,10 @@ export default function Seite() {
       <p>Der Admin sieht den Firmennamen und kann die Firma für alle freigeben.</p>
       <h2>Löschen</h2>
       <p>Jederzeit unter „Konto“. Alles wird sofort entfernt. Ausgenommen ist nur das Konto des Betreibers. Aus dem Backup verschwindet es mit dem nächsten täglichen Lauf, die Git-Historie des privaten Backups behält ältere Stände.</p>
+      <p>Damit sich jemand neu anmelden kann, trägt der Betreiber vorher die E-Mail-Adresse in eine Liste erlaubter Adressen ein. Sie wird gelöscht, wenn er sie aus der Liste entfernt oder du dein Konto löschst, und ist nicht im Backup.</p>
       <h2>Sonstiges</h2>
       <p>Keine Werbung, kein Tracking. Bewerbungsdaten werden nur mit deinem bewussten Start an die ausgewählte Karriereseite weitergegeben.</p>
-      <p>Stand: 2026-12-04</p>
+      <p>Stand: 2026-12-06</p>
     </div>
   );
 }
