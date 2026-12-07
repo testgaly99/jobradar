@@ -86,5 +86,4 @@ def test_alternativer_host_darf_gesperrten_host_nicht_wieder_anfragen():
 
 
 def test_suchversion_macht_offene_firma_faellig():
-    assert e.SUCHVERSION == 2
-    assert e.faellig({'status': 'offen'}, {'datum': '2026-12-06', 'suche': 1}, date(2026, 12, 6))
+    assert e.faellig({'status': 'offen'}, {'datum': '2026-12-06', 'suche': e.SUCHVERSION - 1}, date(2026, 12, 6))
