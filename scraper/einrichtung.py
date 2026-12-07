@@ -92,7 +92,7 @@ def portal_links(html, basis):
 def _quelltext_adressen(html):
     # Nur echte Einbettungen oder Job-Konfigurationen, keine ausgeschriebenen Kunden-URLs im Seitentext.
     teile = re.findall(r'<(?:iframe|script)\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', html, re.I)
-    for script in re.findall(r'<script\b[^>]*>(.*?)</script\s*>', html, re.I | re.S):
+    for script in re.findall(r'<script\b[^>]*>(.*?)</script\b[^>]*>', html, re.I | re.S):
         if re.search(r'board|ashby|greenhouse|personio|recruitee|phApp', script, re.I):
             teile.append(script)
     if 'phApp.ddo' in html:
@@ -319,7 +319,7 @@ def _suche(url, holen, robots, budget=MAX_SEITEN):
         if ist_portal(urlsplit(seiten_url).hostname or ''):
             continue  # Weiterleitung auf ein Jobportal: nie verwenden
         e['erreicht'] += 1
-        sichtbar = re.sub(r'<(script|style)\b[^>]*>.*?</\1\s*>', '', antwort.text, flags=re.I | re.S)
+        sichtbar = re.sub(r'<(script|style)\b[^>]*>.*?</\1\b[^>]*>', '', antwort.text, flags=re.I | re.S)
         if text_aus_html(sichtbar).strip() and e['diagnose'] == 'nur_javascript':
             e['diagnose'] = 'kein_karriere_link'
         if anbieter := anbieter_im_quelltext(antwort.text):

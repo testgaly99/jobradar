@@ -81,9 +81,15 @@ def test_alternativer_host_darf_gesperrten_host_nicht_wieder_anfragen():
     r=e._finde_portal({'website':'https://beispiel.de','careers_url':'https://karriere.beispiel.de',
        'status_grund':'lehnt Abruf ab (403)', '_suchstand':{'gesperrte_hosts':['beispiel.de','jobs.beispiel.de']}},
        holen_mit({'https://karriere.beispiel.de':'<a href="https://jobs.beispiel.de/jobs">Jobs</a>'},gesehen))
-    assert 'https://karriere.beispiel.de' in gesehen
+    assert gesehen.count('https://karriere.beispiel.de')  # Listentreffer; „in“ hielte CodeQL für eine URL-Teilstring-Prüfung
     assert not any('jobs.beispiel.de' in u for u in gesehen)
 
 
 def test_suchversion_macht_offene_firma_faellig():
     assert e.faellig({'status': 'offen'}, {'datum': '2026-12-06', 'suche': e.SUCHVERSION - 1}, date(2026, 12, 6))
+
+
+def test_skript_endtag_mit_zusatz_wird_erkannt():
+    # Browser beenden <script> auch bei „</script x>“ (CodeQL py/bad-tag-filter).
+    html = '<script>var b="https://boards.greenhouse.io/firma"</script\t\n x><p>Text</p>'
+    assert e._quelltext_adressen(html) == ['https://boards.greenhouse.io/firma']
