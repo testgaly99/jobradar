@@ -117,3 +117,8 @@ test("Konto ohne E-Mail: kein Listeneintrag zu löschen", async () => {
   await loescheNutzerMit(sb, "u1");
   assert.deepEqual(log, ["applications:u1", "documents:u1", "deleteUser"]);
 });
+test("Datenschutz nennt die Liste erlaubter Adressen und ihre Löschung", () => {
+  const d = lies("../app/datenschutz/page.tsx");
+  assert.ok(d.includes("Damit sich jemand neu anmelden kann, trägt der Betreiber vorher die E-Mail-Adresse in eine Liste erlaubter Adressen ein."));
+  assert.ok(d.includes("und ist nicht im Backup."));
+});

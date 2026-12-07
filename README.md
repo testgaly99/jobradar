@@ -124,13 +124,22 @@ Ergebnisse immer mit Code-Stand, Datum, Befehlen und Grenzen ins Agentenprotokol
 
 ## Freunde einladen
 
-Solange die Google-App im Testmodus ist, darf sich nur anmelden, wer als Testnutzer eingetragen ist.
+Neu anmelden kann sich nur, wessen Google-Adresse auf der Liste erlaubter Adressen steht. Solange die Google-App im Testmodus ist, muss die Adresse zusätzlich bei Google als Testnutzer eingetragen sein.
 
-1. Google Cloud Console → APIs & Dienste → OAuth-Zustimmungsbildschirm → Zielgruppe → Testnutzer → „Add users“ → die Gmail-Adresse des Freundes eintragen und speichern. *Warum:* Google lässt im Testmodus nur eingetragene Adressen durch. Erfolg: Die Adresse steht in der Liste.
-2. Schicke dem Freund den Link zur Website. *Warum:* Er meldet sich dort selbst mit Google an. Seine Daten sind für dich unsichtbar.
-3. Erfolg: Der Freund taucht auf der Admin-Seite „Nutzer“ (`/admin/nutzer`) auf. Dort kannst du ihn mit „Entfernen“ samt allen Daten löschen.
+Einmalig vorab (nach Migration 039): Supabase Dashboard → Authentication → Hooks (Bezeichnung kann abweichen) → „Before User Created“ → Typ Postgres → Schema `public`, Funktion `hook_vor_neuem_konto` → aktivieren. *Warum:* Erst dieser Hook lehnt Neuanmeldungen ab, die nicht auf der Liste stehen; ohne ihn bleibt alles offen wie bisher. Erfolg: Der Hook steht als aktiv in der Liste, und eine nicht erlaubte Adresse sieht auf `/login` „Diese Adresse ist nicht freigeschaltet. Bitte frag den Betreiber.“ **Rückgängig:** Hook ausschalten, dann gilt alles wie vor der Liste.
 
-Jeder Nutzer kann sein Konto selbst unter „Konto“ löschen. Das Admin-Konto kann nicht gelöscht werden, weder dort noch auf der Admin-Seite. Was gespeichert wird, steht auf `/datenschutz`.
+1. Website → `/admin/nutzer` → Abschnitt „Erlaubte Adressen“ → E-Mail-Adresse des Google-Kontos eintragen → „Erlauben“. *Warum:* Nur Adressen auf der Liste können ein neues Konto anlegen. Erfolg: Die Adresse steht in der Liste mit „noch nicht angemeldet“.
+2. Google Cloud Console → APIs & Dienste → OAuth-Zustimmungsbildschirm → Zielgruppe → Testnutzer → „Add users“ → dieselbe Gmail-Adresse eintragen und speichern. *Warum:* Google lässt im Testmodus nur eingetragene Adressen durch. Erfolg: Die Adresse steht in der Testnutzer-Liste.
+3. Schicke dem Freund den Link zur Website. *Warum:* Er meldet sich dort selbst mit Google an. Seine Daten sind für dich unsichtbar. Erfolg: In der Liste steht „angemeldet am …“, und er taucht in der Nutzertabelle auf `/admin/nutzer` auf. Dort kannst du ihn mit „Entfernen“ samt allen Daten löschen.
+
+„Entfernen“ in der Liste erlaubter Adressen sperrt nur künftige Neuanmeldungen und löscht kein Konto. Jeder Nutzer kann sein Konto selbst unter „Konto“ löschen; dabei verschwindet auch sein Listeneintrag. Das Admin-Konto kann nicht gelöscht werden, weder dort noch auf der Admin-Seite. Was gespeichert wird, steht auf `/datenschutz`.
+
+## Anmeldung für alle öffnen
+
+Voraussetzungen vorher (sonst nicht öffnen): (a) Supabase → Authentication → Providers → Email → „Confirm email“ ist an (offener Prüfpunkt P12). *Warum:* Sonst könnte jemand eine fremde Adresse vorab mit eigenem Passwort registrieren und später in das Konto des echten Besitzers schauen. (b) Admin-Listen-Herkunft, Admin-Kategorien und Stöber-Rankings sind für normale Nutzer ausgeblendet. *Warum:* Diese Ansichten sind nur für den Admin gedacht. (c) Die Google-App ist veröffentlicht (nicht mehr im Testmodus). *Warum:* Im Testmodus kommen nur eingetragene Testnutzer hinein.
+
+1. Supabase → Table Editor → Tabelle `registrierung` → die eine Zeile öffnen → Spalte `offen` auf `true` setzen → Save. *Warum:* Der Hook lässt dann jede Neuanmeldung zu, und der Knopf „Registrieren“ erscheint auf `/login`. Erfolg: Eine neue, nicht gelistete Adresse kann ein Konto anlegen; `/admin/nutzer` zeigt „offen für alle“.
+2. Wieder schließen: `offen` zurück auf `false`. *Warum:* Dann gilt wieder nur die Liste. Erfolg: Eine nicht gelistete Adresse bekommt wieder „Diese Adresse ist nicht freigeschaltet.“ Bestehende Konten sind in beiden Fällen nicht betroffen.
 
 ## Vercel einrichten
 
