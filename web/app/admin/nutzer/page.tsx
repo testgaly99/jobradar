@@ -3,9 +3,9 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { istAdmin } from "@/lib/admin";
 import { datumDe } from "@/lib/bewerbung";
-import { nutzerZeilen } from "@/lib/nutzerliste";
+import { adressZeilen, nutzerZeilen } from "@/lib/nutzerliste";
 import { LoeschForm } from "../../bewerbungen/knoepfe";
-import { nutzerEntfernen } from "./actions";
+import { adresseEntfernen, adresseErlauben, nutzerEntfernen } from "./actions";
 
 type Einblicke = { pro_nutzer: { id: string; bewerbungen: number }[]; aktiv_7: number; aktiv_30: number; bewerbungen_pro_woche: { woche: string; anzahl: number }[] };
 
@@ -26,6 +26,10 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const { data, error } = await sb.rpc("admin_einblicke");
   const e = error || !data ? null : (data as Einblicke);
   const proNutzer = new Map(e?.pro_nutzer.map((p) => [p.id, p.bewerbungen]));
+  // Beide Abfragen über den Admin-Client (die Tabelle ist per RLS für alle anderen gesperrt). Fehler = Migration 039 fehlt.
+  const { data: offen, error: offenFehler } = await sb.rpc("registrierung_offen");
+  const { data: liste, error: listeFehler } = await sb.from("erlaubte_adressen").select("email, erlaubt_am");
+  const adressen = adressZeilen(liste ?? [], users);
   const wochen = e?.bewerbungen_pro_woche ?? [];
   const summe = wochen.reduce((s, w) => s + w.anzahl, 0);
   const max = Math.max(1, ...wochen.map((w) => w.anzahl));
@@ -55,7 +59,35 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       ) : (
         <p className="gedaempft">Einblicke nach Migration 005</p>
       )}
-      <p>Neue Freunde: In der Google Cloud Console als Testnutzer eintragen, dann den Link zur Website schicken.</p>
+      <h2>Erlaubte Adressen – wer sich neu anmelden darf</h2>
+      <p>{offenFehler ? "Neuanmeldung: unbekannt (Migration 039 fehlt?)" : offen === true ? "Neuanmeldung: offen für alle" : "Neuanmeldung: nur erlaubte Adressen"}</p>
+      <form action={adresseErlauben} className="formular">
+        <label>E-Mail-Adresse des Google-Kontos <input type="email" name="email" required autoComplete="off" /></label>
+        <button className="knopf" type="submit">Erlauben</button>
+      </form>
+      {listeFehler ? (
+        <p className="gedaempft">Liste nach Migration 039</p>
+      ) : (
+        <div className="tabelle-rahmen">
+          <table className="tabelle">
+            <thead><tr><th>Adresse</th><th>Erlaubt am</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {adressen.map((z) => (
+                <tr key={z.email}>
+                  <td>{z.email}</td>
+                  <td>{z.erlaubtAm}</td>
+                  <td>{z.status}</td>
+                  <td>
+                    <LoeschForm action={adresseEntfernen.bind(null, z.email)} frage={`${z.email} aus der Liste entfernen?`} text="Entfernen" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="gedaempft">„Entfernen“ sperrt nur künftige Neuanmeldungen; ein bestehendes Konto bleibt. Konten löschst du unten in der Nutzertabelle; dabei verschwindet auch ihre Freigabe in dieser Liste (Q637).</p>
+      <p>Neue Freunde: 1. Adresse oben erlauben. 2. In der Google Cloud Console als Testnutzer eintragen. 3. Den Link zur Website schicken.</p>
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       <div className="tabelle-rahmen">
         <table className="tabelle">

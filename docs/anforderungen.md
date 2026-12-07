@@ -159,10 +159,10 @@ Eine Bewerbung entsteht auf einem dieser Wege:
   - Ich habe zusätzlich mein bestehendes Konto mit E-Mail und Passwort.
   - Wer sich mit E-Mail anmeldet, bekommt keine Gmail- und Kalender-Anbindung. Ausnahme: der Admin verbindet Google getrennt von der Anmeldung (Phase 3).
 - **Zugang:**
-  - Ich teile den Link zur Website. Wer sich mit Google anmeldet, ist sofort drin. Es gibt keine Einladungsliste.
+  - Ich teile den Link zur Website. Wer sich mit Google anmeldet, ist sofort drin. Neu anmelden kann sich nur, wessen Google-Adresse der Admin auf `/admin/nutzer` erlaubt hat (Liste erlaubter Adressen, Q613–Q616); später für alle zu öffnen über einen Wert in Supabase.
   - **Ohne Konto (Entscheidung 2026-11-11, Paket „Öffentlicher Zugang“):** Stellenliste und Stellenseiten sind ohne Anmeldung lesbar, aber nur Liste, Filter und Steckbrief; Anzeigentext, Logos, Ranglisten und alles Persönliche nur angemeldet. Die Datenbank erzwingt das (Migration 007). Nicht auffindbar (noindex), Impressum aus Umgebungsvariablen.
   - Solange die Google-App im Testmodus ist, kommen nur Google-Konten hinein, die ich in der Google Cloud Console als Testnutzer eingetragen habe (höchstens 100).
-  - Erst mit eigener Domain wird die App veröffentlicht. Dann kann sich jeder mit dem Link anmelden (siehe Backlog).
+  - Erst mit eigener Domain wird die App veröffentlicht. Dann gilt weiter die Liste erlaubter Adressen, bis `registrierung.offen = true` gesetzt wird (Q614); erst danach kann sich jeder mit dem Link anmelden (siehe Backlog).
 - **Größe:** zuerst 1–5 Freunde, perspektivisch bis 20.
 - **Datentrennung** auf Datenbankebene (Row Level Security). Getestet wird, dass Person A die Daten von Person B nicht sieht. Das gilt auch für mich als Admin.
 - **Gemeinsam genutzt** werden Firmendaten und gescrapte Stellen. Freunde sehen die Stellenliste und ihren eigenen Tracker.
@@ -324,7 +324,7 @@ Jede Phase muss für sich benutzbar sein und beginnt mit einer eigenen Klärung 
   - eigene Domain
   - Mail-Dienst, z. B. Resend (gratis)
   - Google-App veröffentlichen, damit „Link teilen, jeder kommt rein“ ohne Testnutzer klappt
-  - dabei entscheiden: neue Nutzer sofort drin oder erst nach Freigabe?
+  - dabei entscheiden: neue Nutzer sofort drin oder erst nach Freigabe? (Bis dahin gilt die Liste erlaubter Adressen, Q613–Q615; Öffnen für alle später über `registrierung.offen`.)
   - spätestens nötig, wenn es Richtung 20 Nutzer geht
 - **Dokumente klären:** geklärt 2026-11-19 (Q164): Reiter kommt als „Unterlagen“ zurück; Unterlagen dienen Anschreiben, Anlagen je Bewerbung und dem Bewerben-Helfer.
 - **Bewerben-Helfer (Wunsch 2026-11-19, Q160; geplant Q173–Q192, Design `docs/superpowers/specs/2026-11-19-bewerben-helfer-design.md`, Codex-Warteschlange Nr. 11a nach Phase 6):** „Können wir zusätzlich einbauen, dass ich mich über meine Seite bewerben kann? Dass also alles, was möglich ist, bereits auf den Karriereseiten vorausgefüllt wird, sobald ich auf "Bewerben" klicke“. Nur über die Browser-Erweiterung (eine Website darf fremde Formulare nicht füllen), Absenden immer selbst, nie auf LinkedIn/StepStone/XING; vorher Nutzungsbedingungen der Bewerbermanagement-Systeme prüfen.
@@ -341,4 +341,4 @@ Jede Phase muss für sich benutzbar sein und beginnt mit einer eigenen Klärung 
 - **Stellen in Österreich und der Schweiz (Wunsch 2026-11-19):** „Schreibe in den Backlog außerdem, dass wir Positionen in Schweiz oder Österreich auch aufnehmen. Für Stellen in der Schweiz, die man auch Remote aus Deutschland belegen kann brauchen wir auch später mal eine Lösung“. Heute filtert der Scraper Orte außerhalb Deutschlands als „Ausland“ heraus (`scraper/filter.py`); der Filter „Land“ (Deutschland, Österreich, Schweiz, Remote) ist schon vorgesehen (Phase 2b). Zu klären: Vorfilter für AT/CH öffnen (Nachtlaufzeit, Groq-Kontingent), und wie „Schweiz, remote aus Deutschland möglich“ erkannt wird (Anzeigentext, Arbeitsvertrag/Sozialversicherung, Grenzgänger).
 - **Nachweis der Eigenbemühungen (nur bei Bedarf):** Export aller Bewerbungen für die Arbeitsagentur (Datum, Firma, Stelle, Weg, Ergebnis) als PDF/CSV. Die Daten liegen im Tracker vor; aktuell kein Thema für mich.
 - **Automatisch bewerben (Wunsch 2026-11-12; beantwortet 2026-11-19 durch den Bewerben-Helfer: Ausfüllhilfe, Absenden immer selbst, keine Tarnung, Q184):** Bots wie LazyApply schicken Bewerbungen selbst ab. Vor einer Entscheidung prüfen: Nutzungsbedingungen der ATS und Jobbörsen (Kontosperren), Qualität, Datenschutz, Regel 5 „legal und fair“.
-- **E-Mail-Registrierung absichern:** Der Knopf „Registrieren“ (E-Mail und Passwort) ist bis zum Mail-Paket bewusst offen (Entscheidung 2026-11-08). Dann: sperren (Hook, der neue E-Mail-Registrierungen ablehnt) oder mit Bestätigungsmail absichern.
+- ~~**E-Mail-Registrierung absichern:**~~ **Gebaut 2026-12-06 (Migration 039 + Hook „Before User Created“, Liste erlaubter Adressen); wirksam erst nach To-do 66/67.** (Früherer Plan:) Der Knopf „Registrieren“ (E-Mail und Passwort) ist bis zum Mail-Paket bewusst offen (Entscheidung 2026-11-08). Dann: sperren (Hook, der neue E-Mail-Registrierungen ablehnt) oder mit Bestätigungsmail absichern.

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loescheNutzer } from "@/lib/nutzer-loeschen";
-import { entfernenErlaubt } from "@/lib/nutzerliste";
+import { adressePruefen, entfernenErlaubt } from "@/lib/nutzerliste";
 import { istUuid } from "@/lib/bewerbung";
 
 function zurueck(m: string): never {
@@ -25,5 +25,32 @@ export async function nutzerEntfernen(uid: string) {
     fehler = "Entfernen fehlgeschlagen. Bitte später erneut versuchen.";
   }
   if (fehler) zurueck(fehler);
+  redirect("/admin/nutzer");
+}
+
+export async function adresseErlauben(form: FormData) {
+  const n = await aktuellerNutzer();
+  if (!n?.admin) notFound();
+  const email = adressePruefen(String(form.get("email") ?? ""));
+  if (!email) zurueck("Bitte eine gültige E-Mail-Adresse eingeben.");
+  const { error } = await createAdminClient().from("erlaubte_adressen").insert({ email });
+  if (error?.code === "23505") zurueck("Diese Adresse ist schon erlaubt.");
+  if (error) {
+    console.error("adresseErlauben", error.code);
+    zurueck("Speichern fehlgeschlagen. Bitte später erneut versuchen.");
+  }
+  redirect("/admin/nutzer");
+}
+
+export async function adresseEntfernen(adresse: string) {
+  const n = await aktuellerNutzer();
+  if (!n?.admin) notFound();
+  const email = adressePruefen(adresse);
+  if (!email) zurueck("Bitte eine gültige E-Mail-Adresse eingeben.");
+  const { error } = await createAdminClient().from("erlaubte_adressen").delete().eq("email", email);
+  if (error) {
+    console.error("adresseEntfernen", error.code);
+    zurueck("Entfernen fehlgeschlagen. Bitte später erneut versuchen.");
+  }
   redirect("/admin/nutzer");
 }

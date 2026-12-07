@@ -6,6 +6,20 @@
 - Claude-Stand vor Wiederaufnahme geprüft. Q625 laut neuestem Nutzerprotokoll im Hauptordner beantwortet mit „Auf same-origin ändern (Empfohlen)“; diese notwendige Prüfgrundlage im eigenen Zweig aufgenommen, ohne Claudes Arbeitsordner zu ändern. Keine neue Start-/Live-Freigabe daraus.
 - Lokale Umsetzung bis Halt C abgeschlossen. Nächste Aktion bei Claude/Nutzer: Übernahmeprüfung, Klick-OK für Veröffentlichung, danach Migrationen 035→040 und gesondert freigegebene Actions-Handläufe. Keine offene neue Funktionsfrage von Codex; echte Abnahme weiterhin offen.
 
+## Q600, Q611–Q618 – 2026-12-06 (Claude, Liste erlaubter Adressen)
+
+Wortlaut und Umfeld: privates Protokoll `docs-privat/datenschutz-pruefung-2026-12-06.md` (Repo jobradar-privat).
+
+- **Q618** (06.12.2026): Wie soll der Plan gebaut werden? Antwort: „Subagent-driven (Empfohlen)“.
+- **Q617** (06.12.2026): Plan „Liste erlaubter Adressen“ freigeben? Antwort: „Freigeben (Empfohlen)“.
+- **Q616** (06.12.2026): Design „Liste erlaubter Adressen“ freigeben? Antwort: „Freigeben (Empfohlen)“.
+- **Q615** (06.12.2026): Wie bauen? Antwort: „Weg 1: Liste + Prüfung (Empfohlen)“ (Liste + Supabase-Hook „Before User Created“).
+- **Q614** (06.12.2026): Passt die Beschreibung (Feld „Erlauben“ mit Liste und Entfernen, Meldung für nicht freigeschaltete Adressen, „Registrieren“ fällt weg)? Antwort (Freitext): „Passt so, aber mit der Möglichkeit, die Seite später auch öffentlich zu schalten ohne zu große Anpasssungen“ → Wert `registrierung.offen` statt Umbau.
+- **Q613** (06.12.2026): Wo die erlaubten Adressen pflegen? Antwort: „Auf der Website“ (→ `/admin/nutzer`).
+- **Q612** (06.12.2026): Wie die offene Registrierung behandeln? Erst Rückfrage nach Kontext, dann vom Nutzer abgebrochen mit Wortlaut: „Können wir vorerst einfach eine Whitelist an gmail adressen machen, die sich registrieren dürfen“ → Liste erlaubter Adressen statt Einladungsplan.
+- **Q611** (06.12.2026): Einladungsplan zu Q600 freigeben? Antwort (Freitext): „Das müssen wir zusammen nochmal prüfen. Ich verstehe den Nutzen noch nicht so ganz“ → nichts gebaut, Nutzen erklärt.
+- **Q600** (06.12.2026): Wie soll die Registrierung neuer Konten geregelt werden? Antwort: „Nur auf Einladung (Empfohlen)“ → Einladungsplan geschrieben; ruht seit Q612 (ersetzt durch Liste erlaubter Adressen).
+
 ## Q604–Q605 – 2026-12-06 ~17:30 Berlin (Claude, Websuche als Mensch-Schritt)
 
 - Nutzer (Wortlaut): „Kann man nicht Karrieresche einfach so durchführen: Claude macht einfach eine Google-Suche, sucht zum Beispiel Apple Karriere München und sucht dann den ersten Link, der nicht gesponsert ist, oder sucht die ersten 5 Links ab, die dann bei Google angezeigt werden. Und meine Idee ist, dass man sowas als zusätzliche Suche für Karriereseiten hinzufügt, weil ich glaube, damit findet man am meisten. Das geht in dieselbe Richtung wie die Regel, dass wir immer zuerst den Schritt machen würden, den ein Mensch machen würde.“ Danach: „Kann man das nicht über die VM bei GitHub machen?“

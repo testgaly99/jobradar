@@ -246,7 +246,6 @@
 
 /* Phase 5: Meine Suchen, Suche speichern, „…“-Menü an der Stelle, Konto-Abschnitte */
 .meine-suchen { margin-block-end: var(--space-sm); }
-.meine-suchen h2 { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }
 .meine-suchen ul { margin: 0 0 var(--space-xs); padding-inline-start: var(--space-sm); }
 .suche-speichern { display: grid; gap: var(--space-2xs); }
 .stellen-menue { position: relative; }
