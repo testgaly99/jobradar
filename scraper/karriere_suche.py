@@ -31,6 +31,13 @@ def kandidaten(firmen, diagnosen):
         grund = f.get('status_grund') or ''
         if f.get('status') == 'aktiv' or f.get('aktiv') in (True, 'ja'):
             continue
+        # Nur offene Firmen: Workday/SuccessFactors/keine_stellen_de haben schon eine Zuordnung, die kein Treffer verdrängen darf.
+        code = diagnosen.get(f['name']) or f.get('diagnose') or ''
+        if f.get('status') not in ('offen', '', None) or code == 'keine_stellen_de' or code.startswith('anbieter_'):
+            continue
+        # Jobportal-Website: pruefe_antwort verwirft jeden Treffer (Domain der bekannten Website); ohne Website bleibt möglich (I4).
+        if f.get('website') and http.ist_portal(hostname(f['website'])):
+            continue
         if not (not grund or grund in ('Karriereseite nicht gefunden', 'keine Website bekannt', 'Website nicht erreichbar')
                 or grund.startswith(('Probe fehlgeschlagen', *SPERRGRUENDE)) or diagnosen.get(f['name'])):
             continue

@@ -195,3 +195,20 @@ def test_robots_nicht_erreichbar_ist_nur_nicht_belegt_und_bricht_den_lauf_nicht_
     assert k.belegt(ANTWORT, FIRMA, holen) is False
     assert k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=holen) == 0
     assert not patches and db.staende['Beispiel']['hash']
+
+
+@pytest.mark.parametrize('felder, diagnosen', [
+    ({'status': 'portal_nicht_unterstuetzt'}, {}),
+    ({'status': 'keine_stellen_de'}, {}),
+    ({'status': 'offen'}, {'Beispiel': 'anbieter_workday'}),
+    ({'status': 'offen'}, {'Beispiel': 'keine_stellen_de'}),
+    ({'website': 'https://www.stepstone.de/firma'}, {}),
+])
+def test_kandidaten_nur_firmen_die_einen_treffer_bekommen_koennen(felder, diagnosen):
+    assert k.kandidaten([{**FIRMA, **felder}], diagnosen) == []
+
+
+def test_kandidaten_ohne_website_und_leerer_status_bleiben():
+    ohne = {**FIRMA, 'website': '', 'status': ''}
+    zweite = {**FIRMA, 'name': 'Zeta', 'website': '', 'status': None}
+    assert k.kandidaten([zweite, ohne], {}) == [ohne, zweite]
