@@ -88,7 +88,7 @@ globalThis.fetch = async (input, init = {}) => {
       if(p==='/rest/v1/rpc/admin_einblicke') return antwort({code:'PGRST202',message:'synthetisch: Migration 005 fehlt'},404);
       if(p==='/rest/v1/rpc/registrierung_offen') return antwort(false);
       if(p==='/rest/v1/erlaubte_adressen') {
-        fs.appendFileSync(log,JSON.stringify({mode:m,ereignis:'adressen',methode,pfad:p,email:body.email??url.searchParams.get('email')})+'\n');
+        fs.appendFileSync(log,JSON.stringify({mode:m,ereignis:'adressen',methode,pfad:p,email:body.email??url.searchParams.get('email')?.replace(/^eq\./,'')})+'\n');
         if(methode==='POST') {
           if(zeilen.some(z=>z.email===body.email)) return antwort({code:'23505',message:'synthetisch: doppelt'},409);
           zeilen.push({email:body.email,erlaubt_am:new Date().toISOString()});
