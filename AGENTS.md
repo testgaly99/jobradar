@@ -29,14 +29,14 @@ Guide-Beispiels. Projektregeln, Hauskomponenten, CSS-Dateigrenzen, vorhandene
 Kanban-Animationen und Browserverträglichkeit haben Vorrang. Kein Vollscan oder
 pauschaler Umbau durch die Skill-Installation.
 
-## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+## Graphify nur bei Bedarf (Nutzerauftrag 2026-11-30, geändert 2026-12-07 Q630)
 
-Claude und Codex verwenden die gemeinsame lokale Codekarte bei Architekturfragen,
-Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Anleitung:
+Claude und Codex können die gemeinsame lokale Codekarte bei Architekturfragen,
+Dateibeziehungen und Änderungsfolgen über mehrere Dateien nutzen. Anleitung:
 `docs/graphify.md`; Codex-Skill: `.agents/skills/graphify/SKILL.md`, Claude-Skill:
-`.claude/skills/graphify/SKILL.md`. Vor größeren Änderungen zuerst den vorhandenen
-Graph abfragen und die betroffenen Quellen lesen; nach relevanten Codeänderungen
-mit dem dort dokumentierten sicheren Befehl aktualisieren. Einfache Textsuchen
+`.claude/skills/graphify/SKILL.md`. Nur bei Bedarf (Q630, 2026-12-07): keine Pflicht zum
+Abfragen oder Aktualisieren; wer die Karte nutzt, baut sie direkt davor mit dem
+dort dokumentierten sicheren Befehl neu. Einfache Textsuchen
 bleiben direkt möglich. Fehlender/veralteter Graph wird benannt und lokal neu
 erstellt, nicht als aktueller Beweis behandelt. Kein pauschales `graphify update .`,
 kein Dokumenten-/Medien-Scan, keine externen KI-Aufrufe oder Hooks. HANDOFF,
