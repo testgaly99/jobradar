@@ -136,9 +136,8 @@ def test_zweiter_lauf_sucht_firma_41_statt_dieselben_vierzig(tmp_path):
     assert len(prompts) == 5 and prompts[-1][0]['name'] == 'Firma40'
 
 
-@pytest.mark.parametrize('website', ['', 'http://beispiel.example'])
-def test_fehlender_oder_http_firmenbezug_wird_nicht_umgangen(website):
-    f = {**FIRMA, 'website': website}
+def test_http_firmenbezug_wird_nicht_umgangen():
+    f = {**FIRMA, 'website': 'http://beispiel.example'}
     assert k.pruefe_antwort([{**ANTWORT, 'website': 'https://fremde.example', 'quelle': 'https://fremde.example/karriere'}], [f]) == []
 
 
@@ -212,3 +211,54 @@ def test_kandidaten_ohne_website_und_leerer_status_bleiben():
     ohne = {**FIRMA, 'website': '', 'status': ''}
     zweite = {**FIRMA, 'name': 'Zeta', 'website': '', 'status': None}
     assert k.kandidaten([zweite, ohne], {}) == [ohne, zweite]
+
+
+# Q634: Firma ohne bekannte Website; Claudes Fund zählt nur mit Gegenprobe (Belegseite abrufbar, Firmenname auf Seite/Impressum).
+OHNE = {**FIRMA, 'website': ''}
+KEINE_IDENTITAET = lambda namen: {}
+
+
+def seiten(tabelle, aufrufe=None):
+    def holen(url):
+        if aufrufe is not None:
+            aufrufe.append(url)
+        if url not in tabelle:
+            raise OSError('synthetisch: nicht abrufbar')
+        return SimpleNamespace(text=tabelle[url], url=url)
+    return holen
+
+
+def privat_lauf(tmp_path, firma, holen):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [firma])
+    assert k.main('privat', frage=lambda *a, **kw: [{**ANTWORT, 'name': firma['name']}], db=db, korrektur_pfad=pfad,
+                  holen=holen, identitaeten=KEINE_IDENTITAET) == 0
+    return db, patches
+
+
+KARRIERE = '<a href="https://jobs.beispiel.example">Stellen</a>'
+
+
+def test_ohne_website_beleg_mit_firmenname_auf_seite_wird_vorschlag(tmp_path):
+    db, patches = privat_lauf(tmp_path, {**OHNE, 'name': 'Beispiel GmbH'},
+                              seiten({ANTWORT['quelle']: '<h1>BEISPIEL - Karriere</h1>' + KARRIERE}))
+    assert patches and patches[0][1]['website'] == ANTWORT['website']
+
+
+def test_ohne_website_name_nur_im_impressum_reicht(tmp_path):
+    aufrufe = []
+    holen = seiten({ANTWORT['quelle']: KARRIERE + '<a href="/impressum">Impressum</a>',
+                    'https://beispiel.example/impressum': '<p>Beispiel GmbH, Musterweg 1</p>'}, aufrufe)
+    db, patches = privat_lauf(tmp_path, OHNE, holen)
+    assert patches and aufrufe == [ANTWORT['quelle'], 'https://beispiel.example/impressum']
+
+
+@pytest.mark.parametrize('tabelle', [
+    {ANTWORT['quelle']: KARRIERE + '<p>Willkommen bei Anderer Name</p>'},                      # Name fehlt (Namensvetter)
+    {ANTWORT['quelle']: KARRIERE + '<p>Beispiel</p>'},                                          # nur Namensteil
+    {ANTWORT['quelle']: KARRIERE + '<a href="https://fremd.example/impressum">Impressum</a>',  # Impressum auf fremder Domain
+     'https://fremd.example/impressum': '<p>Beispiel Technik</p>'},
+    {},                                                                                         # Belegseite nicht abrufbar
+])
+def test_ohne_website_ohne_gegenprobe_kein_treffer(tmp_path, tabelle):
+    db, patches = privat_lauf(tmp_path, {**OHNE, 'name': 'Beispiel Technik'}, seiten(tabelle))
+    assert not patches and db.staende['Beispiel Technik']['hash']

@@ -4,8 +4,10 @@ import hashlib
 from datetime import date
 import io
 import ipaddress
+import html
 import json
 from pathlib import Path
+import re
 import sys
 from urllib.parse import urlsplit
 
@@ -14,7 +16,7 @@ from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.einrichtung import _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, SUCHVERSION, _Links, _quelltext_adressen
 from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
-from scraper.quellen.websites import websites_zu_namen
+from scraper.quellen.websites import websites_zu_namen, _kern
 from scraper.run import _schreibe_text
 
 BUENDEL, GRENZE = 10, 40
@@ -85,7 +87,8 @@ def pruefe_antwort(antwort, buendel):
         if not all((website, karriere, quelle)):
             continue
         original = hostname(f.get('website'))
-        if not original or http.registrierbare_domain(original) != http.registrierbare_domain(website):
+        # Ohne bekannte Website (Q634): Fund nur vorläufig; belegt() verlangt dann die Gegenprobe (Firmenname auf Seite/Impressum).
+        if original and http.registrierbare_domain(original) != http.registrierbare_domain(website):
             continue
         if not _gleiche_firma(website, quelle):
             continue
@@ -100,6 +103,17 @@ def pruefe_antwort(antwort, buendel):
     return result
 
 
+def _wortfolge(text):
+    return ' ' + re.sub(r'[^\w&-]+', ' ', html.unescape(text).casefold()).strip() + ' '
+
+
+def _name_auf_seite(name, text):
+    """Ganzer Firmenname (ohne Rechtsform, wie bei Wikidata normalisiert) als Wortfolge im sichtbaren Text."""
+    kern = _wortfolge(_kern(name)).strip()
+    sichtbar = re.sub(r'(?is)<(script|style)\b.*?</\1>|<[^>]+>', ' ', text)
+    return len(kern) >= 3 and ' ' + kern + ' ' in _wortfolge(sichtbar)
+
+
 def belegt(antwort, firma, holen):
     pruefung = host_pruefung(sperrhosts(firma))
     try:
@@ -108,10 +122,21 @@ def belegt(antwort, firma, holen):
             seite = holen(antwort['quelle'])
         quelle = getattr(seite, 'url', None) or antwort['quelle']
         pruefung(quelle)
-        if http.registrierbare_domain(hostname(quelle)) != http.registrierbare_domain(hostname(firma['website'])):
+        unbekannt = not hostname(firma.get('website'))
+        if http.registrierbare_domain(hostname(quelle)) != http.registrierbare_domain(hostname(antwort['website'] if unbekannt else firma['website'])):
             return False
         ziel = lambda u: http._adresse(u)[0].rstrip('/')
         links = _Links(seite.text, quelle).links + _quelltext_adressen(seite.text)
+        if unbekannt and not _name_auf_seite(firma['name'], seite.text):
+            # Gegenprobe über das Impressum derselben Domain (gleiche Fairness-Regeln über holen/zielschutz).
+            impressum = next((u for u in links if re.search(r'impressum|imprint|legal-notice', urlsplit(u).path, re.I)
+                              and http.registrierbare_domain(hostname(u)) == http.registrierbare_domain(hostname(quelle))), None)
+            if not impressum:
+                return False
+            pruefung(impressum)
+            with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
+                if not _name_auf_seite(firma['name'], holen(impressum).text):
+                    return False
         return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
     except (ValueError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, OSError):
         return False
