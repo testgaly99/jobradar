@@ -2,6 +2,10 @@
 
 Kurzfassung der offenen Punkte. Historische Stände wortgleich in [status-archiv.md](status-archiv.md); aktueller Arbeitsstand und nächste Schritte in `HANDOFF.md` Abschnitt 2 und 6. Budget: höchstens 80.000 Zeichen (Q583/Q584, Test `tests/test_doku_budget.py`), Überschuss wortgleich ins Archiv.
 
+## Teil C – Halt C (07.12.)
+
+Tasks 5–9 lokal gebaut. Prüfungen/Commits: Agentenprotokoll. Offen: Claude-Übernahme, Klick-OK, danach 035→040 und freigegebene Actions-Handläufe. Details: HANDOFF.
+
 ## Was funktioniert
 - **Phase 4c umgesetzt und von Claude geprüft:** offene Quellen über QLever lesen, Firmen zusammenführen, monatlichen Abruf und einmalige Einrichtung als prüfbare Änderungsvorschläge vorbereiten. Der Nachtlauf importiert gültige Ausgaben und überspringt nicht eingerichtete Firmen. Migration 014 laut Nutzer eingespielt; erster echter Quellen-/Einrichtungslauf bleibt To-do 39.
 - **Täglicher Lauf** (GitHub Actions, 04:00 UTC): 12 von 13 Firmen aus `data/companies.csv`, schreibt in Supabase, legt `data/bericht.md` ab. Kaputte Einzelstellen werden seit 2026-11-17 übersprungen statt die Firma abzubrechen (Bericht „N Stellen übersprungen …, nichts geschlossen“).

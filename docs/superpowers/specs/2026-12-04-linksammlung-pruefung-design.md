@@ -162,3 +162,7 @@ der Übersicht im Hausstil, Tests (Attrappen, kein Netz; SQL in Wegwerf-PostgreS
 - Migration: Nutzer spielt ein (nach Veröffentlichung der Seite, die sie liest).
 - Erster Monatslauf und erster Stufe-3-Lauf von Hand; Claude prüft Ergebnis vor Freigabe des Zeitplans.
 - Telegram erst nach Nutzer-To-do 42.
+
+## Technischer Umsetzungsnachtrag 07.12.2026
+
+Nach unabhängigem Abschlussreview: 040 ergänzt die Codes aus Q602 sowie ein admin-exklusives JSON-Objekt für Suchversuch (URL/Suchversion-Hash, Tag, ursprüngliche Sperrhosts). Leeren einer Diagnose erhält diese Metadaten. Öffentliche DB-Zeilen müssen tatsächlich Herkunft datei haben; private Namensvetter und noch nicht synchronisierte CSV-Firmen werden nicht als öffentliche DB-Datensätze behandelt. Eindeutigkeit erfordert einen tatsächlichen Quellenlink, geratene Domains zusätzlich Rückverweis und erfolgreiche Stellenprobe. Unbekannte Websites werden nur über die bestehende unabhängige Wikidata-Zuordnung bestätigt; andernfalls offenlassen. Belegseiten werden nur im Actions-Lauf über denselben geschützten HTTP-Weg geprüft, nie lokal gegen echte Firmen. Zuerst 035, dann 040; Halt C bleibt Voraussetzung echter Läufe.

@@ -127,8 +127,8 @@ Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (28
 **Interfaces:**
 - Produces: `marken_adressen(website: str) -> list[str]` (ohne Duplikate, Reihenfolge fest: andere Endung `.com/.de/.group`, `<marke>-group.com`, `jobs.<marke>.com`, `careers.<marke>.com`, `karriere.<marke>.de`, `<marke>.jobs`, `<marke>-jobs.com`, `jobs-<marke>.com`; `<marke>` = Domain ohne Endung/`www`); Treffer nur, wenn `_gleiche_firma` bzw. Impressum-Domain passt und die Quelle Stellen liefert. Bewerbersysteme per Kennung aus dem Namen (Greenhouse, Lever, Ashby, SmartRecruiters, Personio) nur, wenn die Board-Antwort ein Merkmal enthält, das eindeutig auf die Website-Domain der Firma zeigt; liefert ein System kein solches Merkmal, wird es in Stufe 1 nicht verwendet.
 
-- [ ] **Step 1:** Tests mit `holen`-Attrappe: `marken_adressen('https://www.beispiel.de')` liefert die Liste in obiger Reihenfolge; Firma nur unter `jobs.beispiel.com` mit Stellen → `careers_url` dort; `test_fremde_domain_verworfen` (Seite unter `beispiel.jobs` gehört laut Impressum anderer Firma → nicht übernommen); Firma mit Grund „lehnt Abruf ab (403)“ → `holen` für ihre Domain nie aufgerufen; robots-Verbot auf Kandidat → übersprungen; `SUCHVERSION == 2` macht offene Firmen fällig.
-- [ ] **Step 2:** Tests FAIL. **Step 3:** implementieren (bestehende `holen`/`_Robots`/`_sitemap_portal` wiederverwenden). **Step 4:** Tests + volle Suite grün. **Step 5:** Commit „Einrichtung: Marken- und Karriere-Hosts (Stufe 1)“.
+- [x] **Step 1:** Tests mit `holen`-Attrappe: `marken_adressen('https://www.beispiel.de')` liefert die Liste in obiger Reihenfolge; Firma nur unter `jobs.beispiel.com` mit Stellen → `careers_url` dort; `test_fremde_domain_verworfen` (Seite unter `beispiel.jobs` gehört laut Impressum anderer Firma → nicht übernommen); Firma mit Grund „lehnt Abruf ab (403)“ → `holen` für ihre Domain nie aufgerufen; robots-Verbot auf Kandidat → übersprungen; `SUCHVERSION == 2` macht offene Firmen fällig.
+- [x] **Step 2:** Tests FAIL. **Step 3:** implementieren (bestehende `holen`/`_Robots`/`_sitemap_portal` wiederverwenden). **Step 4:** Tests + volle Suite grün. **Step 5:** Commit „Einrichtung: Marken- und Karriere-Hosts (Stufe 1)“.
 
 ### Task 6: Stufe 2 – Diagnose
 
@@ -139,8 +139,8 @@ Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (28
 **Interfaces:**
 - Produces: `_finde_portal(...)['diagnose']` ∈ Codes aus Task 1 oder fehlt bei Erfolg/robots/403/Portal; `db.setze_diagnose(name: str, code: str) -> None` (Upsert, nur wenn `diagnose_da()`); bei `status == 'aktiv'` `loesche_diagnose`.
 
-- [ ] **Step 1:** Tests: Seite erreichbar ohne Links und ohne Text → `nur_javascript`; ohne Karriere-Link → `kein_karriere_link`; zwei Portale → `mehrere_portale`; andere Endung erreichbar ohne Stellen → `andere_endung_ohne_stellen`; ohne 035 → kein Schreibversuch, Lauf läuft weiter; aktive Firma → Diagnose gelöscht.
-- [ ] **Step 2–4:** FAIL → implementieren (Lauf schreibt Diagnose für öffentliche und private Firmen) → grün + volle Suite. **Step 5:** Commit „Einrichtung: Diagnose je Firma (Stufe 2)“.
+- [x] **Step 1:** Tests: Seite erreichbar ohne Links und ohne Text → `nur_javascript`; ohne Karriere-Link → `kein_karriere_link`; zwei Portale → `mehrere_portale`; andere Endung erreichbar ohne Stellen → `andere_endung_ohne_stellen`; ohne 035 → kein Schreibversuch, Lauf läuft weiter; aktive Firma → Diagnose gelöscht.
+- [x] **Step 2–4:** FAIL → implementieren (Lauf schreibt Diagnose für öffentliche und private Firmen) → grün + volle Suite. **Step 5:** Commit „Einrichtung: Diagnose je Firma (Stufe 2)“.
 
 ### Task 7: Admin-Übersicht je Ausgabe
 
@@ -151,7 +151,7 @@ Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (28
 **Interfaces:**
 - Produces: `standText(firma: {status: string | null; status_grund: string | null; aktiv: boolean | null}, diagnose: string | null): string` – „aktiv“ / „Karriereseite gefunden, wird eingerichtet“ / „keine Website bekannt“ / `status_grund` + Diagnose in Klartext (fester Wörterbuch-Eintrag je Code).
 
-- [ ] **Step 1:** Tests für jeden Code und jede Status-Art. **Step 2:** FAIL. **Step 3:** Seite lädt je aktueller Ausgabe (`createAdminClient`, nach `n.admin`) `ranking_firmen` + `companies` + `firmen_diagnose`, als `<details>` je Ausgabe, Zähler „N von M aktiv“; ohne 035 ohne Diagnose. **Step 4:** Tests, `tsc`, Klicktest grün. **Step 5:** Commit „Ranglisten: Firmenstand je Ausgabe“.
+- [x] **Step 1:** Tests für jeden Code und jede Status-Art. **Step 2:** FAIL. **Step 3:** Seite lädt je aktueller Ausgabe (`createAdminClient`, nach `n.admin`) `ranking_firmen` + `companies` + `firmen_diagnose`, als `<details>` je Ausgabe, Zähler „N von M aktiv“; ohne 035 ohne Diagnose. **Step 4:** Tests, `tsc`, Klicktest grün. **Step 5:** Commit „Ranglisten: Firmenstand je Ausgabe“.
 
 ### Task 8: Stufe 3 – Claude-Websuche (Kern)
 
@@ -162,8 +162,8 @@ Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (28
 - Consumes: `claude_cli.frage(..., websuche=True)` (Task 3), Diagnose-Codes (Task 6), `db.setze_einrichtung`.
 - Produces: `BUENDEL = 10`, `GRENZE = 40` (Firmen je Lauf); `kandidaten(firmen: list[dict], diagnosen: dict[str, str]) -> list[dict]` (offene Firmen mit Codes ≠ robots/403/Portal-Gründe, Reihenfolge nach bestem Rang); `pruefe_antwort(antwort: object, buendel: list[dict]) -> list[dict]` (je Eintrag `name` aus dem Bündel, `website`/`careers_url` `https://`, kein Jobportal (`http.ist_portal`), `careers_url`-Host gehört zur Website-Domain **oder** ist ein bekannter Bewerbersystem-Host aus `einrichtung.PORTAL_HOSTS`; sonst Eintrag verworfen; `quelle` Pflicht); `main(modus: Literal['privat','oeffentlich'], frage=..., db=..., korrektur_pfad='data/firmen_korrekturen.csv', heute=None) -> int`. Privat: `setze_einrichtung(name, {website, careers_url, status_grund: ''})`, nicht gefundene → `setze_diagnose(name, 'claude_nicht_eindeutig')`. Öffentlich: Zeilen `name,feld,wert,quelle` mit `quelle = 'Claude-Websuche <JJJJ-MM-TT>: <Beleg-Adresse>'` anhängen, nur Firmen aus `data/companies.csv`.
 
-- [ ] **Step 1:** Tests: Bündelung 10/40; `test_fremde_domain_verworfen`; Jobportal verworfen; robots/403-Firma bekommt nur Adresse auf anderem Host; privat schreibt `status_grund ''`; öffentlich schreibt nie private Firmen (Firma nur in DB → keine CSV-Zeile); `AboLimit` → Bündel nicht geschrieben, Exitcode 1; ungültiges JSON → Bündel übersprungen, Rest läuft; Log nur Zahlen.
-- [ ] **Step 2–4:** FAIL → implementieren → grün + volle Suite. **Step 5:** Commit „Karriere-Suche mit Claude (Stufe 3)“.
+- [x] **Step 1:** Tests: Bündelung 10/40; `test_fremde_domain_verworfen`; Jobportal verworfen; robots/403-Firma bekommt nur Adresse auf anderem Host; privat schreibt `status_grund ''`; öffentlich schreibt nie private Firmen (Firma nur in DB → keine CSV-Zeile); `AboLimit` → Bündel nicht geschrieben, Exitcode 1; ungültiges JSON → Bündel übersprungen, Rest läuft; Log nur Zahlen.
+- [x] **Step 2–4:** FAIL → implementieren → grün + volle Suite. **Step 5:** Commit „Karriere-Suche mit Claude (Stufe 3)“.
 
 ### Task 9: Workflows Stufe 3, Doku, Halt C
 
@@ -171,7 +171,11 @@ Q521: Nutzer „okay“ für Tasks 2–4 bis Halt B. Task 1 bereits geprüft (28
 - Create: `.github/workflows/karriere-suche.yml` (öffentlich, nur `workflow_dispatch` bis Halt), `jobradar-privat/.github/workflows/karriere-suche.yml` (privat, nur `workflow_dispatch`)
 - Modify: `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/agenten-protokoll.md`, `docs/codex-warteschlange.md`
 
-- [ ] **Step 1:** Öffentlich: Muster `einrichtung.yml` (Zweig `karriere-suche`, `gh pr create`), aber **ohne** `gh pr merge`; `python -m scraper.karriere_suche oeffentlich`; Rechte `contents: write`, `pull-requests: write`; Claude-CLI 2.1.100. Privat: Muster `cv-abgleich.yml`, `python -m scraper.karriere_suche privat`, `permissions: contents: read`.
-- [ ] **Step 2:** YAML prüfen, `pytest` voll, Web-Tests + `tsc` + Klicktest grün.
-- [ ] **Step 3:** Doku: STATUS (Nutzer-To-dos 035, Telegram 42), ENTSCHEIDUNGEN (Q515–Q518 schon da; nur Umsetzung), Agentenprotokoll (Testzahlen), Warteschlange neuer Eintrag. Commit.
+- [x] **Step 1:** Öffentlich: Muster `einrichtung.yml` (Zweig `karriere-suche`, `gh pr create`), aber **ohne** `gh pr merge`; `python -m scraper.karriere_suche oeffentlich`; Rechte `contents: write`, `pull-requests: write`; Claude-CLI 2.1.100. Privat: Muster `cv-abgleich.yml`, `python -m scraper.karriere_suche privat`, `permissions: contents: read`.
+- [x] **Step 2:** YAML prüfen, `pytest` voll, Web-Tests + `tsc` + Klicktest grün.
+- [x] **Step 3:** Doku: STATUS (Nutzer-To-dos 035, Telegram 42), ENTSCHEIDUNGEN (Q515–Q518 schon da; nur Umsetzung), Agentenprotokoll (Testzahlen), Warteschlange neuer Eintrag. Commit.
 - [ ] 🛑 **Halte-Punkt C:** PR → `main` nach Klick-OK; je ein Lauf von Hand (öffentlich, privat); Claude prüft PR-Inhalt (Q298 Zweitprüfung: nur CSV-Zeilen, keine fremden Dateien) und Stichprobe von 5 Firmen; Nutzer gibt Merge per Klick frei. Zeitplan (z. B. wöchentlich) erst danach per eigener Klickfrage.
+
+## Lokale Abgabe 07.12.2026 – Codex
+
+Tasks 5–9 gebaut, Prüfnachweise/Commits im Agentenprotokoll. Nach unabhängigem Review: 040 ergänzt admin-exklusive Suchmetadaten und erlaubt das Leeren der Diagnose bei erhaltenen Metadaten; öffentliche DB-Zugriffe nur nach Herkunft datei; Quellenlink tatsächlicher Nachweis; Sperrhosts auch nach Hostwechsel/Weiterleitung wirksam; unveränderte abgeschlossene Suchversuche werden nicht wieder vor Firma 41 gewählt; geratene Domains nur mit Rückverweis und erfolgreicher Probe. Erst 035, dann 040 aus veröffentlichtem Stand; Websuche startet ohne 040 nicht. Q625 nach dokumentierter Nutzerfreigabe als Prüfgrundlage integriert. Keine echte Abnahme/Veröffentlichung, Halt B/C bleiben unverändert. Selbstständiger finaler Fixdurchgang durch Regressionen/Suiten geprüft, keine zweite unabhängige Reviewrunde.
