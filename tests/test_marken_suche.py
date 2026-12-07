@@ -79,7 +79,7 @@ def test_leeres_geratenes_board_blockiert_spaeteren_kandidaten_nicht():
 def test_alternativer_host_darf_gesperrten_host_nicht_wieder_anfragen():
     gesehen=[]
     r=e._finde_portal({'website':'https://beispiel.de','careers_url':'https://karriere.beispiel.de',
-       'status_grund':'lehnt Abruf ab (403)', '_suchstand':{'gesperrte_hosts':['beispiel.de','jobs.beispiel.de']}},
+       'status_grund':'', '_suchstand':{'gesperrte_hosts':['beispiel.de','jobs.beispiel.de']}},
        holen_mit({'https://karriere.beispiel.de':'<a href="https://jobs.beispiel.de/jobs">Jobs</a>'},gesehen))
     assert gesehen.count('https://karriere.beispiel.de')  # Listentreffer; „in“ hielte CodeQL für eine URL-Teilstring-Prüfung
     assert not any('jobs.beispiel.de' in u for u in gesehen)

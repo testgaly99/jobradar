@@ -411,15 +411,12 @@ def sperrhosts(firma):
     hosts = set((firma.get('_suchstand') or {}).get('gesperrte_hosts', []))
     if (firma.get('status_grund') or '').startswith(('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')):
         hosts.update(hostname(firma.get(k)) for k in ('website', 'careers_url'))
-        # Bei einer belegten Alternative bezeichnet die gespeicherte Sperrliste die alten Hosts.
-        if (firma.get('_suchstand') or {}).get('gesperrte_hosts'):
-            hosts = set(firma['_suchstand']['gesperrte_hosts'])
-    return hosts - {''}
+    return {h.removeprefix('www.') for h in hosts} - {''}  # www. und Hauptdomain gelten als derselbe Host
 
 
 def host_pruefung(hosts):
     def pruefe(url):
-        if hostname(url) in hosts:
+        if hostname(url).removeprefix('www.') in hosts:
             raise http.VerbotenDurchRobots('Gespeicherte Hostsperre')
     return pruefe
 
@@ -433,7 +430,7 @@ def _finde_portal_geprueft(firma, holen=None):
     url = firma.get('careers_url') or firma.get('website')
     if not url:
         return dict(result, status_grund='keine Website bekannt', diagnose='keine_website')
-    if hostname(url) in sperrhosts(firma):
+    if hostname(url).removeprefix('www.') in sperrhosts(firma):
         return dict(result, status_grund=firma.get('status_grund') or 'robots.txt verbietet Abruf')
     if ist_portal(urlsplit(url).hostname or ''):  # LinkedIn, StepStone, Indeed …: nie abrufen
         return dict(result, status_grund='Website ist ein Jobportal (nicht abgerufen)')
