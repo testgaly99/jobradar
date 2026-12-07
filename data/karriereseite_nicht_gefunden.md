@@ -344,6 +344,7 @@
 | Tetra Laval | http://www.tetralaval.com |  | successfactors |
 | RENAULT GROUP | https://www.renaultgroup.com |  | Karriereseite nicht gefunden |
 | EVE ENERGY | https://www.evebattery.com/ |  | Karriereseite nicht gefunden |
+| Mitsubishi Heavy Industries | https://www.mhi.com |  | mhicareers.com nicht als offizielle MHI-Seite belegbar (Q628), offizielles Portal noch suchen |
 | SHIN-ETSU | https://www.shinetsu.co.jp/ |  | Karriereseite nicht gefunden |
 | VIVO MOBILE | https://www.vivo.com/ |  | Karriereseite nicht gefunden |
 | CHINA NATIONAL CHEMICAL | https://www.chemchina.com/ |  | lehnt Abruf ab (403) |
@@ -354,6 +355,7 @@
 | Mitsubishi Electric | https://www.mitsubishielectric.com/ |  | Karriereseite nicht gefunden |
 | DATANG MOBILE |  |  | keine Website bekannt |
 | AUMOVIO SE | https://www.aumovio.com |  | Karriereseite nicht gefunden |
+| VALEO (Zuordnung offen) 2 |  |  | keine Website bekannt |
 
 ## Portal-Arten
 
