@@ -325,8 +325,9 @@ begin
         or (n->>'ende' is not null and (n->>'ende')::timestamptz<=(n->>'datum')::timestamptz) then
         raise exception using errcode='23514',message='Ungültiges Interview.';
       end if;
+      -- Ein Quelltermin wird nur einmal übernommen: nach „Rückgängig“ wie nach Löschen von Hand.
       if quelle='kalender' and exists(select 1 from public.automatik_aenderungen z
-        where z.owner_id=p_owner and z.quelle='kalender' and z.feld='interview' and z.rueckgaengig_am is not null
+        where z.owner_id=p_owner and z.quelle='kalender' and z.feld='interview'
           and z.nachher->>'quelle_event_id'=n->>'quelle_event_id') then continue; end if;
       if exists(select 1 from public.interviews where owner_id=p_owner and application_id=p_application
         and datum between (n->>'datum')::timestamptz-interval '30 minutes' and (n->>'datum')::timestamptz+interval '30 minutes') then continue; end if;

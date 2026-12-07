@@ -162,6 +162,23 @@ do $$ declare r jsonb; begin
  if jsonb_array_length(r->'aenderungen')<>0 then raise exception 'Rückgängiger Kalenderimport erneut angelegt'; end if;
 end $$;
 reset role;
+-- Von Hand gelöschter Kalenderimport (statt „Rückgängig“) bleibt ebenfalls unterdrückt.
+set local role service_role;
+select public.google_automatik_anwenden('00000000-0000-4000-8000-000000003901','00000000-0000-4000-8000-000000003911',null,
+ '[{"feld":"interview","vorher":null,"nachher":{"id":"00000000-0000-4000-8000-000000003983","datum":"2026-12-21T10:00:00Z","quelle":"kalender","quelle_event_id":"source_event_hand"}}]');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003901',true);
+delete from public.interviews where id='00000000-0000-4000-8000-000000003983';
+reset role;
+set local role service_role;
+do $$ declare r jsonb; begin
+ if exists(select 1 from public.interviews where id='00000000-0000-4000-8000-000000003983') then raise exception 'Handlöschung wirkungslos'; end if;
+ r:=public.google_automatik_anwenden('00000000-0000-4000-8000-000000003901','00000000-0000-4000-8000-000000003911',null,
+ '[{"feld":"interview","vorher":null,"nachher":{"id":"00000000-0000-4000-8000-000000003984","datum":"2026-12-21T10:00:00Z","quelle":"kalender","quelle_event_id":"source_event_hand"}}]');
+ if jsonb_array_length(r->'aenderungen')<>0 then raise exception 'Von Hand gelöschter Kalenderimport erneut angelegt'; end if;
+end $$;
+reset role;
 -- Von Hand zugeordnete Mail: ergebnislose Auswertung schließt sie ab; eine veraltete „unzugeordnet“-Auswertung nicht.
 update public.google_verbindung set status='ok' where owner_id='00000000-0000-4000-8000-000000003901';
 insert into public.bewerbung_mails(id,owner_id,google_sub,gmail_id,text,art,ausgewertet,kandidaten) values

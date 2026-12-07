@@ -103,8 +103,9 @@ class GoogleStore:
     def interviews(self): return self._lesen('interviews')
 
     def ignored_calendar_events(self):
+        # Schon einmal übernommen: auch nach Löschen von Hand nicht erneut importieren (wie 038).
         return {r['nachher']['quelle_event_id'] for r in self._lesen('automatik_aenderungen',
-            quelle='eq.kalender', feld='eq.interview', rueckgaengig_am='not.is.null') if r['nachher'].get('quelle_event_id')}
+            quelle='eq.kalender', feld='eq.interview') if r['nachher'].get('quelle_event_id')}
 
     def briefing(self, interview_id):
         zeilen = self._lesen('briefings', interview_id='eq.'+str(UUID(interview_id)), order='interview_id')

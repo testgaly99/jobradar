@@ -239,3 +239,15 @@ def test_hand_zugeordnete_mail_ohne_belegte_auswertung_nur_einmal_an_claude(welt
     zeile = pg.tables['bewerbung_mails'][0]
     assert zeile['ausgewertet'] and zeile['application_id'] == APPS[0]
     assert not google.sent
+
+
+def test_von_hand_geloeschter_kalenderimport_kommt_nicht_wieder(welt):
+    pg, google = welt
+    google.suche = lambda token, q: []
+    google.termine = lambda *a: [{'id': 'quelle39', 'summary': 'Gespräch Beispiel GmbH',
+        'start': {'dateTime': (NOW + timedelta(hours=30)).isoformat()}}]
+    lauf(google)
+    assert len(pg.tables['interviews']) == 2
+    pg.tables['interviews'] = []  # „Interview löschen“ auf der Bewerbungsseite statt „Rückgängig“
+    lauf(google)
+    assert pg.tables['interviews'] == []
