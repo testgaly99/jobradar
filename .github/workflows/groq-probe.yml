@@ -13,6 +13,7 @@ on:
         options:
           - openai/gpt-oss-120b
           - qwen/qwen3.8-27b
+          - "@cf/openai/gpt-oss-120b"  # Q695: Cloudflare Workers AI, braucht beide CLOUDFLARE-Secrets
 
 permissions:
   contents: read
@@ -35,6 +36,8 @@ jobs:
         env:
           MODELL: ${{ inputs.modell }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

@@ -505,6 +505,66 @@ def test_auswerten_erschoepft_oder_weg_stoppt(kidb, ausnahme):
     assert len(aufrufe) == 2 and kidb.t["jobs"]["2"]["ki_hash"] is None
 
 
+def _cloudflare(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "abc123")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-key")
+
+
+@pytest.mark.parametrize("ausnahme", [ki.Erschoepft(ki.GROSS, "TPD"), ki.GroqWeg("HTTP 503")])
+def test_auswerten_weiter_mit_cloudflare(kidb, monkeypatch, ausnahme):
+    """P89/Q695: Ist Groq erschöpft oder weg, wertet dasselbe Modell bei Cloudflare dieselbe Stelle und den Rest aus."""
+    _cloudflare(monkeypatch)
+    for i in "123":
+        kidb.stelle(i)
+    aufrufe = []
+
+    def frage(t, m):
+        aufrufe.append((t, m))
+        if m == ki.GROSS and len(aufrufe) == 2:
+            raise ausnahme
+        return GUT
+    assert ki.auswerten("2026-11-12", frage=frage) == {"ausgewertet": 3, "fehler": 0, "wartend": 0, "wartend_region": 0}
+    assert [m for _, m in aufrufe] == [ki.GROSS, ki.GROSS, ki.CLOUDFLARE, ki.CLOUDFLARE]
+    assert aufrufe[1][0] == aufrufe[2][0]  # dieselbe Stelle noch einmal, nicht übersprungen
+    assert [kidb.t["jobs"][i]["ki_modell"] for i in "123"].count(ki.CLOUDFLARE) == 2
+
+
+def test_auswerten_alle_anbieter_erschoepft_stoppt(kidb, monkeypatch, capsys):
+    _cloudflare(monkeypatch)
+    for i in "12":
+        kidb.stelle(i)
+    erg = ki.auswerten("2026-11-12", frage=lambda t, m: (_ for _ in ()).throw(ki.Erschoepft(m)))
+    assert erg["ausgewertet"] == 0 and erg["wartend"] == 2
+    assert "Rest folgt beim nächsten Lauf" in capsys.readouterr().out
+
+
+def test_anfrage_cloudflare_adresse_schluessel_und_anleitung(monkeypatch):
+    _cloudflare(monkeypatch)
+    gesehen = []
+    post = lambda url, **kw: gesehen.append((url, kw)) or Antwort(content="{}")
+    ki.anfrage("x", ki.CLOUDFLARE, post=post, schlaf=lambda s: None)
+    url, kw = gesehen[0]
+    assert url == "https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1/chat/completions"
+    assert kw["headers"]["Authorization"] == "Bearer cf-key"
+    body = kw["json"]
+    assert body["model"] == ki.CLOUDFLARE and body["messages"][0]["content"] == ki.PROMPTS[ki.GROSS]
+    assert body["reasoning_effort"] == "low"
+
+
+def test_anfrage_cloudflare_tageskontingent_ist_erschoepft(monkeypatch):
+    _cloudflare(monkeypatch)
+    voll = Antwort(status=429, text='{"errors":[{"code":3036,"message":"You have used up your daily free allocation of 10,000 neurons."}]}')
+    with pytest.raises(ki.Erschoepft):
+        ki.anfrage("x", ki.CLOUDFLARE, post=poster(voll), schlaf=lambda s: None)
+
+
+def test_anfrage_cloudflare_ungueltige_konto_id(monkeypatch):
+    _cloudflare(monkeypatch)
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "abc/../x")
+    with pytest.raises(ValueError):
+        ki.anfrage("x", ki.CLOUDFLARE, post=poster(), schlaf=lambda s: None)
+
+
 def test_auswerten_andere_ausnahme_naechste_stelle(kidb, capsys):
     kidb.stelle("1")
     kidb.stelle("2", erstmals="2026-11-11")
