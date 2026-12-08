@@ -146,6 +146,31 @@ def belegt(antwort, firma, holen):
         return False
 
 
+def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
+    """Schreibt belegte Funde: oeffentlich als Korrekturzeilen (name, feld, wert, quelle), privat direkt in die Datenbank.
+
+    Jeder Fund: name, felder (feld -> wert), quelle (nur öffentlich), gesperrt (Sperrhosts der Firma), suchstand.
+    Gemeinsam für Karriere-Suche und Mandantenliste; privat sichert Sperrhosts vor dem Schreiben.
+    """
+    pfad = Path(pfad)
+    if modus == 'privat':
+        for a in funde:
+            if a['gesperrt']:
+                db.speichere_suchstand(a['name'], code, {**a['suchstand'], 'gesperrte_hosts': a['gesperrt']})
+            db.setze_einrichtung(a['name'], a['felder'] | {'status_grund': '', 'status': 'offen'})
+    elif funde:
+        s = io.StringIO(newline='')
+        w = csv.DictWriter(s, fieldnames=['name', 'feld', 'wert', 'quelle'], lineterminator='\n')
+        if pfad.exists():
+            s.write(pfad.read_text(encoding='utf-8-sig').rstrip('\n') + '\n')
+        else:
+            w.writeheader()
+        for a in funde:
+            for feld, wert in a['felder'].items():
+                w.writerow(dict(name=a['name'], feld=feld, wert=wert, quelle=a['quelle']))
+        _schreibe_text(pfad, s.getvalue())
+
+
 def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', heute=None, holen=http.hole, identitaeten=websites_zu_namen):
     if modus not in ('privat', 'oeffentlich'):
         raise ValueError('Modus muss privat oder oeffentlich sein')
@@ -183,26 +208,10 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 continue
             firmen_map = {f['name']: f for f in buendel}
             antwort = [a for a in antwort if belegt(a, firmen_map[a['name']], holen)]
-            if modus == 'privat':
-                treffer = {a['name']: a for a in antwort}
-                for f in buendel:
-                    a = treffer.get(f['name'])
-                    if a:
-                        if sperrhosts(f):
-                            db.speichere_suchstand(f['name'], 'websuche_treffer', {**f['_suchstand'], 'gesperrte_hosts': sorted(sperrhosts(f))})
-                        db.setze_einrichtung(f['name'], {k: a[k] for k in ('website', 'careers_url')} | {'status_grund': '', 'status': 'offen'})
-            elif antwort:
-                s = io.StringIO(newline='')
-                w = csv.DictWriter(s, fieldnames=['name', 'feld', 'wert', 'quelle'], lineterminator='\n')
-                if pfad.exists():
-                    s.write(pfad.read_text(encoding='utf-8-sig').rstrip('\n') + '\n')
-                else:
-                    w.writeheader()
-                for a in antwort:
-                    for feld in ('website', 'careers_url'):
-                        w.writerow(dict(name=a['name'], feld=feld, wert=a[feld],
-                                        quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}"))
-                _schreibe_text(pfad, s.getvalue())
+            uebernehmen(modus, [dict(name=a['name'], felder={k: a[k] for k in ('website', 'careers_url')},
+                                     quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}",
+                                     gesperrt=sorted(sperrhosts(firmen_map[a['name']])), suchstand=firmen_map[a['name']]['_suchstand'])
+                                for a in antwort], pfad, db)
             treffer = {a['name'] for a in antwort}
             for f in buendel:
                 if modus == 'oeffentlich' and f['name'] in treffer:

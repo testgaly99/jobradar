@@ -77,6 +77,12 @@ Die Liste steht in `data/companies.csv` (eine Tabelle als Textdatei). Bearbeite 
 | `status` | `aktiv`, wenn die Firma abgerufen werden soll |
 | `status_grund` | Freitext, meist leer |
 
+### Quelle der Karriereadressen aus der Mandantenliste
+
+Teile der Boards bei Greenhouse, Ashby, Personio und Recruitee stammen aus dem Abgleich mit der offenen Liste
+„StoreSignal ATS job boards directory“ ([storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards), CC BY 4.0). Jede
+solche Korrekturzeile in `data/firmen_korrekturen.csv` nennt Quelle, Lizenz und Abrufdatum in der Spalte `quelle`.
+
 ## Datenbank einrichten (Migrationen 001–006)
 
 Die Dateien in `supabase/migrations/` bauen die Tabellen und den Zugriffsschutz auf: `001_schema.sql` (Tabellen und Schutz), `002_facetten.sql` (Filterwerte), `003_bewerbung_eindeutig.sql` (keine doppelten Bewerbungen), `004_dokumente.sql` (Dokumente und Storage), `005_abschnitte_land.sql` (gegliederte Anzeige, Steckbrief, Land, Wichtige Punkte, Listen-Einstellungen, Admin-Kennzahlen). Ohne 005 fehlen diese Teile. `006_tracker.sql` (Runde, Kommentar, Firmenlogo und Rückgängig im Tracker) ist optional: Ohne 006 laufen Tracker und Website weiter, nur Runden, Kommentare und Logos bleiben ausgeblendet und „Rückgängig“ kann den Verlauf nicht aufräumen. Die Logos holt der tägliche Lauf von der Seite der Firma selbst.
