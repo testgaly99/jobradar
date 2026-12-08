@@ -32,7 +32,7 @@ from scraper.run import _schreibe_text
 
 PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 # Suche (Plan 2026-11-24): Karriere-Links auch auf andere Adressen, Unteradressen, Sitemap/Stellenliste mit JobPosting
-SUCHVERSION = 1  # Q604 „nur bei Bedarf“: erst nach Auswertung des Handlaufs auf 2 (dann alle offenen Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung)
+SUCHVERSION = 2  # Q679 (08.12.2026, nach Teil-C-Handlauf 11/40): alle nicht aktiven Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
