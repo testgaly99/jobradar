@@ -189,6 +189,18 @@ def test_messen_mehrdeutig_und_privat_nur_zahlen(tmp_path, capsys):
     assert 'greenhouse: Kandidaten 1, sichtpruefung:mehrdeutig 1' in out and 'ashby: Kandidaten 1, sichtpruefung:mehrdeutig 1' in out
 
 
+def test_website_nur_fuer_namen_mit_listentreffer(tmp_path, capsys):
+    # Messlauf 48017415258 (08.12.): Wikidata für alle ~660 Firmen ohne Website lief in die 60-Minuten-Grenze.
+    oeff = [firma('Ohne Treffer GmbH', website=''), firma('Beispiel GmbH', website=''), firma('Nur Anderes AG', website='')]
+    zeilen = ['greenhouse,beispiel,Beispiel Inc.,1,,', 'smartrecruiters,nuranderes,Nur Anderes,1,,']
+    pfad, db, l = umgebung(tmp_path, oeff, [], zeilen)
+    gefragt = []
+    assert m.main('messen', l, db=db, korrektur_pfad=pfad, holen=seiten(),
+                  identitaeten=lambda namen: gefragt.extend(namen) or {}, adapter=adapter()) == 0
+    assert gefragt == ['Beispiel GmbH']
+    assert 'Mandantenliste: Website nachschlagen für 1 Firmen' in capsys.readouterr().out
+
+
 def test_modus_und_fehler(tmp_path, capsys):
     with pytest.raises(ValueError):
         m.main('oeffentlich', 'x')

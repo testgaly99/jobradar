@@ -155,13 +155,16 @@ def einstufen(firma, board, belegt, holen=http.hole, adapter=ADAPTER):
     return ('treffer', '', True) if _name_belegt(firma, start, dom, holen) else ('sichtpruefung', 'name_nicht_belegt', True)
 
 
-def _lade_firmen(db, korrektur_pfad, identitaeten):
+def _lade_firmen(db, korrektur_pfad, identitaeten, index):
     pfad = os.fspath(korrektur_pfad)
     oeffentlich = wende_korrekturen_an(lade_unternehmen(os.path.join(os.path.dirname(pfad), 'companies.csv')), pfad)
     db_namen = db.oeffentliche_firmennamen()
     firmen = [dict(f, gruppe='oeffentlich') for f in oeffentlich if f['name'] in db_namen]
     firmen += [dict(f, gruppe='privat') for f in db.db_firmen() if f['name'] not in db_namen]
-    ohne = [f['name'] for f in firmen if not hostname(f.get('website'))]
+    # Erst filtern, dann nachschlagen: Wikidata nur für Namen mit Board eines unterstützten ATS (sonst > 60 Min., 08.12.)
+    ohne = [f['name'] for f in firmen if not hostname(f.get('website'))
+            and any(b['ats_id'] for b in index.get(schluessel(f['name']), []))]
+    print(f'Mandantenliste: Website nachschlagen für {len(ohne)} Firmen', flush=True)
     identisch = identitaeten(ohne) if ohne else {}
     for f in firmen:
         if not hostname(f.get('website')) and identisch.get(f['name'], {}).get('website'):
@@ -247,7 +250,8 @@ def main(modus, pfad_liste, db=datenbank, korrektur_pfad='data/firmen_korrekture
     adapter = {k: adapter[k] for k in UNTERSTUETZT}
     try:
         index, zeilen, unterstuetzt = lade_liste(pfad_liste)
-        firmen, belegt, pfad = _lade_firmen(db, korrektur_pfad, identitaeten)
+        firmen, belegt, pfad = _lade_firmen(db, korrektur_pfad, identitaeten, index)
+        print('Mandantenliste: Gegenprobe beginnt', flush=True)  # sofort sichtbar: zeigt bei Zeitgrenze die Phase
         ergebnisse, zaehler = messen(firmen, db.firmen_diagnosen(), index, belegt, _quellenkorrekturen(pfad), holen, adapter)
     except Exception:  # alles abfangen: ein Traceback im öffentlichen Actions-Protokoll könnte private Namen enthalten
         print('Mandantenliste: Messung fehlgeschlagen')
