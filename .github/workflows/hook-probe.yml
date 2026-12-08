@@ -1,0 +1,29 @@
+# Live-Probe Hook „Before User Created“ (STATUS P76–P80, Q666). Nur per Knopf. Trifft nur das eigene Supabase-Projekt:
+# eine Registrierung mit nicht erlaubter Wegwerf-Adresse @example.com (muss abgelehnt werden) und ein Wegwerf-Konto über
+# die Admin-Schnittstelle, das sofort gelöscht wird. Ausgabe ohne Adressen/Schlüssel.
+name: Hook-Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m scraper.hook_probe
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
