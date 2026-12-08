@@ -257,7 +257,9 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
 
 def _darf(basis: str, url: str, pruefe=None) -> bool:
     # Q702: Common Crawl sperrt per robots.txt alles, schreibt dort aber, die CDX-API sei davon nicht gemeint. Nur Index-Pfade.
-    if basis == "https://index.commoncrawl.org" and urlsplit(url).path.startswith("/CC-MAIN-"):
+    # collinfo.json erlaubt die Datei selbst; robotparser wertet aber die erste passende Regel statt der längsten (RFC 9309).
+    pfad = urlsplit(url).path
+    if basis == "https://index.commoncrawl.org" and (pfad.startswith("/CC-MAIN-") or pfad == "/collinfo.json"):
         return True
     if basis not in _robots:
         parser = None
