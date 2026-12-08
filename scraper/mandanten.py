@@ -249,8 +249,8 @@ def main(modus, pfad_liste, db=datenbank, korrektur_pfad='data/firmen_korrekture
         index, zeilen, unterstuetzt = lade_liste(pfad_liste)
         firmen, belegt, pfad = _lade_firmen(db, korrektur_pfad, identitaeten)
         ergebnisse, zaehler = messen(firmen, db.firmen_diagnosen(), index, belegt, _quellenkorrekturen(pfad), holen, adapter)
-    except (OSError, RuntimeError, ValueError):
-        print('Mandantenliste: Messung fehlgeschlagen')  # bewusst ohne Ausnahmetext: könnte private Namen enthalten
+    except Exception:  # alles abfangen: ein Traceback im öffentlichen Actions-Protokoll könnte private Namen enthalten
+        print('Mandantenliste: Messung fehlgeschlagen')
         return 1
     print(bericht(ergebnisse, zaehler, zeilen, unterstuetzt))
     return 0
