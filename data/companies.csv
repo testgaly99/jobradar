@@ -158,7 +158,7 @@ Dr. Oetker GmbH,https://jobs.oetker.com,sitemap,https://jobs.oetker.com/sitemap.
 Stadtwerke München,https://www.swm.de/karriere,,,1.000+,11604,Energie & Versorgung,München,nein,,https://www.swm.de/,Q882871,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Bertrandt,https://bertrandt.jobs.hr.cloud.sap,sitemap,https://bertrandt.jobs.hr.cloud.sap/sitemap.xml#/job/,1.000+,11561,Sonstige,Ehningen,ja,,https://bertrandt.com,Q828657,top200-arbeitgeber,aktiv,
 Messer Group,https://jobs.messer-careers.com,sitemap,https://jobs.messer-careers.com/sitemap.xml#/jobs/,1.000+,11519,Chemie & Pharma,Bad Soden am Taunus,ja,,https://www.messergroup.com,Q1924132,top200-arbeitgeber,aktiv,
-Heidelberger Druckmaschinen,https://heidelberg.wd502.myworkdayjobs.com/de-DE/careersHEIDELBERG?workerSubType=b5d8e36c465101a56c2a267417012124&workerSubType=b5d8e36c465101f0db51267417012224,sitemap,https://heidelberg.wd502.myworkdayjobs.com/careersHEIDELBERG/siteMap.xml#/job/,1.000+,11511,Maschinenbau & Industrie,Heidelberg,ja,,http://www.heidelberg.com,Q697106,sdax;top200-arbeitgeber,aktiv,
+Heidelberger Druckmaschinen,https://heidelberg.wd502.myworkdayjobs.com/de-DE/careersHEIDELBERG?workerSubType=b5d8e36c465101a56c2a267417012124&workerSubType=b5d8e36c465101f0db51267417012224,,,1.000+,11511,Maschinenbau & Industrie,Heidelberg,nein,,http://www.heidelberg.com,Q697106,sdax;top200-arbeitgeber,portal_nicht_unterstuetzt,workday
 Uniper,https://jobs.uniper.energy,sitemap,https://jobs.uniper.energy/sitemap.xml#/job/,1.000+,11484,Energie & Versorgung,Düsseldorf,ja,,https://www.uniper.energy/,Q19839259,top200-arbeitgeber,aktiv,
 Giesecke+Devrient,https://careers.gi-de.com,sitemap,https://careers.gi-de.com/sitemap.xml#/job/,1.000+,11300,Sonstige,München,ja,,http://www.gi-de.com,Q461257,top200-arbeitgeber,aktiv,
 Friedhelm Loh Group,https://career.friedhelm-loh-group.com,sitemap,https://career.friedhelm-loh-group.com/sitemap.xml#/offer/,1.000+,11114,Sonstige,Haiger,ja,,http://www.friedhelm-loh-group.de/,Q1457234,top200-arbeitgeber,aktiv,
@@ -319,7 +319,7 @@ ROCHE HOLDING AG,https://careers.roche.com,sitemap,https://careers.roche.com/de/
 NVIDIA CORP,https://www.nvidia.com/en-us/about-nvidia/careers/,,,1.000+,36000,Sonstige,,nein,,https://www.nvidia.com,Q182477,scoreboard-world,offen,robots.txt verbietet Abruf
 ASTRAZENECA PLC,https://careers.astrazeneca.com,sitemap,https://careers.astrazeneca.com/sitemap.xml#/job/,1.000+,94300,Sonstige,,ja,,https://www.astrazeneca.com,Q731938,scoreboard-world,aktiv,
 ELI LILLY AND COMPANY,https://careers.lilly.com/us/en,,,1.000+,47000,Sonstige,,nein,,https://www.lilly.com,Q632240,scoreboard-world,offen,lehnt Abruf ab (403)
-Pfizer,https://www.pfizer.com/about/careers,sitemap,https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/siteMap.xml#/job/,1.000+,81000,Chemie & Pharma,New York City,nein,,https://www.pfizer.com/,Q206921,scoreboard-world,offen,Probe fehlgeschlagen: HTTPError: HTTP 429
+Pfizer,https://www.pfizer.com/about/careers,,,1.000+,81000,Chemie & Pharma,New York City,nein,,https://www.pfizer.com/,Q206921,scoreboard-world,portal_nicht_unterstuetzt,workday
 Oracle,https://www.oracle.com/careers/,,,1.000+,162000,Tech & Software,Austin,nein,,https://www.oracle.com/,Q19900,scoreboard-world,offen,robots.txt verbietet Abruf
 BRISTOL-MYERS SQUIBB COMPANY,https://careers.bms.com/,,,1.000+,34100,Sonstige,,nein,,https://www.bms.com,Q266423,scoreboard-world,portal_nicht_unterstuetzt,workday
 Tencent,https://join.qq.com/,,,1.000+,110558,IT-Dienstleistung,Grand Cayman,nein,,https://www.tencent.com/,Q860580,epa-patente;scoreboard-world,offen,Karriereseite nicht gefunden
@@ -409,7 +409,7 @@ HSBC HOLDINGS PLC,https://www.hsbc.com/careers,,,1.000+,211304,Sonstige,,nein,,h
 "NETEASE, INC.",https://corp.163.com/gb/job/job.html,,,1.000+,26028,Sonstige,,nein,,https://www.netease.com/,Q196259,scoreboard-world,offen,Website nicht erreichbar
 MERCK KGAA,https://careers.emdgroup.com,sitemap,https://careers.emdgroup.com/ca/fr/sitemap_index.xml#/job/,1.000+,62557,Sonstige,,ja,,https://www.merckgroup.com,,scoreboard-world,aktiv,
 SCHNEIDER ELECTRIC SE,https://careers.se.com,sitemap,https://careers.se.com/sitemap.xml#/jobs/,1.000+,167495,Sonstige,,ja,,https://www.se.com,Q49053,scoreboard-world,aktiv,
-NXP SEMICONDUCTORS N.V,https://nxp.myworkdayjobs.com/careers?jobFamily=98d67abaaa8a100feabfca6a335c0b96,sitemap,https://nxp.myworkdayjobs.com/careers/siteMap.xml#/job/,1.000+,33100,Sonstige,,ja,,https://www.nxp.com,Q1155668,scoreboard-world,aktiv,
+NXP SEMICONDUCTORS N.V,https://nxp.myworkdayjobs.com/careers?jobFamily=98d67abaaa8a100feabfca6a335c0b96,,,1.000+,33100,Sonstige,,nein,,https://www.nxp.com,Q1155668,scoreboard-world,portal_nicht_unterstuetzt,workday
 BIONTECH SE,https://jobs.biontech.com,sitemap,https://jobs.biontech.com/sitemap.xml#/job/,1.000+,6946,Sonstige,,ja,,https://biontech.de,Q30256699,scoreboard-world,aktiv,
 INFINEON TECHNOLOGIES AG,https://www.infineon.com/careers,,,1.000+,58065,Sonstige,,nein,,https://www.infineon.com,,scoreboard-world,offen,robots.txt verbietet Abruf
 DEERE & CO,https://jobs.deere.com/viewalljobs/,,,1.000+,75800,Sonstige,,nein,,https://www.deere.com/,,scoreboard-world,offen,robots.txt verbietet Abruf
@@ -494,7 +494,7 @@ STRYKER CORPORATION,https://careers.stryker.com,sitemap,https://careers.stryker.
 L'OREAL,https://careers.loreal.com,sitemap,https://careers.loreal.com/sitemap.xml#/job/,1.000+,94397,Sonstige,,ja,,https://www.loreal.com,Q156077,scoreboard-world,aktiv,
 "CORTEVA, INC",https://careers.corteva.com/,,,1.000+,22000,Sonstige,,nein,,https://www.corteva.com,Q63197674,scoreboard-world,offen,Karriereseite nicht gefunden
 THERMO FISHER SCIENTIFIC INC.,https://jobs.thermofisher.com,sitemap,https://jobs.thermofisher.com/de/de/sitemap_index.xml#/job/,1.000+,125000,Sonstige,,ja,,https://www.thermofisher.com,Q643674,scoreboard-world,aktiv,
-"AMADEUS IT GROUP, S.A.",https://amadeus.com/en/careers/overview,sitemap,https://amadeus.wd502.myworkdayjobs.com/jobs/siteMap.xml#/job/,1.000+,20643,Sonstige,,ja,,https://amadeus.com/en,,scoreboard-world,aktiv,
+"AMADEUS IT GROUP, S.A.",https://amadeus.com/en/careers/overview,,,1.000+,20643,Sonstige,,nein,,https://amadeus.com/en,,scoreboard-world,portal_nicht_unterstuetzt,workday
 DONGFENG MOTOR GROUP COMPANY LIMITED,,,,1.000+,109330,Sonstige,,nein,,https://www.dfmg.com.cn,Q11104175,scoreboard-world,offen,Karriereseite nicht gefunden
 GREAT WALL MOTOR COMPANY LIMITED,https://zhaopin.gwm.cn/,,,1.000+,84915,Sonstige,,nein,,https://www.gwm-global.com/,Q1117001,scoreboard-world,offen,Karriereseite nicht gefunden
 KLA CORPORATION,https://ask.kla-tencor.com/careers,,,1.000+,15000,Sonstige,,nein,,https://www.kla.com,Q624649,scoreboard-world,portal_nicht_unterstuetzt,workday
@@ -532,7 +532,7 @@ Volvo,https://jobs.volvogroup.com,sitemap,https://jobs.volvogroup.com/sitemap.xm
 Kyocera,https://global.kyocera.com/career/index.html,,,1.000+,79185,Maschinenbau & Industrie,Fushimi-ku,nein,,https://global.kyocera.com/,Q745099,epa-patente,offen,Karriereseite nicht gefunden
 MEDTRONIC,https://www.medtronic.com/en-us/our-company/careers.html,,,,,Sonstige,,nein,,https://www.medtronic.com,Q642189,epa-patente,offen,lehnt Abruf ab (403)
 SK,https://www.skcareers.com/Recruit,,,,,Sonstige,Seoul,nein,,https://www.sk-inc.com/en/,Q494136,epa-patente,offen,Karriereseite nicht gefunden
-NXP Semiconductors,https://nxp.myworkdayjobs.com/careers?jobFamily=98d67abaaa8a100feabfca6a335c0b96,sitemap,https://nxp.myworkdayjobs.com/careers/siteMap.xml#/job/,,,Maschinenbau & Industrie,Eindhoven,ja,,https://www.nxp.co.kr,,epa-patente,aktiv,
+NXP Semiconductors,https://nxp.myworkdayjobs.com/careers?jobFamily=98d67abaaa8a100feabfca6a335c0b96,,,,,Maschinenbau & Industrie,Eindhoven,nein,,https://www.nxp.co.kr,,epa-patente,portal_nicht_unterstuetzt,workday
 SIEMENS ENERGY,https://jobs.siemens-energy.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&,liste,https://jobs.siemens-energy.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&#/jobs/,,,Sonstige,,ja,,https://www.siemens-energy.com,,epa-patente,aktiv,
 CEA,https://www.emploi.cea.fr/accueil.aspx?LCID=1036,,,,,Sonstige,,nein,,https://www.cea.fr/,,epa-patente,offen,Karriereseite nicht gefunden
 ABB,https://careers.abb/global/en,sitemap,https://careers.abb/dach/de/sitemap_index.xml#/job/,1.000+,110000,Maschinenbau & Industrie,Västerås,ja,,https://www.abb.com/global/en,Q52825,epa-patente,aktiv,

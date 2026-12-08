@@ -80,6 +80,19 @@ class Jobportal(VerbotenDurchRobots):
     """Ziel ist ein Jobportal: wird wie ein robots.txt-Verbot behandelt und nie abgerufen."""
 
 
+class RechtlichGesperrt(Jobportal):
+    """Anbieterbedingungen verbieten Robots: nie abrufen; die Einrichtung überspringt es wie ein Jobportal."""
+
+
+# Q708 (08.12.2026): Workday-Site-Terms verbieten Robots zur Datenextraktion auch auf „associated websites“
+RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com")
+
+
+def rechtlich_gesperrt(host):
+    h = (host or "").lower().rstrip(".")
+    return any(h == d or h.endswith("." + d) for d in RECHTLICH_GESPERRT)
+
+
 class RobotsNichtErreichbar(Exception):
     def __init__(self, text, status=None):
         super().__init__(text)
@@ -216,6 +229,8 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
         gesehen.add(url)
         if ist_portal(urlsplit(url).hostname):  # vor robots.txt, vor jedem Abruf und jeder Weiterleitung
             raise Jobportal(url)
+        if rechtlich_gesperrt(urlsplit(url).hostname):
+            raise RechtlichGesperrt(url)
         if pruefe:
             pruefe(url)  # z. B. Nachrüsten: Ziel darf nie intern sein, auch nach Weiterleitung
         if robots_pruefen and not _darf(basis, url, pruefe):

@@ -174,3 +174,14 @@ def test_robots_ausnahme_nur_commoncrawl_index(monkeypatch):
     for verboten in ("https://index.commoncrawl.org/anders", "https://example.com/CC-MAIN-2026-47-index"):
         with pytest.raises(http.VerbotenDurchRobots):
             http.hole(verboten)
+
+
+def test_workday_rechtlich_gesperrt_ohne_abruf(monkeypatch):
+    # Q708: auch robots.txt und Weiterleitungsziele werden nie angefragt; wie ein Jobportal behandelt
+    aufrufe = []
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nAllow: /\n", aufrufe))
+    for url in ("https://nxp.myworkdayjobs.com/careers/siteMap.xml", "https://x.wd3.myworkdaysite.com/recruiting/x"):
+        with pytest.raises(http.RechtlichGesperrt):
+            http.hole(url)
+    assert aufrufe == [] and issubclass(http.RechtlichGesperrt, http.Jobportal)
+    assert not http.rechtlich_gesperrt("myworkdayjobs.com.example") and http.rechtlich_gesperrt("A.MyWorkdayJobs.com.")
