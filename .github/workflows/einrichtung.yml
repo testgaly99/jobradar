@@ -76,7 +76,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - name: Firmen einrichten
         # Endet vor dem Jobabbruch (350 min); der Fortschritt steht nach jeder Firma in den Dateien
-        timeout-minutes: 300
+        timeout-minutes: 330 # Puffer über dem Programmbudget von 285 min; Job-Grenze 350
         run: python -m scraper.einrichtung
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

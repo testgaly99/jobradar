@@ -715,6 +715,8 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
     nur_neue: nur noch nie versuchte (leerer Grund) – jede Nacht; sonst alle offenen (sonntags, von Hand)."""
     from scraper import db
     privat = []
+    if time.monotonic() - start >= max(0, budget_s - 60):
+        return privat  # Budget verbraucht: auch die Wikidata-Ergänzung nicht mehr starten (06.12. 300-min-Abbruch)
 
     def speichern(name, felder):
         # Fehler nur dieser Firma (4xx, z. B. 409 am 03.12.) überspringen; Datenbank- oder Netzausfall bricht weiter ab

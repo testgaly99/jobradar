@@ -186,3 +186,10 @@ def test_einrichtung_faengt_diagnosefehler_je_firma(monkeypatch):
 ])
 def test_quelltext_adressen_board_nur_ats_muster(html, treffer):
     assert bool(e._quelltext_adressen(html)) == treffer
+
+def test_privater_durchgang_startet_nach_verbrauchtem_budget_nicht(monkeypatch):
+    # 06.12.: sonntags lief die Wikidata-Ergänzung aller privaten Firmen nach Minute 284 ohne Zeitprüfung -> 300-min-Abbruch.
+    import time
+    monkeypatch.setattr(db,'db_firmen',lambda *a: pytest.fail('privater Durchgang trotz verbrauchtem Budget'))
+    monkeypatch.setattr(e,'websites_ergaenzen',lambda *a: pytest.fail('Wikidata-Ergänzung trotz verbrauchtem Budget'))
+    assert e._db_firmen(time.monotonic()-1000,1000,False)==[]
