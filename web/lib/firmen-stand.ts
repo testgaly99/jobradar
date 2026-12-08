@@ -2,7 +2,7 @@ export type FirmaStand = {status:string|null;status_grund:string|null;aktiv:bool
 
 const DIAGNOSEN:Record<string,string>={
   nur_javascript:'Seite enthält nur JavaScript',
-  kein_karriere_link:'kein Karriere-Link gefunden',
+  kein_karriere_link:'Seite erreicht, aber kein Bewerbersystem erkannt',
   mehrere_portale:'mehrere Bewerbersysteme, Zuordnung offen',
   andere_endung_ohne_stellen:'andere Domain erreichbar, keine Stellen gefunden',
   nicht_erreichbar:'Website nicht erreichbar',

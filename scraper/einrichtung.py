@@ -93,7 +93,7 @@ def _quelltext_adressen(html):
     # Nur echte Einbettungen oder Job-Konfigurationen, keine ausgeschriebenen Kunden-URLs im Seitentext.
     teile = re.findall(r'<(?:iframe|script)\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', html, re.I)
     for script in re.findall(r'<script\b[^>]*>(.*?)</script\b[^>]*>', html, re.I | re.S):
-        if re.search(r'board|ashby|greenhouse|personio|recruitee|phApp', script, re.I):
+        if re.search(r'boards?\.greenhouse|ashbyhq|personio|recruitee|phApp', script, re.I):
             teile.append(script)
     if 'phApp.ddo' in html:
         teile += re.findall(r'<link\b[^>]*href\s*=\s*["\']([^"\']+)["\']', html, re.I)
@@ -757,10 +757,14 @@ def _diagnose_speichern(firma, oeffentlich=None):
         return
     if oeffentlich is not None and firma['name'] not in oeffentlich:
         return
-    if firma.get('status') == 'aktiv':
-        db.loesche_diagnose(firma['name'])
-    elif firma.get('diagnose'):
-        db.setze_diagnose(firma['name'], firma['diagnose'])
+    try:
+        if firma.get('status') == 'aktiv':
+            db.loesche_diagnose(firma['name'])
+        elif firma.get('diagnose'):
+            db.setze_diagnose(firma['name'], firma['diagnose'])
+    except DatenbankFehler as e:  # wie bei speichern: ein 4xx dieser Firma (z. B. gelöscht) überspringen, Ausfälle weiter abbrechen
+        if not (e.status and 400 <= e.status < 500):
+            raise
 
 
 def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_alle=False):  # 285 min, vor dem 300-min-Limit

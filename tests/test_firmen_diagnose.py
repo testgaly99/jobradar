@@ -63,6 +63,7 @@ def test_diagnose_ohne_website_und_nicht_erreichbar():
 def test_diagnose_db_schreiben_loeschen_und_fehlende_migration(monkeypatch):
     aufrufe = []
     monkeypatch.setattr(db, '_diagnose', None, raising=False)
+    monkeypatch.setattr(db, '_suchspalten', False)  # vor Migration 040: nur dann ist DELETE erlaubt
     monkeypatch.setattr(db, '_req', lambda *a, **k: aufrufe.append((a, k)) or [])
     db.setze_diagnose('Beispiel', 'nur_javascript')
     db.loesche_diagnose('Beispiel')
@@ -150,3 +151,38 @@ def test_privater_statusfehler_darf_diagnose_nicht_loeschen(monkeypatch):
     monkeypatch.setattr(db,'setze_einrichtung',kaputt)
     monkeypatch.setattr(e,'_diagnose_speichern',lambda *a:pytest.fail('Diagnose trotz Fehler geändert'))
     assert e._db_firmen(time.monotonic(),1000,True)==[('Beispiel','Speichern fehlgeschlagen')]
+
+
+def test_loesche_diagnose_loescht_nie_die_zeile_ohne_vorheriges_suchstaende(monkeypatch):
+    # M4: Sperrhosts/Suchstand stehen in derselben Zeile; ohne vorherige Prüfung der Spalte darf nicht gelöscht werden.
+    aufrufe = []
+    monkeypatch.setattr(db, '_diagnose', True)
+    monkeypatch.setattr(db, '_suchspalten', None)
+    monkeypatch.setattr(db, '_req', lambda m, p, **k: aufrufe.append((m, k.get('json'))) or [])
+    db.loesche_diagnose('Beispiel')
+    assert ('DELETE', None) not in aufrufe and aufrufe[-1] == ('PATCH', {'diagnose': None})
+
+
+def test_einrichtung_faengt_diagnosefehler_je_firma(monkeypatch):
+    # M5: ein 4xx beim Diagnose-Schreiben einer Firma bricht die übrigen nicht ab (still, keine Firmennamen im Log).
+    ok = []
+    def setze(name, code):
+        if name == 'Erste':
+            raise DatenbankFehler('POST', 'firmen_diagnose', 409, '23503')
+        ok.append(name)
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'setze_diagnose', setze)
+    for n in ('Erste', 'Zweite'):
+        e._diagnose_speichern({'name': n, 'status': 'offen', 'diagnose': 'nur_javascript'})
+    assert ok == ['Zweite']
+
+
+@pytest.mark.parametrize('html,treffer', [
+    ('<script>var a="https://beispiel.example/x"; dashboard keyboard onboarding</script>', False),
+    ('<script>board = "https://beispiel.example/x"</script>', False),
+    ('<script>var j="https://boards.greenhouse.io/beispiel"</script>', True),
+    ('<script>var j="https://jobs.ashbyhq.com/beispiel"</script>', True),
+    ('<script>var j="https://beispiel.recruitee.com/"</script>', True),
+])
+def test_quelltext_adressen_board_nur_ats_muster(html, treffer):
+    assert bool(e._quelltext_adressen(html)) == treffer
