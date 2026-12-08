@@ -241,6 +241,9 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
 
 
 def _darf(basis: str, url: str, pruefe=None) -> bool:
+    # Q702: Common Crawl sperrt per robots.txt alles, schreibt dort aber, die CDX-API sei davon nicht gemeint. Nur Index-Pfade.
+    if basis == "https://index.commoncrawl.org" and urlsplit(url).path.startswith("/CC-MAIN-"):
+        return True
     if basis not in _robots:
         parser = None
         try:

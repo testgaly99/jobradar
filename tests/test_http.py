@@ -165,3 +165,12 @@ def test_gleiche_domain_nie_parallel(monkeypatch):
 
 def test_verschiedene_domains_parallel(monkeypatch):
     assert _gleichzeitig(monkeypatch, ["https://a.de", "https://b.de"]) == 2
+
+
+def test_robots_ausnahme_nur_commoncrawl_index(monkeypatch):
+    # Q702: Betreiber erlaubt die CDX-API trotz „Disallow: /“; nur dieser Host und nur Index-Pfade
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nDisallow: /\n"))
+    assert http.hole("https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=x").text == "ok"
+    for verboten in ("https://index.commoncrawl.org/anders", "https://example.com/CC-MAIN-2026-47-index"):
+        with pytest.raises(http.VerbotenDurchRobots):
+            http.hole(verboten)
