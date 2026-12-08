@@ -1,9 +1,16 @@
 name: Mandantenliste
 
-# Schritt 1 (Plan 2026-12-08): nur messen, nichts schreiben. Die Liste (storesignalhq/ats-job-boards, CC BY 4.0)
-# wird nur auf dem Runner geladen und nach dem Lauf verworfen; nichts davon kommt ins Repo.
+# Plan 2026-12-08. Nur von Hand (F4/Q662). Modus messen und privat schreiben nichts ins Repo (Berechtigung nur lesen);
+# oeffentlich legt einen PR mit Korrekturzeilen an und übernimmt ihn automatisch (F5/Q663, Muster wie Q411 in einrichtung.yml).
+# Die Liste (storesignalhq/ats-job-boards, CC BY 4.0) wird nur auf dem Runner geladen und nach dem Lauf verworfen.
 on:
   workflow_dispatch:
+    inputs:
+      modus:
+        description: 'messen = nur Zahlen; oeffentlich = Korrekturzeilen als PR (wird automatisch übernommen); privat = private Firmen direkt in die Datenbank'
+        type: choice
+        options: [messen, oeffentlich, privat]
+        default: messen
 
 permissions:
   contents: read
@@ -12,12 +19,17 @@ concurrency:
   group: firmen-dateien
   cancel-in-progress: false
 
+env:
+  LISTEN_PFAD: boards.csv # Pfad am 07.12. per HEAD/boards.csv bestätigt
+
 jobs:
-  messen:
+  lauf:
+    # messen und privat: kein Schreibzugriff aufs Repo; privat schreibt nur in die Datenbank (Ausgabe nur Zahlen).
+    if: inputs.modus != 'oeffentlich'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      LISTEN_PFAD: boards.csv # Pfad am 07.12. per HEAD/boards.csv bestätigt (einmaliger Download für die Messung)
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -34,9 +46,121 @@ jobs:
           curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
             "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
           test "$(wc -c < "$RUNNER_TEMP/boards.csv")" -le 20971520
-      - name: Fehltreffer-Quote messen (nur Zahlen, öffentliche Treffer mit Namen)
+      - name: Abgleich (messen und privat nur Zahlen, nie private Namen)
         shell: bash
-        run: set -o pipefail; python -m scraper.mandanten messen "$RUNNER_TEMP/boards.csv" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; python -m scraper.mandanten "$MODUS" "$RUNNER_TEMP/boards.csv" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          MODUS: ${{ inputs.modus }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+  oeffentlich:
+    if: inputs.modus == 'oeffentlich'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Offenen Vorschlag nicht überschreiben
+        id: sperre
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Beide Läufe ändern dieselbe CSV: nie gleichzeitig zwei offene Vorschläge.
+          for zweig in karriere-suche mandantenliste; do
+            if git ls-remote --exit-code --heads origin "$zweig" > /dev/null; then
+              echo "Vor dem nächsten Lauf den vorhandenen Vorschlag ($zweig) prüfen und den Zweig abschließen."
+              exit 1
+            fi
+          done
+          echo "basis=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Liste auf den Runner laden
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
+            "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
+          test "$(wc -c < "$RUNNER_TEMP/boards.csv")" -le 20971520
+      - name: Öffentliche Treffer als Korrekturzeilen schreiben
+        shell: bash
+        run: set -o pipefail; python -m scraper.mandanten oeffentlich "$RUNNER_TEMP/boards.csv" | tee "$RUNNER_TEMP/mandanten.txt" | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      - name: Ausschließlich Korrekturen vorschlagen
+        id: pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          aenderungen=$(git status --porcelain --untracked-files=all)
+          if [ -z "$aenderungen" ]; then echo 'Keine Treffer; kein Vorschlag.'; exit 0; fi
+          if [ "$aenderungen" != ' M data/firmen_korrekturen.csv' ]; then
+            echo 'Unerwartete Dateiänderung; kein Vorschlag erstellt.'
+            exit 1
+          fi
+          test -f data/firmen_korrekturen.csv
+          test ! -L data/firmen_korrekturen.csv
+          git switch -c mandantenliste
+          git add -- data/firmen_korrekturen.csv
+          test "$(git ls-files -s -- data/firmen_korrekturen.csv | cut -d' ' -f1)" = '100644'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Karriereadressen aus der ATS-Mandantenliste vorschlagen'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/mandantenliste
+          # Nur öffentliche Firmen stehen im Lauf-Bericht (Namen und Board sind öffentlich); private Firmen laufen in diesem Modus nicht.
+          {
+            echo 'Korrekturzeilen aus dem Abgleich mit der ATS-Mandantenliste (storesignalhq/ats-job-boards, CC BY 4.0). Besteht der Vorschlag die Offline-Tests und die Übernahmeprüfung, wird er automatisch übernommen (Q663); sonst nennt ein Kommentar den Grund.'
+            echo
+            echo '```'
+            head -c 20000 "$RUNNER_TEMP/mandanten.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/mandanten-pr.md"
+          gh pr create --base main --head mandantenliste --title 'Karriereadressen aus der Mandantenliste' --body-file "$RUNNER_TEMP/mandanten-pr.md"
+          echo 'erstellt=true' >> "$GITHUB_OUTPUT"
+      - name: Geprüfte Korrekturen automatisch übernehmen
+        # F5/Q663, Muster wie Q411: nur wenn die Offline-Tests grün sind und nur gültige, angehängte Korrekturzeilen geändert wurden.
+        if: steps.pr.outputs.erstellt == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASIS: ${{ steps.sperre.outputs.basis }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          zweig=mandantenliste
+          # Tatsächlicher Kopf auf GitHub, nicht der lokale Stand.
+          kopf=$(gh pr view "$zweig" --json headRefOid --jq .headRefOid)
+          vertrauen="$RUNNER_TEMP/mandanten-pruefung"
+          git worktree add --detach "$vertrauen" "$BASIS"
+          # Nur die geprüfte Datendatei, niemals Code vom Vorschlagszweig.
+          git show "$kopf:data/firmen_korrekturen.csv" > "$vertrauen/data/firmen_korrekturen.csv"
+          if ! (cd "$vertrauen" && python -B -m pruefe_offline) > "$RUNNER_TEMP/tests.log" 2>&1; then
+            tail -30 "$RUNNER_TEMP/tests.log"
+            gh pr comment "$zweig" --body 'Nicht automatisch übernommen: Offline-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
+            exit 0
+          fi
+          if ! grund=$(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf"); then
+            gh pr comment "$zweig" --body "$grund Bitte mit Claude prüfen."
+            exit 0
+          fi
+          # Genau den geprüften Stand übernehmen; kam inzwischen etwas auf den Zweig, scheitert der Merge (Q543).
+          if gh pr merge "$zweig" --merge --match-head-commit "$kopf" --subject 'Karriereadressen aus der Mandantenliste automatisch übernommen (Q663)'; then
+            # Zweig löschen, sonst blockiert die Startsperre den nächsten Lauf.
+            gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$zweig" || echo 'Zweig konnte nicht gelöscht werden; bitte von Hand löschen.'
+          else
+            gh pr comment "$zweig" --body 'Automatische Übernahme fehlgeschlagen; bitte von Hand übernehmen.'
+          fi

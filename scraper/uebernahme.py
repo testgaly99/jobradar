@@ -13,7 +13,9 @@ from urllib.parse import urlsplit
 
 from scraper.http import _adresse, ist_portal
 
-ERLAUBT = {'data/companies.csv', 'data/einrichtung_stand.json', 'data/karriereseite_nicht_gefunden.md'}
+KORREKTUREN = 'data/firmen_korrekturen.csv'  # nur vom Mandantenlisten-Lauf (Q663): angehängte, geprüfte Zeilen
+ERLAUBT = {'data/companies.csv', 'data/einrichtung_stand.json', 'data/karriereseite_nicht_gefunden.md', KORREKTUREN}
+KORREKTUR_FELDER = {'careers_url', 'ats_typ', 'ats_id', 'website'}
 
 
 def _oeffentliche_adresse(url):
@@ -44,9 +46,36 @@ def _ats_erlaubt(firma):
     return typ in {'sitemap', 'liste', 'phenom'} and _oeffentliche_adresse(kennung)
 
 
-def gruende(geaendert, alt, neu):
-    """Liste der Gründe gegen eine automatische Übernahme; leer = übernehmen."""
+def korrektur_gruende(alt, neu, namen):
+    """Gründe gegen geänderte Korrekturzeilen (alt/neu = Dateitext): nur angehängte, gültige Zeilen bekannter Firmen."""
     g = []
+    zeilen = lambda text: list(csv.reader(io.StringIO((text or '').lstrip(chr(0xfeff)))))
+    a, n = zeilen(alt), zeilen(neu)
+    ab = max(len(a), 1)  # fehlte die Datei, zählt die Kopfzeile nicht als angehängt
+    if n[:len(a)] != a or len(n) <= ab or n[0] != ['name', 'feld', 'wert', 'quelle']:
+        return ['Korrekturen: vorhandene Zeilen verändert oder nichts angehängt']
+    ats = {}
+    for z in n[ab:]:
+        if len(z) != 4 or not all(z) or z[0] not in namen or z[1] not in KORREKTUR_FELDER:
+            return ['Korrekturen: ungültige Zeile']
+        name, feld, wert, _ = z
+        if feld in ('careers_url', 'website') and not _oeffentliche_adresse(wert):
+            g.append('Korrekturen: ungültige oder nicht öffentliche Adresse')
+        if feld in ('ats_typ', 'ats_id'):
+            ats.setdefault(name, {})[feld] = wert
+    for k in ats.values():
+        if set(k) != {'ats_typ', 'ats_id'} or k['ats_typ'] not in {'ashby', 'greenhouse', 'personio', 'recruitee'} or not _ats_erlaubt(k):
+            g.append('Korrekturen: ungültige ATS-Angabe')
+    return g
+
+
+def gruende(geaendert, alt, neu, korrekturen=None):
+    """Liste der Gründe gegen eine automatische Übernahme; leer = übernehmen.
+
+    korrekturen = (alter Text, neuer Text) von data/firmen_korrekturen.csv, nötig sobald sie geändert wurde."""
+    g = []
+    if KORREKTUREN in geaendert:
+        g += korrektur_gruende(*korrekturen, {f.get('name', '').strip() for f in neu}) if korrekturen else ['Korrekturen nicht lesbar']
     fremd = sorted(set(geaendert) - ERLAUBT)
     if fremd:
         g.append('Andere Dateien geändert: ' + ', '.join(fremd))
@@ -78,9 +107,16 @@ def main(basis='origin/main', kandidat='.', kopf='HEAD'):
         if not baum.startswith('100644 blob ') or baum.partition('\t')[2] != pfad:
             print('Nicht automatisch übernommen: Datendatei fehlt oder ist keine normale Datei')
             return 1
+    korrekturen = None
+    if KORREKTUREN in geaendert:
+        try:
+            alt_k = _git('show', f'{basis}:{KORREKTUREN}', kandidat=kandidat)
+        except subprocess.CalledProcessError:
+            alt_k = ''
+        korrekturen = (alt_k, _git('show', f'{kopf}:{KORREKTUREN}', kandidat=kandidat))
     alt = list(csv.DictReader(io.StringIO(_git('show', f'{basis}:data/companies.csv', kandidat=kandidat))))
     neu = list(csv.DictReader(io.StringIO(_git('show', f'{kopf}:data/companies.csv', kandidat=kandidat).lstrip('\ufeff'))))
-    g = gruende(geaendert, alt, neu)
+    g = gruende(geaendert, alt, neu, korrekturen)
     for grund in g:
         print('Nicht automatisch übernommen:', grund)
     return 1 if g else 0
