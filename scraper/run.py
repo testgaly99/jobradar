@@ -211,6 +211,7 @@ def _ki(heute):
     """Groq-Auswertung und Nachfuellen nur mit Migration 009 und Schluessel; 'nein' wird immer ausgeblendet.
     Kein Schritt darf den Lauf kippen."""
     erg = {}
+    ki.VERBRAUCH.clear()
     try:
         if not db.ki_spalten_da():
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
@@ -240,6 +241,8 @@ def _ki(heute):
                 print(f"Hinweis: KI {name} fehlgeschlagen: {kurzfehler(e)}")
     except Exception as e:
         print(f"Hinweis: KI-Schritt fehlgeschlagen: {kurzfehler(e)}")
+    if ki.VERBRAUCH:
+        erg["tokens"] = {m: dict(v) for m, v in ki.VERBRAUCH.items()}
     return erg
 
 

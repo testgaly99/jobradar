@@ -23,6 +23,10 @@ VERSUCHE = 5
 PROMPTS = {m: (Path(__file__).parent / datei).read_text(encoding="utf-8")
            for m, datei in ((GROSS, "ki_prompt.md"), (QWEN, "ki_prompt_qwen.md"))}
 # Teil C (Firma/Titel aus eingefuegter Anzeige): eigener kurzer Prompt, bisher nur fuer das grosse Modell geprueft
+# P89/Q695: dasselbe gpt-oss-120b bei Cloudflare Workers AI (10.000 Neurons/Tag gratis), nur öffentliche Anzeigentexte;
+# gleiches Modell, also gleiche Anleitung. Genutzt erst, wenn Groq erschöpft/weg ist und beide Secrets gesetzt sind.
+CLOUDFLARE = "@cf/openai/gpt-oss-120b"
+PROMPTS[CLOUDFLARE] = PROMPTS[GROSS]
 PROMPTS_FIRMA = {GROSS: (Path(__file__).parent / "ki_prompt_firma.md").read_text(encoding="utf-8")}
 # Titel-Vorprüfung (Plan 2026-12-03, P41): Studium ja/nein/unklar nur aus dem Titel, viele Titel je Anfrage
 PROMPT_TITEL = (Path(__file__).parent / "ki_prompt_titel.md").read_text(encoding="utf-8")
@@ -167,6 +171,23 @@ def pruefe(roh: dict) -> dict:
     return streiche({**erg, **_neue_felder(roh)})
 
 
+# P89 Schritt 0: Token je Modell in diesem Lauf (Groq `usage`); run._ki leert es zu Beginn und meldet es im Bericht
+VERBRAUCH = {}
+
+
+def _zaehle(modell, usage, kopf):
+    zahl = lambda d, k: d.get(k) if isinstance(d, dict) and isinstance(d.get(k), int) else 0  # Antwort ist fremd
+    u = usage if isinstance(usage, dict) else {}
+    v = VERBRAUCH.setdefault(modell, {"anfragen": 0, "eingabe": 0, "zwischengespeichert": 0, "ausgabe": 0, "denken": 0})
+    v["anfragen"] += 1
+    v["eingabe"] += zahl(u, "prompt_tokens")
+    v["zwischengespeichert"] += zahl(u.get("prompt_tokens_details"), "cached_tokens")
+    v["ausgabe"] += zahl(u, "completion_tokens")
+    v["denken"] += zahl(u.get("completion_tokens_details"), "reasoning_tokens")
+    if kopf.get("x-ratelimit-limit-requests"):  # Tagesgrenze an Anfragen (zeigt z. B. eine Kürzung der Gratis-Stufe)
+        v["anfragen_je_tag"] = str(kopf.get("x-ratelimit-limit-requests"))[:12]
+
+
 def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS, info=None):
     """Schickt den Text (oder eine fertige Nachrichtenliste ohne System-Prompt) an Groq
     und gibt (rohe Antwort, Modellname laut Groq) zurueck. `info` (dict) bekommt den Abbruchgrund als "finish"."""
@@ -177,13 +198,20 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
     body = {"model": modell, "messages": [{"role": "system", "content": prompts[modell]}, *nachrichten],
             "response_format": {"type": "json_object"}, "temperature": 0,
             "max_completion_tokens": MAX_AUSGABE.get(modell, 1500)}
-    if modell.startswith("openai/gpt-oss"):
+    if "openai/gpt-oss" in modell:  # auch @cf/openai/gpt-oss-120b
         body["reasoning_effort"] = "low"  # qwen denkt ohne die Angabe nicht mit; mit ihr sprengt das Denken die Ausgabegrenze
-    kopf = {"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}
+    url, schluessel = URL, os.environ["GROQ_API_KEY"]
+    if modell == CLOUDFLARE:
+        konto = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+        if not re.fullmatch(r"[0-9a-fA-F]{1,64}", konto):  # landet in der Adresse
+            raise ValueError("CLOUDFLARE_ACCOUNT_ID ist keine Konto-ID")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{konto}/ai/v1/chat/completions"
+        schluessel = os.environ["CLOUDFLARE_API_TOKEN"]
+    kopf = {"Authorization": f"Bearer {schluessel}"}
     pausen = [5, 15, 30]  # Wartezeiten bei Verbindungsabbruch/Timeout/5xx, danach GroqWeg
     for versuch in range(1, VERSUCHE + 1):
         try:
-            r = post(URL, headers=kopf, json=body, timeout=60)
+            r = post(url, headers=kopf, json=body, timeout=60)
             if r.status_code >= 500:
                 raise requests.ConnectionError(f"HTTP {r.status_code}")
         except requests.RequestException as e:
@@ -192,7 +220,8 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
             schlaf(pausen.pop(0))
             continue
         if r.status_code == 429:
-            if re.search(r"per day|\b[TR]PD\b", r.text, re.I):  # nur das Tageslimit beendet die Auswertung; Minutenlimits sind voruebergehend
+            # nur das Tageslimit beendet die Auswertung; Minutenlimits sind voruebergehend (Cloudflare: Code 3036)
+            if re.search(r"per day|\b[TR]PD\b|daily free allocation", r.text, re.I):
                 grenze = re.search(r"\b([TR]PD)\b", r.text)
                 raise Erschoepft(modell, grenze and grenze.group(1))
             try:
@@ -218,6 +247,7 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
                 return fehler["failed_generation"], modell
             raise GroqWeg(f"HTTP {r.status_code} {fehler.get('code', '')}".strip(), r.status_code, fehler.get("code"))
         j = r.json()
+        _zaehle(modell, j.get("usage"), r.headers)
         if info is not None:
             info["finish"] = j["choices"][0].get("finish_reason")
         return j["choices"][0]["message"]["content"] or "", j.get("model", modell)
@@ -394,29 +424,37 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt
     start, zeilen = uhr(), db.ki_kandidaten()
     hashes, schlange = {z["id"]: z["text_hash"] for z in zeilen}, warteschlange(zeilen, heute, gemerkt)
     erg, fertig, nach_id = {"ausgewertet": 0, "fehler": 0}, set(), {z["id"]: z for z in zeilen}
+    # P89/Q695: erst Groq, dann dasselbe Modell bei Cloudflare (nur mit beiden Secrets)
+    modelle = [GROSS] + ([CLOUDFLARE] if os.environ.get("CLOUDFLARE_ACCOUNT_ID") and os.environ.get("CLOUDFLARE_API_TOKEN") else [])
     for job_id, _ in schlange:
         if uhr() - start > frist_s:
             print("Hinweis: KI-Frist abgelaufen, Rest folgt beim nächsten Lauf.")
             break
-        try:
-            text, abschnitte = db.lade_anzeige(job_id)
-            if not text:
-                continue
+        while modelle:  # dieselbe Stelle beim nächsten Anbieter, wenn einer erschöpft oder weg ist
             try:
-                ergebnis = frage(kuerze_fuer_ki(abschnitte, text), GROSS)
-            except Ungueltig:
-                db.speichere_ki(job_id, None, "fehler", hashes[job_id], KI_VERSION)
-                erg["fehler"] += 1
+                text, abschnitte = db.lade_anzeige(job_id)
+                if not text:
+                    break
+                try:
+                    ergebnis = frage(kuerze_fuer_ki(abschnitte, text), modelle[0])
+                except Ungueltig:
+                    db.speichere_ki(job_id, None, "fehler", hashes[job_id], KI_VERSION)
+                    erg["fehler"] += 1
+                    fertig.add(job_id)
+                    break
+                db.speichere_ki(job_id, ergebnis, modelle[0], hashes[job_id], KI_VERSION)
+                erg["ausgewertet"] += 1
                 fertig.add(job_id)
-                continue
-            db.speichere_ki(job_id, ergebnis, GROSS, hashes[job_id], KI_VERSION)
-            erg["ausgewertet"] += 1
-            fertig.add(job_id)
-        except (Erschoepft, GroqWeg) as e:
-            print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+                break
+            except (Erschoepft, GroqWeg) as e:
+                modelle.pop(0)
+                print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf." if not modelle
+                      else f"Hinweis: KI-Anbieter gewechselt ({kurzfehler(e)}), weiter mit {modelle[0]}.")
+            except Exception as e:  # nur diese Stelle auslassen; sie bleibt in der Warteschlange
+                print(f"Hinweis: KI-Auswertung fehlgeschlagen: {kurzfehler(e)}")
+                break
+        if not modelle:
             break
-        except Exception as e:  # nur diese Stelle auslassen; sie bleibt in der Warteschlange
-            print(f"Hinweis: KI-Auswertung fehlgeschlagen: {kurzfehler(e)}")
     erg["wartend"] = len(schlange) - erg["ausgewertet"] - erg["fehler"]
     # Region-Anteil nur der Gruppen 1+2 (Gruppe 3 ist Nachholen, keine neue Stelle)
     erg["wartend_region"] = sum(1 for i, g in schlange if g < 3 and i not in fertig and _region(nach_id[i]))
