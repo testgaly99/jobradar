@@ -9,6 +9,11 @@ on:
     - cron: "0 21 * * 1-6"   # 22:00 Winter- bzw. 23:00 Sommerzeit, vor dem Täglichen Lauf
     - cron: "0 21 * * 0"     # sonntags zusätzlich die privaten Firmen der Nutzer (Datenbank)
   workflow_dispatch:
+    inputs:
+      nur_privat:
+        description: 'Nur alle offenen privaten Firmen (Datenbank) mit vollem Zeitbudget; öffentliche Liste bleibt für die Nacht (Q680)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,6 +87,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 21 * * 0' }}
+          EINRICHTUNG_NUR_PRIVAT: ${{ inputs.nur_privat == true }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
       - name: Vorschlag aktualisieren
         if: always() && steps.zweig.outcome == 'success'
