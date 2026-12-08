@@ -87,3 +87,10 @@ test("Helsing-Link liefert Job-Nummer ohne Board-Kennung", () => {
   const a = analysiereLink("https://helsing.ai/de/jobs/4782354101?gh_jid=4782354101");
   assert.deepEqual(a.ats, { typ: "greenhouse", id: null, jobId: "4782354101" });
 });
+
+test("Firmenseite mit eingebettetem Ashby-Board: UUID-Parameter ohne Board-Kennung", () => {
+  const uuid = "5812813e-b69c-4686-9bb7-4bd9418ba6e6";
+  assert.deepEqual(analysiereLink(`https://www.tacto.ai/de/job?job=${uuid}`).ats, { typ: "ashby", id: null, jobId: uuid });
+  assert.deepEqual(analysiereLink(`https://beispiel.de/karriere?ashby_jid=${uuid.toUpperCase()}`).ats, { typ: "ashby", id: null, jobId: uuid.toUpperCase() });
+  assert.equal(analysiereLink("https://beispiel.de/karriere?job=12345").ats, undefined);
+});
