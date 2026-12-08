@@ -7,19 +7,19 @@
     "kategorie": "Innovation"
   },
   "ausgabe": {
-    "id": "epa-patente-2026-11-24",
+    "id": "epa-patente-2026-12-06",
     "jahr": 2026,
-    "veroeffentlicht_am": "2026-11-24",
-    "geprueft_am": "2026-11-24",
+    "veroeffentlicht_am": "2026-12-06",
+    "geprueft_am": "2026-12-06",
     "quelle_url": "https://link.epo.org/web/about-us/statistics/top-100-applicants-epo-technology-dashboard-2025.xlsx",
     "lizenz": "Ränge nicht freigegeben; Prüfung ausstehend",
-    "gueltig_bis": "2027-11-24",
+    "gueltig_bis": "2027-12-06",
     "freigegeben": true,
     "sichtbarkeit": "admin"
   },
   "firmen": [
     {
-      "unternehmen": "SAMSUNG",
+      "unternehmen": "Samsung Electronics",
       "rang": null
     },
     {
@@ -59,7 +59,7 @@
       "rang": null
     },
     {
-      "unternehmen": "ALPHABET",
+      "unternehmen": "Alphabet Inc.",
       "rang": null
     },
     {
@@ -215,7 +215,7 @@
       "rang": null
     },
     {
-      "unternehmen": "TENCENT",
+      "unternehmen": "Tencent",
       "rang": null
     },
     {
@@ -227,7 +227,7 @@
       "rang": null
     },
     {
-      "unternehmen": "BOEING",
+      "unternehmen": "BOEING COMPANY (THE)",
       "rang": null
     },
     {
@@ -247,7 +247,7 @@
       "rang": null
     },
     {
-      "unternehmen": "LENOVO",
+      "unternehmen": "LENOVO GROUP LIMITED",
       "rang": null
     },
     {
@@ -411,7 +411,7 @@
       "rang": null
     },
     {
-      "unternehmen": "BAYER",
+      "unternehmen": "Bayer AG",
       "rang": null
     },
     {

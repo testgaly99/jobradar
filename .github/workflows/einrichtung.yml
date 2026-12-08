@@ -9,6 +9,11 @@ on:
     - cron: "0 21 * * 1-6"   # 22:00 Winter- bzw. 23:00 Sommerzeit, vor dem Täglichen Lauf
     - cron: "0 21 * * 0"     # sonntags zusätzlich die privaten Firmen der Nutzer (Datenbank)
   workflow_dispatch:
+    inputs:
+      nur_privat:
+        description: 'Nur alle offenen privaten Firmen (Datenbank) mit vollem Zeitbudget; öffentliche Liste bleibt für die Nacht (Q680)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -70,18 +75,19 @@ jobs:
             git switch -c "$zweig"
           fi
           echo "name=$zweig" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
       - name: Firmen einrichten
         # Endet vor dem Jobabbruch (350 min); der Fortschritt steht nach jeder Firma in den Dateien
-        timeout-minutes: 300
+        timeout-minutes: 330 # Puffer über dem Programmbudget von 285 min; Job-Grenze 350
         run: python -m scraper.einrichtung
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 21 * * 0' }}
+          EINRICHTUNG_NUR_PRIVAT: ${{ inputs.nur_privat == true }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
       - name: Vorschlag aktualisieren
         if: always() && steps.zweig.outcome == 'success'

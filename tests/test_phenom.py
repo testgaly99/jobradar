@@ -243,12 +243,61 @@ def test_schutzmeldung_nennt_treffer_und_beispielkennungen(portal):
         phenom.hole_stellen(BASIS, bekannte=frozenset(f"de-de-job-ANDERS{i}-Titel" for i in range(6)))
 
 
-@pytest.mark.parametrize("nummern, grenze, erwartet", [
-    ([0, 1, 1, 2, 2], 2, "wiederholt (Vorseite): 2"),  # instabile Sortierung beim Blättern
-    ([0, 0, 1], 100, "wiederholt (gleiche Seite): 1"),  # Mehrfachorte als eigene Treffer
+@pytest.mark.parametrize("nummern, grenze, erwartet, luecke", [
+    ([0, 1, 1, 2, 2], 2, "wiederholt (Vorseite): 2", True),  # instabile Sortierung beim Blättern
+    ([0, 0, 1], 100, "wiederholt (gleiche Seite): 1", False),  # Mehrfachorte: nichts fehlt (Regel A, Q709)
 ])
-def test_wiederholte_jobid_steht_im_hinweis(portal, capsys, nummern, grenze, erwartet):
+def test_wiederholte_jobid_steht_im_hinweis(portal, capsys, nummern, grenze, erwartet, luecke):
     """Probe 47643861108: PwC 365 von 370, Thales 105 von 106; die Art der Wiederholung zeigt die Ursache (P73 (3))."""
     portal([job(i) for i in nummern], grenze=grenze)
-    assert {"uebersprungen": "unvollstaendig"} in phenom.hole_stellen(BASIS)
+    assert ({"uebersprungen": "unvollstaendig"} in phenom.hole_stellen(BASIS)) is luecke
     assert erwartet in capsys.readouterr().out
+
+
+class Verrutscht(Portal):
+    """P73 (3) Ursache B: die zweite Seite beginnt eine Stelle zu früh (Wiederholung aus der Vorseite, eine fehlt).
+    dauerhaft=False: nur im ersten Durchgang (wie PwC/Thales in Probe 48109833078)."""
+
+    def __init__(self, jobs, dauerhaft=False, **kw):
+        super().__init__(jobs, **kw)
+        self.durchgang, self.dauerhaft = 0, dauerhaft
+
+    def sende(self, url, daten, pruefe=None):
+        a = super().sende(url, daten, pruefe)
+        if daten["selected_fields"]:
+            self.durchgang += daten["from"] == 0
+            von = daten["from"]
+            if von == self.grenze and (self.durchgang == 1 or self.dauerhaft):
+                a._daten["refineSearch"]["data"]["jobs"] = self.jobs[von - 1:von - 1 + self.grenze]
+        return a
+
+
+@pytest.fixture
+def verrutscht(monkeypatch):
+    def bauen(*args, **kw):
+        p = Verrutscht(*args, **kw)
+        monkeypatch.setattr(http, "sende", p.sende)
+        monkeypatch.setattr(http, "hole", p.hole)
+        return p
+    return bauen
+
+
+def test_zweiter_durchgang_schliesst_luecke(verrutscht, capsys):
+    p = verrutscht([job(i) for i in range(30)], grenze=10)
+    stellen = phenom.hole_stellen(BASIS)
+    assert {"uebersprungen": "unvollstaendig"} not in stellen and len([s for s in stellen if "titel" in s]) == 30
+    starts = [k["size"] for k in gefiltert(p) if k["from"] == 0]
+    assert starts == [phenom.SEITE, phenom.ZWEITE_SEITE]  # genau ein Zusatzdurchgang, andere Seitengröße
+    assert "zweiter Durchgang neu: 1" in capsys.readouterr().out
+
+
+def test_dauerhaft_verrutscht_bleibt_unvollstaendig_hoechstens_ein_zusatzdurchgang(verrutscht):
+    p = verrutscht([job(i) for i in range(30)], grenze=10, dauerhaft=True)
+    assert {"uebersprungen": "unvollstaendig"} in phenom.hole_stellen(BASIS)
+    assert sum(k["from"] == 0 for k in gefiltert(p)) == 2
+
+
+def test_mehrfachorte_gleiche_seite_vollstaendig_ohne_zweiten_durchgang(portal):
+    p = portal([job(i) for i in [0, 0, 1]])
+    assert {"uebersprungen": "unvollstaendig"} not in phenom.hole_stellen(BASIS)
+    assert sum(k["from"] == 0 for k in gefiltert(p)) == 1

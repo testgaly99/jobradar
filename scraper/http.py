@@ -6,6 +6,7 @@ import ipaddress
 import json
 import socket
 import ssl
+import threading
 import time
 import urllib.robotparser
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -21,6 +22,7 @@ _REDIRECTS = {301, 302, 303, 307, 308}
 
 _robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
 _zuletzt: dict[str, float] = {}
+_sperren: dict[str, threading.Lock] = {}  # setdefault ist unter dem GIL atomar
 _zielpruefungen = ContextVar('jobradar_zielpruefungen', default=())
 _ipbindung = ContextVar('jobradar_ipbindung', default=False)
 
@@ -76,6 +78,19 @@ class VerbotenDurchRobots(Exception):
 
 class Jobportal(VerbotenDurchRobots):
     """Ziel ist ein Jobportal: wird wie ein robots.txt-Verbot behandelt und nie abgerufen."""
+
+
+class RechtlichGesperrt(Jobportal):
+    """Anbieterbedingungen verbieten Robots: nie abrufen; die Einrichtung überspringt es wie ein Jobportal."""
+
+
+# Q708 (08.12.2026): Workday-Site-Terms verbieten Robots zur Datenextraktion auch auf „associated websites“
+RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com")
+
+
+def rechtlich_gesperrt(host):
+    h = (host or "").lower().rstrip(".")
+    return any(h == d or h.endswith("." + d) for d in RECHTLICH_GESPERRT)
 
 
 class RobotsNichtErreichbar(Exception):
@@ -188,19 +203,21 @@ def _gepinnt(methode, url, koerper=None):
 def _get(basis: str, url: str, daten=None) -> requests.Response:
     # Ein Protokoll-/Port- oder Unteradressen-Wechsel (www./jobs./karriere.) gibt derselben Firma kein zweites Kontingent.
     domain = registrierbare_domain(urlsplit(basis).hostname)
-    warte = _zuletzt.get(domain, float("-inf")) + PAUSE - time.monotonic()
-    if warte > 0:
-        time.sleep(warte)
-    try:
-        if daten is not None:  # POST (nur sende): gleiche Pause je Domain, keine Weiterleitung
+    # Firmen laufen parallel (run.PARALLEL): Warten + Anfrage je Domain unter einer Sperre, nie zwei gleichzeitig.
+    with _sperren.setdefault(domain, threading.Lock()):
+        warte = _zuletzt.get(domain, float("-inf")) + PAUSE - time.monotonic()
+        if warte > 0:
+            time.sleep(warte)
+        try:
+            if daten is not None:  # POST (nur sende): gleiche Pause je Domain, keine Weiterleitung
+                if _ipbindung.get():
+                    return _post_gepinnt(url, daten)
+                return requests.post(url, json=daten, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
             if _ipbindung.get():
-                return _post_gepinnt(url, daten)
-            return requests.post(url, json=daten, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
-        if _ipbindung.get():
-            return _get_gepinnt(url)
-        return requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
-    finally:
-        _zuletzt[domain] = time.monotonic()
+                return _get_gepinnt(url)
+            return requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
+        finally:
+            _zuletzt[domain] = time.monotonic()
 
 
 def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
@@ -212,6 +229,8 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
         gesehen.add(url)
         if ist_portal(urlsplit(url).hostname):  # vor robots.txt, vor jedem Abruf und jeder Weiterleitung
             raise Jobportal(url)
+        if rechtlich_gesperrt(urlsplit(url).hostname):
+            raise RechtlichGesperrt(url)
         if pruefe:
             pruefe(url)  # z. B. Nachrüsten: Ziel darf nie intern sein, auch nach Weiterleitung
         if robots_pruefen and not _darf(basis, url, pruefe):
@@ -237,6 +256,9 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
 
 
 def _darf(basis: str, url: str, pruefe=None) -> bool:
+    # Q702: Common Crawl sperrt per robots.txt alles, schreibt dort aber, die CDX-API sei davon nicht gemeint. Nur Index-Pfade.
+    if basis == "https://index.commoncrawl.org" and urlsplit(url).path.startswith("/CC-MAIN-"):
+        return True
     if basis not in _robots:
         parser = None
         try:

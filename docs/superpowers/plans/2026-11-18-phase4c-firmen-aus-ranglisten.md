@@ -26,7 +26,7 @@ Abweichungen mit Begründung: Geschützter Offline-Prüfeinstieg statt ungeschü
 - **Workday und SuccessFactors (Q76):** nur über die Sitemap, die die Firmen-Karriereseite in ihrer robots.txt anbietet, und die einzelnen Stellenseiten (JSON-LD `JobPosting`), also über den vorhandenen Adapter `sitemap`; **nie** die interne Workday-Schnittstelle (`/wday/cxs/…`). Hosts `career*.successfactors.*` verbieten Programme per robots.txt → `portal_nicht_unterstuetzt`.
 - Rohseiten nie speichern; gespeichert werden nur Firmenname, Rang, Listenname, Jahr, Quell-Link (CLAUDE.md 4.8). Ausgaben leben höchstens 13 Monate (`pruefe_ausgabe` erzwingt das).
 - Firmenschlüssel bleibt `companies.name`; neue Spalte `wikidata_id`. Nie automatisch zusammenlegen, wenn zwei Kandidaten gleiche Wikidata-ID/Domain, aber verschiedene Portale haben → Bericht.
-- Stammdaten gehören der Datei, Admin-Felder (`whitelist`, Wunscharbeitgeber, Hand-Listen) nur der Datenbank; `sync_companies` schreibt nie Admin-Felder. `data/firmen_korrekturen.csv` hat Vorrang vor allen automatischen Werten.
+- Stammdaten gehören der Datei, Admin-Felder (`whitelist`, Wunscharbeitgeber, Admin-Listen) nur der Datenbank; `sync_companies` schreibt nie Admin-Felder. `data/firmen_korrekturen.csv` hat Vorrang vor allen automatischen Werten.
 - Status-Werte (exakt): `aktiv`, `kein_portal`, `portal_nicht_unterstuetzt`, `keine_stellen_de`, `offen` (noch nicht eingerichtet).
 - Kein Playwright, keine KI in diesem Paket. Keine neue Abhängigkeit.
 - Migration nur als Datei: `supabase/migrations/014_firmen_quellen.sql`.

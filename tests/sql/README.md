@@ -1,3 +1,13 @@
+# Migration 039 – Erlaubte Adressen (06.12.2026): lokal ausgeführt
+
+`tests/sql/erlaubte_adressen.sql` (Kennung `adressen`, alles in `begin; … rollback;`) prüft: Besitzer-Einfügen, Formprüfung der Adresse (Großschreibung scheitert mit `check_violation`), genau eine Zeile in `registrierung` (startet geschlossen); den Hook `hook_vor_neuem_konto` als `supabase_auth_admin` (Google + gelistet, auch mit Leerzeichen/Großschreibung = `{}`; Google + ungelistet, E-Mail-Anbieter, fehlende E-Mail, fehlender Anbieter = 403 „Diese Adresse ist nicht freigeschaltet.“; bei `offen = true` wird alles durchgelassen); sowie, dass `anon` und `authenticated` weder Tabellen lesen noch den Hook aufrufen dürfen (`insufficient_privilege`), `registrierung_offen()` aber für beide `true` liefert.
+
+Minimal-Gerüst statt Migrationen 001–038: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55443`, Datenbank `jobradar_ranking_test` mit Testkennung, Rollen `anon`, `authenticated` (nologin), `service_role` (`bypassrls`), `supabase_auth_admin` (nologin, ohne `bypassrls`) und `alter default privileges in schema public grant all on tables to anon, authenticated, service_role` (Supabase-Vorgabe). 039 zweimal angewendet, dann Probe grün. Lokaler Hilfseinstieg `.pruefung/adressen_pg_review.py`, Protokoll `.pruefung/adressen-pg-review.log` (nicht im Repository); Server danach gestoppt.
+
+Gegenprobe: `drop policy hook_liest on public.erlaubte_adressen` (RLS für `supabase_auth_admin` entfernt) → Probe scheitert wie erwartet mit „google+gelistet abgelehnt“.
+
+Nicht geprüft: echte Supabase-Rolle `supabase_auth_admin` (RLS-Verhalten), echter Hook-Aufruf (Live-Probe P1–P5).
+
 # Google-Grundlage 038 – lokal geprüft 2026-12-05
 
 `tests/sql/google.sql` verlangt eine neue künstliche Datenbank `jobradar_ranking_test`, persistente Kennung `nur-kuenstliche-daten` und Sitzungskennung `google`. Nach dem unten beschriebenen Sicherheitsgrundgerüst alle vorhandenen Migrationen bis 037, anschließend 038 zweimal ausführen. Die Google-Probe prüft Gast-/Browser-/Servicegrenzen, zwei künstliche Admin-Konten und ein normales Konto, direkte Token-Unlesbarkeit, eigenen bereinigten Status, Besitzer-Fremdschlüssel auch beim Service, Kandidatenarrays, Eingabegrenzen und Löschkaskaden. Mail-Löschung erhält den Änderungsverlauf; Bewerbungslöschung räumt verbliebene Kandidaten auf. Alle Probeänderungen werden zurückgerollt.
@@ -15,6 +25,13 @@ Tatsächlich ausgeführt mit vorhandenen PostgreSQL-16.2-Binärdateien, neuer In
 # Migration 036 – Pendelzeit-Grundlagen (04.12.2026): lokal ausgeführt
 
 `tests/sql/pendelzeit.sql` prüft Startdaten-/Zeit-Eigentümerrechte, private Firmen über `firma_sichtbar`, Gastschutz, Admin-Schreiben, Service-Schreiben, verbotene Browser-Schreibrechte auf berechnete Zeiten, Wertebereiche inklusive NaN/Infinity sowie Firmenumbenennung und Nutzer-/Job-Löschkaskaden. Künstliches lokales Wegwerf-PostgreSQL 16.2, nur 127.0.0.1:55440, fest `jobradar_ranking_test` und beide Testkennungen. Supabase-kompatibles auth/storage-Grundgerüst nach früheren Prüfungen mit Standardgrants; alle vorhandenen Migrationen 001–034 in Reihenfolge, 035 aus dem separaten Linksammlung-Worktree, dann 036 zweimal. Vorher ohne 036 rot, mit 036 grün. Gegenproben: permissive SELECT-Policy auf `pendel_start` und zusätzliches UPDATE-Recht auf `pendelzeiten` jeweils rot; nach Entfernen erneut grün. Testserver danach gestoppt. Keine echte Supabase-Verbindung oder Migration live. Echte Auth-/PostgREST-Stufe bleibt offen. Der allgemeine `pruefe.py --sql`-Einstieg führt diese neue Probe noch nicht automatisch aus.
+
+# Migration 035 – Linksammlung-Markierung und Firmen-Diagnose (2026-12-04): lokal ausgeführt
+
+**Codex-Nachtrag Task 3:** 035 ergänzt den nur für service_role ausführbaren RPC `aktualisiere_linksammlung`. Erweiterte Probe erneut lokal mit künstlichem Minimal-Schema grün: 035 zweimal, Erhalt von Nummer/Art, neuer Stöberlink, Rückrollen aller Änderungen bei unbekannter Nummer, Tabellenrechte SELECT/INSERT/UPDATE/DELETE und RPC-EXECUTE für anon/authenticated gesperrt. Gegenprobe mit offenem EXECUTE rot. PostgreSQL 16.2 auf 127.0.0.1:55439 danach gestoppt. Integration sämtlicher Altmigrationen und echte PostgREST-Stufe bleiben ungeprüft.
+
+
+`tests/sql/linksammlung.sql` prüft die neuen Spalten `stoebern_links.neue_ausgabe_jahr/-seit`, den Check (1999 abgelehnt), `firmen_diagnose` (service_role darf schreiben, `current_date`-Vorgabe, unbekannter Diagnose-Code scheitert) und dass `anon`/`authenticated` weder lesen noch schreiben dürfen. Ausgeführt wie bei 034 (nur lokal, 127.0.0.1, künstliche Daten, pgserver/PostgreSQL 16.2, Minimal-Skelett mit Rollen, Default-Grants, `companies` und `stoebern_links` statt Migrationen 001–034, `jobradar.offline_test='linksammlung'`). 035 zweimal fehlerfrei angewendet, Probe ohne Fehler (vorher ohne 035: „Spalten … fehlen“). Gegenprobe: zusätzlicher `grant select … to authenticated` → Probe scheitert mit „authenticated darf select (Rechte offen)“. Skelett-`service_role` mit BYPASSRLS wie in Supabase. Nicht geprüft: Zusammenspiel mit den echten Migrationen 001–034. Wegwerf-Instanz danach gelöscht.
 
 # Migration 034 – Verworfene Sitemap-Seiten (2026-12-04): lokal ausgeführt
 
@@ -61,3 +78,5 @@ Warum: Originalmigrationen benötigen Auth-/Storage-Bestandteile und Rollen. Der
 Warum: SQL prüft die ursprünglichen Rollen-/Ausgabewechselregeln, HTTP zusätzlich deren tatsächliche Verarbeitung durch PostgREST. Erfolg ist ausschließlich ein echter grüner Lauf beider Stufen; grüne Offline-Schutztests ersetzen ihn nicht. Produktives Hochladen des Größen-Codes erst nach dieser Abnahme und Migration 010 (Spalte groesse_rang) in der späteren Zielumgebung.
 
 Offizielle Grundlagen, am 2026-11-16 gelesen: [PostgREST-Konfiguration](https://docs.postgrest.org/en/stable/references/configuration.html), [psql-Optionen](https://www.postgresql.org/docs/current/app-psql.html), [libpq-Umgebung](https://www.postgresql.org/docs/16/libpq-envars.html). Die Testdateien sind daraus abgeleitet; konkrete Zielversion und Kompatibilität bleiben bis zur Ausführung offen.
+
+- `diagnose_anbieter.sql`: nach 035 und 040; 040 zweimal anwenden, neue Codes, Suchmetadaten und unveränderte anon/authenticated-Sperre prüfen (nur künstlicher lokaler Cluster).

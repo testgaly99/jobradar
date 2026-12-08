@@ -4,7 +4,26 @@ import re
 from playwright.sync_api import expect
 
 
+def pruefe_vor_javascript(browser, width, context, session, base):
+    ctx = context(browser, width, java_script_enabled=False)
+    try:
+        session(ctx, f'konto-normal-vor-js-{width}')
+        page = ctx.new_page()
+        origins = []
+        page.on('request', lambda r: origins.append(r.headers.get('origin')) if r.method == 'POST' else None)
+        page.goto(base + '/konto')
+        page.get_by_text('Konto löschen', exact=True).click()
+        page.get_by_label('Tippe LÖSCHEN ein', exact=True).fill('falsch')
+        page.get_by_role('button', name='Konto endgültig löschen', exact=True).click()
+        assert origins == [base], f'Formular vor JavaScript sendet falschen Origin: {origins}'
+        expect(page.get_by_text('Bitte tippe LÖSCHEN ein, um das Konto zu löschen.', exact=False)).to_be_visible()
+        print(f'OK {width}px: Formular vor JavaScript behält gültigen Origin, keine Fehlerseite', flush=True)
+    finally:
+        ctx.close()
+
+
 def pruefe_sicherheit(browser, width, context, session, base, log):
+    pruefe_vor_javascript(browser, width, context, session, base)
     ctx = context(browser, width)
     session(ctx, f"bewerben-clipboard-{width}")
     # Keine echte Systemzwischenablage überschreiben: nur den Browser-Aufruf aufzeichnen.

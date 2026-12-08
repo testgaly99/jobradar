@@ -76,6 +76,25 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     p.goto(base + "/stellen")
     expect(p.locator("#stellenliste > li")).to_have_count(3)
     oeffnen(p)
+    # Speichern ist keine Stichwortsuche: geschlossen unter Filter, ohne Filter kein Namensfeld.
+    suchen = p.locator("details.meine-suchen")
+    expect(suchen).to_have_count(1)
+    assert suchen.get_attribute("open") is None
+    expect(p.locator("details.filterblock + details.meine-suchen")).to_have_count(1)
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_have_count(0)
+    p.goto(base + "/stellen?sort=groesse&seite=2")
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_have_count(0)
+    p.goto(base + "/stellen?q=Analyse")
+    suchen = p.locator("details.meine-suchen")
+    expect(suchen.locator("form")).to_have_count(1)
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_be_hidden()
+    suchen.locator("summary").focus()
+    p.keyboard.press("Enter")
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_be_visible()
+    p.keyboard.press("Space")
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_be_hidden()
+    p.goto(base + "/stellen")
+    oeffnen(p)
     expect(p.locator("details.neue-gruppe")).to_have_count(4)
     for name in ["Unternehmen", "Rolle", "Gehalt & Vertrag", "Qualität"]:
         expect(p.locator("details.neue-gruppe > summary").filter(has_text=name)).to_be_visible()
@@ -107,12 +126,23 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     sperre = warte_auf("sperrliste", "POST", mode)
     assert sperre["body"]["unternehmen"] == "Testfirma B" and sperre["body"]["owner_id"] == uid, sperre
     # Suche speichern
+    suchen = p.locator("details.meine-suchen")
+    assert suchen.get_attribute("open") is None
+    suchen.locator("summary").click()
     p.get_by_label("Name für diese Suche", exact=True).fill("Meine Prüfsuche")
     p.get_by_role("button", name="Suche speichern", exact=True).click()
     gespeichert = warte_auf("suchen", "POST", mode)
     assert gespeichert["body"]["name"] == "Meine Prüfsuche" and gespeichert["body"]["adresse"].startswith("/stellen?"), gespeichert
     assert "gehalt_min=70000" in gespeichert["body"]["adresse"] and "ohne_vermittler=1" in gespeichert["body"]["adresse"], gespeichert
-    expect(p.locator("section.meine-suchen a").filter(has_text="Meine Prüfsuche")).to_be_visible()
+    # Gespeicherte Links sind auch nach Zurücksetzen erreichbar, ohne neues Speicherformular.
+    p.goto(base + "/stellen")
+    suchen = p.locator("details.meine-suchen")
+    assert suchen.get_attribute("open") is None
+    suchen.locator("summary").click()
+    expect(p.get_by_label("Name für diese Suche", exact=True)).to_have_count(0)
+    suchen.get_by_role("link", name="Meine Prüfsuche", exact=True).click()
+    expect(p).to_have_url(re.compile(r"gehalt_min=70000"))
+    expect(p).to_have_url(re.compile(r"ohne_vermittler=1"))
     assert not fehler, fehler
     # Konto: entsperren, Synonymgruppe, Suche umbenennen und löschen, Mein Abschluss
     p.goto(base + "/konto")

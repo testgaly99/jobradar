@@ -15,7 +15,7 @@
 - AGENTS.md gilt: keine `.env`, keine Live-DB, keine Migration einspielen, kein Push, Commit-Zeile `Agent: Codex`, Eintrag in `docs/agenten-protokoll.md`.
 - Dateien einzeln mit `git add <pfad>`; nie `-A`, `.`, `-a`, `-f`.
 - Keine neuen Pakete.
-- Whitelist-Semantik (Q45–Q47): bei Whitelist-Firmen wird **keine** Stelle wegen `studium = 'nein'` ausgeblendet, auch `taetigkeit = 'einfach'` nicht; Häkchen wirkt sofort; Häkchen (true/false) hat Vorrang vor späteren Prestige-Listen (4d), `null` heißt „automatisch“ (bis 4d: nicht auf der Whitelist).
+- Whitelist-Semantik (Q45–Q47): bei Whitelist-Firmen wird **keine** Stelle wegen `studium = 'nein'` ausgeblendet, auch `taetigkeit = 'einfach'` nicht; Häkchen wirkt sofort; Häkchen (true/false) hat Vorrang vor späteren als „Prestige“ markierten Listen (4d), `null` heißt „automatisch“ (bis 4d: nicht auf der Whitelist).
 - Geschlossene Stellen (`status = 'geschlossen'`) werden nie wieder sichtbar gemacht.
 - Aussehen nur in `web/app/stil/utilitaer.css`, Aufbau in `web/app/globals.css`.
 
@@ -72,7 +72,7 @@ git commit -m "Vorfilter: Remote weltweit zählt (Q44)" -m "Agent: Codex"
 **Interfaces:**
 - Produces:
   - Spalte `public.companies.whitelist boolean` (nullable, kein Default)
-  - `public.whitelist_wirksam(p_firma text) returns boolean` – `language sql stable`, Ergebnis `coalesce(companies.whitelist, false)`; unbekannte Firma → `false`. (4d erweitert diese Funktion um Prestige-Listen; deshalb der eigene Name.)
+  - `public.whitelist_wirksam(p_firma text) returns boolean` – `language sql stable`, Ergebnis `coalesce(companies.whitelist, false)`; unbekannte Firma → `false`. (4d erweitert diese Funktion um als „Prestige“ markierte Listen; deshalb der eigene Name.)
   - `public.nein_ausblenden() returns integer` – setzt `jobs.sichtbar = false` für `studium = 'nein' and status = 'offen' and sichtbar and not whitelist_wirksam(unternehmen)`; gibt die Anzahl zurück.
   - `public.whitelist_setzen(p_firma text, p_wert boolean) returns integer` – setzt `companies.whitelist = p_wert`; unbekannte Firma → `raise exception 'Firma unbekannt'`; danach, wenn `whitelist_wirksam(p_firma)`: `sichtbar = true` für deren Stellen mit `studium = 'nein' and status = 'offen' and not sichtbar`, sonst `sichtbar = false` für deren Stellen mit `studium = 'nein' and status = 'offen' and sichtbar`; gibt die Anzahl geänderter Stellen zurück. Alles in einer Funktion = eine Transaktion.
   - Rechte für alle drei Funktionen: `revoke execute … from public, anon, authenticated; grant execute … to service_role;` (Muster `005_abschnitte_land.sql` Zeile 90–91). Keine `security definer`.

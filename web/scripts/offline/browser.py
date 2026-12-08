@@ -10,6 +10,7 @@ from persoenlich import pruefe_persoenlich
 from bewerben import pruefe_bewerben
 from nutzerfilter import pruefe_nutzerfilter
 from pendeln import pruefe_pendeln
+from adressen import pruefe_adressen
 from sicherheit import pruefe_sicherheit
 from google import pruefe_google
 
@@ -25,7 +26,7 @@ def b64(value):
 def session(context, mode="normal"):
     now = int(time.time())
     uid = str(uuid.uuid5(uuid.NAMESPACE_URL, "offline:" + mode)) if mode.startswith(("tracker-", "dokument-", "export-", "konto-", "import-", "bewerben-")) else "00000000-0000-4000-8000-000000000001"
-    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-", "pendel-admin-", "google-admin-")) else "offline@example.invalid"
+    email = "offline-admin@example.invalid" if mode.startswith(("konto-admin-", "handliste-", "pendel-admin-", "google-admin-", "adressen-")) else "offline@example.invalid"
     claims = {"sub": uid, "aud": "authenticated", "role": "authenticated",
               "email": email, "mode": mode, "iat": now, "exp": now + 3600, "iss": "https://offline.example.invalid/auth/v1"}
     context.offline_claims = claims
@@ -34,13 +35,16 @@ def session(context, mode="normal"):
              "expires_at": now + 3600, "user": {"id": claims["sub"], "email": claims["email"]}}
     context.add_cookies([{"name": "sb-offline-auth-token", "value": "base64-" + b64(value), "url": BASE}])
 
-def context(browser, width):
-    ctx = browser.new_context(viewport={"width": width, "height": 900})
+def context(browser, width, java_script_enabled=True):
+    ctx = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=java_script_enabled)
     def route(r):
         url = r.request.url
         if url.startswith(BASE + "/"):
             return r.continue_()
         claims = getattr(ctx, "offline_claims", {})
+        if url == "https://offline.example.invalid/rest/v1/rpc/registrierung_offen":
+            # Gast-Aufruf der Anmeldeseite; Standard geschlossen, die Probe stellt ctx.offline_registrierung_offen um.
+            return r.fulfill(status=200, json=bool(getattr(ctx, "offline_registrierung_offen", False)), headers={"access-control-allow-origin": "*"})
         if url == "https://offline.example.invalid/auth/v1/user" and claims:
             return r.fulfill(status=200, json={"id": claims["sub"], "email": claims["email"], "aud": "authenticated", "role": "authenticated"})
         if url.startswith("https://offline.example.invalid/storage/v1/object/") and claims.get("mode", "").startswith(("dokument-", "bewerben-")):
@@ -130,13 +134,27 @@ with sync_playwright() as p:
             pruefe_persoenlich(browser, width, context, session, BASE, LOG)
             pruefe_bewerben(browser, width, context, session, BASE, LOG)
             pruefe_nutzerfilter(browser, width, context, session, BASE, LOG)
+            pruefe_adressen(browser, width, context, session, BASE, LOG)
             hand = context(browser, width)
             session(hand, "handliste-" + str(width))
             hp = hand.new_page()
             hp.goto(BASE + "/admin/ranglisten")
             expect(hp.get_by_role("heading", name="Innovation", exact=True)).to_be_visible()
-            expect(hp.locator("p.eingetragen")).to_contain_text("✓ eingetragen")
+            expect(hp.locator("p.eingetragen").first).to_contain_text("✓ eingetragen")
+            expect(hp.locator('section').filter(has=hp.get_by_role('heading', name='Innovation', exact=True)).locator('p').first).to_have_class('neue-ausgabe')
+            expect(hp.locator('p.neue-ausgabe')).to_have_count(2)
+            expect(hp.locator('p.neue-ausgabe').first).to_contain_text('Neue Ausgabe – eintragen')
+            expect(hp.locator('a[href="?link=10#listentext"]')).to_be_visible()
+            expect(hp.get_by_text('Neue Ausgabe – eintragen (Jahr unklar)', exact=True)).to_be_visible()
+            expect(hp.locator('a[href="?link=12#listentext"]')).to_have_count(0)
             expect(hp.locator('a[href="?link=9#listentext"]')).to_have_count(0)
+            stand = hp.locator('details').filter(has=hp.get_by_text('Beispiel-Liste A – Ausgabe 2026: 1 von 2 aktiv', exact=True))
+            stand.locator('summary').focus()
+            hp.keyboard.press('Enter')
+            expect(stand).to_have_attribute('open', '')
+            expect(stand).to_contain_text('Testfirma A – aktiv')
+            expect(stand).to_contain_text('Bewerbersystem Avature erkannt, noch kein Adapter')
+            assert hp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Firmenstand erzeugt Überbreite'
             hp.locator('a[href="?link=7#listentext"]').click()
             expect(hp.locator('form input:not([type="hidden"])')).to_have_count(0)
             hp.get_by_label("Listentext", exact=True).fill("1. Zeta AG\n2. Alpha AG")
@@ -160,6 +178,17 @@ with sync_playwright() as p:
             expect(karte.get_by_role("button", name="Bewerbung anlegen", exact=True)).to_be_visible()
             assert hp.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "Kacheln erzeugen horizontalen Überlauf"
             hand.close()
+            alt = context(browser, width)
+            session(alt, 'handliste-ohne-035-' + str(width))
+            ap = alt.new_page()
+            ap.goto(BASE + '/admin/ranglisten')
+            expect(ap.get_by_role('heading', name='Ranglisten', exact=True)).to_be_visible()
+            expect(ap.locator('p.neue-ausgabe')).to_have_count(0)
+            expect(ap.locator('a[href="?link=7#listentext"]')).to_be_visible()
+            ap.get_by_text('Beispiel-Liste A – Ausgabe 2026: 1 von 2 aktiv', exact=True).click()
+            expect(ap.get_by_text('Karriereseite nicht gefunden', exact=False).last).to_be_visible()
+            expect(ap.get_by_text('Bewerbersystem Avature erkannt, noch kein Adapter', exact=False)).to_have_count(0)
+            alt.close()
             print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)

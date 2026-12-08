@@ -11,6 +11,7 @@ def test_verwaiste_private_firma_wird_auch_nicht_neu_eingerichtet(tmp_path,monke
     from scraper import einrichtung
     schreibe_firmen(tmp_path/'companies.csv',[])
     monkeypatch.setattr(db,'db_firmen',lambda status=None:[dict(firma('Verwaist'),status='offen',fuer_alle=False,nutzer=0)])
+    monkeypatch.setattr(db,'herkunft_da',lambda:False)  # sonst echter DB-Aufruf (SUPABASE_URL)
     monkeypatch.setattr(einrichtung,'richte_ein',lambda f:pytest.fail('Verwaiste Firma abgerufen'))
     monkeypatch.setattr(db,'setze_einrichtung',lambda *a:pytest.fail('Verwaiste Firma verändert'))
     einrichtung.lauf(tmp_path,mit_db=True)

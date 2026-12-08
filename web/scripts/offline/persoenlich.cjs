@@ -1,6 +1,7 @@
 // Zustandsbehaftete persönliche Browserfälle, ausschließlich erfundene Daten.
 const UID_MODUS = new Map();
 const STAENDE = new Map();
+let letzterKonto = null; // Modus des Kontos, dessen Löschung gerade läuft (die Freigabe-Zeile trägt keine uid)
 const AID = '00000000-0000-4000-8000-000000000031';
 const DOK_A = '00000000-0000-4000-8000-000000000032';
 const DOK_B = '00000000-0000-4000-8000-000000000033';
@@ -23,12 +24,19 @@ const gehoert = mode => /^(tracker|dokument|export|konto|import|original|bewerbe
 
 function bearbeiten({ url, init, headers, claims, mode, body, methode, loggen }) {
   const admin = headers.get('authorization') === 'Bearer synthetischer-offline-service-schluessel';
+  if (admin && url.pathname === '/rest/v1/erlaubte_adressen' && methode === 'DELETE') {
+    // Konto-Löschung räumt zuerst die Freigabe weg (Task 4); ohne uid in der Anfrage, daher über das zuletzt gelesene Konto.
+    if (!letzterKonto) throw new Error('Freigabe-Löschung ohne vorheriges Konto');
+    loggen({ mode: letzterKonto, ereignis: 'persoenlich', pfad: url.pathname, methode, query: url.search, admin });
+    return antwort(null);
+  }
   if (admin) {
     const uid = url.searchParams.get('owner_id')?.replace(/^eq\./, '')
       ?? body.prefix ?? body.prefixes?.[0]?.split('/')[0]
       ?? (url.pathname.startsWith('/auth/v1/admin/users/') ? url.pathname.split('/').at(-1) : null);
     mode = UID_MODUS.get(uid);
     if (!mode) throw new Error('Nicht vorbereiteter administrativer Testzugriff');
+    if (url.pathname.startsWith('/auth/v1/admin/users/') && methode === 'GET') letzterKonto = mode;
   }
   if (!gehoert(mode)) return null;
   if (!STAENDE.has(mode)) {

@@ -1,6 +1,15 @@
 // Supabase-Fehler auf verständliches Deutsch abbilden.
+// Die Ablehnung durch den Hook „Before User Created“ wird über den eigenen Meldungstext erkannt,
+// bis die Live-Probe P2 einen festen Fehlercode zeigt.
+export const NICHT_FREIGESCHALTET = "Diese Adresse ist nicht freigeschaltet. Bitte frag den Betreiber.";
+
+export function nichtFreigeschaltet(p: URLSearchParams): boolean {
+  return p.get("fehler") === "nicht_freigeschaltet" || (p.get("error_description") ?? "").toLowerCase().includes("nicht freigeschaltet");
+}
+
 export function fehlerText(e: { code?: string; message?: string }): string {
   const m = (e.message ?? "").toLowerCase();
+  if (m.includes("nicht freigeschaltet")) return NICHT_FREIGESCHALTET;
   switch (e.code) {
     case "invalid_credentials": return "E-Mail oder Passwort stimmt nicht.";
     case "email_not_confirmed": return "Bitte bestätige zuerst deine E-Mail-Adresse (Link im Postfach).";

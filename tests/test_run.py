@@ -54,6 +54,7 @@ def test_fehler_bricht_nicht_ab(aufbau):
 
 
 def test_zeitbudget_vertagt_restliche_firmen_ohne_schliessen(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "PARALLEL", 1)  # Budget greift je Firmenstart; nacheinander ist das bestimmbar
     d, t = aufbau([firma("A", "a"), firma("B", "b")], {"a": lambda _, **k: [stelle("1")], "b": lambda _, **k: [stelle("2")]})
     run.lauf("2026-11-06", d)
 
@@ -68,7 +69,8 @@ def test_zeitbudget_vertagt_restliche_firmen_ohne_schliessen(aufbau, monkeypatch
     assert "Zeitbudget: 1 Firmen auf den nächsten Lauf verschoben" in (d / "bericht.md").read_text(encoding="utf-8")
 
 
-def test_startfirma_wechselt_bericht_bleibt_geordnet(aufbau):
+def test_startfirma_wechselt_bericht_bleibt_geordnet(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "PARALLEL", 1)  # Startreihenfolge nur nacheinander beobachtbar
     namen = [chr(65 + i) for i in range(8)]
     reihenfolge = []
     d, t = aufbau([firma(n, "x") for n in namen], {"x": lambda i, **k: reihenfolge.append(i) or []})
@@ -221,6 +223,17 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0,
                    "titel_geprueft": 3, "titel_nein": 1}
     assert "ausgewertet: 2" in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_lauf_meldet_tokenverbrauch_nur_dieses_laufs(aufbau, monkeypatch):
+    """P89 Schritt 0: Verbrauch je Modell in den Bericht; Reste früherer Läufe zählen nicht mit."""
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    run.ki.VERBRAUCH["alt"] = {"anfragen": 9}
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: {})
+    monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: 0)
+    monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: run.ki.VERBRAUCH.update(m={"anfragen": 1}) or {})
+    assert run.lauf("2026-11-07", d)["ki"]["tokens"] == {"m": {"anfragen": 1}}
 
 
 def test_lauf_ohne_ki_spalten_wertet_nicht_aus(aufbau, monkeypatch):
@@ -590,3 +603,12 @@ def test_firma_liste_reicht_verworfene_durch_und_merkt_sie(aufbau):
     f = run.lauf("2026-12-07", d)["firmen"][0]
     assert gesehen == [frozenset({"alt"})]
     assert ("Firma", "weg") in t["verworfene_stellen"] and f["verworfen"] == 1 and f["fehler"] == ""
+
+
+def test_firmen_laufen_parallel(aufbau):
+    # F4a: beide Adapter warten aufeinander; nacheinander liefe die erste Firma in den Zeitablauf der Schranke
+    import threading
+    schranke = threading.Barrier(2, timeout=5)
+    d, t = aufbau([firma("A", "x"), firma("B", "x")], {"x": lambda i, **k: schranke.wait() and [] or []})
+    bericht = run.lauf("2026-11-07", d)
+    assert [f["fehler"] for f in bericht["firmen"]] == ["", ""]

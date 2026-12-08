@@ -134,3 +134,54 @@ def test_sende_mit_ip_bindung_nur_gepinnt(monkeypatch):
     with http.zielschutz(lambda u: None, gepinnt=True):
         assert http.sende("https://example.com/widgets", {"a": 1}).status_code == 200
     assert gepostet == [("https://example.com/widgets", {"a": 1})]
+
+
+def _gleichzeitig(monkeypatch, basen):
+    """Höchste Zahl gleichzeitiger Anfragen, wenn je Basis ein Thread _get aufruft."""
+    import threading
+    stand = {"jetzt": 0, "max": 0}
+    sperre = threading.Lock()
+
+    def get(*a, **k):
+        with sperre:
+            stand["jetzt"] += 1
+            stand["max"] = max(stand["max"], stand["jetzt"])
+        threading.Event().wait(0.1)  # time.sleep ist im Fixture abgeschaltet
+        with sperre:
+            stand["jetzt"] -= 1
+    monkeypatch.setattr(http.requests, "get", get)
+    threads = [threading.Thread(target=http._get, args=(b, b + "/")) for b in basen]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return stand["max"]
+
+
+def test_gleiche_domain_nie_parallel(monkeypatch):
+    # F4a: mehrere Firmen laufen in Threads; eine Domain bekommt trotzdem nur eine Anfrage zur Zeit
+    assert _gleichzeitig(monkeypatch, ["https://jobs.firma.de", "https://www.firma.de"]) == 1
+
+
+def test_verschiedene_domains_parallel(monkeypatch):
+    assert _gleichzeitig(monkeypatch, ["https://a.de", "https://b.de"]) == 2
+
+
+def test_robots_ausnahme_nur_commoncrawl_index(monkeypatch):
+    # Q702: Betreiber erlaubt die CDX-API trotz „Disallow: /“; nur dieser Host und nur Index-Pfade
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nDisallow: /\n"))
+    assert http.hole("https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=x").text == "ok"
+    for verboten in ("https://index.commoncrawl.org/anders", "https://example.com/CC-MAIN-2026-47-index"):
+        with pytest.raises(http.VerbotenDurchRobots):
+            http.hole(verboten)
+
+
+def test_workday_rechtlich_gesperrt_ohne_abruf(monkeypatch):
+    # Q708: auch robots.txt und Weiterleitungsziele werden nie angefragt; wie ein Jobportal behandelt
+    aufrufe = []
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nAllow: /\n", aufrufe))
+    for url in ("https://nxp.myworkdayjobs.com/careers/siteMap.xml", "https://x.wd3.myworkdaysite.com/recruiting/x"):
+        with pytest.raises(http.RechtlichGesperrt):
+            http.hole(url)
+    assert aufrufe == [] and issubclass(http.RechtlichGesperrt, http.Jobportal)
+    assert not http.rechtlich_gesperrt("myworkdayjobs.com.example") and http.rechtlich_gesperrt("A.MyWorkdayJobs.com.")

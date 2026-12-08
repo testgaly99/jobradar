@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Codex: Auftrag über `docs/codex-warteschlange.md`. Setzt 4c voraus (Spalten aus Migration 014, `scraper/einrichtung.py`).
 
-**Goal:** Jede Ranglisten-Ausgabe hat eine Sichtbarkeit (Admin / angemeldet); der Admin kann Listen von Hand einfügen; Angemeldete sehen eine Linksammlung „Rankings zum Stöbern“ (gepflegt von Claude, Q72); Firmen aus Hand-Listen werden Admin-Firmen (nur Datenbank) und vom Nachtlauf abgerufen.
+**Goal:** Jede Ranglisten-Ausgabe hat eine Sichtbarkeit (Admin / angemeldet); der Admin kann Listen von Hand einfügen; Angemeldete sehen eine Linksammlung „Rankings zum Stöbern“ (gepflegt von Claude, Q72); Firmen aus Admin-Listen werden Admin-Firmen (nur Datenbank) und vom Nachtlauf abgerufen.
 
 **Architecture:** Migration 015 ergänzt `ranking_ausgaben.sichtbarkeit`, eine Tabelle `admins` mit Funktion `ist_admin()`, `companies.herkunft` und `stoebern_links`; `ranking_ausgabe_aktuell` prüft die Sichtbarkeit. Die Admin-Seite `/admin/ranglisten` liest eingefügten Text zuerst per Regel, sonst per Groq, zeigt eine Vorschau und schreibt erst bei „Speichern“ (Server-Action mit Service-Rolle nach Admin-Prüfung). Filter „Liste“, Rang-Sortierung und Rang-Anzeige gibt es schon (Migration 010, `web/lib/rankings.ts`) und bleiben.
 
@@ -21,7 +21,7 @@ Technische Abweichungen: Atomare RPCs für Teilimporte und geschützten Dateiabg
 
 - Sichtbarkeitswerte (exakt): `admin`, `angemeldet`; Standard `angemeldet`. Gäste (anon) sehen **nie** Ränge (CLAUDE.md 4.6, Q73: „Rände nur für Angemeldete!!!“); kein Wert `oeffentlich` (ersetzt die Spec, neu bewerten erst beim Umbau-Plan für kommerzielle Nutzung).
 - „Rankings zum Stöbern“ pflegt Claude monatlich über einen Ablauf im privaten Repo (Q72), nicht Codex und nicht per Formular. Dieser Plan baut nur Tabelle und Anzeige; Linktitel und Adressen stehen nur in der Datenbank (Q51).
-- Hand-Listen und ihre Firmen stehen **nur in der Datenbank**, nie in `data/`, Tests, Fixtures, Commits oder `data/bericht.md` (Q61). Testdaten nur erfunden („Beispiel AG“).
+- Admin-Listen und ihre Firmen stehen **nur in der Datenbank**, nie in `data/`, Tests, Fixtures, Commits oder `data/bericht.md` (Q61). Testdaten nur erfunden („Beispiel AG“).
 - Gespeichert werden nur Firmenname, Rang, Listenname, Jahr, Quell-Link, Lizenz (CLAUDE.md 4.8); der eingefügte Rohtext wird nie gespeichert.
 - **Höchstens Platz 1–200 je Liste** (Q94): Die Vorschau zeigt nur Einträge mit Rang ≤ 200 (Listen ohne Rang: die ersten 200 in der eingefügten Reihenfolge); Formular-Feld „Kategorie“ (Pflicht, sieben Werte, Q96).
 - **Anzeige (Q96):** Angemeldete filtern nach „Kategorie“ (über `ranking_kategorien`); wer eine Ausgabe sehen darf, sieht dazu Listenname, Rang und kann nach Rang sortieren (vorhandener Filter „Liste“ + Sortierung „rang“). In der Stellenliste und auf der Firmenseite steht für andere Nutzer nie ein Listenname einer Ausgabe mit Sichtbarkeit `admin`.

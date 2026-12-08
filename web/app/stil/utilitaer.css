@@ -225,6 +225,8 @@
 
 /* Ranglisten: eingetragene Liste ganz grau, auch die Links (sonst gewinnt die Linkfarbe aus globals.css) */
 .eingetragen a { color: var(--color-muted); }
+.neue-ausgabe { background: var(--color-hinweis-bg); color: var(--color-hinweis-ink); }
+.neue-ausgabe a { color: inherit; }
 
 /* 11b Bewerbungsformular */
 .kaesten[data-alle="false"] .kasten-extra { display: none; }
@@ -244,7 +246,6 @@
 
 /* Phase 5: Meine Suchen, Suche speichern, „…“-Menü an der Stelle, Konto-Abschnitte */
 .meine-suchen { margin-block-end: var(--space-sm); }
-.meine-suchen h2 { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }
 .meine-suchen ul { margin: 0 0 var(--space-xs); padding-inline-start: var(--space-sm); }
 .suche-speichern { display: grid; gap: var(--space-2xs); }
 .stellen-menue { position: relative; }

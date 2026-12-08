@@ -85,3 +85,61 @@ def test_cli_verwirft_geloeschte_verlinkte_oder_ausfuehrbare_datendatei(monkeypa
         pytest.fail('Ungepruefte Datei darf nicht gelesen werden')
     monkeypatch.setattr(uebernahme, '_git', git)
     assert uebernahme.main() == 1
+
+
+KOPF = 'name,feld,wert,quelle\n'
+ALT_K = KOPF + 'A,careers_url,https://karriere.example.com/,Hand\n'
+NEU_Z = ('B,careers_url,https://boards.greenhouse.io/beispiel,"ATS-Mandantenliste (CC BY 4.0)"\n'
+         'B,ats_typ,greenhouse,Quelle\nB,ats_id,beispiel,Quelle\nB,website,https://beispiel.example,Quelle\n')
+KORR = ['data/firmen_korrekturen.csv']
+
+
+def korr(alt=ALT_K, neu=ALT_K + NEU_Z):
+    return gruende(KORR, [firma('A')], [firma('A'), firma('B')], (alt, neu))
+
+
+def test_angehaengte_korrekturzeilen_werden_uebernommen():
+    assert korr() == []
+    assert korr(alt='', neu=KOPF + NEU_Z) == []  # Datei ist neu
+    assert korr(neu=ALT_K.replace('\n', '\r\n') + NEU_Z) == []  # Zeilenenden egal
+
+
+@pytest.mark.parametrize('neu', [
+    KOPF + NEU_Z,                                                            # vorhandene Zeile entfernt
+    ALT_K.replace('Hand', 'Fremd') + NEU_Z,                                  # vorhandene Zeile verändert
+    ALT_K,                                                                   # nichts angehängt
+    ALT_K + 'C,careers_url,https://x.example/,Q\n',                          # Firma unbekannt
+    ALT_K + 'B,notiz,irgendwas,Q\n',                                         # Feld nicht erlaubt
+    ALT_K + 'B,careers_url,https://127.0.0.1/,Q\n',                          # interne Adresse
+    ALT_K + 'B,website,https://www.stepstone.de/,Q\n',                       # Jobportal
+    ALT_K + 'B,careers_url,https://x.example/,\n',                           # ohne Quelle
+    ALT_K + 'B,ats_typ,greenhouse,Q\n',                                      # ats_id fehlt
+    ALT_K + 'B,ats_typ,workday,Q\nB,ats_id,beispiel,Q\n',                    # ATS nicht erlaubt
+    ALT_K + 'B,ats_typ,greenhouse,Q\nB,ats_id,../fremd,Q\n',                 # unsichere Kennung
+    ALT_K + 'B,careers_url,https://x.example/\n',                            # zu wenige Spalten
+])
+def test_unsichere_korrekturen_halten_den_vorschlag_offen(neu):
+    assert korr(neu=neu)
+
+
+def test_korrekturen_ohne_text_und_andere_dateien():
+    assert gruende(KORR, [firma('A')], [firma('A')])  # Text nicht übergeben
+    assert korr() == [] and gruende(KORR + ['scraper/run.py'], [firma('A')], [firma('A'), firma('B')], (ALT_K, ALT_K + NEU_Z))
+
+
+def test_cli_liest_korrekturen_aus_git(monkeypatch):
+    from scraper import uebernahme
+    companies = 'name,aktiv,careers_url,ats_typ,ats_id\nB,nein,,,\n'
+    def git(*args, kandidat='.'):
+        if args[0] == 'diff':
+            return 'data/firmen_korrekturen.csv\0'
+        if args[0] == 'ls-tree':
+            return '100644 blob abc\tdata/firmen_korrekturen.csv\0'
+        if args[1].endswith('firmen_korrekturen.csv'):
+            return ALT_K if args[1].startswith('basis') else ALT_K + NEU_Z
+        return companies
+    monkeypatch.setattr(uebernahme, '_git', git)
+    assert uebernahme.main('basis', 'k', 'kopf') == 0
+    monkeypatch.setattr(uebernahme, '_git', lambda *a, **k: git(*a, **k).replace('beispiel', '../x') if a[0] == 'show' else git(*a, **k))
+    assert uebernahme.main('basis', 'k', 'kopf') == 1
+

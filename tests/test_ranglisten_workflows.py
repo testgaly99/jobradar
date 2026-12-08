@@ -33,7 +33,7 @@ def test_workflows_nur_vorschlagszweige_einrichtung_naechtlich():
 def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
     text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
     schritt = text[text.index('python -m scraper.einrichtung') - 200:text.index('python -m scraper.einrichtung')]
-    assert 'timeout-minutes: 300' in schritt          # Python-Schritt endet vor dem 350-min-Jobabbruch
+    assert 'timeout-minutes: 330' in schritt          # Python-Schritt endet vor dem 350-min-Jobabbruch (20 min zum Sichern)
     assert "always() && steps.zweig.outcome == 'success'" in text[text.index('python -m scraper.einrichtung'):]  # Vorschlag auch nach Abbruch, nie nach ungeprüftem Zweig
 
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { fehlerText } from "@/lib/fehler";
+import { NICHT_FREIGESCHALTET, fehlerText, nichtFreigeschaltet } from "@/lib/fehler";
 
 type Modus = "anmelden" | "registrieren" | "vergessen";
 const TITEL: Record<Modus, string> = { anmelden: "Anmelden", registrieren: "Registrieren", vergessen: "Passwort vergessen" };
@@ -15,8 +15,11 @@ export default function Login() {
   const [fehler, setFehler] = useState("");
   const [info, setInfo] = useState("");
   const [laedt, setLaedt] = useState(false);
+  const [offen, setOffen] = useState(false);
   useEffect(() => {
     if (new URLSearchParams(location.search).get("geloescht") === "1") setInfo("Dein Konto wurde gelöscht.");
+    if (nichtFreigeschaltet(new URLSearchParams(location.search)) || nichtFreigeschaltet(new URLSearchParams(location.hash.slice(1)))) setFehler(NICHT_FREIGESCHALTET);
+    createClient().rpc("registrierung_offen").then(({ data }) => setOffen(data === true), () => {}); // Fehler = Knopf bleibt verborgen
   }, []);
 
   function wechsle(m: Modus) {
@@ -100,7 +103,7 @@ export default function Login() {
         {modus !== "anmelden" && <button type="button" className="link" onClick={() => wechsle("anmelden")}>Zurück zur Anmeldung</button>}
         {modus === "anmelden" && (
           <>
-            <button type="button" className="link" onClick={() => wechsle("registrieren")}>Registrieren</button>
+            {offen && <button type="button" className="link" onClick={() => wechsle("registrieren")}>Registrieren</button>}
             <button type="button" className="link" onClick={() => wechsle("vergessen")}>Passwort vergessen?</button>
           </>
         )}
