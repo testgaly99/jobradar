@@ -670,7 +670,7 @@ def test_titel_buendel_eigener_prompt_und_reihenfolge():
     post = poster(Antwort(content='{"1": "nein", "2": "ja", "3": "unklar"}'))
     assert ki.titel_buendel(TITEL, post=post, schlaf=lambda s: None) == ["nein", "ja", "unklar"]
     body = post.aufrufe[0]["json"]
-    assert body["model"] == ki.GROSS and body["messages"][0]["content"] == ki.PROMPT_TITEL
+    assert body["model"] == ki.TITEL_MODELL and body["messages"][0]["content"] == ki.PROMPT_TITEL
     assert body["messages"][1]["content"] == "1. Paketzusteller (m/w/d) | DHL\n2. Data Engineer | Acme\n3. Servicemanager Post | DHL"
 
 
@@ -929,8 +929,32 @@ def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():
     assert "Graduate" in z and "Standardtext" in z
 
 
-def test_titelmodell_standard_unveraendert_und_klein_definiert():
-    assert ki.TITEL_MODELL == ki.GROSS and ki.KLEIN == "openai/gpt-oss-20b"
+def test_titelmodell_klein_q685():
+    assert ki.TITEL_MODELL == ki.KLEIN == "openai/gpt-oss-20b"
+
+
+def test_titel_doppelt_nein_nur_wenn_gross_bestaetigt(monkeypatch):
+    """Q685: lieber zu viele behalten – 20b-„nein“ fragt 120b nur für diese Titel nach; dessen Urteil gilt."""
+    aufrufe = []
+    antworten = {ki.KLEIN: ["nein", "ja", "nein"], ki.GROSS: ["nein", "unklar"]}
+    monkeypatch.setattr(ki, "titel_buendel", lambda e, modell=None, **k: aufrufe.append((modell, e)) or antworten[modell])
+    assert ki.titel_doppelt(TITEL) == ["nein", "ja", "unklar"]
+    assert aufrufe == [(ki.KLEIN, TITEL), (ki.GROSS, [TITEL[0], TITEL[2]])]
+
+
+def test_titel_doppelt_ohne_nein_nur_eine_anfrage(monkeypatch):
+    modelle = []
+    monkeypatch.setattr(ki, "titel_buendel", lambda e, modell=None, **k: modelle.append(modell) or ["ja"] * len(e))
+    assert ki.titel_doppelt(TITEL) == ["ja"] * 3 and modelle == [ki.KLEIN]
+
+
+def test_titel_vorpruefung_speichert_nur_bestaetigtes_nein(kidb, monkeypatch):
+    kidb.stelle("1", titel="Reinigungskraft")
+    kidb.stelle("2", titel="Reisebüro-Inhaber")
+    monkeypatch.setattr(ki, "titel_buendel", lambda e, modell=None, **k:
+                        ["nein", "nein"] if modell == ki.KLEIN else ["nein", "unklar"])
+    assert ki.titel_vorpruefung() == {"titel_geprueft": 2, "titel_nein": 1}
+    assert kidb.t["jobs"]["1"]["studium"] == "nein" and kidb.t["jobs"]["2"].get("studium") is None
 
 
 def test_titel_buendel_mit_kleinem_modell_gleicher_prompt_und_denkaufwand():

@@ -13,8 +13,8 @@ from .fehler import kurzfehler
 
 GROSS = "openai/gpt-oss-120b"
 KLEIN = "openai/gpt-oss-20b"  # gleiche Modellfamilie: reasoning_effort/Ausgabegrenze in anfrage() gelten per startswith("openai/gpt-oss")
-# Modell der Titel-Vorprüfung (Q574): bleibt GROSS, bis die Vergleichsprobe 20b vs. 120b vorliegt und der Nutzer zustimmt
-TITEL_MODELL = GROSS
+# Titel-Vorprüfung (Q685, vorläufig): 20b urteilt zuerst, ein „nein“ gilt nur, wenn GROSS es bestätigt (titel_doppelt)
+TITEL_MODELL = KLEIN
 QWEN = "qwen/qwen3.8-27b"
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_ZEICHEN = 12000
@@ -327,6 +327,17 @@ def _buendel(zeilen, groesse):
             yield teil
 
 
+def titel_doppelt(eintraege):
+    """Q685 („lieber zu viele reinnehmen“): TITEL_MODELL urteilt über alle, nur dessen „nein“ fragt GROSS noch einmal
+    (gleiche Firma, kleineres Bündel); GROSS entscheidet. Fehler der Nachfrage wirken wie bei titel_vorpruefung."""
+    werte = titel_buendel(eintraege, modell=TITEL_MODELL)
+    nein = [i for i, w in enumerate(werte) if w == "nein"]
+    if nein and TITEL_MODELL != GROSS:
+        for i, w in zip(nein, titel_buendel([eintraege[i] for i in nein], modell=GROSS)):
+            werte[i] = w
+    return werte
+
+
 def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
     blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
@@ -334,7 +345,7 @@ def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
     ein manipulierter Titel trifft so nur die eigene Firma (Q547: keine 80-%-Sperre, sonst blieben bei Massen-Arbeitgebern korrekte „nein“ aus); höchstens 30 Anfragen bleiben die Kostenobergrenze, bei kleinen Firmen werden weniger als 1500 Titel geprüft.
     Alle bekommen ki_modell='titel'. Ein ungültiges Bündel gilt als „unklar“, sonst
     hinge dasselbe Bündel jede Nacht fest. Tageslimit oder Groq-Ausfall beenden nur diesen Schritt."""
-    frage = frage or (lambda e: titel_buendel(e, modell=TITEL_MODELL))
+    frage = frage or titel_doppelt
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
         if nr >= max_buendel:
