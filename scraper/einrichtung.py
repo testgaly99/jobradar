@@ -373,7 +373,7 @@ def _suche(url, holen, robots, budget=MAX_SEITEN):
 
 def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
     art = portal_art(url)
-    if art and art not in {'workday', 'successfactors'}:
+    if art and art != 'successfactors':  # Q708: Workday rechtlich ausgesetzt (vorher Q76 Sitemap-Weg)
         return None
     t = urlsplit(url)
     basis = f'https://{t.netloc}'

@@ -91,16 +91,23 @@ def test_portal_statistik():
     assert {a: v['anzahl'] for a, v in e.portal_statistik(firmen, {}).items()} == {'workday': 1, 'successfactors': 1, 'sonstige': 1}
 
 
-def test_workday_nur_sitemap_aus_robots():
+def test_workday_rechtlich_ausgesetzt_q708():
+    # Q708: Workday-Bedingungen verbieten Robots → auch der frühere Sitemap-Weg (Q76) ruft nichts mehr ab
     calls = []
     f = dict(firma(), website='https://firma.myworkdayjobs.com/de')
     def holen(url):
         calls.append(url)
         return SimpleNamespace(text='User-agent: *\nAllow: /\nSitemap: https://firma.myworkdayjobs.com/sitemap.xml\n')
     r = e.richte_ein(f, holen=holen, adapter={'sitemap': lambda _: [dict(titel='Engineer', ort='Berlin', remote=False)]})
-    assert r['status'] == 'aktiv' and r['ats_typ'] == 'sitemap'
-    assert r['ats_id'].endswith('sitemap.xml#/job/')
-    assert not any('/wday/cxs/' in u for u in calls)
+    assert r['status'] == 'portal_nicht_unterstuetzt' and r['status_grund'] == 'workday' and 'ats_typ' not in r
+    assert calls == []
+
+
+def test_successfactors_weiter_nur_sitemap_aus_robots():
+    f = dict(firma(), website='https://firma.successfactors.eu/de')
+    holen = lambda url: SimpleNamespace(text='User-agent: *\nAllow: /\nSitemap: https://firma.successfactors.eu/sitemap.xml\n')
+    r = e.richte_ein(f, holen=holen, adapter={'sitemap': lambda _: [dict(titel='Engineer', ort='Berlin', remote=False)]})
+    assert r['status'] == 'aktiv' and r['ats_id'].endswith('sitemap.xml#/job/')
 
 
 def test_workday_ort_vorfilter():
@@ -155,8 +162,8 @@ def test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle(monkeypatch):
     # Q501: die Probe ruft den Sitemap-Adapter ohne verworfen auf; eine 404-Seite darf dort keinen Marker ohne Titel erzeugen
     import json
     import requests
-    karte = 'https://firma.myworkdayjobs.com/sitemap.xml'
-    gut, weg = (f'https://firma.myworkdayjobs.com/de/job/Berlin/Data-Engineer_{i}' for i in (1, 2))
+    karte = 'https://firma.successfactors.eu/sitemap.xml'
+    gut, weg = (f'https://firma.successfactors.eu/de/job/Berlin/Data-Engineer_{i}' for i in (1, 2))
     jp = {'@type': 'JobPosting', 'title': 'Data Engineer', 'jobLocation': {'address': {'addressLocality': 'Berlin'}}}
     inhalte = {karte: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                       f'<url><loc>{gut}</loc></url><url><loc>{weg}</loc></url></urlset>',
@@ -170,6 +177,6 @@ def test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle(monkeypatch):
         return SimpleNamespace(content=inhalte[url].encode(), text=inhalte[url],
                                headers={'content-type': 'text/html; charset=utf-8'})
     monkeypatch.setattr(http, 'hole', hole)
-    f = dict(firma(), website='https://firma.myworkdayjobs.com/de')
+    f = dict(firma(), website='https://firma.successfactors.eu/de')
     r = e.richte_ein(f, holen=lambda _: SimpleNamespace(text=f'User-agent: *\nAllow: /\nSitemap: {karte}\n'))
     assert r['ats_typ'] == 'sitemap' and r['status'] == 'aktiv', r.get('status_grund')
