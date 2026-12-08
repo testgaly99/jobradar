@@ -80,7 +80,7 @@ Die Liste steht in `data/companies.csv` (eine Tabelle als Textdatei). Bearbeite 
 ### Quelle der Karriereadressen aus der Mandantenliste
 
 Teile der Boards bei Greenhouse, Ashby, Personio und Recruitee stammen aus dem Abgleich mit der offenen Liste
-[storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards) (CC BY 4.0, Namensnennung). Jede
+„StoreSignal ATS job boards directory“ ([storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards), CC BY 4.0). Jede
 solche Korrekturzeile in `data/firmen_korrekturen.csv` nennt Quelle, Lizenz und Abrufdatum in der Spalte `quelle`.
 
 ## Datenbank einrichten (Migrationen 001–006)
