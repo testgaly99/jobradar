@@ -1,106 +1,87 @@
-# Lauf vom 2026-12-07
+# Lauf vom 2026-12-08
 
 | Unternehmen | gefunden | gefiltert | neu | geschlossen | Fehler |
 |---|---|---|---|---|---|
-| Neoplan | 204 | 204 | 0 | 0 |  |
-| ZAG – Zeitarbeits-Gesellschaft | 301 | 1 | 299 | 0 |  |
-| Deutsche Börse | 118 | 89 | 29 | 0 |  |
-| Siemens Healthineers | 301 | 274 | 26 | 0 |  |
-| Hannover Rück SE | 58 | 58 | 0 | 0 |  |
-| flatexDEGIRO | 41 | 13 | 28 | 0 |  |
-| Rational AG | 57 | 57 | 0 | 0 |  |
-| LEG Immobilien | 20 | 0 | 20 | 0 |  |
-| Hensoldt | 301 | 300 | 0 | 0 |  |
-| Siltronic | 6 | 0 | 6 | 0 |  |
-| Ströer | 130 | 7 | 123 | 0 |  |
-| Suss Microtec | 96 | 33 | 63 | 0 |  |
-| TAG Immobilien | 46 | 0 | 46 | 0 |  |
-| Jenoptik | 142 | 59 | 83 | 0 |  |
-| Schaeffler Gruppe | 301 | 300 | 0 | 0 |  |
-| Auto1 Group | 293 | 188 | 104 | 0 |  |
-| Aurubis | 41 | 0 | 41 | 0 |  |
-| Deutz AG | 64 | 39 | 25 | 0 |  |
-| Wacker Chemie AG | 65 | 65 | 0 | 0 |  |
-| Nordex SE | 300 | 284 | 15 | 0 |  |
-| TUI | 278 | 241 | 37 | 0 |  |
-| Salzgitter AG | 142 | 18 | 124 | 0 |  |
-| Nemetschek SE | 12 | 12 | 0 | 0 |  |
-| Krones AG | 76 | 76 | 0 | 0 |  |
-| Bechtle AG | 301 | 300 | 0 | 0 |  |
-| Fuchs Petrolub SE | 90 | 68 | 22 | 0 |  |
-| Cancom SE | 148 | 37 | 111 | 0 |  |
-| Schott Pharma AG & Co. KGaA | 162 | 91 | 71 | 0 |  |
-| Tonies | 17 | 5 | 12 | 0 |  |
-| 1&1 AG | 51 | 51 | 0 | 0 |  |
-| Dürr AG | 22 | 20 | 2 | 0 |  |
-| Hamborner | 4 | 1 | 3 | 0 |  |
-| Evotec | 46 | 38 | 8 | 0 |  |
-| GFT Technologies | 301 | 300 | 0 | 0 |  |
-| Grenke AG | 39 | 39 | 0 | 0 |  |
-| Hypoport | 187 | 1 | 185 | 0 |  |
-| Mutares | 26 | 14 | 12 | 0 |  |
-| Jost Werke | 12 | 0 | 12 | 0 |  |
-| Basler AG | 11 | 1 | 10 | 0 |  |
-| Ottobock | 41 | 15 | 26 | 0 |  |
-| KWS Saat | 93 | 66 | 27 | 0 |  |
-| Deutsches Zentrum für Luft- und Raumfahrt | 218 | 218 | 0 | 0 |  |
-| MSD Sharp & Dohme | 126 | 126 | 0 | 0 |  |
-| ASTRAZENECA PLC | 301 | 286 | 14 | 0 |  |
-| NOVARTIS AG | 301 | 286 | 14 | 0 |  |
+| dm-drogerie markt | 92 | 2 | 6 | 6 |  |
+| Deutsche Bundesbank | 37 | 25 | 2 | 1 |  |
+| Porsche | 266 | 114 | 0 | 2 |  |
+| Volkswagen AG | 308 | 297 | 3 | 0 |  |
+| DHL | 311 | 282 | 15 | 18 |  |
+| HITACHI LTD | 685 | 576 | 4 | 1 |  |
+| RENESAS ELECTRONICS CORPORATION | 566 | 548 | 0 | 9 |  |
+| DANAHER CORP | 604 | 579 | 4 | 1 |  |
+| RIVIAN AUTOMOTIVE, INC. | 590 | 589 | 0 | 0 |  |
+| BARCLAYS PLC | 411 | 405 | 0 | 0 |  |
+| AISIN CORPORATION | 158 | 158 | 0 | 0 |  |
+| ABB LTD | 590 | 565 | 13 | 1 |  |
+| STRYKER CORPORATION | 590 | 568 | 2 | 1 |  |
+| L'OREAL | 594 | 553 | 9 | 0 |  |
+| THERMO FISHER SCIENTIFIC INC. | 525 | 513 | 5 | 1 |  |
+| AMADEUS IT GROUP, S.A. | 92 | 91 | 1 | 0 |  |
+| CSL LIMITED | 584 | 554 | 2 | 0 |  |
+| Signify | 144 | 143 | 0 | 0 |  |
+| Philip Morris International | 587 | 566 | 10 | 0 |  |
+| FRAUNHOFER GES. | 305 | 305 | 0 | 0 |  |
+| BECTON, DICKINSON | 581 | 565 | 5 | 0 |  |
+| Unilever | 270 | 265 | 0 | 3 |  |
+| British American Tobacco | 304 | 302 | 0 | 1 |  |
+| Thales Group | 582 | 571 | 5 | 0 |  |
+| JT INTERNATIONAL | 374 | 372 | 0 | 0 |  |
+| GE AEROSPACE | 263 | 261 | 1 | 0 |  |
+| Hilti | 301 | 255 | 45 | 0 |  |
+| Illinois Tool Works | 283 | 273 | 9 | 0 |  |
+| GE VERNOVA | 301 | 288 | 12 | 0 |  |
 
-- Neoplan gefiltert: bereits verworfen: 202, Ausland: 2
-- ZAG – Zeitarbeits-Gesellschaft gefiltert: Stellenart: reifenmonteur: 1
-- ZAG – Zeitarbeits-Gesellschaft: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Deutsche Börse gefiltert: Ausland: 89
-- Siemens Healthineers gefiltert: Ausland: 272, Stellenart: teilzeit: 2
-- Siemens Healthineers: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Hannover Rück SE gefiltert: Ausland: 58
-- flatexDEGIRO gefiltert: Stellenart: teilzeit: 2, Ausland: 11
-- Rational AG gefiltert: Ausland: 57
-- Hensoldt gefiltert: Ausland: 299, Stellenart: teilzeit: 1
-- Hensoldt: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Ströer gefiltert: Ausland: 7
-- Suss Microtec gefiltert: Stellenart: teilzeit: 1, Ausland: 32
-- Jenoptik gefiltert: Ausland: 59
-- Schaeffler Gruppe gefiltert: Ausland: 298, Stellenart: intern: 2
-- Schaeffler Gruppe: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Auto1 Group gefiltert: Ausland: 187, Stellenart: teilzeit: 1
-- Auto1 Group: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Deutz AG gefiltert: Ausland: 39
-- Wacker Chemie AG gefiltert: Ausland: 64, Stellenart: teilzeit: 1
-- Nordex SE gefiltert: Ausland: 284
-- Nordex SE: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- TUI gefiltert: Ausland: 241
-- Salzgitter AG gefiltert: Ausland: 17, Stellenart: teilzeit: 1
-- Nemetschek SE gefiltert: Ausland: 12
-- Krones AG gefiltert: Ausland: 76
-- Bechtle AG gefiltert: Ausland: 298, Stellenart: teilzeit: 2
-- Bechtle AG: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Fuchs Petrolub SE gefiltert: Ausland: 68
-- Cancom SE gefiltert: Ausland: 37
-- Schott Pharma AG & Co. KGaA gefiltert: Ausland: 90, Stellenart: teilzeit: 1
-- Tonies gefiltert: Ausland: 4, Stellenart: working student: 1
-- 1&1 AG gefiltert: Ausland: 50, Stellenart: teilzeit: 1
-- Dürr AG gefiltert: Ausland: 20
-- Hamborner gefiltert: Stellenart: initiativbewerbung: 1
-- Evotec gefiltert: Ausland: 38
-- GFT Technologies gefiltert: Ausland: 300
-- GFT Technologies: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Grenke AG gefiltert: Ausland: 39
-- Hypoport gefiltert: Stellenart: teilzeit: 1
-- Hypoport: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Mutares gefiltert: Ausland: 13, Stellenart: teilzeit: 1
-- Basler AG gefiltert: Ausland: 1
-- Ottobock gefiltert: Ausland: 14, Stellenart: praktikum: 1
-- KWS Saat gefiltert: Ausland: 66
-- Deutsches Zentrum für Luft- und Raumfahrt gefiltert: Ausland: 215, Stellenart: praktikum: 1, Stellenart: masterarbeit: 2
-- MSD Sharp & Dohme gefiltert: Ausland: 126
-- ASTRAZENECA PLC gefiltert: Ausland: 286
-- ASTRAZENECA PLC: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- NOVARTIS AG gefiltert: Ausland: 285, Stellenart: teilzeit: 1
-- NOVARTIS AG: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- KI: titel_ausgeblendet: 0, ausgeblendet: 137, titel_geprueft: 841, titel_nein: 133, ausgewertet: 63, fehler: 0, wartend: 4369, wartend_region: 438, nachgefuellt: 0
+- dm-drogerie markt gefiltert: Stellenart: teilzeit: 2
+- Deutsche Bundesbank gefiltert: Stellenart: praktikum: 12, Stellenart: duales studium: 1, Stellenart: internship: 3, Stellenart: ausbildung: 3, Stellenart: werkstudent: 3, Stellenart: sicherheitskräfte: 1, Stellenart: reinigungskraft: 1, Stellenart: teilzeit: 1
+- Porsche gefiltert: Stellenart: mechatroniker: 15, Stellenart: ausbildung: 21, Stellenart: intern: 13, Stellenart: auszubildenden: 1, Ausland: 44, Stellenart: auszubildender: 3, Stellenart: auszubildende: 3, Stellenart: duales studium: 2, Stellenart: azubi: 1, Stellenart: praktikum: 5, Stellenart: werkstudent: 3, Stellenart: minijob: 1, Stellenart: praktikant: 2
+- Porsche: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Volkswagen AG gefiltert: Ausland: 295, Stellenart: teilzeit: 2
+- Volkswagen AG: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- DHL gefiltert: Ausland: 281, Stellenart: teilzeit: 1
+- DHL: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- HITACHI LTD gefiltert: bereits verworfen: 280, Ausland: 296
+- HITACHI LTD: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- RENESAS ELECTRONICS CORPORATION gefiltert: bereits verworfen: 251, Ausland: 297
+- RENESAS ELECTRONICS CORPORATION: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- DANAHER CORP gefiltert: bereits verworfen: 283, Ausland: 296
+- DANAHER CORP: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- RIVIAN AUTOMOTIVE, INC. gefiltert: bereits verworfen: 289, Ausland: 266, Stellenart: intern: 28, Stellenart: teilzeit: 6
+- RIVIAN AUTOMOTIVE, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- BARCLAYS PLC gefiltert: bereits verworfen: 258, Ausland: 147
+- AISIN CORPORATION gefiltert: Ausland: 158
+- ABB LTD gefiltert: bereits verworfen: 279, Ausland: 284, Stellenart: teilzeit: 2
+- ABB LTD: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- STRYKER CORPORATION gefiltert: bereits verworfen: 270, Ausland: 298
+- STRYKER CORPORATION: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- L'OREAL gefiltert: bereits verworfen: 262, Ausland: 277, Stellenart: teilzeit: 14
+- L'OREAL: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- THERMO FISHER SCIENTIFIC INC. gefiltert: bereits verworfen: 274, Ausland: 238, Stellenart: intern: 1
+- THERMO FISHER SCIENTIFIC INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- AMADEUS IT GROUP, S.A. gefiltert: Ausland: 91
+- CSL LIMITED gefiltert: bereits verworfen: 256, Ausland: 298
+- CSL LIMITED: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Signify gefiltert: bereits verworfen: 139, Ausland: 4
+- Philip Morris International gefiltert: bereits verworfen: 277, Ausland: 289
+- Philip Morris International: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- FRAUNHOFER GES. gefiltert: bereits verworfen: 287, Ausland: 18
+- BECTON, DICKINSON gefiltert: bereits verworfen: 270, Ausland: 294, Stellenart: teilzeit: 1
+- BECTON, DICKINSON: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Unilever gefiltert: bereits verworfen: 227, Ausland: 38
+- British American Tobacco gefiltert: bereits verworfen: 277, Ausland: 25
+- Thales Group gefiltert: bereits verworfen: 276, Ausland: 295
+- Thales Group: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- JT INTERNATIONAL gefiltert: bereits verworfen: 284, Ausland: 88
+- GE AEROSPACE gefiltert: Ausland: 261
+- GE AEROSPACE: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Hilti gefiltert: Ausland: 253, Stellenart: teilzeit: 2
+- Hilti: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- Illinois Tool Works gefiltert: Ausland: 271, Stellenart: teilzeit: 2
+- Illinois Tool Works: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- GE VERNOVA gefiltert: Ausland: 288
+- GE VERNOVA: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
+- KI: titel_ausgeblendet: 0, ausgeblendet: 140, titel_geprueft: 559, titel_nein: 134, ausgewertet: 53, fehler: 0, wartend: 4322, wartend_region: 385, nachgefuellt: 0
 - Bewerbungen nachgerüstet: nachgeruestet: 0, uebersprungen: 0
 - Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: 40 (mit Claude prüfen).
-- Zeitbudget: 244 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
-- Laufzeit: 214.6 min
+- Zeitbudget: 259 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
+- Laufzeit: 207.6 min
