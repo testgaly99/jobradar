@@ -4,7 +4,7 @@ export type Ats = { typ: "greenhouse" | "ashby" | "lever" | "personio" | "recrui
 export type LinkInfo = { quelle: string; ats?: Ats; titel?: string; firma?: string; link?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const wort =(s: string) => s.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+export const wort = (s: string) => s.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
 export function analysiereLink(url: string): LinkInfo {
   const u = new URL(url);
