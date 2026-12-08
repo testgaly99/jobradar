@@ -8,6 +8,7 @@ import time
 import contextlib
 import io
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def _schreibe_text(pfad, text):
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
 FIRMEN_BUDGET_S = 180 * 60
+PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 30  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501)
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
@@ -157,6 +159,12 @@ def _firma(f, heute):
     except Exception as e:
         zeile["fehler"] = f"{schritt}: {kurzfehler(e)}"[:200]
     return zeile
+
+
+def _parallel(firmen, heute, in_zeit):
+    """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt)."""
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        return list(pool.map(lambda f: _firma(f, heute) if in_zeit() else None, firmen))
 
 
 def _markdown(bericht):
@@ -375,16 +383,14 @@ def lauf(heute, datenordner="data"):
         hinweise.append(f'Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
-    vertagt = 0
-
     def in_zeit():
-        nonlocal vertagt
-        ok = time.monotonic() - start <= FIRMEN_BUDGET_S
-        vertagt += not ok
-        return ok
+        return time.monotonic() - start <= FIRMEN_BUDGET_S
     # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
     k = random.Random(heute).randrange(len(aktive)) if aktive else 0
-    erg = {f["name"]: _firma(f, heute) for f in aktive[k:] + aktive[:k] if in_zeit()}
+    reihe = aktive[k:] + aktive[:k]
+    zeilen = _parallel(reihe, heute, in_zeit)
+    vertagt = zeilen.count(None)
+    erg = {f["name"]: z for f, z in zip(reihe, zeilen) if z is not None}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
@@ -396,25 +402,27 @@ def lauf(heute, datenordner="data"):
     # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         private_firmen=db.db_firmen()
+        auswahl = []
         for f in private_firmen:
             if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
                 portal = (f.get('ats_typ'), f.get('ats_id'))
                 if f.get('ats_typ') and f.get('ats_id') and portal in bereits_abgerufen:
                     continue
-                privat = f.get('fuer_alle', True) is False
-                if privat and f.get('nutzer', 0) <= 0:
-                    continue
-                if not in_zeit():
+                if f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0:
                     continue
                 if f.get('ats_typ') and f.get('ats_id'):
                     bereits_abgerufen.add(portal)
-                zeile = _firma(f,heute)
-                diagnosen_db.append(zeile)
-                if privat:
-                    bericht['private_firmen']['abgerufen'] += 1
-                    bericht['private_firmen']['fehler'] += bool(zeile['fehler'])
-                else:
-                    bericht['firmen'].append(zeile)
+                auswahl.append(f)
+        for f, zeile in zip(auswahl, _parallel(auswahl, heute, in_zeit)):
+            if zeile is None:
+                vertagt += 1
+                continue
+            diagnosen_db.append(zeile)
+            if f.get('fuer_alle', True) is False:
+                bericht['private_firmen']['abgerufen'] += 1
+                bericht['private_firmen']['fehler'] += bool(zeile['fehler'])
+            else:
+                bericht['firmen'].append(zeile)
         try:
             db.speichere_firmen_gesundheit(heute, diagnosen_db)
             bericht['gesundheit_db_aktuell'] = True
