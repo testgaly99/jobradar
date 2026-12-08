@@ -223,6 +223,17 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     assert "ausgewertet: 2" in (d / "bericht.md").read_text(encoding="utf-8")
 
 
+def test_lauf_meldet_tokenverbrauch_nur_dieses_laufs(aufbau, monkeypatch):
+    """P89 Schritt 0: Verbrauch je Modell in den Bericht; Reste früherer Läufe zählen nicht mit."""
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    run.ki.VERBRAUCH["alt"] = {"anfragen": 9}
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: {})
+    monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: 0)
+    monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: run.ki.VERBRAUCH.update(m={"anfragen": 1}) or {})
+    assert run.lauf("2026-11-07", d)["ki"]["tokens"] == {"m": {"anfragen": 1}}
+
+
 def test_lauf_ohne_ki_spalten_wertet_nicht_aus(aufbau, monkeypatch):
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
     monkeypatch.setenv("GROQ_API_KEY", "k")

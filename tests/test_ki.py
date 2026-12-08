@@ -929,6 +929,21 @@ def test_prompt_fuehrung_ignoriert_standardtext_und_einsteigerprogramme():
     assert "Graduate" in z and "Standardtext" in z
 
 
+def test_anfrage_zaehlt_tokenverbrauch_je_modell(monkeypatch):
+    """P89 Schritt 0: usage (auch zwischengespeichert/Denken) und Tagesgrenze an Anfragen je Modell summieren."""
+    monkeypatch.setattr(ki, "VERBRAUCH", {})
+    a = Antwort(content="{}", header={"x-ratelimit-limit-requests": "100"})
+    a._body["usage"] = {"prompt_tokens": 3000, "completion_tokens": 500,
+                        "prompt_tokens_details": {"cached_tokens": 2048}, "completion_tokens_details": {"reasoning_tokens": 300}}
+    ohne = Antwort(content="{}")  # ohne usage/Kopf (oder mit Unsinn darin) zählt nur die Anfrage
+    ohne._body["usage"] = {"prompt_tokens": "viel", "prompt_tokens_details": None}
+    post = poster(a, ohne)
+    ki.anfrage("x", ki.GROSS, post=post, schlaf=lambda s: None)
+    ki.anfrage("x", ki.GROSS, post=post, schlaf=lambda s: None)
+    assert ki.VERBRAUCH == {ki.GROSS: {"anfragen": 2, "eingabe": 3000, "zwischengespeichert": 2048, "ausgabe": 500,
+                                       "denken": 300, "anfragen_je_tag": "100"}}
+
+
 def test_titelmodell_klein_q685():
     assert ki.TITEL_MODELL == ki.KLEIN == "openai/gpt-oss-20b"
 

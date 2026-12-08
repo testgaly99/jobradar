@@ -167,6 +167,23 @@ def pruefe(roh: dict) -> dict:
     return streiche({**erg, **_neue_felder(roh)})
 
 
+# P89 Schritt 0: Token je Modell in diesem Lauf (Groq `usage`); run._ki leert es zu Beginn und meldet es im Bericht
+VERBRAUCH = {}
+
+
+def _zaehle(modell, usage, kopf):
+    zahl = lambda d, k: d.get(k) if isinstance(d, dict) and isinstance(d.get(k), int) else 0  # Antwort ist fremd
+    u = usage if isinstance(usage, dict) else {}
+    v = VERBRAUCH.setdefault(modell, {"anfragen": 0, "eingabe": 0, "zwischengespeichert": 0, "ausgabe": 0, "denken": 0})
+    v["anfragen"] += 1
+    v["eingabe"] += zahl(u, "prompt_tokens")
+    v["zwischengespeichert"] += zahl(u.get("prompt_tokens_details"), "cached_tokens")
+    v["ausgabe"] += zahl(u, "completion_tokens")
+    v["denken"] += zahl(u.get("completion_tokens_details"), "reasoning_tokens")
+    if kopf.get("x-ratelimit-limit-requests"):  # Tagesgrenze an Anfragen (zeigt z. B. eine Kürzung der Gratis-Stufe)
+        v["anfragen_je_tag"] = str(kopf.get("x-ratelimit-limit-requests"))[:12]
+
+
 def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS, info=None):
     """Schickt den Text (oder eine fertige Nachrichtenliste ohne System-Prompt) an Groq
     und gibt (rohe Antwort, Modellname laut Groq) zurueck. `info` (dict) bekommt den Abbruchgrund als "finish"."""
@@ -218,6 +235,7 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
                 return fehler["failed_generation"], modell
             raise GroqWeg(f"HTTP {r.status_code} {fehler.get('code', '')}".strip(), r.status_code, fehler.get("code"))
         j = r.json()
+        _zaehle(modell, j.get("usage"), r.headers)
         if info is not None:
             info["finish"] = j["choices"][0].get("finish_reason")
         return j["choices"][0]["message"]["content"] or "", j.get("model", modell)
