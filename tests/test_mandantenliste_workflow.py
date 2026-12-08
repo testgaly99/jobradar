@@ -40,5 +40,8 @@ def test_run_bloecke_sind_gueltiges_bash(tmp_path):
             if 'run' in s:
                 datei = tmp_path / f'{name}{i}.sh'
                 datei.write_bytes(s['run'].encode('utf-8'))
-                r = subprocess.run(['bash', '-n', datei.as_posix()], capture_output=True, text=True)
+                try:
+                    r = subprocess.run(['bash', '-n', datei.as_posix()], capture_output=True, text=True)
+                except PermissionError:
+                    pytest.skip('Prozessstart im Offline-Lauf gesperrt (pruefe_offline)')
                 assert r.returncode == 0, (name, i, r.stderr)

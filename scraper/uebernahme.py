@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 from scraper.http import _adresse, ist_portal
 
 KORREKTUREN = 'data/firmen_korrekturen.csv'  # nur vom Mandantenlisten-Lauf (Q663): angehängte, geprüfte Zeilen
-ERLAUBT = {'data/companies.csv', 'data/einrichtung_stand.json', 'data/karriereseite_nicht_gefunden.md', KORREKTUREN}
+ERLAUBT = {'data/companies.csv', 'data/einrichtung_stand.json', 'data/karriereseite_nicht_gefunden.md'}  # Einrichtung (einrichtung.yml prüft dieselben Pfade)
+ERLAUBT_ALLE = ERLAUBT | {KORREKTUREN}
 KORREKTUR_FELDER = {'careers_url', 'ats_typ', 'ats_id', 'website'}
 
 
@@ -76,7 +77,7 @@ def gruende(geaendert, alt, neu, korrekturen=None):
     g = []
     if KORREKTUREN in geaendert:
         g += korrektur_gruende(*korrekturen, {f.get('name', '').strip() for f in neu}) if korrekturen else ['Korrekturen nicht lesbar']
-    fremd = sorted(set(geaendert) - ERLAUBT)
+    fremd = sorted(set(geaendert) - ERLAUBT_ALLE)
     if fremd:
         g.append('Andere Dateien geändert: ' + ', '.join(fremd))
     namen = [f.get('name', '').strip() for f in neu]
@@ -100,7 +101,7 @@ def _git(*args, kandidat='.'):
 def main(basis='origin/main', kandidat='.', kopf='HEAD'):
     geaendert = [z for z in _git('diff', '--name-only', '--no-renames', '-z', basis, kopf, kandidat=kandidat).split('\0') if z]
     for pfad in geaendert:
-        if pfad not in ERLAUBT:
+        if pfad not in ERLAUBT_ALLE:
             print('Nicht automatisch übernommen: andere Dateien geändert')
             return 1
         baum = _git('ls-tree', '-z', kopf, '--', pfad, kandidat=kandidat).removesuffix('\0')
