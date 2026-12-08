@@ -171,6 +171,30 @@ robots.txt, 1 Anfrage/s je Domain, `USER_AGENT`. Keine Jobportale (`http.ist_por
 **Schritt 5 – Doku.** Namensnennung (Quellen-Seite oder README), `docs/STATUS.md`, `docs/ENTSCHEIDUNGEN.md`
 (Antworten F1–F6), Codex-Warteschlange falls Codex etwas umsetzen soll.
 
+## Antworten F1–F6 (08.12.2026) und Umsetzung
+
+Der Nutzer hat am 08.12. geantwortet; die Antworten gelten und ändern den Plan an einer Stelle (F5).
+
+- **F1 (Download im Workflow):** umgesetzt (`curl -fsSL --max-filesize 20 MB`, Datei nur auf dem Runner).
+- **F2 (ohne Website Impressum-Gegenprobe):** umgesetzt (Q634-Regel in `einstufen`); bei Treffern ohne bekannte Website
+  schreibt der Lauf zusätzlich `website` (die geprüfte Domain).
+- **F3 (Q661):** private Sichtprüfungsfälle werden nur gezählt, nichts gespeichert.
+- **F4 (Q662):** nur von Hand (`workflow_dispatch`), kein Zeitplan.
+- **F5 (Q663), Abweichung vom Plan:** öffentliche Treffer werden **automatisch übernommen**, nicht erst nach Prüfung durch
+  den Nutzer. Umsetzung wie Q411 in `einrichtung.yml`: PR auf Zweig `mandantenliste`, Offline-Tests (`pruefe_offline`)
+  aus dem vertrauenswürdigen main-Stand mit nur der Korrekturdatei vom Vorschlag, dann `scraper.uebernahme` (akzeptiert
+  jetzt `data/firmen_korrekturen.csv`, aber nur angehängte Zeilen bekannter Firmen mit gültigen Adressen/ATS-Angaben und
+  nichtleerer Quelle), dann `gh pr merge --merge --match-head-commit`; bei Fehlschlag Kommentar, PR bleibt offen.
+  Danach wird der Zweig gelöscht (sonst blockiert die Startsperre). Das Risiko, das die Alternative vermied (Namensvetter
+  ohne Blick des Nutzers), tragen die Gegenprobe und Claudes anschließende Nachprüfung aller Treffer.
+- **F6 (Q664):** private Treffer direkt in die Datenbank (`setze_einrichtung`: `careers_url`, `status offen`, leerer Grund;
+  bei Website-Fund auch `website`), Sperrhosts vorher per `speichere_suchstand` (Code `websuche_treffer`, wie Teil C).
+  Ausgabe nur Zahlen. Claude prüft alle Treffer danach blind nach.
+
+Schritt 2 ist `karriere_suche.uebernehmen`, Schritte 3/4 sind die Modi `oeffentlich`/`privat` in `scraper/mandanten.py`;
+Workflow: Eingabe `modus` (messen | oeffentlich | privat), Berechtigung nur im Job `oeffentlich` erhöht.
+Namensnennung: Spalte `quelle` jeder Korrekturzeile und README (die Seite „Quellen“ nimmt Nicht-Ranglisten nur mit Codeänderung auf).
+
 ## Risiken
 
 - **Namensvetter mit gleicher Marke, anderer Endung:** `_gleiche_firma` akzeptiert `marke.de` ~ `marke.com`. Eine
