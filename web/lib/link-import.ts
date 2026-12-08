@@ -3,13 +3,15 @@ export type Ats = { typ: "greenhouse" | "ashby" | "lever" | "personio" | "recrui
 // link: vereinheitlichte Form, falls es eine gibt (für die Dublettenprüfung).
 export type LinkInfo = { quelle: string; ats?: Ats; titel?: string; firma?: string; link?: string };
 
-const wort = (s: string) => s.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const wort =(s: string) => s.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
 export function analysiereLink(url: string): LinkInfo {
   const u = new URL(url);
   const host = u.hostname.toLowerCase().replace(/^www\./, "");
   const p = u.pathname.split("/").filter(Boolean);
   const info: LinkInfo = { quelle: host };
+  const uuid = [...u.searchParams.values()].find((v) => UUID.test(v));
   let m: RegExpMatchArray | null;
 
   if (/^(job-)?boards\.greenhouse\.io$/.test(host) && p[1] === "jobs" && p[2]) {
@@ -35,6 +37,10 @@ export function analysiereLink(url: string): LinkInfo {
     const pfad = (() => { try { return decodeURIComponent(u.pathname); } catch { return u.pathname; } })();
     const t = pfad.match(/stellenangebote--(.+?)--\d+-inline\.html/)?.[1].split("-");
     if (t?.length === 3) { info.titel = t[0]; info.firma = t[2]; }
+  } else if (uuid) {
+    // Firmenseite mit eingebettetem Ashby-Board (?ashby_jid=, tacto.ai: ?job=); die Board-Kennung sucht Schritt 1c.
+    // shortcut: Lever nutzt ebenfalls UUIDs, wird aber kaum eingebettet; bei einem Fall dort zusätzlich Lever versuchen.
+    info.ats = { typ: "ashby", id: null, jobId: uuid };
   }
   return info;
 }
