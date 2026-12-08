@@ -38,6 +38,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}  # P89/Q695: gpt-oss-120b nach Groq; leer = nur Groq
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PYTHONUNBUFFERED: "1"  # P43: Ausgaben sofort ins Protokoll, auch wenn der Lauf am Zeitlimit abbricht
       # Ein früher fehlgeschlagener Test darf keine alten Laufberichte melden.
       # Ein begrenztes PAT kann Issues-Ereignisse auslösen; github.token allein nicht.
