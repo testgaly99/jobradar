@@ -25,6 +25,22 @@ _zuletzt: dict[str, float] = {}
 _sperren: dict[str, threading.Lock] = {}  # setdefault ist unter dem GIL atomar
 _zielpruefungen = ContextVar('jobradar_zielpruefungen', default=())
 _ipbindung = ContextVar('jobradar_ipbindung', default=False)
+_frist = None  # time.monotonic()-Zeitpunkt, danach keine neue Anfrage (siehe frist)
+
+
+class FristAbgelaufen(BaseException):
+    """Budget des Laufs vorbei. BaseException, damit kein `except Exception` in Suche/Adaptern sie als Firmenfehler speichert."""
+
+
+@contextmanager
+def frist(bis):
+    """Harte Grenze für alle Abrufe im Block (Lauf 48099876705: Budget griff nur zwischen Firmen, 5,5 h ohne Ende)."""
+    global _frist
+    alt, _frist = _frist, bis
+    try:
+        yield
+    finally:
+        _frist = alt
 
 
 @contextmanager
@@ -201,6 +217,8 @@ def _gepinnt(methode, url, koerper=None):
 
 
 def _get(basis: str, url: str, daten=None) -> requests.Response:
+    if _frist is not None and time.monotonic() >= _frist:
+        raise FristAbgelaufen()
     # Ein Protokoll-/Port- oder Unteradressen-Wechsel (www./jobs./karriere.) gibt derselben Firma kein zweites Kontingent.
     domain = registrierbare_domain(urlsplit(basis).hostname)
     # Firmen laufen parallel (run.PARALLEL): Warten + Anfrage je Domain unter einer Sperre, nie zwei gleichzeitig.
