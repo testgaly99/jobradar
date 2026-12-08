@@ -143,7 +143,7 @@ def umgebung(tmp_path, oeffentlich, privat=(), liste_zeilen=()):
 
     def verboten(*a, **k):
         raise AssertionError('Schreibzugriff im Modus messen')
-    db = SimpleNamespace(db_firmen=lambda: list(privat), firmen_diagnosen=lambda: {},
+    db = SimpleNamespace(db_firmen=lambda: list(privat), firmen_diagnosen=lambda: {}, suchstaende=lambda: {},
                          oeffentliche_firmennamen=lambda: {f['name'] for f in oeffentlich},
                          setze_einrichtung=verboten, speichere_suchstand=verboten, setze_diagnose=verboten,
                          loesche_diagnose=verboten, sync_companies=verboten)
@@ -203,6 +203,151 @@ def test_website_nur_fuer_namen_mit_listentreffer(tmp_path, capsys):
 
 def test_modus_und_fehler(tmp_path, capsys):
     with pytest.raises(ValueError):
-        m.main('oeffentlich', 'x')
+        m.main('unbekannt', 'x')
     assert m.main('messen', tmp_path / 'fehlt.csv', db=None) == 1
     assert 'fehlgeschlagen' in capsys.readouterr().out
+
+
+# ---- Schreibmodi (Schritte 3 und 4) ----------------------------------------------
+
+import datetime
+import hashlib
+import json
+
+HEUTE = datetime.date(2026, 12, 8)
+ZEILEN = ['greenhouse,beispiel,Beispiel Inc.,1,,', 'ashby,kein-beleg,Kein Beleg AG,1,,',
+          'greenhouse,doppel,Doppel GmbH,1,,', 'ashby,doppel,Doppel GmbH,1,,', 'personio,ohneweb,Ohne Web GmbH,1,,']
+STELLEN_KEIN_BELEG = {'kein-beleg': 'https://fremd.example/j/1'}
+
+
+def schreib_adapter():
+    """Stellen aller Boards auf der Domain beispiel.example; nur „kein-beleg“ zeigt auf eine fremde Domain."""
+    def holen_stellen(i):
+        return [{**STELLE, 'url': STELLEN_KEIN_BELEG.get(i, STELLE['url'])}]
+    return {k: holen_stellen for k in m.UNTERSTUETZT}
+
+
+class Aufzeichnung:
+    def __init__(self, oeffentlich, privat=(), staende=None):
+        self.aufrufe, self.oeffentlich, self.privat, self.staende = [], list(oeffentlich), list(privat), staende or {}
+
+    def __getattr__(self, name):
+        if name in ('setze_einrichtung', 'speichere_suchstand'):
+            return lambda *a: self.aufrufe.append((name, *a))
+        if name in ('setze_diagnose', 'loesche_diagnose', 'sync_companies'):
+            raise AssertionError('unerwarteter Schreibzugriff: ' + name)
+        raise AttributeError(name)
+
+    db_firmen = lambda self: list(self.privat)
+    firmen_diagnosen = lambda self: {}
+    oeffentliche_firmennamen = lambda self: {f['name'] for f in self.oeffentlich}
+    suchstaende = lambda self: self.staende
+
+
+def schreiblauf(tmp_path, modus, oeffentlich=(), privat=(), zeilen=ZEILEN, staende=None, identitaeten=lambda n: {}, holen=None):
+    schreibe_firmen(tmp_path / 'companies.csv', list(oeffentlich))
+    pfad = tmp_path / 'firmen_korrekturen.csv'
+    pfad.write_bytes(b'name,feld,wert,quelle\nHat Korrektur AG,careers_url,https://hk.example/jobs,Hand\n')
+    vorher = pfad.read_bytes()
+    db = Aufzeichnung(oeffentlich, privat, staende)
+    rc = m.main(modus, liste(tmp_path, zeilen), db=db, korrektur_pfad=pfad, holen=holen or seiten(), identitaeten=identitaeten,
+                adapter=schreib_adapter(), heute=HEUTE)
+    return rc, db, pfad, vorher
+
+
+def zeilen_csv(pfad):
+    return list(csv.DictReader(pfad.read_text(encoding='utf-8').splitlines(), delimiter=','))
+
+
+def test_oeffentlich_schreibt_nur_treffer_mit_quelle(tmp_path, capsys):
+    oeff = [firma('Beispiel GmbH'), firma('Kein Beleg AG'), firma('Doppel GmbH')]
+    privat = [firma('Geheim Privatfirma GmbH')]
+    zeilen = ZEILEN + ['greenhouse,geheimprivatfirma,Geheim Privatfirma,1,,']
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'oeffentlich', oeff, privat, zeilen)
+    assert rc == 0 and db.aufrufe == []  # öffentlicher Modus fasst die Datenbank nie an
+    neu = pfad.read_bytes()
+    assert neu.startswith(vorher)  # vorhandene Zeilen unverändert
+    rows = zeilen_csv(pfad)[1:]
+    assert {r['name'] for r in rows} == {'Beispiel GmbH'}  # nie sichtpruefung (Kein Beleg), mehrdeutig (Doppel) oder verworfen
+    assert {(r['feld'], r['wert']) for r in rows} == {('careers_url', 'https://boards.greenhouse.io/beispiel'),
+                                                     ('ats_typ', 'greenhouse'), ('ats_id', 'beispiel')}
+    assert all(r['quelle'] == 'ATS-Mandantenliste storesignalhq/ats-job-boards (CC BY 4.0), abgerufen 2026-12-08; '
+                              'Beleg: https://boards.greenhouse.io/beispiel' for r in rows)
+    out = capsys.readouterr().out
+    assert 'Geheim' not in out and 'Geschrieben: 1 Firmen' in out and 'privat:' not in out
+
+
+def test_oeffentlich_korrektur_hash_macht_firma_faellig(tmp_path):
+    from scraper.einrichtung import SUCHVERSION, _quellenkorrekturen, faellig
+    f = firma('Beispiel GmbH')
+    _, _, pfad, _ = schreiblauf(tmp_path, 'oeffentlich', [f])
+    werte = _quellenkorrekturen(pfad)['Beispiel GmbH']
+    assert werte['ats_typ'] == 'greenhouse' and werte['ats_id'] == 'beispiel'
+    neuer_hash = hashlib.sha256(json.dumps(werte, sort_keys=True).encode('utf-8')).hexdigest()
+    stand = {'datum': HEUTE.isoformat(), 'suche': SUCHVERSION}
+    assert not faellig(f, stand, HEUTE) and faellig(f, stand, HEUTE, neuer_hash)
+
+
+def test_oeffentlich_halter_konflikt_schreibt_nichts(tmp_path):
+    halter = firma('Halter AG', status='aktiv', ats_typ='greenhouse', ats_id='beispiel')
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'oeffentlich', [firma('Beispiel GmbH'), halter])
+    assert rc == 0 and pfad.read_bytes() == vorher
+    # auch ein privater Halter belegt das Board
+    privat_halter = firma('Privat Halter GmbH', status='aktiv', ats_typ='greenhouse', ats_id='beispiel')
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'oeffentlich', [firma('Beispiel GmbH')], [privat_halter])
+    assert rc == 0 and pfad.read_bytes() == vorher
+
+
+def test_oeffentlich_ohne_website_schreibt_belegte_website(tmp_path):
+    oeff = [firma('Ohne Web GmbH', website='')]
+    holen = seiten(**{'https://ohneweb.jobs.personio.de': '<a href="https://beispiel.example/impressum">Impressum</a>',
+                      'https://beispiel.example/impressum': '<p>Ohne Web GmbH, Musterweg 1</p>'})
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'oeffentlich', oeff, holen=holen,
+                                       identitaeten=lambda n: {'Ohne Web GmbH': {'website': ''}})
+    assert rc == 0
+    rows = {r['feld']: r['wert'] for r in zeilen_csv(pfad)[1:]}
+    assert rows['website'] == 'https://beispiel.example' and rows['ats_typ'] == 'personio' and rows['ats_id'] == 'ohneweb'
+
+
+def test_privat_setzt_einrichtung_und_sichert_sperrhosts_vorher(tmp_path, capsys):
+    privat = [firma('Geheim Privatfirma GmbH'), firma('Gesperrt Privatfirma GmbH'), firma('Kein Beleg AG')]
+    oeff = [firma('Beispiel GmbH')]
+    zeilen = ZEILEN + ['greenhouse,geheimprivatfirma,Geheim Privatfirma,1,,', 'ashby,gesperrtprivatfirma,Gesperrt Privatfirma,1,,']
+    staende = {'Gesperrt Privatfirma GmbH': {'hash': 'h', 'gesperrte_hosts': ['gesperrt.example']}}
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'privat', oeff, privat, zeilen, staende)
+    assert rc == 0 and pfad.read_bytes() == vorher  # privat schreibt nie in die CSV
+    sicher = {a[1]: a for a in db.aufrufe if a[0] == 'speichere_suchstand'}
+    assert list(sicher) == ['Gesperrt Privatfirma GmbH']
+    assert sicher['Gesperrt Privatfirma GmbH'][2:] == ('websuche_treffer', {'hash': 'h', 'gesperrte_hosts': ['gesperrt.example']})
+    assert db.aufrufe.index(sicher['Gesperrt Privatfirma GmbH']) < next(i for i, a in enumerate(db.aufrufe)
+                                                                      if a[0] == 'setze_einrichtung' and a[1].startswith('Gesperrt'))
+    gesetzt = {a[1]: a[2] for a in db.aufrufe if a[0] == 'setze_einrichtung'}
+    assert gesetzt == {'Geheim Privatfirma GmbH': {'careers_url': 'https://boards.greenhouse.io/geheimprivatfirma', 'status_grund': '', 'status': 'offen'},
+                       'Gesperrt Privatfirma GmbH': {'careers_url': 'https://jobs.ashbyhq.com/gesperrtprivatfirma', 'status_grund': '', 'status': 'offen'}}
+    out = capsys.readouterr().out
+    assert 'Geheim' not in out and 'geheim' not in out and 'Gesperrt' not in out and 'Beispiel' not in out
+    assert 'Geschrieben: 2 Firmen' in out
+
+
+def test_privat_halter_konflikt_und_mehrdeutig_schreiben_nichts(tmp_path):
+    privat = [firma('Geheim Privatfirma GmbH'), firma('Doppel GmbH')]
+    halter = firma('Halter AG', status='aktiv', ats_typ='greenhouse', ats_id='geheimprivatfirma')
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'privat', [halter], privat, ZEILEN + ['greenhouse,geheimprivatfirma,Geheim Privatfirma,1,,'])
+    assert rc == 0 and db.aufrufe == []
+
+
+def test_privat_gesperrter_host_wird_nicht_abgerufen(tmp_path):
+    abgerufen = []
+    def holen(url):
+        abgerufen.append(url)
+        raise OSError('kein Netz')
+    privat = [firma('Geheim Privatfirma GmbH')]
+    staende = {'Geheim Privatfirma GmbH': {'gesperrte_hosts': ['boards.greenhouse.io']}}
+    rc, db, *_ = schreiblauf(tmp_path, 'privat', [], privat, ZEILEN + ['greenhouse,geheimprivatfirma,Geheim Privatfirma,1,,'], staende, holen=holen)
+    assert rc == 0 and abgerufen == []  # gespeicherte Hostsperre gilt auch hier
+
+
+def test_messen_ruft_weiter_keinen_schreibzugriff(tmp_path):
+    rc, db, pfad, vorher = schreiblauf(tmp_path, 'messen', [firma('Beispiel GmbH')], [firma('Geheim Privatfirma GmbH')])
+    assert rc == 0 and db.aufrufe == [] and pfad.read_bytes() == vorher
+

@@ -1,7 +1,8 @@
-"""Abgleich offener Firmen mit der offenen ATS-Mandantenliste (Plan 2026-12-08), Schritt 1: nur messen, nichts schreiben.
+"""Abgleich offener Firmen mit der offenen ATS-Mandantenliste (Plan 2026-12-08): messen (nichts schreiben), oeffentlich, privat.
 
 Die Liste ist Fremddaten (CC BY 4.0, storesignalhq/ats-job-boards): nur per csv-Modul gelesen, Board-Adressen baut dieser
 Code selbst aus ats + slug. Die Ausgabe nennt Namen nur für öffentliche Firmen; private erscheinen nie (Protokolle sind öffentlich).
+Geschrieben werden nur Treffer: öffentlich als Korrekturzeilen (PR), privat direkt in die Datenbank (karriere_suche.uebernehmen).
 """
 import csv
 import os
@@ -9,6 +10,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from datetime import date
 from urllib.parse import urlsplit
 
 from scraper import db as datenbank, http
@@ -17,7 +19,7 @@ from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.einrichtung import (NICHT_FOLGEN, _GENERISCH, _Links, _gleiche_firma, _probe, _quelltext_adressen,
                                  _quellenkorrekturen, host_pruefung, hostname, sperrhosts)
-from scraper.karriere_suche import _name_auf_seite, kandidaten
+from scraper.karriere_suche import _name_auf_seite, kandidaten, uebernehmen
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import _kern, websites_zu_namen
 
@@ -119,8 +121,10 @@ def _name_belegt(firma, start, dom, holen):
     return False
 
 
-def einstufen(firma, board, belegt, holen=http.hole, adapter=ADAPTER):
-    """(Klasse, Grund, ohne_website): Klasse treffer | verworfen | sichtpruefung (Plan Abschnitt 3)."""
+def einstufen(firma, board, belegt, holen=http.hole, adapter=ADAPTER, info=None):
+    """(Klasse, Grund, ohne_website): Klasse treffer | verworfen | sichtpruefung (Plan Abschnitt 3).
+
+    info (optional) erhält bei Treffern ohne bekannte Website die belegte Website."""
     if belegt.get((board['ats'], board['ats_id']), firma['name']) != firma['name']:
         return 'verworfen', 'schon_vergeben', False
     website = firma.get('website') or ''
@@ -152,31 +156,40 @@ def einstufen(firma, board, belegt, holen=http.hole, adapter=ADAPTER):
         return 'sichtpruefung', 'keine_domain' if not domains else 'mehrere_domains', True
     dom = domains.pop()
     start = next(u for u in impressum + belege if _regdom(u) == dom)
-    return ('treffer', '', True) if _name_belegt(firma, start, dom, holen) else ('sichtpruefung', 'name_nicht_belegt', True)
+    if not _name_belegt(firma, start, dom, holen):
+        return 'sichtpruefung', 'name_nicht_belegt', True
+    if info is not None:
+        info['website'] = f'https://{hostname(start)}'
+    return 'treffer', '', True
 
 
-def _lade_firmen(db, korrektur_pfad, identitaeten, index):
+def _lade_firmen(db, korrektur_pfad, identitaeten, index, gruppen=('oeffentlich', 'privat')):
     pfad = os.fspath(korrektur_pfad)
     oeffentlich = wende_korrekturen_an(lade_unternehmen(os.path.join(os.path.dirname(pfad), 'companies.csv')), pfad)
     db_namen = db.oeffentliche_firmennamen()
     firmen = [dict(f, gruppe='oeffentlich') for f in oeffentlich if f['name'] in db_namen]
     firmen += [dict(f, gruppe='privat') for f in db.db_firmen() if f['name'] not in db_namen]
     # Erst filtern, dann nachschlagen: Wikidata nur für Namen mit Board eines unterstützten ATS (sonst > 60 Min., 08.12.)
-    ohne = [f['name'] for f in firmen if not hostname(f.get('website'))
+    ohne = [f['name'] for f in firmen if f['gruppe'] in gruppen and not hostname(f.get('website'))
             and any(b['ats_id'] for b in index.get(schluessel(f['name']), []))]
     print(f'Mandantenliste: Website nachschlagen für {len(ohne)} Firmen', flush=True)
     identisch = identitaeten(ohne) if ohne else {}
+    # Nur die Sperrhosts aus dem Suchstand (ohne Hash): der Teil-C-Hash soll hier nicht filtern (Plan 2.), die Sperren gelten aber.
+    staende = db.suchstaende() or {}
     for f in firmen:
+        f['_suchstand'] = {'gesperrte_hosts': (staende.get(f['name']) or {}).get('gesperrte_hosts', [])}
         if not hostname(f.get('website')) and identisch.get(f['name'], {}).get('website'):
             f['website'] = identisch[f['name']]['website']
     # Erster Halter gewinnt: schon belegte Boards (Datei und DB) dürfen kein zweites Mal vergeben werden.
     belegt = {(f['ats_typ'], _id(f['ats_typ'], f['ats_id'])): f['name']
               for f in oeffentlich + firmen if f.get('ats_typ') and f.get('ats_id')}
-    return firmen, belegt, pfad
+    return firmen, belegt, pfad, staende
 
 
-def messen(firmen, diagnosen, index, belegt, korrekturen, holen, adapter):
-    """Zählt Abgleich und Gegenprobe; gibt (Einstufungen offener Firmen, Kalibrierung) zurück. Schreibt nichts."""
+def messen(firmen, diagnosen, index, belegt, korrekturen, holen, adapter, kalibrieren=True):
+    """Zählt Abgleich und Gegenprobe; gibt (Einstufungen offener Firmen, Kalibrierung) zurück. Schreibt nichts.
+
+    Je Ergebnis (Firma, Board, Klasse, Grund, ohne_website): bei Treffern ohne Website ist das letzte Element die belegte Website."""
     offene = [f for f in kandidaten(firmen, diagnosen) if f['name'] not in korrekturen]
     zaehler, ergebnisse = Counter(), []
     for f in offene:
@@ -186,7 +199,9 @@ def messen(firmen, diagnosen, index, belegt, korrekturen, holen, adapter):
         zaehler[f['gruppe'], 'namenstreffer'] += bool(boards)
         zaehler[f['gruppe'], 'nur_anderes_ats'] += bool(boards) and not any(b['ats_id'] for b in boards)
         for b in (b for b in boards if b['ats_id']):
-            ergebnisse.append((f, b, *einstufen(f, b, belegt, holen, adapter)))
+            info = {}
+            klasse, grund, ohne = einstufen(f, b, belegt, holen, adapter, info)
+            ergebnisse.append((f, b, klasse, grund, info.get('website', ohne)))
     # Ein Board für mehrere Firmen oder eine Firma mit mehreren Boards: nie raten (Plan 2).
     je_firma, je_board = Counter(), Counter()
     for f, b, klasse, *_ in ergebnisse:
@@ -197,7 +212,7 @@ def messen(firmen, diagnosen, index, belegt, korrekturen, holen, adapter):
                   else (f, b, k, g, o) for f, b, k, g, o in ergebnisse]
     # Kalibrierung an bekannter Wahrheit: aktive Firma, Name zeigt auf ein anderes Board = sicherer Namensvetter.
     proben = []
-    for f in sorted(firmen, key=lambda f: f['name']):
+    for f in sorted(firmen if kalibrieren else [], key=lambda f: f['name']):
         if f.get('status') != 'aktiv' or f.get('ats_typ') not in UNTERSTUETZT or not f.get('ats_id'):
             continue
         eigen = (f['ats_typ'], _id(f['ats_typ'], f['ats_id']))
@@ -214,10 +229,10 @@ def messen(firmen, diagnosen, index, belegt, korrekturen, holen, adapter):
     return ergebnisse, zaehler
 
 
-def bericht(ergebnisse, zaehler, zeilen, unterstuetzt):
+def bericht(ergebnisse, zaehler, zeilen, unterstuetzt, modus='messen', gruppen=('oeffentlich', 'privat')):
     z = lambda *k: zaehler[k]
-    out = [f'Mandantenliste (Modus messen, nichts geschrieben): {zeilen} Zeilen, davon {unterstuetzt} bei unterstützten ATS']
-    for gruppe in ('oeffentlich', 'privat'):
+    out = [f'Mandantenliste (Modus {modus}{", nichts geschrieben" if modus == "messen" else ""}): {zeilen} Zeilen, davon {unterstuetzt} bei unterstützten ATS']
+    for gruppe in gruppen:
         out.append(f'{gruppe}: offene Firmen {z(gruppe, "offen")}, ohne Abgleichschlüssel {z(gruppe, "ohne_schluessel")}, '
                    f'Namenstreffer {z(gruppe, "namenstreffer")}, davon nur anderes ATS {z(gruppe, "nur_anderes_ats")}')
         zeilen_g = [e for e in ergebnisse if e[0]['gruppe'] == gruppe]
@@ -232,31 +247,53 @@ def bericht(ergebnisse, zaehler, zeilen, unterstuetzt):
                        + f'; Treffer-Anteil unter den nicht Verworfenen {anteil}')
         ow = Counter(k for _, _, k, _, o in zeilen_g if o)
         out.append(f'  ohne bekannte Website (Impressum-Gegenprobe): Treffer {ow["treffer"]}, Sichtprüfung {ow["sichtpruefung"]}, verworfen {ow["verworfen"]}')
-    out.append(f'Kalibrierung: aktive Firmen mit Board {z("kal", "aktive")}, Namenstreffer {z("kal", "namenstreffer")}, '
-               f'davon auf fremdes Board (Fehltreffer) {z("kal", "fremdes_board")}; Gegenprobe an '
-               f'{sum(z("kal", "gegenprobe_" + k) for k in ("treffer", "verworfen", "sichtpruefung"))} davon: '
-               f'fälschlich Treffer {z("kal", "gegenprobe_treffer")}, verworfen {z("kal", "gegenprobe_verworfen")}, '
-               f'Sichtprüfung {z("kal", "gegenprobe_sichtpruefung")}')
+    if modus == 'messen':
+        out.append(f'Kalibrierung: aktive Firmen mit Board {z("kal", "aktive")}, Namenstreffer {z("kal", "namenstreffer")}, '
+                   f'davon auf fremdes Board (Fehltreffer) {z("kal", "fremdes_board")}; Gegenprobe an '
+                   f'{sum(z("kal", "gegenprobe_" + k) for k in ("treffer", "verworfen", "sichtpruefung"))} davon: '
+                   f'fälschlich Treffer {z("kal", "gegenprobe_treffer")}, verworfen {z("kal", "gegenprobe_verworfen")}, '
+                   f'Sichtprüfung {z("kal", "gegenprobe_sichtpruefung")}')
     for f, b, k, g, _ in ergebnisse:
         if f['gruppe'] == 'oeffentlich' and k != 'verworfen':
             out.append(f'- {f["name"]} -> {b["url"]} ({k}{": " + g if g else ""})')
     return '\n'.join(out)
 
 
+def schreiben(modus, ergebnisse, staende, pfad, db, heute):
+    """Treffer der Gruppe des Modus über karriere_suche.uebernehmen schreiben; gibt die Zahl geschriebener Firmen zurück."""
+    funde = []
+    for f, b, klasse, _, website in ergebnisse:
+        if klasse != 'treffer' or f['gruppe'] != modus:
+            continue
+        # Privat nur die Adresse (die Einrichtung erkennt das Board selbst); öffentlich zusätzlich ats_typ/ats_id (Recruitee-Links erkennt erkenne_portal nicht).
+        felder = {'careers_url': b['url']} if modus == 'privat' else {'careers_url': b['url'], 'ats_typ': b['ats'], 'ats_id': b['ats_id']}
+        if isinstance(website, str) and website:
+            felder['website'] = website
+        funde.append(dict(name=f['name'], felder=felder, gesperrt=sorted(sperrhosts(f)), suchstand=staende.get(f['name']) or {},
+                          quelle=f'ATS-Mandantenliste storesignalhq/ats-job-boards (CC BY 4.0), abgerufen {heute.isoformat()}; Beleg: {b["url"]}'))
+    uebernehmen(modus, funde, pfad, db)
+    return len(funde)
+
+
 def main(modus, pfad_liste, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', holen=http.hole,
-         identitaeten=websites_zu_namen, adapter=ADAPTER):
-    if modus != 'messen':
-        raise ValueError('Modus muss messen sein')
+         identitaeten=websites_zu_namen, adapter=ADAPTER, heute=None):
+    if modus not in ('messen', 'oeffentlich', 'privat'):
+        raise ValueError('Modus muss messen, oeffentlich oder privat sein')
+    gruppen = ('oeffentlich', 'privat') if modus == 'messen' else (modus,)
     adapter = {k: adapter[k] for k in UNTERSTUETZT}
     try:
         index, zeilen, unterstuetzt = lade_liste(pfad_liste)
-        firmen, belegt, pfad = _lade_firmen(db, korrektur_pfad, identitaeten, index)
+        firmen, belegt, pfad, staende = _lade_firmen(db, korrektur_pfad, identitaeten, index, gruppen)
         print('Mandantenliste: Gegenprobe beginnt', flush=True)  # sofort sichtbar: zeigt bei Zeitgrenze die Phase
-        ergebnisse, zaehler = messen(firmen, db.firmen_diagnosen(), index, belegt, _quellenkorrekturen(pfad), holen, adapter)
+        ergebnisse, zaehler = messen([f for f in firmen if f['gruppe'] in gruppen] if modus != 'messen' else firmen,
+                                     db.firmen_diagnosen(), index, belegt, _quellenkorrekturen(pfad), holen, adapter, modus == 'messen')
+        geschrieben = None if modus == 'messen' else schreiben(modus, ergebnisse, staende, pfad, db, heute or date.today())
     except Exception:  # alles abfangen: ein Traceback im öffentlichen Actions-Protokoll könnte private Namen enthalten
-        print('Mandantenliste: Messung fehlgeschlagen')
+        print('Mandantenliste: Messung fehlgeschlagen' if modus == 'messen' else 'Mandantenliste: Lauf fehlgeschlagen')
         return 1
-    print(bericht(ergebnisse, zaehler, zeilen, unterstuetzt))
+    print(bericht(ergebnisse, zaehler, zeilen, unterstuetzt, modus, gruppen))
+    if geschrieben is not None:
+        print(f'Geschrieben: {geschrieben} Firmen')
     return 0
 
 
