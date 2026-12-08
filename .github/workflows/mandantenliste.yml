@@ -2,7 +2,7 @@ name: Mandantenliste
 
 # Plan 2026-12-08. Nur von Hand (F4/Q662). Modus messen und privat schreiben nichts ins Repo (Berechtigung nur lesen);
 # oeffentlich legt einen PR mit Korrekturzeilen an und übernimmt ihn automatisch (F5/Q663, Muster wie Q411 in einrichtung.yml).
-# Die Liste (storesignalhq/ats-job-boards, CC BY 4.0) wird nur auf dem Runner geladen und nach dem Lauf verworfen.
+# Die Liste (storesignalhq/ats-job-boards, CC BY 4.0, oder Common-Crawl-Index, Q702) entsteht nur auf dem Runner und wird verworfen.
 on:
   workflow_dispatch:
     inputs:
@@ -11,6 +11,11 @@ on:
         type: choice
         options: [messen, oeffentlich, privat]
         default: messen
+      quelle:
+        description: 'storesignal = Liste storesignalhq/ats-job-boards; cc-* = Mandanten des ATS aus dem Common-Crawl-Index (Q702)'
+        type: choice
+        options: [storesignal, cc-personio, cc-greenhouse, cc-ashby, cc-recruitee]
+        default: storesignal
 
 permissions:
   contents: read
@@ -40,11 +45,18 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Liste auf den Runner laden
         shell: bash
+        env:
+          QUELLE: ${{ inputs.quelle }}
         run: |
           set -euo pipefail
-          # -f: fehlende Datei (404) bricht ab; --max-filesize: nie mehr als 20 MB. Spalten prüft scraper.mandanten.
-          curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
-            "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
+          if [ "$QUELLE" = storesignal ]; then
+            # -f: fehlende Datei (404) bricht ab; --max-filesize: nie mehr als 20 MB. Spalten prüft scraper.mandanten.
+            curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
+              "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
+          else
+            # F2/Q702: Mandanten aus dem Common-Crawl-Index (cc-personio → personio); nur öffentliche Board-Adressen
+            python -m scraper.quellen.commoncrawl "${QUELLE#cc-}" "$RUNNER_TEMP/boards.csv" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           test "$(wc -c < "$RUNNER_TEMP/boards.csv")" -le 20971520
       - name: Abgleich (messen und privat nur Zahlen, nie private Namen)
         shell: bash
@@ -86,10 +98,18 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Liste auf den Runner laden
         shell: bash
+        env:
+          QUELLE: ${{ inputs.quelle }}
         run: |
           set -euo pipefail
-          curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
-            "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
+          if [ "$QUELLE" = storesignal ]; then
+            # -f: fehlende Datei (404) bricht ab; --max-filesize: nie mehr als 20 MB. Spalten prüft scraper.mandanten.
+            curl -fsSL --max-filesize 20971520 --max-time 120 -o "$RUNNER_TEMP/boards.csv" \
+              "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/HEAD/${LISTEN_PFAD}"
+          else
+            # F2/Q702: Mandanten aus dem Common-Crawl-Index (cc-personio → personio); nur öffentliche Board-Adressen
+            python -m scraper.quellen.commoncrawl "${QUELLE#cc-}" "$RUNNER_TEMP/boards.csv" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           test "$(wc -c < "$RUNNER_TEMP/boards.csv")" -le 20971520
       - name: Öffentliche Treffer als Korrekturzeilen schreiben
         shell: bash
@@ -101,6 +121,7 @@ jobs:
         id: pr
         shell: bash
         env:
+          QUELLE: ${{ inputs.quelle }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -123,7 +144,7 @@ jobs:
           git push origin HEAD:refs/heads/mandantenliste
           # Nur öffentliche Firmen stehen im Lauf-Bericht (Namen und Board sind öffentlich); private Firmen laufen in diesem Modus nicht.
           {
-            echo 'Korrekturzeilen aus dem Abgleich mit der ATS-Mandantenliste (storesignalhq/ats-job-boards, CC BY 4.0). Besteht der Vorschlag die Offline-Tests und die Übernahmeprüfung, wird er automatisch übernommen (Q663); sonst nennt ein Kommentar den Grund.'
+            echo "Korrekturzeilen aus dem Abgleich mit der ATS-Mandantenliste (Quelle: $QUELLE; storesignal = storesignalhq/ats-job-boards, CC BY 4.0). Besteht der Vorschlag die Offline-Tests und die Übernahmeprüfung, wird er automatisch übernommen (Q663); sonst nennt ein Kommentar den Grund."
             echo
             echo '```'
             head -c 20000 "$RUNNER_TEMP/mandanten.txt"
