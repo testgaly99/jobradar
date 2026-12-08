@@ -506,8 +506,9 @@ def test_auswerten_erschoepft_oder_weg_stoppt(kidb, ausnahme):
 
 
 def _cloudflare(monkeypatch):
-    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "abc123")
-    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-key")
+    # Leerzeichen/Zeilenende wie beim Einfügen ins Secret-Feld (Probe 48145978529: InvalidHeader)
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", " abc123\n")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-key\n ")
 
 
 @pytest.mark.parametrize("ausnahme", [ki.Erschoepft(ki.GROSS, "TPD"), ki.GroqWeg("HTTP 503")])
