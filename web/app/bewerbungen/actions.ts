@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma } from "@/lib/link-import";
+import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma, wort } from "@/lib/link-import";
 import { aufBeworben, type JobZeile } from "@/lib/bewerbung-anlegen";
 import { istUuid } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
@@ -179,7 +179,10 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
     const f = fs?.find((c) => c.careers_url && hostOhneWww(c.careers_url) === host);
     const board = f?.ats_id || (a.ats.typ === "ashby" ? host.split(".").at(-2) : undefined);
     if (board) {
-      try { ziel = await ausStelle(await holeStelle({ ...a.ats, id: board }), a.ats.typ, board); } catch { /* weiter mit Schritt 2 */ }
+      try {
+        ziel = await ausStelle(await holeStelle({ ...a.ats, id: board }), a.ats.typ, board);
+        if (!f?.ats_id && !ziel.firma) ziel.firma = wort(board); // Ashby nennt keine Firma; das Board heißt wie sie (tacto → Tacto)
+      } catch { /* weiter mit Schritt 2 */ }
     }
   }
 
