@@ -310,6 +310,11 @@ def test_handlisten_firmen_zuerst_nur_neue_werktags(tmp_path, monkeypatch):
     e.lauf(tmp_path, finden=finden, privat_alle=True)
     assert reihenfolge == ['Neu GmbH', 'Alt GmbH']  # sonntags alle offenen erneut; Datei AG ist heute schon versucht
     assert 'Neu GmbH' not in (tmp_path / 'companies.csv').read_text(encoding='utf-8')  # nie in die öffentliche Liste
+    vorher = (tmp_path / 'companies.csv').read_bytes()
+    reihenfolge.clear()
+    e.lauf(tmp_path, finden=finden, nur_privat=True)  # Q680: Handstart nur für die Datenbank-Firmen
+    assert reihenfolge == ['Neu GmbH', 'Alt GmbH']
+    assert (tmp_path / 'companies.csv').read_bytes() == vorher  # öffentliche Liste unberührt
 
 
 

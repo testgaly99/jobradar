@@ -769,7 +769,16 @@ def _diagnose_speichern(firma, oeffentlich=None):
             raise
 
 
-def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_alle=False):  # 285 min, vor dem 300-min-Limit
+def text(s):
+    return str(s or '').replace('|', '/').replace('\n', ' ')
+
+
+def _privat_bericht(d, privat):
+    # Nur lokal; niemals in öffentliche Commits, Logs oder Artefakte hochladen.
+    _schreibe_text(d / 'einrichtung_privat.md', '# Private Einrichtung\n\n' + '\n'.join(text(n) + ': ' + text(g) for n, g in privat) + '\n')
+
+
+def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_alle=False, nur_privat=False):  # 285 min, vor dem 300-min-Limit
     """Eine Nacht der Einrichtung. Reihenfolge: neue eigene Firmen und Handlisten (wenige, vom Nutzer gewollt) zuerst,
     dann die öffentliche Firmenliste nach Rang, sonntags/von Hand zuletzt alle offenen Datenbank-Firmen erneut."""
     start, d = time.monotonic(), Path(datenordner)
@@ -778,7 +787,10 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     suchstand = (db.suchstaende() or {}) if mit_db and db.herkunft_da() else {}
     if mit_db:
         _db_selbstheilung()
-    privat = _db_firmen(start, budget_s, nur_neue=True, finden=finden) if mit_db else []
+    if mit_db and nur_privat:  # Q680: Handstart nur für alle offenen Datenbank-Firmen, mit vollem Budget
+        _privat_bericht(d, _db_firmen(start, budget_s, nur_neue=False, finden=finden))
+        return dict(bearbeitet=0, offen=0, portale={})
+    privat =_db_firmen(start, budget_s, nur_neue=True, finden=finden) if mit_db else []
     korrekturpfad = d / 'firmen_korrekturen.csv'
     roh = {f['name']: f for f in lade_unternehmen(d / 'companies.csv')}  # Stand vor Korrekturen: dort stehen die gesperrten Adressen
     firmen = wende_korrekturen_an(list(roh.values()), korrekturpfad)
@@ -834,8 +846,6 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))
     from scraper import db
     diagnosen = {n:code for n,code in db.firmen_diagnosen().items() if n in db_namen} if db_namen else {}
-    def text(s):
-        return str(s or '').replace('|', '/').replace('\n', ' ')
     zeilen = ['# Karriereseite nicht gefunden', '', '| Firma | Website | Bester Rang | Grund | Diagnose |', '|---|---|---|---|---|']
     for f in offen:
         zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'), f.get('diagnose') or diagnosen.get(f['name']))) + ' |')
@@ -847,13 +857,13 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
     if mit_db and privat_alle:
         privat += _db_firmen(start, budget_s, nur_neue=False, finden=finden)
     if mit_db:
-        # Nur lokal; niemals in öffentliche Commits, Logs oder Artefakte hochladen.
-        _schreibe_text(d / 'einrichtung_privat.md', '# Private Einrichtung\n\n' + '\n'.join(text(n) + ': ' + text(g) for n, g in privat) + '\n')
+        _privat_bericht(d, privat)
     return dict(bearbeitet=bearbeitet, offen=noch_offen, portale=statistik)
 
 
 if __name__ == '__main__':
     import os
-    ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true')
+    ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
+                    nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
     if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
         Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))
