@@ -332,7 +332,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
               })()}
             </FilterClient>
           </FilterBlock>
-          {neu && !suchen?.error && (
+          {neu && !suchen?.error && ((suchen?.data ?? []).length > 0 || aktiv > 0) && (
             <details className="gruppe meine-suchen">
               <summary>Meine Suchen</summary>
               {(suchen?.data ?? []).length > 0 && (
