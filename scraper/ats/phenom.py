@@ -24,6 +24,8 @@ from scraper.portal_probe import deutschland_wert, facetten_aus, phenom_basis, w
 
 SEITE = 100  # erbetene Treffer je gefilterter Anfrage; liefert das Portal weniger, wird um die gelieferte Zahl geblättert
 KLEIN = 10  # im Probe-Lauf bei allen Portalen bewährt: ungefilterte Anfrage und Ersatz, wenn ein Portal SEITE ablehnt
+# P73 (3) Weg B1 (Q709): verrutschte Sortierung zufällig je Abruf (Probe 48109833078) → einmal mit anderen Seitengrenzen
+ZWEITE_SEITE = 50
 MAX_SEITEN = 200  # Notbremse; 200 × 10 Treffer liegt weit über der größten Deutschland-Zahl der Probe (370)
 SCHUTZ_BEKANNTE = 5  # ab so vielen offenen Stellen muss mindestens eine wiedererkannt werden (sonst Adressschema falsch)
 KENNUNGEN = ("jobId", "jobSeqNo", "reqId")  # Felder, die als <Kennung> in Stellenadressen vorkommen
@@ -48,11 +50,11 @@ def _anfrage(widgets, region, sprache, wert, von, groesse):
     return r.get("totalHits"), [j for j in jobs if isinstance(j, dict)]
 
 
-def _liste(widgets, region, sprache, wert):
+def _liste(widgets, region, sprache, wert, groesse=SEITE):
     """Alle Treffer der Deutschland-Auswahl: (totalHits, {jobId: Job}, Wiederholungen). Weniger als totalHits =
     unvollständig; die Wiederholungen zeigen den Grund (P73 (3)): aus einer Vorseite = instabile Sortierung beim Blättern,
     in derselben Seite = Mehrfachorte als eigene Treffer."""
-    jobs, von, groesse, gesamt, wdh = {}, 0, SEITE, 0, Counter()
+    jobs, von, gesamt, wdh = {}, 0, 0, Counter()
     for _ in range(MAX_SEITEN):
         try:
             treffer, seite = _anfrage(widgets, region, sprache, wert, von, groesse)
@@ -106,6 +108,13 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
     if wert is None:  # Fehlerzeile im Bericht, nichts geschlossen (Review Focus 2)
         raise LookupError("Phenom: keine Deutschland-Auswahl im Portal")
     gesamt, jobs, zaehler = _liste(widgets, region, sprache, wert)
+    if len(jobs) < gesamt and zaehler["wiederholt (Vorseite)"]:  # höchstens ein Zusatzdurchgang
+        _, zweite, _ = _liste(widgets, region, sprache, wert, ZWEITE_SEITE)
+        neu = {k: v for k, v in zweite.items() if k not in jobs}
+        jobs.update(neu)
+        zaehler["zweiter Durchgang neu"] = len(neu)
+    # Mehrfachorte zählen in totalHits mehrfach, es fehlt dann nichts (Entwurf Regel A)
+    vollstaendig = len(jobs) + zaehler["wiederholt (gleiche Seite)"] >= gesamt
 
     reste = [(m.group(1), k) for k in sorted(bekannte) if (m := _JOB.search(k))]
     stellen, neue, felder = [], [], Counter()
@@ -165,7 +174,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         stellen.append(s)
     if vertagt:
         stellen.append({"uebersprungen": "vertagt"})
-    if len(jobs) < gesamt:  # Liste nicht ganz gelesen: nichts schließen (Review Focus 3)
+    if not vollstaendig:  # Liste nicht ganz gelesen: nichts schließen (Review Focus 3)
         stellen.append({"uebersprungen": "unvollstaendig"})
     print(f"Hinweis: {basis}: Länderauswahl {wert}: {len(jobs)} von {gesamt} Treffern, Kennung {feld}, "
           + ", ".join(f"{k}: {v}" for k, v in zaehler.items()))
