@@ -127,7 +127,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
-  const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0) + Number(f.pendel_max !== null) + Number(f.pendel_bekannt);
+  const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch && deutsch !== sprach.data?.niveau ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0) + Number(f.pendel_max !== null) + Number(f.pendel_bekannt);
   const adresseSpeichern = filterZuUrl({ ...f, seite: 1 });
   const stoebern = await ladeStoebernLinks(sb, !!nutzer);
 
