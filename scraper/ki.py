@@ -202,11 +202,11 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
         body["reasoning_effort"] = "low"  # qwen denkt ohne die Angabe nicht mit; mit ihr sprengt das Denken die Ausgabegrenze
     url, schluessel = URL, os.environ["GROQ_API_KEY"]
     if modell == CLOUDFLARE:
-        konto = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+        konto = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()  # eingefügte Secrets enden oft mit Zeilenumbruch
         if not re.fullmatch(r"[0-9a-fA-F]{1,64}", konto):  # landet in der Adresse
             raise ValueError("CLOUDFLARE_ACCOUNT_ID ist keine Konto-ID")
         url = f"https://api.cloudflare.com/client/v4/accounts/{konto}/ai/v1/chat/completions"
-        schluessel = os.environ["CLOUDFLARE_API_TOKEN"]
+        schluessel = os.environ["CLOUDFLARE_API_TOKEN"].strip()  # sonst requests: InvalidHeader
     kopf = {"Authorization": f"Bearer {schluessel}"}
     pausen = [5, 15, 30]  # Wartezeiten bei Verbindungsabbruch/Timeout/5xx, danach GroqWeg
     for versuch in range(1, VERSUCHE + 1):
