@@ -1,5 +1,5 @@
 """Kontroll-Logik des Wächters (ohne Netz)."""
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -48,8 +48,16 @@ def test_zeitpunkt_im_toleranzfenster_noch_nicht_faellig():
 
 
 def test_schon_nachgestartet_nur_noch_melden():
-    b = waechter.befunde(J, {"taeglich": ["0 4 * * *"]}, {"taeglich": [_lauf("workflow_dispatch", "10:20", "failure", bot=True)]}, SB, {})
-    assert b[0]["art"] == "ausgeblieben" and b[0]["nachstarten"] is False
+    # Bot-Handstart liegt nach der Lücke (04:00) und vor J; der Wächter sieht dieselbe Lücke am nächsten Tag wieder
+    daten = {"taeglich": [_lauf("workflow_dispatch", "09:00", "success", bot=True)]}
+    for jetzt in (J, J + timedelta(hours=1)):
+        b = waechter.befunde(jetzt, {"taeglich": ["0 4 * * *"]}, daten, SB, {})
+        assert [x["art"] for x in b] == ["ausgeblieben"] and b[0]["nachstarten"] is False
+
+
+def test_hoechstens_ein_nachstart_je_workflow():
+    b = waechter.befunde(J, {"karriere-suche": ["0 0-3 * * *"]}, {"karriere-suche": []}, SB, {})
+    assert len(b) == 4 and [x["nachstarten"] for x in b] == [True, False, False, False]
 
 
 def test_nachstart_melden_aus_steckbrief():
@@ -65,6 +73,7 @@ def test_zwei_crons_mit_tor_und_mehrfach_crons_vollstaendig():
     # fehlt ein Lauf, fehlt genau ein Zeitpunkt (ein Lauf zählt nicht für mehrere)
     b = waechter.befunde(J, plaene, {"cv-abgleich": cv, "karriere-suche": ks[:1]}, SB, {})
     assert [x["text"] for x in b] == ["geplant 01:00 UTC, kein Lauf", "geplant 02:00 UTC, kein Lauf", "geplant 03:00 UTC, kein Lauf"]
+    assert [x["nachstarten"] for x in b] == [True, False, False]
 
 
 def test_rot_nur_fuer_nicht_umgebaute_oder_abgebrochene():

@@ -48,6 +48,7 @@ def _ausgeblieben(jetzt, crons, laeufe, nachstart):
     erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, jetzt - FENSTER - TOLERANZ, jetzt - TOLERANZ)})
     geplant = sorted(_zeit(l) for l in laeufe if l.get("event") == "schedule")
     befunde = []
+    offen = nachstart == "ja"  # höchstens ein Nachstart je Workflow und Durchgang
     for t in erwartet:
         # jeder Lauf zählt nur für einen Zeitpunkt (Mehrfach-Crons)
         passend = next((z for z in geplant if t <= z <= t + TOLERANZ), None)
@@ -56,8 +57,10 @@ def _ausgeblieben(jetzt, crons, laeufe, nachstart):
             continue
         schon = any(l.get("event") == "workflow_dispatch" and (l.get("actor") or {}).get("login") == BOT
                     and _zeit(l) > t for l in laeufe)
+        start = offen and not schon
+        offen = offen and not start
         befunde.append({"art": "ausgeblieben", "lauf": None, "text": f"geplant {t:%H:%M} UTC, kein Lauf",
-                        "nachstarten": nachstart == "ja" and not schon})
+                        "nachstarten": start})
     return befunde
 
 
