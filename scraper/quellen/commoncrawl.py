@@ -60,7 +60,9 @@ def _sammle_index(ats, neu, holen, schlafen):
             gesamt = 0  # 404 = keine Treffer für dieses Muster
         info["von"] += gesamt
         for i in range(min(gesamt, MAX_SEITEN - info["seiten"])):
-            zeilen = [json.loads(z)["url"] for z in _geduldig(holen, f"{basis}&page={i}", schlafen).text.splitlines() if z.strip()]
+            # Nur an b"\n" trennen: splitlines() trennt auch an U+2028/U+0085, die JSON-Strings roh enthalten dürfen.
+            seite = _geduldig(holen, f"{basis}&page={i}", schlafen).content
+            zeilen = [json.loads(z)["url"] for z in seite.split(b"\n") if z.strip()]
             info["seiten"] += 1
             info["adressen"] += len(zeilen)
             slugs |= {s for s in (_slug(ats, u) for u in zeilen) if s}
