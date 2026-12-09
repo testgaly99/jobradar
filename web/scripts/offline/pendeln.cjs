@@ -1,7 +1,7 @@
 // Nur künstliche Pendeldaten, keine Verbindung nach außen.
 const staende = new Map();
 const antwort = (daten, status = 200, headers = {}) => new Response(JSON.stringify(daten), { status, headers: { 'Content-Type': 'application/json', ...headers } });
-const stop = { id: 'pendel-start', name: 'Beispiel Bahnhof', ort: 'Beispielstadt' };
+const stop = { id: 'pendel-start', name: 'Beispiel Bahnhof', ort: 'Beispielstadt', lat: 48, lon: 11 };
 
 exports.bearbeiten = ({ url, mode, claims, body, methode, jobs, loggen }) => {
   if (url.pathname === '/rest/v1/pendel_start' && !mode.startsWith('pendel-')) return antwort({ code: '42P01' }, 404);
@@ -13,7 +13,10 @@ exports.bearbeiten = ({ url, mode, claims, body, methode, jobs, loggen }) => {
   const zeit = j => s.berechnet && !j.remote && !j.id.endsWith('063') ? { job_id: j.id, minuten: Number(j.id.slice(-3)) < 55 ? 60 : 20, umstiege: 1, stadt: 'Garching', ungefaehr: false } : null;
   if (p === '/auth/v1/user') return antwort({ id: claims.sub, email: claims.email, role: 'authenticated', aud: 'authenticated', created_at: new Date().toISOString(), app_metadata: {}, user_metadata: {} });
   if (p === '/rest/v1/pendel_start') return ohne ? antwort({ code: '42P01' }, 404) : antwort(s.start);
-  if (p === '/rest/v1/pendel_haltestellen') return ohne ? antwort({ code: '42P01' }, 404) : antwort([stop, { id: 'pendel-zwei', name: 'Beispiel Mitte', ort: 'Beispielstadt' }]);
+  if (p === '/rest/v1/pendel_haltestellen') return ohne ? antwort({ code: '42P01' }, 404) : antwort([
+    ...Array.from({ length: 25 }, (_, i) => ({ ...stop, id: i ? `pendel-start-${i}` : stop.id, lat: 48 + i * 0.00001 })),
+    { id: 'pendel-zwei', name: 'Beispiel Mitte', ort: 'Beispielstadt', lat: 48.01, lon: 11 },
+  ].slice(0, Number(url.searchParams.get('limit') ?? 1000)));
   if (p === '/rest/v1/rpc/pendel_start_setzen') {
     if (ohne) return antwort({ code: 'PGRST202' }, 404);
     if (body.p_haltestelle_id && ![stop.id, 'pendel-zwei'].includes(body.p_haltestelle_id)) return antwort({ code: 'P0001' }, 400);

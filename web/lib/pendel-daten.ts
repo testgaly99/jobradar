@@ -7,6 +7,17 @@ export type PendelStand = { verfuegbar: boolean; start: PendelStart | null; fehl
 export const OHNE_PENDEL = 'Pendeln geht erst nach Migration 036.';
 export const pendelFehlt = (code?: string | null) => !!code && ['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(code);
 
+type Haltepunkt = { id: string; name: string; ort: string | null; lat: number; lon: number };
+
+function gleicherHalt(a: Haltepunkt, b: Haltepunkt): boolean {
+  if (a.name !== b.name || a.ort !== b.ort) return false;
+  const rad = Math.PI / 180;
+  const h = Math.sin((a.lat - b.lat) * rad / 2) ** 2
+    + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((a.lon - b.lon) * rad / 2) ** 2;
+  // RAPTOR erreicht ab der gewählten ID alle Haltepunkte bis 400 m samt Fußweg (gtfs_region.UMSTIEG_M).
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h))) <= 400;
+}
+
 export async function ladePendelStand(sb: SupabaseClient): Promise<PendelStand> {
   const { data, error } = await sb.from('pendel_start').select('haltestelle_id,haltestelle_name,fussweg_min').maybeSingle();
   if (error) return { verfuegbar: !pendelFehlt(error.code), start: null, fehler: !pendelFehlt(error.code) };
@@ -32,9 +43,15 @@ export async function haltestellenAntwort(request: Request, verbinde: () => Prom
   const q = new URL(request.url).searchParams.get('q')?.trim() ?? '';
   if (q.length < 2 || q.length > 80 || /[\u0000-\u001f\u007f]/.test(q)) return antwort({ fehler: 'Bitte 2 bis 80 Zeichen eingeben.' }, 400);
   const muster = escapeIlike(q);
-  const r = await sb.from('pendel_haltestellen').select('id,name,ort').or(`name.ilike.${muster},ort.ilike.${muster}`).order('name').order('id').limit(20);
+  // shortcut: höchstens 1000 Rohpunkte pro Suche; bei größeren Treffergruppen in SQL bündeln.
+  const r = await sb.from('pendel_haltestellen').select('id,name,ort,lat,lon').or(`name.ilike.${muster},ort.ilike.${muster}`).order('name').order('id').limit(1000);
   if (r.error) return antwort({ fehler: pendelFehlt(r.error.code) ? OHNE_PENDEL : 'Haltestellen konnten nicht geladen werden.' }, 503);
-  return antwort(r.data ?? []);
+  const treffer: Haltepunkt[] = [];
+  for (const halt of r.data ?? []) {
+    if (!treffer.some(t => gleicherHalt(t, halt))) treffer.push(halt);
+    if (treffer.length === 20) break;
+  }
+  return antwort(treffer.map(({ id, name, ort }) => ({ id, name, ort })));
 }
 
 export async function pendelStartSpeichernMit(sb: SupabaseClient, id: unknown, fussweg: unknown): Promise<string | null> {
