@@ -123,9 +123,10 @@ def nachricht(befunde, repo):
 
 API = "https://api.github.com"
 GRENZE_REPO_KB = 0.8 * 1024 * 1024  # 80 % von 1 GB
-GRENZE_DATEI = 80 * 1024 * 1024
+GRENZE_DATEI = 90 * 1024 * 1024  # E5: große Dateien werden geteilt; darüber ist die Teilung kaputt
 GRENZE_MINUTEN = 0.8 * 2000
 PARTNER_FENSTER = timedelta(hours=26)
+BACKUP = {"privat/backup"}  # E1a: hier droht Datenverlust
 
 
 class _Lesefehler(Exception):
@@ -209,8 +210,8 @@ def _grenzen(api, repo, monat, fehler):
     """Nur privates Repo: Größen- und Minutengrenzen bei 80 %. Jede Lesung scheitert für sich (Fehler -> fehler)."""
     out = []
 
-    def b(text):
-        out.append({"art": "grenze", "lauf": "privat", "text": text, "nachstarten": False})
+    def b(text, eilt=False):
+        out.append({"art": "grenze", "lauf": "privat", "text": text, "nachstarten": False, "eilt": eilt})
 
     try:
         d = api.json(f"/repos/{repo}")
@@ -229,13 +230,13 @@ def _grenzen(api, repo, monat, fehler):
             raise _Lesefehler(f"{pfad}: Dateibaum abgeschnitten")  # sonst würde die größte Datei unterschätzt
         if not isinstance(baum, list) or not all(isinstance(x, dict) and isinstance(x.get("size", 0), (int, float)) for x in baum):
             raise _Lesefehler(f"{pfad}: unerwartete Antwort")
-        if max((x.get("size", 0) for x in baum), default=0) >= GRENZE_DATEI:
-            b("größte Datei ab 80 MB")
+        if max((x.get("size", 0) for x in baum), default=0) > GRENZE_DATEI:
+            b("größte Datei über 90 MB (Teilung kaputt)", eilt=True)
     except _Lesefehler as e:
         fehler.append(str(e))
     minuten = sum(_minuten(l, j) for l, j in monat)
     if minuten >= GRENZE_MINUTEN:
-        b(f"Actions-Minuten im Monat ca. {minuten} von 2000")
+        b(f"Actions-Minuten im Monat ca. {minuten} von 2000", eilt=True)
     return out
 
 
@@ -254,7 +255,7 @@ def _untergrenze(api, repo, jetzt, fehler, gefunden):
     if ab < jetzt - timedelta(days=7):
         ab = jetzt - timedelta(days=7)
         gefunden.append({"art": "waechter", "lauf": "Wächter", "text": "Wächter lief seit über 7 Tagen nicht erfolgreich",
-                         "nachstarten": False})
+                         "nachstarten": False, "eilt": True})
     return ab
 
 
@@ -316,15 +317,20 @@ def _main(argv, get, post, senden, jetzt):
         if a.partner:
             try:
                 if not api.laeufe(a.partner, "waechter.yml", jetzt - PARTNER_FENSTER, offen=True):
-                    gefunden.append({"art": "partner", "lauf": "Partner-Wächter", "text": "kein Lauf in 26 h", "nachstarten": False})
+                    gefunden.append({"art": "partner", "lauf": "Partner-Wächter", "text": "kein Lauf in 26 h", "nachstarten": False,
+                                     "eilt": True})
             except _Lesefehler as e:
                 fehler.append(str(e))
         gefunden += [b for b in extra if not any(g["art"] == "steckbrief" and g["lauf"] == b["lauf"] for g in gefunden)]
     for b in gefunden:
+        gelungen = False
         if b["nachstarten"]:
             code = api.nachstart(a.repo, b["lauf"].split("/")[-1] + ".yml")
-            if code != 204:
-                b["text"] += f" - Nachstart fehlgeschlagen (HTTP {code})"
+            gelungen = code == 204
+            b["text"] += " - nachgestartet" if gelungen else f" - Nachstart fehlgeschlagen (HTTP {code})"
+        # E1a: Backup rot, abgebrochen oder ganz ohne Lauf und nicht nachgestartet
+        if b["lauf"] in BACKUP and (b["art"] in ("rot", "abgebrochen") or ", kein Lauf" in b["text"] and not gelungen):
+            b["eilt"] = True
     teile = []
     if a.wochenbericht and jetzt.weekday() == 6:
         try:
@@ -338,11 +344,16 @@ def _main(argv, get, post, senden, jetzt):
     if nachricht(gefunden, a.repo):
         teile.append(nachricht(gefunden, a.repo))
     if teile:
-        text = "\n".join(teile)
-        print(text)  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes
-        if not senden(text):
-            return 1
-    return 1 if fehler else 0
+        print("\n".join(teile))  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes
+    # E1: Telegram nur, wenn du handeln musst (Datenverlust, Schlüssel abgelaufen, Grenze, Wächter fehlt)
+    zugang = sorted({f for f in fehler if "HTTP 401" in f or "HTTP 403" in f})
+    eilig = nachricht([b for b in gefunden if b.get("eilt")], a.repo)
+    alarm = [f"Wächter ({a.repo}): Zugang abgelehnt, Schlüssel prüfen ({'; '.join(zugang)})"] if zugang else []
+    alarm += [eilig] if eilig else []
+    if alarm and not senden("\n".join(alarm)):
+        return 1
+    # rot auch bei jedem Lesefehler: sonst gilt der Durchgang als Erfolg und Q759 prüft die Lücke nie nach
+    return 1 if fehler or alarm else 0
 
 
 if __name__ == "__main__":
