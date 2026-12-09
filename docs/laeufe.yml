@@ -1,0 +1,103 @@
+# Steckbrief aller Läufe (GitHub Actions): ein Eintrag je Workflow-Datei.
+# Schlüssel = Dateiname ohne .yml; Läufe des privaten Repos heißen "privat/<Dateiname ohne .yml>",
+# weil z. B. karriere-suche.yml in beiden Repos existiert. repo: oeffentlich | privat.
+# nachstart: ja | melden (melden = der geplante Lauf verhält sich anders als ein Handstart mit Standard-Eingaben).
+# umgebaut: false = Übergang, bis der Lauf nach seinem eigenen Plan umgebaut ist; dann ist nur repo Pflicht.
+# Ab umgebaut: true sind zusätzlich Pflicht (scraper/lauf_steckbrief.py prüft sie, tests/test_lauf_steckbrief.py erzwingt es):
+#   dienste: {<dienst>: {<fall>: wiederholen | teilweise | handlungsbedarf}}  (je Fall ein Test mit Kommentar # ausfall("<dienst>", "<fall>"))
+#   grenzen: {budget_min: 20, ...}   (budget_min + 15 Minuten Puffer müssen in die Job-Zeitgrenze passen)
+#   mindestergebnis: "..."   fortsetzung: "..."   speichern_schritte: ["Schrittname mit if: always()"]
+# Hier stehen nur Workflow-, Dienstnamen und Grenzen, keine Firmen-, Listennamen oder Adressen.
+
+anzeige-lesen:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+codepruefung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+einrichtung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: melden
+firmendaten:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+groq-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+hook-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+karriere-suche:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+mandantenliste:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+ort-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+portal-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+ranglisten:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+reparatur:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+sicherheit-erinnerung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+taeglich:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+titel-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+waechter:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: melden
+"privat/backup":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/cv-abgleich":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/google":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/karriere-suche":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/linksammlung":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/pendelzeiten":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/waechter":
+  repo: privat
+  umgebaut: false
+  nachstart: melden
