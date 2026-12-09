@@ -54,11 +54,10 @@ def _zeit(lauf, feld="created_at"):
     return datetime.fromisoformat(lauf[feld].replace("Z", "+00:00"))
 
 
-def _ausgeblieben(jetzt, crons, laeufe, nachstart):
-    # halboffen (jetzt-27h, jetzt-3h]: Durchgänge im 24-h-Abstand prüfen jeden Zeitpunkt genau einmal;
+def _ausgeblieben(jetzt, crons, laeufe, nachstart, ab):
+    # halboffen (ab-3h, jetzt-3h]: aufeinanderfolgende Durchgänge prüfen jeden Zeitpunkt genau einmal;
     # noch nicht fällige Zeitpunkte bis jetzt bekommen ihre Läufe, damit die nicht als „zu spät“ zählen
-    erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, jetzt - FENSTER - TOLERANZ, jetzt)
-                       if t > jetzt - FENSTER - TOLERANZ})
+    erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, ab - TOLERANZ, jetzt) if t > ab - TOLERANZ})
     geplant = sorted(_zeit(l) for l in laeufe if l.get("event") == "schedule")
     fehlt = []
     for t in erwartet:
@@ -76,6 +75,7 @@ def _ausgeblieben(jetzt, crons, laeufe, nachstart):
         spaet = next((z for z in geplant if z > t), None)
         handstart = next((z for z in hand if z > t), None)
         if spaet:
+            geplant.remove(spaet)  # ein später Lauf erklärt nur einen Zeitpunkt
             text = f"geplant {t:%H:%M} UTC, kam erst {spaet:%H:%M} UTC"
         elif handstart:  # jeder Handstart, auch ein früherer Nachstart des Wächters
             text = f"geplant {t:%H:%M} UTC ausgeblieben, Handstart {handstart:%H:%M} UTC vorhanden"
@@ -87,7 +87,9 @@ def _ausgeblieben(jetzt, crons, laeufe, nachstart):
     return befunde
 
 
-def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie):
+def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie, ab=None):
+    """ab: Start des letzten erfolgreichen Wächterlaufs (Q759); ohne Angabe jetzt - 24 h."""
+    ab = ab or jetzt - FENSTER
     out = []
     for name in sorted(set(plaene) | set(laeufe)):
         sb = steckbriefe.get(name)
@@ -95,12 +97,12 @@ def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie):
             out.append({"art": "steckbrief", "lauf": name, "text": "kein Steckbrief", "nachstarten": False})
             continue
         liste = laeufe.get(name, [])
-        for b in _ausgeblieben(jetzt, plaene.get(name, []), liste, sb.get("nachstart", "ja")):
+        for b in _ausgeblieben(jetzt, plaene.get(name, []), liste, sb.get("nachstart", "ja"), ab):
             out.append({**b, "lauf": name})
         for l in liste:
-            # nach Ende des Laufs: wer beim Wächter noch lief, wird am Folgetag genau einmal geprüft
+            # nach Ende des Laufs: wer beim Wächter noch lief, prüft der nächste Durchgang
             if (l.get("event") not in ("schedule", "workflow_dispatch") or l.get("status") != "completed"
-                    or not jetzt - FENSTER < _zeit(l, "updated_at") <= jetzt):
+                    or not ab < _zeit(l, "updated_at") <= jetzt):
                 continue
             c = l.get("conclusion")
             if c == "cancelled":
@@ -152,17 +154,16 @@ class _Api:
             raise _Lesefehler(f"{pfad}: {kurzfehler(e)}") from None
 
     def laeufe(self, repo, datei, seit, offen=False):
-        out = []
+        out, pfad = [], f"/repos/{repo}/actions/workflows/{datei}/runs"
         for seite in range(1, 51):
-            d = self.json(f"/repos/{repo}/actions/workflows/{datei}/runs",
-                          {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite}, offen)
+            d = self.json(pfad, {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite}, offen)
             teil = d.get("workflow_runs") if isinstance(d, dict) else None
             if not isinstance(teil, list) or not all(isinstance(x, dict) for x in teil):
-                raise _Lesefehler("unerwartete Antwort")
+                raise _Lesefehler(f"{pfad}: unerwartete Antwort")
             out += teil
             if len(teil) < 100:
                 return out
-        raise _Lesefehler("zu viele Seiten")
+        raise _Lesefehler(f"{pfad}: zu viele Seiten")
 
     def nachstart(self, repo, datei):
         try:
@@ -189,14 +190,15 @@ def _serie(api, repo, laeufe):
     n = 0
     for l in sorted(laeufe, key=_zeit, reverse=True)[:SERIE]:
         if "id" not in l:
-            raise _Lesefehler("unerwartete Antwort")
-        d = api.json(f"/repos/{repo}/actions/runs/{l['id']}/jobs")
+            raise _Lesefehler(f"/repos/{repo}/actions/runs: unerwartete Antwort")
+        pfad = f"/repos/{repo}/actions/runs/{l['id']}/jobs"
+        d = api.json(pfad)
         jobs = d.get("jobs") if isinstance(d, dict) else None
         if not isinstance(jobs, list) or not all(isinstance(j, dict) and isinstance(j.get("steps") or [], list) for j in jobs):
-            raise _Lesefehler("unerwartete Antwort")
+            raise _Lesefehler(f"{pfad}: unerwartete Antwort")
         schritte = [s for j in jobs for s in (j.get("steps") or [])]
         if not all(isinstance(s, dict) for s in schritte):
-            raise _Lesefehler("unerwartete Antwort")
+            raise _Lesefehler(f"{pfad}: unerwartete Antwort")
         if not any(s.get("name") == TEILERGEBNIS_SCHRITT and s.get("conclusion") == "success" for s in schritte):
             break
         n += 1
@@ -214,18 +216,19 @@ def _grenzen(api, repo, monat, fehler):
         d = api.json(f"/repos/{repo}")
         kb = d.get("size") if isinstance(d, dict) else None
         if not isinstance(kb, (int, float)) or isinstance(kb, bool):
-            raise _Lesefehler("unerwartete Antwort")
+            raise _Lesefehler(f"/repos/{repo}: unerwartete Antwort")
         if kb >= GRENZE_REPO_KB:
             b(f"Repo-Größe {kb / 1048576:.0%} von 1 GB")
     except _Lesefehler as e:
         fehler.append(str(e))
     try:
-        d = api.json(f"/repos/{repo}/git/trees/main", {"recursive": 1})
+        pfad = f"/repos/{repo}/git/trees/main"
+        d = api.json(pfad, {"recursive": 1})
         baum = d.get("tree") if isinstance(d, dict) else None
         if d.get("truncated") if isinstance(d, dict) else True:
-            raise _Lesefehler("Dateibaum abgeschnitten")  # sonst würde die größte Datei unterschätzt
+            raise _Lesefehler(f"{pfad}: Dateibaum abgeschnitten")  # sonst würde die größte Datei unterschätzt
         if not isinstance(baum, list) or not all(isinstance(x, dict) and isinstance(x.get("size", 0), (int, float)) for x in baum):
-            raise _Lesefehler("unerwartete Antwort")
+            raise _Lesefehler(f"{pfad}: unerwartete Antwort")
         if max((x.get("size", 0) for x in baum), default=0) >= GRENZE_DATEI:
             b("größte Datei ab 80 MB")
     except _Lesefehler as e:
@@ -236,11 +239,32 @@ def _grenzen(api, repo, monat, fehler):
     return out
 
 
+def _untergrenze(api, repo, jetzt, fehler, gefunden):
+    """Q759: Start des letzten erfolgreichen eigenen Wächterlaufs (ohne den laufenden). Nur Erfolg zählt,
+    damit nach Absturz/Lesefehler neu geprüft wird: lieber doppelt als Lücke."""
+    ab = jetzt - FENSTER
+    try:
+        eigen = os.environ.get("GITHUB_RUN_ID")
+        frueher = [_zeit(l, "run_started_at" if l.get("run_started_at") else "created_at")
+                   for l in api.laeufe(repo, "waechter.yml", jetzt - timedelta(days=8))
+                   if l.get("conclusion") == "success" and str(l.get("id")) != eigen]
+        ab = max(frueher, default=ab)
+    except _Lesefehler as e:
+        fehler.append(str(e))
+    if ab < jetzt - timedelta(days=7):
+        ab = jetzt - timedelta(days=7)
+        gefunden.append({"art": "waechter", "lauf": "Wächter", "text": "Wächter lief seit über 7 Tagen nicht erfolgreich",
+                         "nachstarten": False})
+    return ab
+
+
 def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende, jetzt=None):
     """Jeder Absturz und jeder gescheiterte Versand endet rot, damit nichts still verloren geht."""
     try:
         return _main(argv, get, post, senden, jetzt)
-    except Exception as e:
+    except (Exception, SystemExit) as e:
+        if isinstance(e, SystemExit) and e.code in (0, None):
+            raise
         text = f"Wächter abgestürzt ({kurzfehler(e)})"
         print(text)
         try:
@@ -262,7 +286,8 @@ def _main(argv, get, post, senden, jetzt):
     api = _Api(get, post)
     praefix = "privat/" if a.art == "privat" else ""
     steckbriefe = lauf_steckbrief.lade()
-    plaene, laeufe, serie, monat, fehler, extra = {}, {}, {}, [], [], []
+    plaene, laeufe, serie, monat, fehler, extra, vorab = {}, {}, {}, [], [], [], []
+    ab = _untergrenze(api, a.repo, jetzt, fehler, vorab)
     beginn = jetzt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     for f in sorted(Path(a.workflows).glob("*.yml")):
         key = praefix + f.stem
@@ -277,7 +302,7 @@ def _main(argv, get, post, senden, jetzt):
         if not crons:
             continue
         try:
-            laeufe[key] = api.laeufe(a.repo, f.name, jetzt - FENSTER - TOLERANZ - LAUFZEIT)
+            laeufe[key] = api.laeufe(a.repo, f.name, ab - TOLERANZ - LAUFZEIT)
             plaene[key] = crons
             if (steckbriefe.get(key) or {}).get("umgebaut"):
                 serie[key] = _serie(api, a.repo, laeufe[key])
@@ -285,7 +310,7 @@ def _main(argv, get, post, senden, jetzt):
             fehler.append(str(e))
             plaene.pop(key, None)
             laeufe.pop(key, None)
-    gefunden = befunde(jetzt, plaene, laeufe, steckbriefe, serie)
+    gefunden = vorab + befunde(jetzt, plaene, laeufe, steckbriefe, serie, ab)
     if a.art == "privat":
         gefunden += _grenzen(api, a.repo, monat, fehler)
         if a.partner:
