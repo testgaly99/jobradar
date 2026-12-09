@@ -95,6 +95,7 @@ def test_ort_text_regeln():
     assert gemeinden.ort_text("Karlsruhe", "Stadtkreis", "Karlsruhe") == "Karlsruhe"
     assert gemeinden.ort_text("Elmshorn", "Kreis", "Pinneberg") == "Elmshorn, Kreis Pinneberg"
     assert gemeinden.ort_text("Garbsen", "Region", "Hannover") == "Garbsen, Region Hannover"
+    assert gemeinden.ort_text("Garbsen", "Region", "Region Hannover") == "Garbsen, Region Hannover"  # Art schon im Namen
     assert gemeinden.ort_text("Irgendwo", None, None) == "Irgendwo"
 
 
@@ -106,6 +107,7 @@ def test_grenzen_loch_multipolygon_aussen(tmp_path):
     assert g.ort(48.31, 9.31) == "C"  # zweiter Teil
     assert g.ort(48.50, 9.50) is None  # außerhalb
     assert g.ort(48.05, 9.10) == g.ort(48.05, 9.10)  # auf der Kante: kein Fehler, deterministisch
+    assert g.ort(90, 10) is None and g.ort(0, 99) is None  # kaputte Koordinaten: kein math domain error
 
 
 def test_grenzen_nur_landflaechen(tmp_path):

@@ -71,9 +71,13 @@ def _grenzen_aus_zip(zip_pfad):
             with z.open(name) as quelle, open(ziel, 'wb') as datei:
                 shutil.copyfileobj(quelle, datei)
             return lade_grenzen(ziel)
-    except Exception:
-        print('Pendelzeit: Gemeindegrenzen nicht lesbar; Haltestellen ohne neuen Ort.')
+    except Exception as fehler:
+        print(f'Pendelzeit: Gemeindegrenzen nicht lesbar ({type(fehler).__name__}); Haltestellen ohne neuen Ort.')
         return None
+
+
+def _zip_kennung(z):
+    return _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
 
 
 def _grenzen_kennung(zip_pfad):
@@ -81,7 +85,7 @@ def _grenzen_kennung(zip_pfad):
         return 'ohne'
     try:
         with zipfile.ZipFile(zip_pfad) as z:
-            return _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
+            return _zip_kennung(z)
     except Exception:  # fehlt oder kein ZIP
         return 'ohne'
 
@@ -97,12 +101,11 @@ def _mit_ort(stops, grenzen):
     return gesetzt
 
 
-def aktualisiere_haltestellen(db, fahrplan_zip, grenzen_zip=None):
+def aktualisiere_haltestellen(db, fahrplan_zip):
     with zipfile.ZipFile(fahrplan_zip) as z:
         rows = _stopps(z)
     if not rows:
         raise ValueError('Fahrplan ohne Haltestellen')
-    _mit_ort(rows, _grenzen_aus_zip(grenzen_zip))
     db.schreibe_haltestellen(rows)
     return len(rows)
 
@@ -292,7 +295,7 @@ def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pru
     tag = heute + timedelta(days=(1 - heute.weekday()) % 7)
     pfad = Path(fahrplan_zip)
     with zipfile.ZipFile(pfad) as z:
-        feed = _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
+        feed = _zip_kennung(z)
         stops = _stopps(z, pruefe_budget)
         if not stops:
             raise ValueError('Leerer Fahrplan')

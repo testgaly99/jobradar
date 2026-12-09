@@ -44,7 +44,7 @@ export async function haltestellenAntwort(request: Request, verbinde: () => Prom
   if (q.length < 2 || q.length > 80 || /[\u0000-\u001f\u007f]/.test(q)) return antwort({ fehler: 'Bitte 2 bis 80 Zeichen eingeben.' }, 400);
   const muster = escapeIlike(q);
   // shortcut: höchstens 1000 Rohpunkte pro Suche; bei größeren Treffergruppen in SQL bündeln.
-  const r = await sb.from('pendel_haltestellen').select('id,name,ort,lat,lon').or(`name.ilike.${muster},ort.ilike.${muster}`).order('name').order('id').limit(1000);
+  const r = await sb.from('pendel_haltestellen').select('id,name,ort,lat,lon').or(`name.ilike.${muster}`).order('name').order('id').limit(1000);
   if (r.error) return antwort({ fehler: pendelFehlt(r.error.code) ? OHNE_PENDEL : 'Haltestellen konnten nicht geladen werden.' }, 503);
   const treffer: Haltepunkt[] = [];
   for (const halt of r.data ?? []) {

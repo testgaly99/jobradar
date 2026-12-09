@@ -37,7 +37,7 @@ test('ohne eigenen Start bleibt ein gefälschter Pendelfilter wirkungslos', asyn
 });
 test('Haltestellensuche verlangt Anmeldung und begrenzt/maskiert die Suche', async () => {
   let gelesen = false;
-  const sb = daten(u => { gelesen = true; assert.equal(u.searchParams.get('limit'), '1000'); assert.equal(u.searchParams.get('select'), 'id,name,ort,lat,lon'); const m = escapeIlike('Ab%,"('); assert.equal(u.searchParams.get('or'), `(name.ilike.${m},ort.ilike.${m})`); return [{ id: 's:1', name: 'Beispiel Bahnhof', ort: 'Beispielstadt', lat: 48, lon: 11 }]; });
+  const sb = daten(u => { gelesen = true; assert.equal(u.searchParams.get('limit'), '1000'); assert.equal(u.searchParams.get('select'), 'id,name,ort,lat,lon'); const m = escapeIlike('Ab%,"('); assert.equal(u.searchParams.get('or'), `(name.ilike.${m})`); return [{ id: 's:1', name: 'Beispiel Bahnhof', ort: 'Beispielstadt', lat: 48, lon: 11 }]; });
   const client = Object.assign(Object.create(sb), { auth: { getUser: async () => ({ data: { user: { id: 'synthetisch' } } }) } }) as never;
   const r = await haltestellenAntwort(new Request('https://app.example.invalid/api/haltestellen?q=' + encodeURIComponent('Ab%,"(')), async () => client);
   assert.equal(r.status, 200); assert.equal(gelesen, true); assert.match(r.headers.get('cache-control') ?? '', /no-store/);
@@ -127,5 +127,5 @@ test('aufgeklappte Firma wiederholt bei fehlendem Pendel-RPC genau einmal ohne P
 });
 test('Haltestellenauswahl nennt die Quelle der Orte (BKG, dl-de/by-2-0, Veränderungshinweis)', () => {
   const quelle = readFileSync(new URL('../app/konto/pendeln.tsx', import.meta.url), 'utf8');
-  for (const teil of ['href="https://www.bkg.bund.de"', 'href="https://www.govdata.de/dl-de/by-2-0"', 'dl-de/by-2-0', 'Daten geändert']) assert.ok(quelle.includes(teil), teil);
+  for (const teil of ['href="https://www.bkg.bund.de"', 'href="https://www.govdata.de/dl-de/by-2-0"', 'dl-de/by-2-0', 'Daten geändert', 'Datenquellen: <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf"']) assert.ok(quelle.includes(teil), teil);
 });

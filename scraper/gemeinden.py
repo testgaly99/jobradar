@@ -30,6 +30,8 @@ def ort_text(gemeinde, kreis_art, kreis_name):
     """„Gemeinde, Lkr. Landkreis“; kreisfreie Stadt/Stadtkreis nur der Name; sonst „Kreis X“, „Region X“ usw."""
     if not kreis_name or not kreis_art or kreis_art in ('Kreisfreie Stadt', 'Stadtkreis'):
         return gemeinde
+    if kreis_name.startswith(kreis_art):  # z. B. „Region Hannover“: Kreisart steckt schon im Namen
+        return f'{gemeinde}, {kreis_name}'
     return f"{gemeinde}, {'Lkr.' if kreis_art == 'Landkreis' else kreis_art} {kreis_name}"
 
 
@@ -103,6 +105,8 @@ class Grenzen:
                     self._gitter[gx, gy].append(i)
 
     def ort(self, lat, lon):
+        if not (46.5 < lat < 55.5 and 5 < lon < 16):  # weit außerhalb Deutschlands; schützt utm32 vor atanh(±1)
+            return None
         x, y = utm32(lat, lon)
         for i in self._gitter.get((int(x // ZELLE_M), int(y // ZELLE_M)), ()):
             (x0, y0, x1, y1), baender, name = self._flaechen[i]
@@ -122,7 +126,7 @@ def lade_grenzen(gpkg):
     Nur GF = 4 (Landflächen mit Struktur), Gewässerflächen zählen nicht."""
     con = sqlite3.connect(Path(gpkg).resolve().as_uri() + '?mode=ro', uri=True)
     try:
-        spalte = dict(con.execute('select table_name, column_name from gpkg_geometry_columns'))['vg250_gem'].replace('"', '""')
+        spalte = con.execute("select column_name from gpkg_geometry_columns where lower(table_name) = 'vg250_gem'").fetchone()[0].replace('"', '""')
         kreise = {str(ags)[:5]: (bez, gen) for gen, bez, ags in con.execute('select GEN, BEZ, AGS from vg250_krs where GF = 4')}
         gem = [(ort_text(gen, *kreise.get(str(ags)[:5], (None, None))), lies_geometrie(blob))
                for blob, gen, ags in con.execute(f'select "{spalte}", GEN, AGS from vg250_gem where GF = 4')]
