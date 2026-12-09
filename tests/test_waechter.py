@@ -1,4 +1,6 @@
 """Kontroll-Logik des Wächters (ohne Netz)."""
+import io
+from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -156,29 +158,68 @@ def _lauf_api(tmp_path, monkeypatch, routes, extra=(), plan=WF, sb=None, jetzt=J
         monkeypatch.setenv("GITHUB_RUN_ID", run_id)
     # ohne eigenen Vorlauf: Untergrenze fällt auf jetzt - 24 h zurück
     api = _Api({"/repos/o/r/actions/workflows/waechter.yml/runs": (200, {"workflow_runs": []}), **routes}, antwort)
-    code = waechter.main(["--repo", "o/r", "--workflows", str(tmp_path), "--art", art, *extra],
-                         get=api.get, post=api.post, senden=api.senden, jetzt=jetzt)
+    with redirect_stdout(io.StringIO()) as aus:  # api.log = Lauf-Protokoll; api.texte = Telegram
+        code = waechter.main(["--repo", "o/r", "--workflows", str(tmp_path), "--art", art, *extra],
+                             get=api.get, post=api.post, senden=api.senden, jetzt=jetzt)
+    api.log = aus.getvalue()
+    print(api.log, end="")
     return code, api
 
 
 RUNS = "/repos/o/r/actions/workflows/taeglich.yml/runs"
 
 
-def test_api_fehler_meldet_lesefehler_statt_ausgeblieben(tmp_path, monkeypatch):
-    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (403, {})})
-    assert code == 1 and len(api.texte) == 1
-    assert "konnte Läufe nicht lesen" in api.texte[0] and "ausgeblieben" not in api.texte[0] and not api.posts
+@pytest.mark.parametrize("status", [401, 403])
+def test_zugang_abgelehnt_meldet_telegram_und_rot(tmp_path, monkeypatch, status):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (status, {})})
+    assert code == 1 and len(api.texte) == 1 and "Zugang abgelehnt" in api.texte[0] and f"HTTP {status}" in api.texte[0]
+    assert "konnte Läufe nicht lesen" in api.log and "ausgeblieben" not in api.log and not api.posts
 
 
 def test_nachstart_ruft_dispatch_einmal(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})})
     assert api.posts == [(f"{API}/repos/o/r/actions/workflows/taeglich.yml/dispatches", {"ref": "main"})]
-    assert code == 0 and len(api.texte) == 1 and "kein Lauf" in api.texte[0]
+    assert code == 0 and api.texte == [] and "kein Lauf - nachgestartet" in api.log
 
 
 def test_nachstart_403_wird_gemeldet_nicht_abgestuerzt(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), "POST": 403})
-    assert len(api.texte) == 1 and "Nachstart fehlgeschlagen (HTTP 403)" in api.texte[0]
+    assert code == 0 and api.texte == [] and "Nachstart fehlgeschlagen (HTTP 403)" in api.log
+
+
+# ---- E1 (Q765): Telegram + rot nur bei Backup, Schlüssel, Grenze, fehlendem Wächter ----
+def _backup(monkeypatch):
+    monkeypatch.setattr(waechter, "BACKUP", {"taeglich"})  # Testdatei heißt taeglich.yml
+
+
+def test_anderer_lauf_rot_nur_im_protokoll(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [_lauf("schedule", "04:01", "failure")]})})
+    assert code == 0 and api.texte == [] and "rot (failure)" in api.log
+
+
+@pytest.mark.parametrize("c", ["failure", "cancelled"])
+def test_backup_rot_oder_abgebrochen_eilt(tmp_path, monkeypatch, c):
+    _backup(monkeypatch)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [_lauf("schedule", "04:01", c)]})})
+    assert code == 1 and len(api.texte) == 1 and "taeglich: Lauf 1" in api.texte[0]
+
+
+def test_backup_ausgeblieben_nachgestartet_eilt_nicht(tmp_path, monkeypatch):
+    _backup(monkeypatch)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})})
+    assert code == 0 and api.texte == [] and "nachgestartet" in api.log
+
+
+def test_backup_ausgeblieben_nachstart_gescheitert_eilt(tmp_path, monkeypatch):
+    _backup(monkeypatch)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), "POST": 500})
+    assert code == 1 and "kein Lauf - Nachstart fehlgeschlagen (HTTP 500)" in api.texte[0]
+
+
+def test_backup_kam_spaet_eilt_nicht(tmp_path, monkeypatch):
+    _backup(monkeypatch)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [_lauf("schedule", "07:30", "success")]})})
+    assert code == 0 and api.texte == [] and "kam erst 07:30" in api.log
 
 
 def test_ohne_befunde_keine_nachricht_exit_0(tmp_path, monkeypatch):
@@ -200,13 +241,13 @@ def _privat(tmp_path, monkeypatch, routes, **kw):
 
 
 def test_privat_grenzen_repo_groesse_und_datei(tmp_path, monkeypatch):
-    _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=85))
-    assert len(api.texte) == 1 and api.texte[0].count("grenze") == 0  # Text nennt Art nicht, aber beide Zeilen:
-    assert "Repo-Größe" in api.texte[0] and "größte Datei" in api.texte[0]
-    _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=70))
-    assert "Repo-Größe" in api.texte[0] and "größte Datei" not in api.texte[0]
+    code, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=95))
+    assert code == 1 and len(api.texte) == 1 and "Teilung kaputt" in api.texte[0] and "Repo-Größe" not in api.texte[0]
+    assert "Repo-Größe" in api.log and "größte Datei über 90 MB" in api.log
+    code, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=90))  # genau 90 MB: noch geteilt
+    assert code == 0 and api.texte == [] and "Repo-Größe" in api.log and "größte Datei" not in api.log
     _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=1000, datei_mb=70))
-    assert api.texte == []
+    assert api.texte == [] and api.log == ""
 
 
 def test_privat_minuten_schaetzung():
@@ -217,21 +258,21 @@ def test_privat_minuten_schaetzung():
 def test_privat_minuten_grenze(tmp_path, monkeypatch):
     lang = {"event": "schedule", "created_at": "2026-12-10T04:00:00Z", "conclusion": "success", "id": 2,
             "run_started_at": "2026-12-10T04:00:00Z", "updated_at": "2026-12-10T10:00:00Z"}  # 360 min x 2 Jobs x 3
-    _, api = _privat(tmp_path, monkeypatch, _privat_routes(laeufe=[lang, lang, lang]))
-    assert "Actions-Minuten" in api.texte[0]
+    code, api = _privat(tmp_path, monkeypatch, _privat_routes(laeufe=[lang, lang, lang]))
+    assert code == 1 and "Actions-Minuten" in api.texte[0]
 
 
 def test_privat_steckbrief_gegenrichtung(tmp_path, monkeypatch):
     (tmp_path / "x.yml").write_text("on: push\njobs: {}\n", encoding="utf-8")
     routes = {**_privat_routes(), "/repos/o/r/actions/workflows/x.yml/runs": (200, {"workflow_runs": []})}
-    _, api = _privat(tmp_path, monkeypatch, routes)
-    assert "privat/x" in api.texte[0] and "kein Steckbrief" in api.texte[0]
+    code, api = _privat(tmp_path, monkeypatch, routes)
+    assert code == 0 and api.texte == [] and "privat/x" in api.log and "kein Steckbrief" in api.log
 
 
 def test_partner_waechter_fehlt_wird_gemeldet(tmp_path, monkeypatch):
     routes = {**_privat_routes(), "/repos/p/q/actions/workflows/waechter.yml/runs": (200, {"workflow_runs": []})}
-    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
-    assert "Partner" in api.texte[0]
+    code, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
+    assert code == 1 and "Partner" in api.texte[0]
     routes["/repos/p/q/actions/workflows/waechter.yml/runs"] = (200, {"workflow_runs": [_lauf("schedule", "09:00", "success")]})
     _, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
     assert api.texte == []
@@ -243,10 +284,10 @@ def test_wochenbericht_nur_sonntags_auch_ohne_befunde(tmp_path, monkeypatch):
     routes = {**_privat_routes(), "/repos/o/r/actions/workflows/waechter.yml/runs": (200, {"workflow_runs": eigene})}
     ok = _lauf("schedule", "04:01", "success", tag=13)
     routes[RUNS] = (200, {"workflow_runs": [ok, _lauf("schedule", "04:01", "success", tag=10)]})
-    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"], jetzt=sonntag)
-    assert api.texte == ["Wächter privat: 3 von 7 Tagen kontrolliert, heute 0 Befunde"]
+    code, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"], jetzt=sonntag)
+    assert code == 0 and api.texte == [] and api.log == "Wächter privat: 3 von 7 Tagen kontrolliert, heute 0 Befunde\n"
     _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"])  # Donnerstag
-    assert api.texte == []
+    assert api.log == ""
 
 
 def test_umgebaut_teilweise_serie_ueber_jobs_api(tmp_path, monkeypatch):
@@ -258,12 +299,13 @@ def test_umgebaut_teilweise_serie_ueber_jobs_api(tmp_path, monkeypatch):
             {"name": TEILERGEBNIS_SCHRITT, "conclusion": "success"}]}]})
     _, api = _lauf_api(tmp_path, monkeypatch, routes,
                        sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
-    assert "3x Teilergebnis in Folge" in api.texte[0]
+    assert "3x Teilergebnis in Folge" in api.log
 
 
 # ---- Fix Runde 1: falsche Antwortform, Teilausfälle, abgeschnittener Baum ----
 def _lese_fehler(code, api):
-    assert code == 1 and len(api.texte) == 1 and "konnte Läufe nicht lesen" in api.texte[0]
+    # rot (Q759 prüft sonst nicht nach), aber ohne Telegram: kein Schlüsselproblem
+    assert code == 1 and api.texte == [] and "konnte Läufe nicht lesen" in api.log
 
 
 @pytest.mark.parametrize("body", [[], {"size": None}, {"size": "x"}])
@@ -298,8 +340,8 @@ def test_jobs_lauf_ohne_id_ist_lesefehler(tmp_path, monkeypatch):
 def test_hilfslesefehler_loescht_befund_und_nachstart_nicht(tmp_path, monkeypatch):
     routes = {**_privat_routes(), RUNS: (200, {"workflow_runs": []})}  # Lauf fehlt; Partner liefert 404
     code, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
-    assert code == 1 and len(api.posts) == 1 and len(api.texte) == 1
-    assert "kein Lauf" in api.texte[0] and "konnte Läufe nicht lesen" in api.texte[0]
+    assert code == 1 and len(api.posts) == 1 and api.texte == []
+    assert "kein Lauf" in api.log and "konnte Läufe nicht lesen" in api.log
 
 
 # ---- Abschlussrunde nach Gesamtreview ----
@@ -366,15 +408,16 @@ def test_absturz_und_telegram_kaputt_exit_1(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("antwort", [False, RuntimeError("weg")])
 def test_telegram_fehler_mit_befund_exit_1(tmp_path, monkeypatch, capsys, antwort):
-    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})}, antwort=antwort)
+    _backup(monkeypatch)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), "POST": 500}, antwort=antwort)
     assert code == 1 and "kein Lauf" in api.texte[0]
     assert "kein Lauf" in capsys.readouterr().out
 
 
 def test_lesefehler_nennt_pfad(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (404, {})})
-    assert code == 1 and f"{RUNS}: HTTP 404" in api.texte[0] and "konnte Läufe nicht lesen" in api.texte[0]
-    assert "api.github.com" not in api.texte[0] and "per_page" not in api.texte[0]
+    assert code == 1 and api.texte == [] and f"{RUNS}: HTTP 404" in api.log and "konnte Läufe nicht lesen" in api.log
+    assert "api.github.com" not in api.log and "per_page" not in api.log
     assert sum(u.endswith(RUNS) for u, _, _ in api.gets) == 1  # eigenes Repo: kein zweiter Versuch
 
 
@@ -485,19 +528,20 @@ def test_untergrenze_aus_letztem_erfolgreichem_waechter(tmp_path, monkeypatch):
 
 def test_ohne_vorlauf_rueckfall_24_stunden(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), WRUNS: (200, {"workflow_runs": [_w(6, "2026-12-09T10:17:00Z", "failure")]})})
-    assert code == 0 and _abruf(api) == [">=2026-12-09T00:17:00Z"] and "nicht lesen" not in api.texte[0]
+    assert code == 0 and _abruf(api) == [">=2026-12-09T00:17:00Z"] and "nicht lesen" not in api.log
 
 
 def test_vorlauf_nicht_lesbar_rueckfall_und_lesefehler(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), WRUNS: (500, {})})
     assert code == 1 and _abruf(api) == [">=2026-12-09T00:17:00Z"]
-    assert f"{WRUNS}: HTTP 500" in api.texte[0] and "kein Lauf" in api.texte[0]
+    assert api.texte == [] and f"{WRUNS}: HTTP 500" in api.log and "kein Lauf" in api.log
 
 
 def test_untergrenze_hoechstens_sieben_tage(tmp_path, monkeypatch):
     routes = {RUNS: (200, {"workflow_runs": []}), WRUNS: (200, {"workflow_runs": [_w(5, "2026-12-02T10:00:00Z")]})}
-    _, api = _lauf_api(tmp_path, monkeypatch, routes)
+    code, api = _lauf_api(tmp_path, monkeypatch, routes)
     assert _abruf(api) == [">=2026-12-03T00:17:00Z"] and "Wächter lief seit über 7 Tagen nicht erfolgreich" in api.texte[0]
+    assert code == 1 and "kein Lauf" not in api.texte[0]  # nachgestarteter Tageslauf nur im Protokoll
 
 
 def test_luecke_im_hauptprogramm(tmp_path, monkeypatch):
@@ -507,7 +551,7 @@ def test_luecke_im_hauptprogramm(tmp_path, monkeypatch):
                 _lauf("schedule", "04:01", "success", tag=11)]
     routes = {WRUNS: (200, {"workflow_runs": eigene}), RUNS: (200, {"workflow_runs": taeglich})}
     code, api = _lauf_api(tmp_path, monkeypatch, routes, jetzt=jetzt, run_id="6")
-    assert code == 0 and len(api.texte) == 1 and "Lauf 9 rot (timed_out)" in api.texte[0] and "kein Lauf" not in api.texte[0]
+    assert code == 0 and api.texte == [] and "Lauf 9 rot (timed_out)" in api.log and "kein Lauf" not in api.log
 
 
 def test_ein_spaeter_lauf_erklaert_nur_einen_zeitpunkt():
@@ -526,14 +570,14 @@ def test_ein_spaeter_lauf_erklaert_nur_einen_zeitpunkt():
 ])
 def test_formfehler_nennen_pfad(tmp_path, monkeypatch, pfad, body, erwartet):
     code, api = _privat(tmp_path, monkeypatch, {**_privat_routes(), pfad: body if callable(body) else (200, body)})
-    assert code == 1 and erwartet in api.texte[0]
+    assert code == 1 and erwartet in api.log
 
 
 def test_jobs_formfehler_nennt_pfad(tmp_path, monkeypatch):
     routes = {RUNS: (200, {"workflow_runs": [{**_lauf("schedule", "04:01", "success"), "id": 10}]}),
               "/repos/o/r/actions/runs/10/jobs": (200, [])}
     code, api = _lauf_api(tmp_path, monkeypatch, routes, sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
-    assert code == 1 and "/repos/o/r/actions/runs/10/jobs: unerwartete Antwort" in api.texte[0]
+    assert code == 1 and "/repos/o/r/actions/runs/10/jobs: unerwartete Antwort" in api.log
 
 
 def test_falsche_argumente_melden_absturz():
