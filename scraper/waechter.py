@@ -107,7 +107,7 @@ def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie, ab=None):
             c = l.get("conclusion")
             if c == "cancelled":
                 out.append({"art": "abgebrochen", "lauf": name, "text": f"Lauf {l.get('id')} abgebrochen", "nachstarten": False})
-            elif c not in (None, "success", "skipped", "neutral") and not sb.get("umgebaut"):
+            elif c not in (None, "success", "skipped", "neutral"):  # M-2: auch umgebaute, ein Absturz meldet sich nicht selbst
                 out.append({"art": "rot", "lauf": name, "text": f"Lauf {l.get('id')} rot ({c})", "nachstarten": False})
     for name, n in sorted(teilweise_serie.items()):
         if n >= SERIE:
@@ -159,7 +159,7 @@ class _Api:
         for seite in range(1, 51):
             d = self.json(pfad, {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite}, offen)
             teil = d.get("workflow_runs") if isinstance(d, dict) else None
-            if not isinstance(teil, list) or not all(isinstance(x, dict) for x in teil):
+            if not isinstance(teil, list) or not all(isinstance(x, dict) and isinstance(x.get("created_at"), str) for x in teil):
                 raise _Lesefehler(f"{pfad}: unerwartete Antwort")
             out += teil
             if len(teil) < 100:
@@ -247,7 +247,8 @@ def _untergrenze(api, repo, jetzt, fehler, gefunden):
     try:
         eigen = os.environ.get("GITHUB_RUN_ID")
         frueher = [_zeit(l, "run_started_at" if l.get("run_started_at") else "created_at")
-                   for l in api.laeufe(repo, "waechter.yml", jetzt - timedelta(days=8))
+                   # weiter als die 7-Tage-Grenze unten, sonst fiele eine längere Pause still auf 24 h zurück
+                   for l in api.laeufe(repo, "waechter.yml", jetzt - timedelta(days=35))
                    if l.get("conclusion") == "success" and str(l.get("id")) != eigen]
         ab = max(frueher, default=ab)
     except _Lesefehler as e:

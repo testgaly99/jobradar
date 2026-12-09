@@ -32,13 +32,16 @@ def _schritte(workflow_datei):
 
 
 def _pruefe_umgebaut(name, e, datei, tests_ordner):
-    fehlt = [f"{name}: {f} fehlt" for f in PFLICHTFELDER if not e.get(f)]
+    # speichern_schritte: [] heißt „nichts zu speichern“, muss aber ausdrücklich dastehen
+    fehlt = [f"{name}: {f} fehlt" for f in PFLICHTFELDER if not e.get(f) and not (f == "speichern_schritte" and e.get(f) == [])]
+    if not isinstance(e.get("grenzen"), dict) or not isinstance(e["grenzen"].get("budget_min"), int):
+        fehlt.append(f"{name}: grenzen.budget_min fehlt")
     if fehlt:
         return fehlt
     maengel = []
     zeit = job_minuten(datei)
-    budget = e["grenzen"].get("budget_min")
-    if budget is not None and budget + PUFFER_MIN > zeit:
+    budget = e["grenzen"]["budget_min"]
+    if budget + PUFFER_MIN > zeit:
         maengel.append(f"{name}: budget_min {budget} + {PUFFER_MIN} > Zeitgrenze {zeit}")
     tests = "\n".join(p.read_text(encoding="utf-8") for p in tests_ordner.glob("*.py")) if tests_ordner else None
     for dienst, faelle in e["dienste"].items():

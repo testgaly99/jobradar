@@ -1,6 +1,8 @@
 """Prüftest für den Steckbrief aller Läufe (docs/laeufe.yml)."""
 from pathlib import Path
 
+import pytest
+
 from scraper import lauf_steckbrief as steckbrief
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +35,7 @@ def _tests_mit_marker(ordner):
 def test_jeder_oeffentliche_workflow_hat_steckbrief_und_umgekehrt():
     sb = steckbrief.lade(ROOT / "docs/laeufe.yml")
     assert steckbrief.pruefe(sb, WF, "oeffentlich", ROOT / "tests") == []
-    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 7
+    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 8
     assert sb["waechter"]["nachstart"] == sb["privat/waechter"]["nachstart"] == "melden"  # sonst startet er sich selbst nach
 
 
@@ -61,6 +63,17 @@ def test_umgebauter_eintrag_braucht_alle_felder(tmp_path):
 def test_budget_plus_puffer_passt_in_zeitgrenze(tmp_path):
     maengel = steckbrief.pruefe({"probe": _voll(grenzen={"budget_min": 20})}, _wf(tmp_path, timeout=30), "oeffentlich", _tests_mit_marker(tmp_path))
     assert "probe: budget_min 20 + 15 > Zeitgrenze 30" in maengel
+
+
+@pytest.mark.parametrize("grenzen", [{"max_firmen": 5}, ["budget_min", 10], "10"])
+def test_grenzen_brauchen_budget_min_als_dict(tmp_path, grenzen):
+    maengel = steckbrief.pruefe({"probe": _voll(grenzen=grenzen)}, _wf(tmp_path), "oeffentlich", _tests_mit_marker(tmp_path))
+    assert "probe: grenzen.budget_min fehlt" in maengel
+
+
+def test_leere_speicherschritte_sind_erlaubt(tmp_path):
+    e = _voll(speichern_schritte=[])
+    assert steckbrief.pruefe({"probe": e}, _wf(tmp_path), "oeffentlich", _tests_mit_marker(tmp_path)) == []
 
 
 def test_vollstaendiger_eintrag_ist_in_ordnung(tmp_path):

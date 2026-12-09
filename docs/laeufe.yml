@@ -6,7 +6,7 @@
 # Ab umgebaut: true sind zusätzlich Pflicht (scraper/lauf_steckbrief.py prüft sie, tests/test_lauf_steckbrief.py erzwingt es):
 #   dienste: {<dienst>: {<fall>: wiederholen | teilweise | handlungsbedarf}}  (je Fall ein Test mit Kommentar # ausfall("<dienst>", "<fall>"))
 #   grenzen: {budget_min: 20, ...}   (budget_min + 15 Minuten Puffer müssen in die Job-Zeitgrenze passen)
-#   mindestergebnis: "..."   fortsetzung: "..."   speichern_schritte: ["Schrittname mit if: always()"]
+#   mindestergebnis: "..."   fortsetzung: "..."   speichern_schritte: ["Schrittname mit if: always()"] ([] = nichts zu speichern)
 # Hier stehen nur Workflow-, Dienstnamen und Grenzen, keine Firmen-, Listennamen oder Adressen.
 
 anzeige-lesen:
@@ -25,6 +25,17 @@ firmendaten:
   repo: oeffentlich
   umgebaut: false
   nachstart: ja
+freigabe-anfrage:
+  repo: oeffentlich
+  umgebaut: true
+  nachstart: melden  # nur Handstart durch Claude
+  dienste:
+    github: {5xx: handlungsbedarf, "401": handlungsbedarf, pr-zu: handlungsbedarf}
+    telegram: {fehler: handlungsbedarf}
+  grenzen: {budget_min: 2}
+  mindestergebnis: "1 Telegram-Nachricht gesendet"
+  fortsetzung: "keine; bei rot startet Claude neu oder fragt im Chat"
+  speichern_schritte: []
 groq-probe:
   repo: oeffentlich
   umgebaut: false
@@ -81,6 +92,17 @@ waechter:
   repo: privat
   umgebaut: false
   nachstart: ja
+"privat/freigabe-anfrage":
+  repo: privat
+  umgebaut: true
+  nachstart: melden
+  dienste:
+    github: {5xx: handlungsbedarf, "401": handlungsbedarf, pr-zu: handlungsbedarf}
+    telegram: {fehler: handlungsbedarf}
+  grenzen: {budget_min: 2}
+  mindestergebnis: "1 Telegram-Nachricht gesendet"
+  fortsetzung: "keine; bei rot startet Claude neu oder fragt im Chat"
+  speichern_schritte: []
 "privat/google":
   repo: privat
   umgebaut: false
