@@ -249,3 +249,44 @@ def test_umgebaut_teilweise_serie_ueber_jobs_api(tmp_path, monkeypatch):
     _, api = _lauf_api(tmp_path, monkeypatch, routes,
                        sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
     assert "3x Teilergebnis in Folge" in api.texte[0]
+
+
+# ---- Fix Runde 1: falsche Antwortform, Teilausfälle, abgeschnittener Baum ----
+def _lese_fehler(code, api):
+    assert code == 1 and len(api.texte) == 1 and "konnte Läufe nicht lesen" in api.texte[0]
+
+
+@pytest.mark.parametrize("body", [[], {"size": None}, {"size": "x"}])
+def test_falsche_form_repo_ist_lesefehler(tmp_path, monkeypatch, body):
+    code, api = _privat(tmp_path, monkeypatch, {**_privat_routes(), "/repos/o/r": (200, body)})
+    _lese_fehler(code, api)
+
+
+@pytest.mark.parametrize("body", [[], {"tree": None}, {"tree": ["x"]}, {"tree": [{"size": 1}], "truncated": True}])
+def test_falsche_form_oder_abgeschnittener_baum_ist_lesefehler(tmp_path, monkeypatch, body):
+    code, api = _privat(tmp_path, monkeypatch, {**_privat_routes(), "/repos/o/r/git/trees/main": (200, body)})
+    _lese_fehler(code, api)
+
+
+@pytest.mark.parametrize("body", [[], {"jobs": ["x"]}, {"jobs": [{"steps": ["x"]}]}])
+def test_falsche_form_jobs_ist_lesefehler(tmp_path, monkeypatch, body):
+    laeufe = [{**_lauf("schedule", "04:01", "success"), "id": 10}]
+    routes = {RUNS: (200, {"workflow_runs": laeufe}), "/repos/o/r/actions/runs/10/jobs": (200, body)}
+    code, api = _lauf_api(tmp_path, monkeypatch, routes,
+                          sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
+    _lese_fehler(code, api)
+
+
+def test_jobs_lauf_ohne_id_ist_lesefehler(tmp_path, monkeypatch):
+    lauf = _lauf("schedule", "04:01", "success")
+    del lauf["id"]
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [lauf]})},
+                          sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
+    _lese_fehler(code, api)
+
+
+def test_hilfslesefehler_loescht_befund_und_nachstart_nicht(tmp_path, monkeypatch):
+    routes = {**_privat_routes(), RUNS: (200, {"workflow_runs": []})}  # Lauf fehlt; Partner liefert 404
+    code, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
+    assert code == 1 and len(api.posts) == 1 and len(api.texte) == 1
+    assert "kein Lauf" in api.texte[0] and "konnte Läufe nicht lesen" in api.texte[0]
