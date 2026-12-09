@@ -201,6 +201,15 @@ def test_website_nur_fuer_namen_mit_listentreffer(tmp_path, capsys):
     assert 'Mandantenliste: Website nachschlagen für 1 Firmen' in capsys.readouterr().out
 
 
+def test_website_nicht_erneut_fuer_keine_website_bekannt(tmp_path):
+    oeff = [firma('Beispiel GmbH', website='', status_grund='keine Website bekannt')]
+    pfad, db, l = umgebung(tmp_path, oeff, [], ['greenhouse,beispiel,Beispiel Inc.,1,,'])
+    gefragt = []
+    assert m.main('messen', l, db=db, korrektur_pfad=pfad, holen=seiten(),
+                  identitaeten=lambda namen: gefragt.extend(namen) or {}, adapter=adapter()) == 0
+    assert gefragt == []
+
+
 def test_modus_und_fehler(tmp_path, capsys):
     with pytest.raises(ValueError):
         m.main('unbekannt', 'x')

@@ -20,6 +20,7 @@ from scraper.quellen.websites import websites_zu_namen, _kern
 from scraper.run import _schreibe_text
 
 BUENDEL, GRENZE = 10, 40
+KEINE_WEBSITE = 'keine Website bekannt'  # Grund aus einrichtung._finde_portal_geprueft
 SPERRGRUENDE = ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')
 
 
@@ -187,8 +188,15 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
         firmen = [dict(f, rang=raenge.get(f['name']), _suchstand=staende.get(f['name'], {})) for f in firmen]
         diagnosen = db.firmen_diagnosen()
         # Wikidata nur für die Auswahl: für alle privaten Firmen dauerte es 09.12. über 90 Minuten (Lauf abgebrochen)
-        ohne = [f['name'] for f in kandidaten(firmen, diagnosen)[:GRENZE] if not hostname(f.get('website'))]
-        identisch = identitaeten(ohne) if ohne else {}
+        # „keine Website bekannt“ setzt die Einrichtung erst nach ihrem Wikidata-Versuch: dieselbe Frage nicht wiederholen
+        # (09.12.: 594 von 606 Firmen ohne Website, 12,6 min Vorlauf); die Einrichtung fragt sie reihum erneut.
+        ohne = [f['name'] for f in kandidaten(firmen, diagnosen)[:GRENZE]
+                if not hostname(f.get('website')) and f.get('status_grund') != KEINE_WEBSITE]
+        statistik = {}
+        identisch = identitaeten(ohne, statistik=statistik) if ohne else {}
+        if ohne:
+            print('Karriere-Suche: Wikidata {abfragen} Abfragen, {fehler} fehlgeschlagen, {gewartet} s gewartet, '
+                  '{sekunden} s'.format(**{k: statistik.get(k, 0) for k in ('abfragen', 'fehler', 'gewartet', 'sekunden')}), flush=True)
         for f in firmen:
             if not hostname(f.get('website')) and identisch.get(f['name'], {}).get('website'):
                 f['website'] = identisch[f['name']]['website']
