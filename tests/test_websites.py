@@ -82,6 +82,25 @@ def test_drosselung_wartet_und_versucht_erneut():
     assert aus['NVIDIA CORP']['wikidata_id'] == 'Q1' and 60 in gewartet
 
 
+def test_statistik_zaehlt_abfragen_fehler_und_wartezeit():
+    """Vorlauf Karriere-Suche 09.12.: 12,6 min ohne jede Zeile im Log; die Zahlen zeigen künftig, ob QLever bremst."""
+    gut, versuche = _dienst(label=[('Q1', 'nvidia', 'https://www.nvidia.com/')]), []
+
+    def holen(url):
+        versuche.append(url)
+        if len(versuche) == 1:
+            antwort = requests.Response(); antwort.status_code = 429
+            raise requests.HTTPError('429', response=antwort)
+        if 'skos:altLabel' in url or 'altLabel' in parse_qs(urlsplit(url).query)['query'][0]:
+            raise requests.Timeout('30 s')
+        return gut(url)
+    statistik = {}
+    aus = websites.websites_zu_namen(['NVIDIA CORP', 'Unbekannt GmbH'], holen, schlafen=lambda _: None, statistik=statistik)
+    assert aus['NVIDIA CORP']['wikidata_id'] == 'Q1'
+    assert statistik['abfragen'] == 4  # Label (mit Wiederholung), Alias, Bekanntheit, Auflösung
+    assert statistik['fehler'] == 1 and statistik['gewartet'] >= 60 and statistik['sekunden'] >= 0
+
+
 def test_pakete_bleiben_klein():
     abfragen = []
     namen = [f'Firma {i} AG' for i in range(50)]

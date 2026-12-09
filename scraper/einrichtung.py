@@ -712,7 +712,14 @@ def _db_selbstheilung():
             pass  # private Namen nie in Logs; Selbstheilung darf die Einrichtung nie kippen
 
 
-def _db_firmen(start, budget_s, nur_neue, finden=None):
+def _wikidata_dran(firma, heute):
+    """„keine Website bekannt“ heißt: Wikidata fand schon nichts. Solche Firmen nur reihum (je Woche ein Viertel, jede
+    also etwa alle 4 Wochen), damit ein von QLever verworfenes Paket nachgeholt wird; 09.12. kostete „alle jede Woche“ 149 min."""
+    return (firma.get('status_grund') != 'keine Website bekannt'
+            or int(hashlib.sha256(firma['name'].encode()).hexdigest(), 16) % 4 == heute.isocalendar().week % 4)
+
+
+def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
     """Firmen aus der Datenbank (eigene Firmen, Handlisten des Admins): nie in öffentliche Dateien oder Logs.
     nur_neue: nur noch nie versuchte (leerer Grund) – jede Nacht; sonst alle offenen (sonntags, von Hand)."""
     from scraper import db
@@ -735,7 +742,8 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
                   and (not nur_neue or not f.get('status_grund'))]
         for f in firmen:  # Handlisten liefern nur Namen: Website über Wikidata, nur wenn eindeutig
             f.setdefault('status', 'offen')
-        if websites_ergaenzen([f for f in firmen if not f.get('website')], finden):
+        heute = heute or date.today()
+        if websites_ergaenzen([f for f in firmen if not f.get('website') and _wikidata_dran(f, heute)], finden):
             for f in firmen:
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})

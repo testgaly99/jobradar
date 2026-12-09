@@ -101,10 +101,26 @@ def test_wikidata_nur_fuer_die_auswahl_und_fortschritt_sichtbar(tmp_path, capsys
     pfad, db, _, _ = umgebung(tmp_path, [], ohne_website)
     gefragt = []
     assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad,
-                  identitaeten=lambda namen: gefragt.extend(namen) or {}) == 0
+                  identitaeten=lambda namen, **kw: gefragt.extend(namen) or {}) == 0
     assert len(gefragt) == k.GRENZE  # 09.12.: Wikidata für alle privaten Firmen fraß die 90 Minuten
     out = capsys.readouterr().out
     assert 'Karriere-Suche: 40 Firmen ausgewählt' in out and 'Bündel 4 von 4' in out and 'Firma' not in out
+
+
+def test_wikidata_nicht_erneut_fuer_keine_website_bekannt_und_statistik_im_log(tmp_path, capsys):
+    """09.12.: 594 von 606 Firmen ohne Website hatten Wikidata schon in der Einrichtung hinter sich -> 12,6 min Vorlauf."""
+    schon = {**FIRMA, 'name': 'Schon', 'website': '', 'status_grund': 'keine Website bekannt'}
+    neu = {**FIRMA, 'name': 'Neu', 'website': '', 'status_grund': ''}
+    pfad, db, _, _ = umgebung(tmp_path, [], [schon, neu])
+    gefragt = []
+
+    def identitaeten(namen, statistik):
+        gefragt.extend(namen)
+        statistik.update(abfragen=3, fehler=1, gewartet=65, sekunden=70)
+        return {}
+    assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad, identitaeten=identitaeten) == 0
+    assert gefragt == ['Neu']
+    assert 'Karriere-Suche: Wikidata 3 Abfragen, 1 fehlgeschlagen, 65 s gewartet, 70 s' in capsys.readouterr().out
 
 
 def test_limit_schreibt_aktuelles_buendel_nicht(tmp_path):
@@ -185,7 +201,7 @@ def test_privat_sperrhost_wird_vor_neuer_adresse_dauerhaft_gesichert(tmp_path):
 def test_fehlende_website_nur_mit_unabhaengiger_identitaetsquelle(tmp_path):
     pfad,db,patches,_=umgebung(tmp_path,[],[{**FIRMA,'website':''}])
     assert k.main('privat',frage=lambda *args,**kw:[ANTWORT],db=db,korrektur_pfad=pfad,holen=belege,
-                  identitaeten=lambda namen:{'Beispiel':{'website':FIRMA['website']}})==0
+                  identitaeten=lambda namen, **kw:{"Beispiel":{"website":FIRMA["website"]}})==0
     assert patches
 
 
@@ -226,7 +242,7 @@ def test_kandidaten_ohne_website_und_leerer_status_bleiben():
 
 # Q634: Firma ohne bekannte Website; Claudes Fund zählt nur mit Gegenprobe (Belegseite abrufbar, Firmenname auf Seite/Impressum).
 OHNE = {**FIRMA, 'website': ''}
-KEINE_IDENTITAET = lambda namen: {}
+KEINE_IDENTITAET = lambda namen, **kw: {}
 
 
 def seiten(tabelle, aufrufe=None):
