@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { escapeIlike, filterZuUrl, leseFilter } from '../lib/filter.ts';
 import { stellenAbfrage } from '../lib/stellen.ts';
@@ -85,4 +86,8 @@ test('aufgeklappte Firma wiederholt bei fehlendem Pendel-RPC genau einmal ohne P
   } } });
   const r = await firmenStellenMit(sb, { admin: false }, 'Testfirma A', 'pendel_max=30', { angemeldet: false, sperrliste: [], synonyme: [], pendel: true });
   assert.ok('stellen' in r && r.pendel === false && r.hinweis); assert.equal(anzahl, 2);
+});
+test('Haltestellenauswahl nennt die Quelle der Orte (BKG, dl-de/by-2-0, Veränderungshinweis)', () => {
+  const quelle = readFileSync(new URL('../app/konto/pendeln.tsx', import.meta.url), 'utf8');
+  for (const teil of ['href="https://www.bkg.bund.de"', 'href="https://www.govdata.de/dl-de/by-2-0"', 'dl-de/by-2-0', 'Daten geändert']) assert.ok(quelle.includes(teil), teil);
 });

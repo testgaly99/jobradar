@@ -48,5 +48,6 @@ export default function Pendeln({ start }: { start: PendelStart | null }) {
     </form>
     {start && <form action={pendelnDeaktivieren}><button className="knopf knopf-leise">Pendeln deaktivieren</button></form>}
     <p className="gedaempft klein">Gerechnet für Dienstag, Ankunft bis 9:00; neue Werte ab der nächsten Nacht</p>
+    <p className="gedaempft klein">Orte der Haltestellen: Gemeindegrenzen © <a href="https://www.bkg.bund.de">BKG</a> ({new Date().getFullYear()}), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, Daten geändert (Zuordnung zu Haltestellen)</p>
   </section>;
 }
