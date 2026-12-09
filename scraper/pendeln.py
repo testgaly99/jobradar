@@ -6,8 +6,10 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 from statistics import median
 import sys
+import tempfile
 import time
 import zipfile
 from zoneinfo import ZoneInfo
@@ -16,8 +18,11 @@ import requests
 
 from scraper import db as datenbank, gtfs_region as g, http, raptor, standorte as s
 from scraper.filter import deutsche_staedte
+from scraper.gemeinden import lade_grenzen
 
 FAHRPLAN_URL = 'https://download.gtfs.de/germany/nv_free/latest.zip'
+GRENZEN_URL = 'https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip'
+ORT_VERSION = 'vg250-1'  # hochzählen, wenn sich die Ortszuordnung ändert: erzwingt den Neuimport
 SUCHBUDGET_S = 20 * 60
 LAUFBUDGET_S = 30 * 60
 MAX_STARTS = 5
@@ -54,6 +59,46 @@ def _stopps(z, pruefe_budget=lambda: None):
                          'ort': name.split(',', 1)[0].strip() if ',' in name else None,
                          'lat': punkt[0], 'lon': punkt[1]})
     return rows
+
+
+def _grenzen_aus_zip(zip_pfad):
+    if zip_pfad is None:
+        return None
+    try:
+        with zipfile.ZipFile(zip_pfad) as z, tempfile.TemporaryDirectory() as tmp:
+            name = next(n for n in z.namelist() if n.lower().endswith('.gpkg'))
+            ziel = Path(tmp) / 'vg250.gpkg'
+            with z.open(name) as quelle, open(ziel, 'wb') as datei:
+                shutil.copyfileobj(quelle, datei)
+            return lade_grenzen(ziel)
+    except Exception as fehler:
+        print(f'Pendelzeit: Gemeindegrenzen nicht lesbar ({type(fehler).__name__}); Haltestellen ohne neuen Ort.')
+        return None
+
+
+def _zip_kennung(z):
+    return _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
+
+
+def _grenzen_kennung(zip_pfad):
+    if zip_pfad is None:
+        return 'ohne'
+    try:
+        with zipfile.ZipFile(zip_pfad) as z:
+            return _zip_kennung(z)
+    except Exception:  # fehlt oder kein ZIP
+        return 'ohne'
+
+
+def _mit_ort(stops, grenzen):
+    """Ergänzt `ort` nur, wo der Fahrplan keinen Komma-Ort liefert; Rückgabe: Zahl gesetzter Orte."""
+    gesetzt = 0
+    if grenzen:
+        for stop in stops:
+            if stop['ort'] is None and (ort := grenzen.ort(stop['lat'], stop['lon'])):
+                stop['ort'] = ort
+                gesetzt += 1
+    return gesetzt
 
 
 def aktualisiere_haltestellen(db, fahrplan_zip):
@@ -214,14 +259,14 @@ def _standorte_finden(db, daten, zentren, starts, heute, finde, abruf, uhr, prue
     return offen, verschoben
 
 
-def rechne_alle(db, fahrplan_zip, heute, *, finde=s.finde_buero, abruf=None, uhr=time.monotonic, _daten=None):
+def rechne_alle(db, fahrplan_zip, heute, *, grenzen_zip=None, finde=s.finde_buero, abruf=None, uhr=time.monotonic, _daten=None):
     zahlen = {'regionen': 0, 'nutzer': 0, 'gerechnet': 0, 'unbekannt': 0, 'verschoben': 0}
     ende = uhr() + LAUFBUDGET_S
     def pruefe_budget():
         if uhr() >= ende:
             raise _BudgetErreicht()
     try:
-        return _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget)
+        return _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget, grenzen_zip)
     except _BudgetErreicht:
         zahlen['zeitlimit'] = 1
         zahlen['verschoben'] += 1
@@ -232,7 +277,7 @@ class _BudgetErreicht(TimeoutError):
     pass
 
 
-def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget):
+def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pruefe_budget, grenzen_zip=None):
     daten = db.pendel_daten() if _daten is None else _daten
     if daten is None:
         return zahlen
@@ -250,14 +295,18 @@ def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pru
     tag = heute + timedelta(days=(1 - heute.weekday()) % 7)
     pfad = Path(fahrplan_zip)
     with zipfile.ZipFile(pfad) as z:
-        feed = _hash(sorted((v.filename, v.CRC, v.file_size) for v in z.infolist()))
+        feed = _zip_kennung(z)
         stops = _stopps(z, pruefe_budget)
         if not stops:
             raise ValueError('Leerer Fahrplan')
         merker = pfad.with_suffix(pfad.suffix + '.katalog')
-        if not merker.exists() or merker.read_text(encoding='ascii') != feed or not db.pendel_haltestellen_da():
+        marke = f'{feed}|{ORT_VERSION}|{_grenzen_kennung(grenzen_zip)}'
+        if not merker.exists() or merker.read_text(encoding='ascii') != marke or not db.pendel_haltestellen_da():
+            beginn = time.monotonic()
+            zahlen['orte_gesetzt'] = _mit_ort(stops, _grenzen_aus_zip(grenzen_zip))
+            zahlen['ort_s'] = round(time.monotonic() - beginn)
             db.schreibe_haltestellen(stops)
-            merker.write_text(feed, encoding='ascii')
+            merker.write_text(marke, encoding='ascii')
         gruppen = _gruppen(stops, starts)
         dienste = g._aktive_dienste(z, tag)
         if starts and not dienste:
@@ -334,7 +383,8 @@ def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pru
     return zahlen
 
 
-def main(db=datenbank, heute=None, laden=g.lade_fahrplan, pfad=Path('.pruefung/pendeln/gtfs.zip')):
+def main(db=datenbank, heute=None, laden=g.lade_fahrplan, pfad=Path('.pruefung/pendeln/gtfs.zip'),
+         grenzen=Path('.pruefung/pendeln/vg250.zip')):
     try:
         heute = heute or datetime.now(ZoneInfo('Europe/Berlin')).date()
         daten = db.pendel_daten()
@@ -345,7 +395,7 @@ def main(db=datenbank, heute=None, laden=g.lade_fahrplan, pfad=Path('.pruefung/p
         if feed is None:
             print('Pendelzeit: Fahrplan fehlt; gespeicherte Zeiten bleiben erhalten.')
             return 1
-        zahlen = rechne_alle(db, feed, heute, _daten=daten)
+        zahlen = rechne_alle(db, feed, heute, grenzen_zip=laden(grenzen, GRENZEN_URL, heute), _daten=daten)
         if zahlen.get('fahrplan_ungueltig'):
             print('Pendelzeit: Fahrplan deckt Dienstag nicht ab; gespeicherte Zeiten bleiben erhalten.')
         print('Pendelzeit: ' + json.dumps(zahlen, sort_keys=True))
