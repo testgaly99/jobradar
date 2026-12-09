@@ -33,7 +33,7 @@ def _tests_mit_marker(ordner):
 def test_jeder_oeffentliche_workflow_hat_steckbrief_und_umgekehrt():
     sb = steckbrief.lade(ROOT / "docs/laeufe.yml")
     assert steckbrief.pruefe(sb, WF, "oeffentlich", ROOT / "tests") == []
-    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 6
+    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 7
 
 
 def test_zeitplan_trotz_on_als_true():
