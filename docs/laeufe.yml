@@ -72,7 +72,7 @@ titel-probe:
 waechter:
   repo: oeffentlich
   umgebaut: false
-  nachstart: ja
+  nachstart: melden
 "privat/backup":
   repo: privat
   umgebaut: false
@@ -100,4 +100,4 @@ waechter:
 "privat/waechter":
   repo: privat
   umgebaut: false
-  nachstart: ja
+  nachstart: melden

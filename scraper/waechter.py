@@ -14,7 +14,7 @@ from .lauf import TEILERGEBNIS_SCHRITT
 TOLERANZ = timedelta(hours=3)  # GitHub startet Zeitpläne oft Stunden zu spät
 FENSTER = timedelta(hours=24)
 SERIE = 3  # so viele Teilergebnisse in Folge = Handlungsbedarf
-BOT = "github-actions[bot]"
+LAUFZEIT = timedelta(hours=7)  # längster Lauf (Job-Grenze 6 h + Warteschlange): rot beendete Läufe so weit zurück abrufen
 
 
 def _feld(text, lo, hi):
@@ -50,27 +50,40 @@ def cron_zeitpunkte(cron, von, bis):
     return treffer
 
 
-def _zeit(lauf):
-    return datetime.fromisoformat(lauf["created_at"].replace("Z", "+00:00"))
+def _zeit(lauf, feld="created_at"):
+    return datetime.fromisoformat(lauf[feld].replace("Z", "+00:00"))
 
 
 def _ausgeblieben(jetzt, crons, laeufe, nachstart):
-    erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, jetzt - FENSTER - TOLERANZ, jetzt - TOLERANZ)})
+    # halboffen (jetzt-27h, jetzt-3h]: Durchgänge im 24-h-Abstand prüfen jeden Zeitpunkt genau einmal;
+    # noch nicht fällige Zeitpunkte bis jetzt bekommen ihre Läufe, damit die nicht als „zu spät“ zählen
+    erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, jetzt - FENSTER - TOLERANZ, jetzt)
+                       if t > jetzt - FENSTER - TOLERANZ})
     geplant = sorted(_zeit(l) for l in laeufe if l.get("event") == "schedule")
-    befunde = []
-    offen = nachstart == "ja"  # höchstens ein Nachstart je Workflow und Durchgang
+    fehlt = []
     for t in erwartet:
         # jeder Lauf zählt nur für einen Zeitpunkt (Mehrfach-Crons)
         passend = next((z for z in geplant if t <= z <= t + TOLERANZ), None)
         if passend is not None:
             geplant.remove(passend)
-            continue
-        schon = any(l.get("event") == "workflow_dispatch" and (l.get("actor") or {}).get("login") == BOT
-                    and _zeit(l) > t for l in laeufe)
-        start = offen and not schon
+        elif t <= jetzt - TOLERANZ:
+            fehlt.append(t)
+    hand = sorted(_zeit(l) for l in laeufe if l.get("event") == "workflow_dispatch")
+    befunde = []
+    offen = nachstart == "ja"  # höchstens ein Nachstart je Workflow und Durchgang
+    for t in fehlt:
+        # geplant bleiben nur Läufe ohne eigenen Zeitpunkt, also mehr als 3 h zu spät
+        spaet = next((z for z in geplant if z > t), None)
+        handstart = next((z for z in hand if z > t), None)
+        if spaet:
+            text = f"geplant {t:%H:%M} UTC, kam erst {spaet:%H:%M} UTC"
+        elif handstart:  # jeder Handstart, auch ein früherer Nachstart des Wächters
+            text = f"geplant {t:%H:%M} UTC ausgeblieben, Handstart {handstart:%H:%M} UTC vorhanden"
+        else:
+            text = f"geplant {t:%H:%M} UTC, kein Lauf"
+        start = offen and not (spaet or handstart)
         offen = offen and not start
-        befunde.append({"art": "ausgeblieben", "lauf": None, "text": f"geplant {t:%H:%M} UTC, kein Lauf",
-                        "nachstarten": start})
+        befunde.append({"art": "ausgeblieben", "lauf": None, "text": text, "nachstarten": start})
     return befunde
 
 
@@ -85,12 +98,14 @@ def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie):
         for b in _ausgeblieben(jetzt, plaene.get(name, []), liste, sb.get("nachstart", "ja")):
             out.append({**b, "lauf": name})
         for l in liste:
-            if l.get("event") not in ("schedule", "workflow_dispatch") or _zeit(l) < jetzt - FENSTER:
+            # nach Ende des Laufs: wer beim Wächter noch lief, wird am Folgetag genau einmal geprüft
+            if (l.get("event") not in ("schedule", "workflow_dispatch") or l.get("status") != "completed"
+                    or not jetzt - FENSTER < _zeit(l, "updated_at") <= jetzt):
                 continue
             c = l.get("conclusion")
             if c == "cancelled":
                 out.append({"art": "abgebrochen", "lauf": name, "text": f"Lauf {l.get('id')} abgebrochen", "nachstarten": False})
-            elif c in ("failure", "timed_out") and not sb.get("umgebaut"):
+            elif c not in (None, "success", "skipped", "neutral") and not sb.get("umgebaut"):
                 out.append({"art": "rot", "lauf": name, "text": f"Lauf {l.get('id')} rot ({c})", "nachstarten": False})
     for name, n in sorted(teilweise_serie.items()):
         if n >= SERIE:
@@ -121,22 +136,26 @@ class _Api:
         self.kopf = {"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", ""),
                      "Accept": "application/vnd.github+json"}
 
-    def json(self, pfad, params=None):
+    def json(self, pfad, params=None, offen=False):
+        """offen: öffentliches Fremd-Repo; ohne Zugang noch einmal ohne Token lesen (Spec 6.5)."""
         try:
             r = self.get_(API + pfad, headers=self.kopf, params=params, timeout=20, allow_redirects=False)
+            if offen and r.status_code in (401, 403, 404):
+                r = self.get_(API + pfad, headers={"Accept": self.kopf["Accept"]}, params=params, timeout=20,
+                              allow_redirects=False)
             if r.status_code != 200:
-                raise _Lesefehler(f"HTTP {r.status_code}")
+                raise _Lesefehler(f"{pfad}: HTTP {r.status_code}")
             return r.json()
         except _Lesefehler:
             raise
         except Exception as e:
-            raise _Lesefehler(kurzfehler(e)) from None
+            raise _Lesefehler(f"{pfad}: {kurzfehler(e)}") from None
 
-    def laeufe(self, repo, datei, seit):
+    def laeufe(self, repo, datei, seit, offen=False):
         out = []
         for seite in range(1, 51):
             d = self.json(f"/repos/{repo}/actions/workflows/{datei}/runs",
-                          {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite})
+                          {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite}, offen)
             teil = d.get("workflow_runs") if isinstance(d, dict) else None
             if not isinstance(teil, list) or not all(isinstance(x, dict) for x in teil):
                 raise _Lesefehler("unerwartete Antwort")
@@ -160,7 +179,7 @@ def _minuten(laeufe, jobs):
         try:
             dauer = (datetime.fromisoformat(l["updated_at"].replace("Z", "+00:00"))
                      - datetime.fromisoformat(l["run_started_at"].replace("Z", "+00:00"))).total_seconds()
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError):  # Zeit fehlt oder None: Lauf zählt 0
             continue
         summe += math.ceil(max(dauer, 0) / 60) * jobs
     return summe
@@ -218,6 +237,20 @@ def _grenzen(api, repo, monat, fehler):
 
 
 def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende, jetzt=None):
+    """Jeder Absturz und jeder gescheiterte Versand endet rot, damit nichts still verloren geht."""
+    try:
+        return _main(argv, get, post, senden, jetzt)
+    except Exception as e:
+        text = f"Wächter abgestürzt ({kurzfehler(e)})"
+        print(text)
+        try:
+            senden(text)
+        except Exception:
+            pass
+        return 1
+
+
+def _main(argv, get, post, senden, jetzt):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True)
     ap.add_argument("--workflows", required=True)
@@ -244,7 +277,7 @@ def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende,
         if not crons:
             continue
         try:
-            laeufe[key] = api.laeufe(a.repo, f.name, jetzt - FENSTER - TOLERANZ - timedelta(hours=1))
+            laeufe[key] = api.laeufe(a.repo, f.name, jetzt - FENSTER - TOLERANZ - LAUFZEIT)
             plaene[key] = crons
             if (steckbriefe.get(key) or {}).get("umgebaut"):
                 serie[key] = _serie(api, a.repo, laeufe[key])
@@ -257,7 +290,7 @@ def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende,
         gefunden += _grenzen(api, a.repo, monat, fehler)
         if a.partner:
             try:
-                if not api.laeufe(a.partner, "waechter.yml", jetzt - PARTNER_FENSTER):
+                if not api.laeufe(a.partner, "waechter.yml", jetzt - PARTNER_FENSTER, offen=True):
                     gefunden.append({"art": "partner", "lauf": "Partner-Wächter", "text": "kein Lauf in 26 h", "nachstarten": False})
             except _Lesefehler as e:
                 fehler.append(str(e))
@@ -272,7 +305,7 @@ def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende,
         try:
             ab = (jetzt - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
             tage = {_zeit(l).date() for l in api.laeufe(a.repo, "waechter.yml", ab)}
-            teile.append(f"Wächter privat: {len(tage)} von 7 Tagen kontrolliert, {len(gefunden)} Befunde")
+            teile.append(f"Wächter privat: {len(tage)} von 7 Tagen kontrolliert, heute {len(gefunden)} Befunde")
         except _Lesefehler as e:
             fehler.append(str(e))
     if fehler:
@@ -280,7 +313,10 @@ def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende,
     if nachricht(gefunden, a.repo):
         teile.append(nachricht(gefunden, a.repo))
     if teile:
-        senden("\n".join(teile))
+        text = "\n".join(teile)
+        print(text)  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes
+        if not senden(text):
+            return 1
     return 1 if fehler else 0
 
 

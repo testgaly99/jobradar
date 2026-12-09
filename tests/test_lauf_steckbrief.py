@@ -19,14 +19,14 @@ def _wf(ordner, timeout=30):
 
 def _voll(**ueberschreiben):
     e = {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja",
-         "dienste": {"cc": {"504": "teilweise"}}, "grenzen": {"budget_min": 10},
+         "dienste": {"probe-dienst": {"504": "teilweise"}}, "grenzen": {"budget_min": 10},
          "mindestergebnis": "x >= 1", "fortsetzung": "nicht nötig", "speichern_schritte": ["Speichern"]}
     e.update(ueberschreiben)
     return e
 
 
 def _tests_mit_marker(ordner):
-    (ordner / "test_x.py").write_text('# ausfall("cc", "504")\ndef test_a(): ...\n', encoding="utf-8")
+    (ordner / "test_x.py").write_text('# ausfall("probe-dienst", "504")\ndef test_a(): ...\n', encoding="utf-8")
     return ordner
 
 
@@ -34,6 +34,13 @@ def test_jeder_oeffentliche_workflow_hat_steckbrief_und_umgekehrt():
     sb = steckbrief.lade(ROOT / "docs/laeufe.yml")
     assert steckbrief.pruefe(sb, WF, "oeffentlich", ROOT / "tests") == []
     assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 7
+    assert sb["waechter"]["nachstart"] == sb["privat/waechter"]["nachstart"] == "melden"  # sonst startet er sich selbst nach
+
+
+def test_beispielmarker_der_tests_gilt_nicht_fuer_echte_dienste(tmp_path):
+    maengel = steckbrief.pruefe({"probe": _voll(dienste={"cc": {"504": "teilweise"}})}, _wf(tmp_path, timeout=60),
+                                "oeffentlich", ROOT / "tests")
+    assert 'probe: kein Test für ausfall("cc", "504")' in maengel
 
 
 def test_zeitplan_trotz_on_als_true():
@@ -62,13 +69,13 @@ def test_vollstaendiger_eintrag_ist_in_ordnung(tmp_path):
 
 def test_jeder_ausfall_braucht_test_mit_marker(tmp_path):
     maengel = steckbrief.pruefe({"probe": _voll()}, _wf(tmp_path, timeout=60), "oeffentlich", tmp_path)
-    assert 'probe: kein Test für ausfall("cc", "504")' in maengel
+    assert 'probe: kein Test für ausfall("probe-dienst", "504")' in maengel
 
 
 def test_unbekannte_reaktion_und_speicherschritt_ohne_always(tmp_path):
-    e = _voll(dienste={"cc": {"504": "ignorieren"}}, speichern_schritte=["Ohne"])
+    e = _voll(dienste={"probe-dienst": {"504": "ignorieren"}}, speichern_schritte=["Ohne"])
     maengel = steckbrief.pruefe({"probe": e}, _wf(tmp_path), "oeffentlich", None)
-    assert "probe: cc/504 Reaktion ignorieren unbekannt" in maengel
+    assert "probe: probe-dienst/504 Reaktion ignorieren unbekannt" in maengel
     assert "probe: Schritt Ohne läuft nicht nach Fehlern" in maengel
 
 

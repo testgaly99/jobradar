@@ -1,5 +1,6 @@
 """Kontroll-Logik des Wächters (ohne Netz)."""
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +16,8 @@ SB["neu"] = {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}
 
 def _lauf(event, uhr, conclusion, bot=False, tag=10):
     h, m = uhr.split(":")
-    return {"event": event, "created_at": f"2026-12-{tag:02d}T{h}:{m}:00Z", "conclusion": conclusion,
+    zeit = f"2026-12-{tag:02d}T{h}:{m}:00Z"
+    return {"event": event, "created_at": zeit, "updated_at": zeit, "conclusion": conclusion,
             "status": "completed", "actor": {"login": "github-actions[bot]" if bot else "x"}, "id": 1}
 
 
@@ -122,14 +124,14 @@ class _R:
 class _Api:
     """Feste Antworten je Pfad (ohne Abfrageteil); unbekannt = 404. Merkt sich alle Aufrufe."""
 
-    def __init__(self, routes):
-        self.routes, self.gets, self.posts, self.texte = routes, [], [], []
+    def __init__(self, routes, antwort=True):
+        self.routes, self.gets, self.posts, self.texte, self.antwort = routes, [], [], [], antwort
 
     def get(self, url, headers=None, params=None, timeout=None, allow_redirects=None):
-        self.gets.append((url, params))
-        assert headers["Authorization"].startswith("Bearer ") and timeout == 20 and allow_redirects is False
+        self.gets.append((url, params, headers))
+        assert headers.get("Authorization", "Bearer ").startswith("Bearer ") and timeout == 20 and allow_redirects is False
         r = self.routes.get(url[len(API):], (404, {}))
-        return _R(*r(params) if callable(r) else r)
+        return _R(*r(params, headers) if callable(r) else r)
 
     def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
         self.posts.append((url, json))
@@ -137,15 +139,18 @@ class _Api:
 
     def senden(self, text):
         self.texte.append(text)
+        if isinstance(self.antwort, Exception):
+            raise self.antwort
+        return self.antwort
 
 
-def _lauf_api(tmp_path, monkeypatch, routes, extra=(), plan=WF, sb=None, jetzt=J, art="oeffentlich"):
+def _lauf_api(tmp_path, monkeypatch, routes, extra=(), plan=WF, sb=None, jetzt=J, art="oeffentlich", antwort=True):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     (tmp_path / "taeglich.yml").write_text(plan, encoding="utf-8")
     key = "taeglich" if art == "oeffentlich" else "privat/taeglich"
     profile = {key: {"repo": art, "umgebaut": False, "nachstart": "ja"}, **(sb or {})}
     monkeypatch.setattr(waechter.lauf_steckbrief, "lade", lambda *a, **k: profile)
-    api = _Api(routes)
+    api = _Api(routes, antwort)
     code = waechter.main(["--repo", "o/r", "--workflows", str(tmp_path), "--art", art, *extra],
                          get=api.get, post=api.post, senden=api.senden, jetzt=jetzt)
     return code, api
@@ -234,7 +239,7 @@ def test_wochenbericht_nur_sonntags_auch_ohne_befunde(tmp_path, monkeypatch):
     ok = _lauf("schedule", "04:01", "success", tag=13)
     routes[RUNS] = (200, {"workflow_runs": [ok, _lauf("schedule", "04:01", "success", tag=10)]})
     _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"], jetzt=sonntag)
-    assert api.texte == ["Wächter privat: 3 von 7 Tagen kontrolliert, 0 Befunde"]
+    assert api.texte == ["Wächter privat: 3 von 7 Tagen kontrolliert, heute 0 Befunde"]
     _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"])  # Donnerstag
     assert api.texte == []
 
@@ -290,3 +295,116 @@ def test_hilfslesefehler_loescht_befund_und_nachstart_nicht(tmp_path, monkeypatc
     code, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
     assert code == 1 and len(api.posts) == 1 and len(api.texte) == 1
     assert "kein Lauf" in api.texte[0] and "konnte Läufe nicht lesen" in api.texte[0]
+
+
+# ---- Abschlussrunde nach Gesamtreview ----
+PLAN = {"taeglich": ["0 4 * * *"]}
+
+
+def _fertig(start, ende, conclusion, status="completed"):
+    return {"event": "schedule", "created_at": start, "updated_at": ende, "conclusion": conclusion,
+            "status": status, "actor": {"login": "x"}, "id": 7}
+
+
+def test_spaet_rot_beendeter_lauf_wird_genau_einmal_gemeldet():
+    # I-1: Start 04:50, beim Wächter (10:17) noch in Arbeit, rot beendet um 10:30 -> erst am Folgetag gemeldet
+    laeuft = _fertig("2026-12-09T04:50:00Z", "2026-12-09T10:00:00Z", None, status="in_progress")
+    rot = _fertig("2026-12-09T04:50:00Z", "2026-12-09T10:30:00Z", "failure")
+    durchgaenge = [waechter.befunde(J + timedelta(days=d), {}, {"taeglich": [rot]}, SB, {}) for d in (-1, 0, 1)]
+    assert waechter.befunde(J - timedelta(days=1), PLAN, {"taeglich": [laeuft]}, SB, {}) == []
+    assert [[b["art"] for b in x] for x in durchgaenge] == [[], ["rot"], []]
+    # vor dem Wächter rot beendet -> genau am selben Tag gemeldet
+    frueh = _fertig("2026-12-10T04:01:00Z", "2026-12-10T10:00:00Z", "cancelled")
+    assert [[b["art"] for b in waechter.befunde(J + timedelta(days=d), {}, {"taeglich": [frueh]}, SB, {})]
+            for d in (0, 1)] == [["abgebrochen"], []]
+
+
+def test_abrufzeitraum_reicht_fuer_lange_laeufe(tmp_path, monkeypatch):
+    _, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})})
+    assert [p["created"] for u, p, _ in api.gets if u.endswith(RUNS)] == [">=2026-12-09T00:17:00Z"]
+
+
+def test_alte_laeufe_im_groesseren_abruf_aendern_ausgeblieben_nicht():
+    alt = [_lauf("schedule", "04:00", "success", tag=9), _lauf("workflow_dispatch", "05:00", "success", tag=9)]
+    assert waechter.befunde(J, PLAN, {"taeglich": alt}, SB, {}) == [
+        {"art": "ausgeblieben", "lauf": "taeglich", "text": "geplant 04:00 UTC, kein Lauf", "nachstarten": True}]
+
+
+def test_zu_spaeter_geplanter_lauf_ohne_nachstart():
+    b = waechter.befunde(J, PLAN, {"taeglich": [_lauf("schedule", "07:30", "success")]}, SB, {})
+    assert b == [{"art": "ausgeblieben", "lauf": "taeglich", "text": "geplant 04:00 UTC, kam erst 07:30 UTC", "nachstarten": False}]
+
+
+def test_handstart_nach_luecke_ohne_nachstart():
+    b = waechter.befunde(J, PLAN, {"taeglich": [_lauf("workflow_dispatch", "08:00", "success")]}, SB, {})
+    assert b == [{"art": "ausgeblieben", "lauf": "taeglich",
+                  "text": "geplant 04:00 UTC ausgeblieben, Handstart 08:00 UTC vorhanden", "nachstarten": False}]
+
+
+def test_grenzen_genau_drei_stunden():
+    j = datetime(2026, 12, 10, 7, 0, tzinfo=UTC)  # t = jetzt - 3 h ist schon fällig
+    assert waechter.befunde(j, PLAN, {"taeglich": [_lauf("schedule", "07:00", "success")]}, SB, {}) == []  # t + 3 h pünktlich
+    assert [x["text"] for x in waechter.befunde(j, PLAN, {"taeglich": []}, SB, {})] == ["geplant 04:00 UTC, kein Lauf"]
+
+
+def test_absturz_wird_gemeldet_exit_1(tmp_path, monkeypatch, capsys):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})}, plan=WF.replace("0 4", "*/5 4"))
+    assert code == 1 and len(api.texte) == 1 and api.texte[0].startswith("Wächter abgestürzt (ValueError")
+    assert "Wächter abgestürzt" in capsys.readouterr().out
+
+
+def test_absturz_und_telegram_kaputt_exit_1(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})}, plan=WF.replace("0 4", "*/5 4"),
+                          antwort=RuntimeError("weg"))
+    assert code == 1
+
+
+@pytest.mark.parametrize("antwort", [False, RuntimeError("weg")])
+def test_telegram_fehler_mit_befund_exit_1(tmp_path, monkeypatch, capsys, antwort):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})}, antwort=antwort)
+    assert code == 1 and "kein Lauf" in api.texte[0]
+    assert "kein Lauf" in capsys.readouterr().out
+
+
+def test_lesefehler_nennt_pfad(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (404, {})})
+    assert code == 1 and f"{RUNS}: HTTP 404" in api.texte[0] and "konnte Läufe nicht lesen" in api.texte[0]
+    assert "api.github.com" not in api.texte[0] and "per_page" not in api.texte[0]
+    assert sum(u.endswith(RUNS) for u, _, _ in api.gets) == 1  # eigenes Repo: kein zweiter Versuch
+
+
+def test_partner_ohne_zugang_wird_ohne_token_gelesen(tmp_path, monkeypatch):
+    pfad = "/repos/p/q/actions/workflows/waechter.yml/runs"
+    lauf = _lauf("schedule", "09:00", "success")
+    routes = {**_privat_routes(),
+              pfad: lambda params, headers: (404, {}) if "Authorization" in headers else (200, {"workflow_runs": [lauf]})}
+    code, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
+    assert code == 0 and api.texte == []
+    partner = [h for u, _, h in api.gets if u.endswith(pfad)]
+    assert len(partner) == 2 and "Authorization" in partner[0] and "Authorization" not in partner[1]
+
+
+def test_minuten_ueberspringt_lauf_ohne_zeit():
+    assert waechter._minuten([{"updated_at": None, "run_started_at": "2026-12-10T04:00:00Z"}], 1) == 0
+
+
+@pytest.mark.parametrize("c,art", [("startup_failure", ["rot"]), ("action_required", ["rot"]), ("timed_out", ["rot"]),
+                                   ("success", []), ("skipped", []), ("neutral", [])])
+def test_weitere_abschluesse_sind_rot(c, art):
+    assert [b["art"] for b in waechter.befunde(J, {}, {"taeglich": [_lauf("schedule", "08:00", c)]}, SB, {})] == art
+
+
+def test_alle_echten_crons_sind_lesbar():
+    wf = Path(__file__).resolve().parent.parent / ".github/workflows"
+    crons = [c for f in sorted(wf.glob("*.yml")) for c in waechter.lauf_steckbrief.zeitplaene(f)]
+    assert crons
+    for c in crons:
+        waechter.cron_zeitpunkte(c, J - timedelta(days=7), J)
+
+
+def test_lauf_eines_noch_nicht_faelligen_zeitpunkts_ist_nicht_zu_spaet():
+    # gestern 10:17 ausgeblieben; der Lauf von heute 10:17 gehört zu heute, nicht „kam erst“ für gestern
+    sb = {"waechter": {"repo": "oeffentlich", "umgebaut": False, "nachstart": "melden"}}
+    heute = {**_lauf("schedule", "10:17", None), "status": "in_progress"}
+    b = waechter.befunde(J, {"waechter": ["17 10 * * *"]}, {"waechter": [heute]}, sb, {})
+    assert b == [{"art": "ausgeblieben", "lauf": "waechter", "text": "geplant 10:17 UTC, kein Lauf", "nachstarten": False}]
