@@ -96,6 +96,17 @@ def test_buendel_zehn_grenze_vierzig_und_rang(tmp_path):
     assert laengen == [10, 10, 10, 10]
 
 
+def test_wikidata_nur_fuer_die_auswahl_und_fortschritt_sichtbar(tmp_path, capsys):
+    ohne_website = [{**FIRMA, 'name': f'Firma{i:02}', 'website': ''} for i in range(45)]
+    pfad, db, _, _ = umgebung(tmp_path, [], ohne_website)
+    gefragt = []
+    assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad,
+                  identitaeten=lambda namen: gefragt.extend(namen) or {}) == 0
+    assert len(gefragt) == k.GRENZE  # 09.12.: Wikidata für alle privaten Firmen fraß die 90 Minuten
+    out = capsys.readouterr().out
+    assert 'Karriere-Suche: 40 Firmen ausgewählt' in out and 'Bündel 4 von 4' in out and 'Firma' not in out
+
+
 def test_limit_schreibt_aktuelles_buendel_nicht(tmp_path):
     pfad, db, patches, diagnosen = umgebung(tmp_path, [FIRMA])
     def limit(*a, **k):
