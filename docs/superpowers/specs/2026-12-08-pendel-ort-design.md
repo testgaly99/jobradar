@@ -1,6 +1,6 @@
 # Pendel-Auswahl: Gemeinde und Landkreis je Haltestelle (Q714) – Kurzentwurf
 
-Stand 08.12.2026 ~20:45 Europe/Berlin · Claude · Freigabe Nutzer: **offen**
+Stand 08.12.2026 ~20:45 Europe/Berlin · Claude · **Freigabe Nutzer 08.12. ~20:50 (Q716): „Ja, freigeben (Empf.)“**
 
 ## Warum
 
@@ -43,4 +43,10 @@ Der bundesweite GTFS-Fahrplan liefert keinen Ort; `ort` wird heute nur aus einem
 
 ## Nicht geprüft
 
-Genaue Download-Adresse und Koordinatensystem der VG250-Variante; Laufzeit für ~500.000 Haltepunkte auf Actions; Wortlaut der Nutzungsbedingungen.
+Laufzeit für ~500.000 Haltepunkte auf Actions; Wortlaut der Nutzungsbedingungen.
+
+## Rechtsprüfung VG250 (08.12. ~20:55, Helfer haiku, BKG-Produktseite + govdata.de; PDF-Text nicht lesbar)
+
+- BKG-Produktseite „Verwaltungsgebiete 1:250 000 (Ebenen), Stand 01.01.“: „Die Daten werden geldleistungsfrei gemäß der Datenlizenz Deutschland Namensnennung 2.0 zur Verfügung gestellt.“ Nutzungsberechtigte „Jedermann“, „kostenfrei“. → **erlaubt.**
+- Pflicht: Quellenvermerk „© BKG (Jahr des letzten Datenbezugs) dl-de/by-2-0, Datenquellen: …“, auf Webseiten „BKG“ → https://www.bkg.bund.de und „dl-de/by-2-0“ → https://www.govdata.de/dl-de/by-2-0 verlinkt, „deutlich sichtbar“, dazu Veränderungshinweis (dl-de/by-2-0: „…mit dem Hinweis zu versehen, dass die Daten geändert wurden“).
+- Download (Aktualität 01.01.2026): `https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip` (69 MB). **Nur UTM32s** im Direktdownload → Haltestellen-Koordinaten (WGS84) nach UTM32 umrechnen (Transverse Mercator, Zone 32, ETRS89 ≈ WGS84), kein neues Paket.

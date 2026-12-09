@@ -1,9 +1,26 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-09 ~19:30–22:15 Europe/Berlin – Claude – Gesamtplan Paket 0 (Telegram-Filter E1/E5) + Paket 1 (Doku)
+- Zweig `telegram-filter` ced8328 (Worktree `.pruefung/wt-telegram-filter`): `scraper/gesundheit.py`, `scraper/waechter.py`, Tests. Selbst ausgeführt: fokussiert `test_waechter.py` + `test_gesundheit.py` **90 passed**; `pruefe_offline.py` **2207 passed, 1 skipped, 27 subtests**; `scan_pr.py` 0/0. PR #96 (Q773) alle Checks + Vercel grün → main 0d533d5.
+- Sitzungsbeginn-Prüfung: keine neuen Codex-Einträge/Commits seit Prüfvermerk 09.12. ~08:30.
+
+## 2026-12-09 ~18:20 Europe/Berlin – Claude – Läufe-Regelwerk Plan 1 (Zweig `regelwerk-fundament`, lokal; privat `waechter-privat`)
+
+- Commits öffentlich: e074284 (Task 1), 8bf922a (Task 2), 319549e + 737fa1d (Task 3), 24c719d + a6d2516 (Task 4), 02370d8 (Task 5), 0d9b24c + 63c64ce (Schlussprüfung-Nachbesserung, Q759), f8cc25e (Prozessregel Q760). Privat: 641252a. Helfer je Aufgabe (sonnet bauen/prüfen, opus Schlussprüfung + Nachbesserung + Nachprüfungen); jede Prüfung im Ledger `.pruefung/wt-regelwerk/.superpowers/sdd/2026-12-09-laeufe-regelwerk/progress.md`.
+- Selbst ausgeführt auf f8cc25e: `pruefe_offline.py` **2200 passed, 1 skipped, 27 subtests**; `scan_pr.py` Sperrmuster 38, Treffer 0, neue Zeilen 0, Andeutungen 0; Sichtprüfung private `waechter.yml` (Rechte contents read + actions write, nur GITHUB_TOKEN + Telegram).
+- Nicht geprüft: echte GitHub-API/Telegram (nur Attrappen); siehe STATUS P98.
+
+## 2026-12-09 ~09:00 Europe/Berlin – Claude – Pendel-Ort Task 3–5 (Zweig `pendel-ort`, lokal)
+
+- Task 3 9a7825c + Task 4 2a5a153 (sonnet-Helfer, Diff von Claude gelesen), ec17b63 per `cherry-pick -n` nur mit den vier Codepfaden übernommen → 110720f (Doku-Konflikte verworfen, laufen über `entwurf-ui`).
+- Selbst ausgeführt nach 110720f: `pruefe_offline.py` **2080 passed, 1 skipped, 27 subtests**; Websuite **773/773**; `tsc --noEmit` Exit 0; `scan_pr.py` Sperrmuster 38, Treffer 0/0.
+- Vorfall Helfer: `npx tsc` lud einmal das npm-Platzhalterpaket `tsc@2.0.4` aus dem Netz (nichts installiert). Regel in HANDOFF Abschnitt 5.
+
 ## 2026-12-08 19:32 Europe/Berlin – Codex – Speicherbestätigung private Ergänzung
 
 - Nutzer „Done“ nach Anleitung zur Ergänzung von zwölf Firmen in vorhandenen Link 4/2026. Als **laut Nutzer gespeichert** vermerkt, ältere offene Statusangaben präzisiert. HANDOFF, STATUS, Fragenprotokoll und privater Linksammlungsplan Teil D aktualisiert; Namen/Inhalt bleiben ausschließlich privat. Keine Produktänderung/Tests/Live-Abfrage/Commits/Pushs.
 - Nicht geprüft: aktuelle Firmenzuordnung, Karriere-Erkennung und verfügbare Stellen; keine eigene Abnahme behauptet. Separater Pendel-Fix ec17b63 bleibt unveröffentlicht, dessen Veröffentlichungsfrage wurde durch „Done“ nicht beantwortet.
+- **Prüfvermerk Claude 09.12.2026 ~08:30 Europe/Berlin (beide Einträge 19:18/19:32):** `git log --all --since="2026-12-08 18:00" --grep "Agent:"` leer → keine Codex-Commits; nur Doku/private Dateien. Regeln eingehalten (keine Live-Abrufe vom PC, Namen nur privat, keine Pushs). Kein Befund. Die zwölf ergänzten Firmen sind Teil der privaten Firmen, die Einrichtung 48184704698 (09.12.) bearbeitet haben kann; Wirkung erst mit Zählung Q733.
 
 ## 2026-12-08 (nach 19:18) – Codex – private Ergänzung aus Nutzer-Screenshot vorbereitet
 

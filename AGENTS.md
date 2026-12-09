@@ -75,6 +75,8 @@ Der Nutzer kopiert dir keine Aufträge. Stattdessen gilt zu Beginn **jeder** Sit
 - **Tests zuerst** (rot sehen, dann grün). Vor jedem Commit: `py -m pytest -q` (Scraper) bzw. in `web/`: `npm test`, `npx tsc --noEmit`, `npm run build`. Rote Tests = nicht fertig.
 - Website: Aussehen nur in `web/app/stil/utilitaer.css`, Aufbau in `web/app/globals.css`. Next.js-Besonderheiten: `web/AGENTS.md`. Lokal läuft nur `http://localhost:3002`.
 - KI-Regeln: Anzeigentexte nur an Groq (nur `openai/gpt-oss-120b`; Titel-Vorprüfung 20b mit 120b-Bestätigung, Q685), jedes Modell hat seine eigene Anleitung (`scraper/ki_prompt*.md`), keine weiteren Anbieter. Einzige Ausnahme (Q695): dasselbe `gpt-oss-120b` bei Cloudflare Workers AI im Gratis-Kontingent, wenn Groq erschöpft/weg ist.
+- **Läufe-Regelwerk (Q760, `CLAUDE.md` 7):** Wer einen Lauf (Workflow) ändert oder einen echten Lauf vorschlägt, hält dessen Steckbrief in `docs/laeufe.yml` vollständig, ergänzt die Ausfalltests und lässt `tests/test_lauf_steckbrief.py` grün laufen; die Freigabefrage nennt „Steckbrief geprüft: Dienste …, Ausfälle …, Grenzen …“. Nach einem unerwarteten Lauf-Ausgang erst Steckbrief und Test ergänzen, dann den Code ändern.
+- **Wächter-Ergebnis zu Sitzungsbeginn (Gesamtplan 2026-12-09 Abschnitt 1.3, Q772):** Zu Beginn jeder Sitzung die letzten Läufe von `waechter.yml` im öffentlichen und im privaten Repo lesen (`gh run list` / `gh run view --log`) und die Befunde bearbeiten; das ersetzt die technischen Telegram-Meldungen (Q765, E1).
 
 ## 4. Dokumentationspflicht (genauso wichtig wie der Code)
 Nach **jeder** Änderung, im selben oder direkt folgenden Commit:
