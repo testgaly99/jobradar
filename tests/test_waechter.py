@@ -103,3 +103,149 @@ def test_nachricht_buendelt_und_ist_none_ohne_befunde():
     b_zwei = [{"art": "rot", "lauf": "a", "text": "t1", "nachstarten": False},
               {"art": "rot", "lauf": "b", "text": "t2", "nachstarten": False}]
     assert waechter.nachricht(b_zwei, "oeffentlich").count("\n- ") == 2
+
+
+# ---- Hauptprogramm (Fake-API, kein Netz) ----
+API = "https://api.github.com"
+WF = "on:\n  schedule:\n    - cron: '0 4 * * *'\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: x\n"
+
+
+class _R:
+    def __init__(self, status, body):
+        self.status_code, self._b = status, body
+        self.ok = 200 <= status < 300
+
+    def json(self):
+        return self._b
+
+
+class _Api:
+    """Feste Antworten je Pfad (ohne Abfrageteil); unbekannt = 404. Merkt sich alle Aufrufe."""
+
+    def __init__(self, routes):
+        self.routes, self.gets, self.posts, self.texte = routes, [], [], []
+
+    def get(self, url, headers=None, params=None, timeout=None, allow_redirects=None):
+        self.gets.append((url, params))
+        assert headers["Authorization"].startswith("Bearer ") and timeout == 20 and allow_redirects is False
+        r = self.routes.get(url[len(API):], (404, {}))
+        return _R(*r(params) if callable(r) else r)
+
+    def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
+        self.posts.append((url, json))
+        return _R(self.routes.get("POST", 204), {})
+
+    def senden(self, text):
+        self.texte.append(text)
+
+
+def _lauf_api(tmp_path, monkeypatch, routes, extra=(), plan=WF, sb=None, jetzt=J, art="oeffentlich"):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    (tmp_path / "taeglich.yml").write_text(plan, encoding="utf-8")
+    key = "taeglich" if art == "oeffentlich" else "privat/taeglich"
+    profile = {key: {"repo": art, "umgebaut": False, "nachstart": "ja"}, **(sb or {})}
+    monkeypatch.setattr(waechter.lauf_steckbrief, "lade", lambda *a, **k: profile)
+    api = _Api(routes)
+    code = waechter.main(["--repo", "o/r", "--workflows", str(tmp_path), "--art", art, *extra],
+                         get=api.get, post=api.post, senden=api.senden, jetzt=jetzt)
+    return code, api
+
+
+RUNS = "/repos/o/r/actions/workflows/taeglich.yml/runs"
+
+
+def test_api_fehler_meldet_lesefehler_statt_ausgeblieben(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (403, {})})
+    assert code == 1 and len(api.texte) == 1
+    assert "konnte Läufe nicht lesen" in api.texte[0] and "ausgeblieben" not in api.texte[0] and not api.posts
+
+
+def test_nachstart_ruft_dispatch_einmal(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})})
+    assert api.posts == [(f"{API}/repos/o/r/actions/workflows/taeglich.yml/dispatches", {"ref": "main"})]
+    assert code == 0 and len(api.texte) == 1 and "kein Lauf" in api.texte[0]
+
+
+def test_nachstart_403_wird_gemeldet_nicht_abgestuerzt(tmp_path, monkeypatch):
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []}), "POST": 403})
+    assert len(api.texte) == 1 and "Nachstart fehlgeschlagen (HTTP 403)" in api.texte[0]
+
+
+def test_ohne_befunde_keine_nachricht_exit_0(tmp_path, monkeypatch):
+    lauf = _lauf("schedule", "04:01", "success", tag=10)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [lauf]})})
+    assert code == 0 and api.texte == [] and api.posts == []
+
+
+def _privat_routes(size=1000, datei_mb=1, laeufe=()):
+    ok = _lauf("schedule", "04:01", "success")
+    return {RUNS.replace("o/r", "o/r"): (200, {"workflow_runs": [ok, *laeufe]}),
+            "/repos/o/r": (200, {"size": size}),
+            "/repos/o/r/git/trees/main": (200, {"tree": [{"type": "blob", "size": datei_mb * 1024 * 1024}]})}
+
+
+def _privat(tmp_path, monkeypatch, routes, **kw):
+    kw.setdefault("sb", {})
+    return _lauf_api(tmp_path, monkeypatch, routes, art="privat", **kw)
+
+
+def test_privat_grenzen_repo_groesse_und_datei(tmp_path, monkeypatch):
+    _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=85))
+    assert len(api.texte) == 1 and api.texte[0].count("grenze") == 0  # Text nennt Art nicht, aber beide Zeilen:
+    assert "Repo-Größe" in api.texte[0] and "größte Datei" in api.texte[0]
+    _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=850000, datei_mb=70))
+    assert "Repo-Größe" in api.texte[0] and "größte Datei" not in api.texte[0]
+    _, api = _privat(tmp_path, monkeypatch, _privat_routes(size=1000, datei_mb=70))
+    assert api.texte == []
+
+
+def test_privat_minuten_schaetzung():
+    lauf = {"run_started_at": "2026-12-10T04:00:00Z", "updated_at": "2026-12-10T04:01:01Z"}
+    assert waechter._minuten([lauf], 2) == 4
+
+
+def test_privat_minuten_grenze(tmp_path, monkeypatch):
+    lang = {"event": "schedule", "created_at": "2026-12-10T04:00:00Z", "conclusion": "success", "id": 2,
+            "run_started_at": "2026-12-10T04:00:00Z", "updated_at": "2026-12-10T10:00:00Z"}  # 360 min x 2 Jobs x 3
+    _, api = _privat(tmp_path, monkeypatch, _privat_routes(laeufe=[lang, lang, lang]))
+    assert "Actions-Minuten" in api.texte[0]
+
+
+def test_privat_steckbrief_gegenrichtung(tmp_path, monkeypatch):
+    (tmp_path / "x.yml").write_text("on: push\njobs: {}\n", encoding="utf-8")
+    routes = {**_privat_routes(), "/repos/o/r/actions/workflows/x.yml/runs": (200, {"workflow_runs": []})}
+    _, api = _privat(tmp_path, monkeypatch, routes)
+    assert "privat/x" in api.texte[0] and "kein Steckbrief" in api.texte[0]
+
+
+def test_partner_waechter_fehlt_wird_gemeldet(tmp_path, monkeypatch):
+    routes = {**_privat_routes(), "/repos/p/q/actions/workflows/waechter.yml/runs": (200, {"workflow_runs": []})}
+    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
+    assert "Partner" in api.texte[0]
+    routes["/repos/p/q/actions/workflows/waechter.yml/runs"] = (200, {"workflow_runs": [_lauf("schedule", "09:00", "success")]})
+    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--partner", "p/q"])
+    assert api.texte == []
+
+
+def test_wochenbericht_nur_sonntags_auch_ohne_befunde(tmp_path, monkeypatch):
+    sonntag = datetime(2026, 12, 13, 10, 17, tzinfo=UTC)
+    eigene = [_lauf("schedule", "10:00", "success", tag=t) for t in (8, 8, 10, 13)]  # 3 verschiedene Tage
+    routes = {**_privat_routes(), "/repos/o/r/actions/workflows/waechter.yml/runs": (200, {"workflow_runs": eigene})}
+    ok = _lauf("schedule", "04:01", "success", tag=13)
+    routes[RUNS] = (200, {"workflow_runs": [ok, _lauf("schedule", "04:01", "success", tag=10)]})
+    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"], jetzt=sonntag)
+    assert api.texte == ["Wächter privat: 3 von 7 Tagen kontrolliert, 0 Befunde"]
+    _, api = _privat(tmp_path, monkeypatch, routes, extra=["--wochenbericht"])  # Donnerstag
+    assert api.texte == []
+
+
+def test_umgebaut_teilweise_serie_ueber_jobs_api(tmp_path, monkeypatch):
+    from scraper.lauf import TEILERGEBNIS_SCHRITT
+    laeufe = [{**_lauf("schedule", "04:01", "success", tag=10 - i), "id": 10 + i} for i in range(3)]
+    routes = {RUNS: (200, {"workflow_runs": laeufe})}
+    for i in range(3):
+        routes[f"/repos/o/r/actions/runs/{10 + i}/jobs"] = (200, {"jobs": [{"steps": [
+            {"name": TEILERGEBNIS_SCHRITT, "conclusion": "success"}]}]})
+    _, api = _lauf_api(tmp_path, monkeypatch, routes,
+                       sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
+    assert "3x Teilergebnis in Folge" in api.texte[0]

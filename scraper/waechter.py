@@ -1,5 +1,15 @@
 """Wächter: prüft GitHub-Actions-Läufe gegen den Steckbrief (reine Logik, kein Netz, alle Zeiten UTC)."""
+import argparse
+import math
+import os
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import requests
+
+from . import lauf_steckbrief, telegram
+from .fehler import kurzfehler
+from .lauf import TEILERGEBNIS_SCHRITT
 
 TOLERANZ = timedelta(hours=3)  # GitHub startet Zeitpläne oft Stunden zu spät
 FENSTER = timedelta(hours=24)
@@ -92,3 +102,163 @@ def nachricht(befunde, repo):
     if not befunde:
         return None
     return f"Wächter ({repo}): {len(befunde)} Befund(e)" + "".join(f"\n- {b['lauf']}: {b['text']}" for b in befunde)
+
+
+API = "https://api.github.com"
+GRENZE_REPO_KB = 0.8 * 1024 * 1024  # 80 % von 1 GB
+GRENZE_DATEI = 80 * 1024 * 1024
+GRENZE_MINUTEN = 0.8 * 2000
+PARTNER_FENSTER = timedelta(hours=26)
+
+
+class _Lesefehler(Exception):
+    pass
+
+
+class _Api:
+    def __init__(self, get, post):
+        self.get_, self.post_ = get, post
+        self.kopf = {"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", ""),
+                     "Accept": "application/vnd.github+json"}
+
+    def json(self, pfad, params=None):
+        try:
+            r = self.get_(API + pfad, headers=self.kopf, params=params, timeout=20, allow_redirects=False)
+            if r.status_code != 200:
+                raise _Lesefehler(f"HTTP {r.status_code}")
+            return r.json()
+        except _Lesefehler:
+            raise
+        except Exception as e:
+            raise _Lesefehler(kurzfehler(e)) from None
+
+    def laeufe(self, repo, datei, seit):
+        out = []
+        for seite in range(1, 51):
+            d = self.json(f"/repos/{repo}/actions/workflows/{datei}/runs",
+                          {"created": ">=" + seit.strftime("%Y-%m-%dT%H:%M:%SZ"), "per_page": 100, "page": seite})
+            teil = d.get("workflow_runs") if isinstance(d, dict) else None
+            if not isinstance(teil, list) or not all(isinstance(x, dict) for x in teil):
+                raise _Lesefehler("unerwartete Antwort")
+            out += teil
+            if len(teil) < 100:
+                return out
+        raise _Lesefehler("zu viele Seiten")
+
+    def nachstart(self, repo, datei):
+        try:
+            return self.post_(f"{API}/repos/{repo}/actions/workflows/{datei}/dispatches", headers=self.kopf,
+                              json={"ref": "main"}, timeout=20, allow_redirects=False).status_code
+        except Exception as e:
+            return kurzfehler(e)
+
+
+def _minuten(laeufe, jobs):
+    """Schätzung eher zu hoch: jeder Lauf auf volle Minuten aufgerundet, mal Anzahl Jobs."""
+    summe = 0
+    for l in laeufe:
+        try:
+            dauer = (datetime.fromisoformat(l["updated_at"].replace("Z", "+00:00"))
+                     - datetime.fromisoformat(l["run_started_at"].replace("Z", "+00:00"))).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            continue
+        summe += math.ceil(max(dauer, 0) / 60) * jobs
+    return summe
+
+
+def _serie(api, repo, laeufe):
+    n = 0
+    for l in sorted(laeufe, key=_zeit, reverse=True)[:SERIE]:
+        d = api.json(f"/repos/{repo}/actions/runs/{l['id']}/jobs")
+        schritte = [s for j in (d.get("jobs") or []) for s in (j.get("steps") or [])] if isinstance(d, dict) else []
+        if not any(s.get("name") == TEILERGEBNIS_SCHRITT and s.get("conclusion") == "success" for s in schritte):
+            break
+        n += 1
+    return n
+
+
+def _grenzen(api, repo, monat):
+    """Nur privates Repo: Größen- und Minutengrenzen bei 80 %."""
+    out = []
+
+    def b(text):
+        out.append({"art": "grenze", "lauf": "privat", "text": text, "nachstarten": False})
+
+    kb = api.json(f"/repos/{repo}").get("size", 0)
+    if kb >= GRENZE_REPO_KB:
+        b(f"Repo-Größe {kb / 1048576:.0%} von 1 GB")
+    baum = api.json(f"/repos/{repo}/git/trees/main", {"recursive": 1}).get("tree", [])
+    if max((x.get("size", 0) for x in baum), default=0) >= GRENZE_DATEI:
+        b("größte Datei ab 80 MB")
+    minuten = sum(_minuten(l, j) for l, j in monat)
+    if minuten >= GRENZE_MINUTEN:
+        b(f"Actions-Minuten im Monat ca. {minuten} von 2000")
+    return out
+
+
+def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende, jetzt=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--workflows", required=True)
+    ap.add_argument("--art", choices=("oeffentlich", "privat"), required=True)
+    ap.add_argument("--partner")
+    ap.add_argument("--wochenbericht", action="store_true")
+    a = ap.parse_args(argv)
+    jetzt = jetzt or datetime.now(UTC)
+    api = _Api(get, post)
+    praefix = "privat/" if a.art == "privat" else ""
+    steckbriefe = lauf_steckbrief.lade()
+    plaene, laeufe, serie, monat, fehler, extra = {}, {}, {}, [], [], []
+    beginn = jetzt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    try:
+        for f in sorted(Path(a.workflows).glob("*.yml")):
+            key = praefix + f.stem
+            crons = lauf_steckbrief.zeitplaene(f)
+            if a.art == "privat":
+                monat.append((api.laeufe(a.repo, f.name, beginn), len(lauf_steckbrief._workflow(f).get("jobs") or {})))
+                if (steckbriefe.get(key) or {}).get("repo") != "privat":
+                    extra.append({"art": "steckbrief", "lauf": key, "text": "kein Steckbrief", "nachstarten": False})
+            if not crons:
+                continue
+            try:
+                laeufe[key] = api.laeufe(a.repo, f.name, jetzt - FENSTER - TOLERANZ - timedelta(hours=1))
+                plaene[key] = crons
+                if (steckbriefe.get(key) or {}).get("umgebaut"):
+                    serie[key] = _serie(api, a.repo, laeufe[key])
+            except _Lesefehler as e:
+                fehler.append(str(e))
+                plaene.pop(key, None)
+                laeufe.pop(key, None)
+        gefunden = befunde(jetzt, plaene, laeufe, steckbriefe, serie)
+        if a.art == "privat":
+            gefunden += _grenzen(api, a.repo, monat)
+            if a.partner and not api.laeufe(a.partner, "waechter.yml", jetzt - PARTNER_FENSTER):
+                gefunden.append({"art": "partner", "lauf": "Partner-Wächter", "text": "kein Lauf in 26 h", "nachstarten": False})
+            gefunden += [b for b in extra if not any(g["art"] == "steckbrief" and g["lauf"] == b["lauf"] for g in gefunden)]
+    except _Lesefehler as e:
+        fehler.append(str(e))
+        gefunden = []
+    for b in gefunden:
+        if b["nachstarten"]:
+            code = api.nachstart(a.repo, b["lauf"].split("/")[-1] + ".yml")
+            if code != 204:
+                b["text"] += f" - Nachstart fehlgeschlagen (HTTP {code})"
+    teile = []
+    if a.wochenbericht and jetzt.weekday() == 6:
+        try:
+            ab = (jetzt - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
+            tage = {_zeit(l).date() for l in api.laeufe(a.repo, "waechter.yml", ab)}
+            teile.append(f"Wächter privat: {len(tage)} von 7 Tagen kontrolliert, {len(gefunden)} Befunde")
+        except _Lesefehler as e:
+            fehler.append(str(e))
+    if fehler:
+        teile.append(f"Wächter konnte Läufe nicht lesen ({'; '.join(sorted(set(fehler)))})")
+    if nachricht(gefunden, a.repo):
+        teile.append(nachricht(gefunden, a.repo))
+    if teile:
+        senden("\n".join(teile))
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
