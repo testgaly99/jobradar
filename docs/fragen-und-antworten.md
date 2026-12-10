@@ -1,5 +1,13 @@
 # Projektweite Fragen und Antworten
 
+## Q796–Q797 – 2026-12-10 ~13:20 Berlin (Claude; Anlass: Taktgeber Weg A gebaut, Task-Reviews + Abschluss-Review opus + Fix-Welle + Nachprüfung ✅, scan_pr 0/0, Suite 2301 passed; F1-Grenze)
+- **Q796** Öffentlichen Zweig `taktgeber` (f4da9e3) hochladen, PR öffnen und mergen? Optionen „Hochladen und mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen und mergen (Empfohlen)“.**
+- **Q797** Danach privaten Zweig `taktgeber-privat` (c4b1a62) hochladen, PR öffnen und mergen (erst nach dem öffentlichen Merge)? Optionen „Ja, nach dem öffentlichen (Empfohlen)“ / „Noch nicht“. **Antwort: „Ja, nach dem öffentlichen (Empfohlen)“.**
+
+## Q794–Q795 – 2026-12-10 ~12:50 Berlin (Claude; Anlass: Plan `docs/superpowers/plans/2026-12-10-taktgeber.md` fertig, Plan-Review + Ausführungsart offen; Wächter 10.12. noch nicht gestartet, Einrichtung 12 h zu spät)
+- **Q794** Plan Taktgeber Weg A freigeben (4 Tasks, Präzisierungen P1–P3)? Optionen „Freigeben (Empfohlen)“ / „Änderungen“. **Antwort: „Freigeben (Empfohlen)“.**
+- **Q795** Wie bauen? Optionen „Helfer je Task, sonnet (Empfohlen)“ / „Claude selbst in dieser Sitzung“. **Antwort: „Helfer je Task, sonnet (Empfohlen)“.**
+
 ## Q792–Q793 – 2026-12-10 ~12:00 Berlin (Claude; Anlass: Nutzer „Kannst du was mit den GitHub timings machen“, P100)
 - **Q792** „Welchen Weg soll ich in einem kurzen Entwurf ausarbeiten?“ Optionen „Erst A, dann ggf. B (Empfohlen)“ / „Gleich B (Vercel-Cron)“ / „Nur A“. **Antwort: „Erst A, dann ggf. B (Empfohlen)“.**
 - **Q793** Entwurf `docs/superpowers/specs/2026-12-10-taktgeber-design.md` freigeben? Optionen „Freigeben (Empfohlen)“ / „Änderungen“. **Antwort: „Freigeben (Empfohlen)“.**
