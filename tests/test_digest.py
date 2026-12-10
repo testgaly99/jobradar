@@ -105,3 +105,78 @@ def test_fehlgeschlagene_wiederholung_am_selben_tag_nutzt_nie_altbericht(monkeyp
     assert digest.main('2026-11-21')==0
     b['workflow_lauf']={'id':'lauf-alt','versuch':'2'}
     assert digest.main('2026-11-21')==0
+
+
+def test_lade_suchen_fehlt_kaputt_teilweise(tmp_path):
+    def datei(inhalt):
+        p = tmp_path / 'x.json'
+        p.write_text(inhalt, encoding='utf-8', newline='\n')
+        return str(p)
+    assert digest.lade_suchen(None) == {}
+    assert digest.lade_suchen(str(tmp_path / 'fehlt.json')) == {}
+    assert digest.lade_suchen(datei('{')) == {}
+    assert digest.lade_suchen(datei('[]')) == {}
+    assert digest.lade_suchen(datei('{"o":[]}')) == {'o': []}
+    ok = {'name': 'X', 'adresse': '/stellen', 'ids': ['A:1']}
+    assert digest.lade_suchen(datei('{"a":[{"name":"X","adresse":"/stellen","ids":["A:1"]},{"name":3}]}')) == {'a': [ok]}
+
+
+def _eigene(ids):
+    return {i: dict(id=i, unternehmen='A', titel='T' + i) for i in ids}
+
+
+def test_suchen_abschnitt_grenzen_und_doppelte():
+    ids1 = [f'A:{n}' for n in range(12)]
+    ids2 = ids1[8:12] + [f'B:{n}' for n in range(8)]
+    suchen = [{'name': 'Erste', 'adresse': '/stellen?q=Data', 'ids': ids1},
+              {'name': 'Zweite', 'adresse': '/stellen?q=X', 'ids': ids2}]
+    t, gezeigt = digest.suchen_text(suchen, _eigene(ids1 + ids2), 'https://example.invalid/')
+    assert 'Suche „Erste“: 10 neu' in t and 'Suche „Zweite“: 10 neu' in t
+    assert 'Zur Suche: https://example.invalid/stellen?q=Data' in t
+    assert len(gezeigt) == len(set(gezeigt)) == 20
+    assert t.count('/stellen/A%3A8') == 1 and t.count('/stellen/A%3A10') == 1
+
+
+def test_fremde_id_nie_gezeigt():
+    s = [{'name': 'E', 'adresse': '/stellen', 'ids': ['Geheim:1', 'A:1']}]
+    t, gezeigt = digest.suchen_text(s, _eigene(['A:1']), 'https://example.invalid')
+    assert 'Geheim' not in t and gezeigt == ['A:1']
+
+
+def _admin_lauf(monkeypatch, eigene, erfolge):
+    monkeypatch.setenv('SEITE_URL', 'https://example.invalid')
+    monkeypatch.setattr(db, 'letzte_laeufe', lambda n: [{'stand': '2026-11-21'}, {'stand': '2026-11-20'}])
+    monkeypatch.setattr(db, 'admin_ids', lambda: [{'user_id': 'a', 'telegram_chat_id': 'chat-a'}])
+    monkeypatch.setattr(db, 'neue_stellen_seit', lambda ab: eigene)
+    monkeypatch.setattr(db, 'sichtbare_firmen', lambda owner: {'A', 'W'})
+    monkeypatch.setattr(db, 'wunsch_und_stichwoerter', lambda owner: ({'W'}, []))
+    monkeypatch.setattr(db, 'digest_erfolg', lambda owner, ids, ab: erfolge.append((set(ids), ab)))
+    gesendet = []
+    monkeypatch.setattr(telegram, 'sende', lambda text, **kw: gesendet.append(text) or True)
+    return gesendet
+
+
+def test_main_suchen_vor_wunsch_und_geliefert(monkeypatch, tmp_path):
+    eigene = [dict(id='A:1', unternehmen='A', titel='Eins', ki_version=1),
+              dict(id='A:2', unternehmen='W', titel='Zwei', ki_version=None),
+              dict(id='A:3', unternehmen='A', titel='Drei', ki_version=None),
+              dict(id='A:4', unternehmen='A', titel='Vier', ki_version=1)]
+    erfolge = []
+    gesendet = _admin_lauf(monkeypatch, eigene, erfolge)
+    p = tmp_path / 's.json'
+    p.write_text('{"a":[{"name":"S","adresse":"/stellen?q=1","ids":["A:1"]}]}', encoding='utf-8', newline='\n')
+    monkeypatch.setenv('SUCHEN_TREFFER', str(p))
+    digest.main('2026-11-21')
+    t = gesendet[0]
+    assert t.index('Suche „S“') < t.index('Wunschfirmen und Stichwörter') < t.index('/stellen/A%3A2')
+    assert t.count('/stellen/A%3A1') == 1 and '2 weitere neue Stellen' in t
+    assert erfolge == [({'A:1', 'A:2', 'A:4'}, '2026-11-18')]
+
+
+def test_main_ohne_datei_wie_bisher(monkeypatch):
+    erfolge = []
+    gesendet = _admin_lauf(monkeypatch, [dict(id='W:1', unternehmen='W', titel='T')], erfolge)
+    monkeypatch.delenv('SUCHEN_TREFFER', raising=False)
+    digest.main('2026-11-21')
+    assert 'Suche' not in gesendet[0] and 'Wunschfirmen' not in gesendet[0]
+    assert erfolge == [({'W:1'}, '2026-11-18')]
