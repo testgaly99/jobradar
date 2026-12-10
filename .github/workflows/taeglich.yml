@@ -44,6 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S) + KI bis 2 × 60 Min. + Rest; GitHub erlaubt 360.
     timeout-minutes: 330
+    outputs:
+      scraper: ${{ steps.scraper.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -76,14 +78,6 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Tägliche Zusammenfassungen
-        if: always() && !cancelled() && steps.scraper.outcome != 'skipped' && steps.scraper.outcome != ''
-        run: python -m scraper.digest
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          SEITE_URL: ${{ secrets.SEITE_URL }}
       - name: Änderungen committen
         run: |
           git config user.name "github-actions[bot]"
@@ -96,3 +90,41 @@ jobs:
             git pull --rebase
             git push
           fi
+  zusammenfassung:
+    # Telegram-Digest mit Treffern der gespeicherten Suchen (Paket 4); eigener Job, damit er nur die nötigen Geheimnisse sieht.
+    needs: lauf
+    if: ${{ !cancelled() && needs.lauf.outputs.scraper != '' && needs.lauf.outputs.scraper != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 24
+      # Fällt der Suchen-Abgleich aus, geht der Digest trotzdem wie bisher raus (scraper/digest.py ohne Datei).
+      - run: npm ci --ignore-scripts
+        working-directory: web
+        continue-on-error: true
+      - run: node scripts/suchen-treffer.ts "$RUNNER_TEMP/suchen.json"
+        working-directory: web
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tägliche Zusammenfassungen
+        run: python -m scraper.digest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SEITE_URL: ${{ secrets.SEITE_URL }}
+          SUCHEN_TREFFER: ${{ runner.temp }}/suchen.json
