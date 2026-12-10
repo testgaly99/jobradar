@@ -60,6 +60,8 @@ def main(argv=None, senden=telegram.sende):
     for t in sorted(soll):
         print(f"{t} {soll[t]} -> {ist.get(t, '-')}")
     grund = "; ".join(probleme)
+    if probleme:
+        print(grund)
     return abschliessen("restore-probe", 0 if probleme else len(soll), 1,
                         senden=lambda _: senden(f"restore-probe: Handlungsbedarf – {grund}"))
 

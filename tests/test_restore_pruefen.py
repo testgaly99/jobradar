@@ -60,7 +60,9 @@ def test_fehlende_konten_heissen_nicht_wiederherstellbar(tmp_path, capsys):
 def test_ohne_ist_datei_ist_einspielen_gescheitert_mit_stand(tmp_path, capsys):
     code, gesendet = _lauf(tmp_path, stand="Migration 041_neu.sql")
     assert code == 1 and gesendet == ["restore-probe: Handlungsbedarf – Einspielen gescheitert bei: Migration 041_neu.sql"]
-    assert "Konten wiederherstellbar: nein" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Konten wiederherstellbar: nein" in out
+    assert "Einspielen gescheitert bei: Migration 041_neu.sql" in out  # Grund auch im Protokoll, nicht nur per Telegram
 
 
 def test_leere_ist_datei_ohne_stand(tmp_path):
