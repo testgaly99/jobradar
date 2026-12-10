@@ -25,8 +25,8 @@ def _stuecke(text):
         rest = rest[ende:]
 
 
-def sende(text, post=None, token=_UNSET, chat=_UNSET):
-    """Ein explizit fehlender Empfänger fällt niemals auf den Systemchat zurück."""
+def sende(text, post=None, token=_UNSET, chat=_UNSET, knopf=None):
+    """Ein explizit fehlender Empfänger fällt niemals auf den Systemchat zurück. knopf=(Text, URL) unter dem letzten Stück."""
     token = os.environ.get('TELEGRAM_BOT_TOKEN') if token is _UNSET else token
     chat = os.environ.get('TELEGRAM_CHAT_ID') if chat is _UNSET else chat
     if not token or not chat:
@@ -35,9 +35,12 @@ def sende(text, post=None, token=_UNSET, chat=_UNSET):
     if not isinstance(text, str) or not text:
         return False
     try:
-        for stueck in _stuecke(text):
-            r = (post or requests.post)(f'https://api.telegram.org/bot{token}/sendMessage',
-                json={'chat_id': chat, 'text': stueck, 'disable_web_page_preview': True}, timeout=15)
+        stuecke = list(_stuecke(text))
+        for i, stueck in enumerate(stuecke):
+            daten = {'chat_id': chat, 'text': stueck, 'disable_web_page_preview': True}
+            if knopf and i == len(stuecke) - 1:
+                daten['reply_markup'] = {'inline_keyboard': [[{'text': knopf[0], 'url': knopf[1]}]]}
+            r = (post or requests.post)(f'https://api.telegram.org/bot{token}/sendMessage', json=daten, timeout=15)
             if not r.ok or r.json().get('ok') is not True:
                 print('Hinweis: Telegram-Versand fehlgeschlagen.')
                 return False

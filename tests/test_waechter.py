@@ -80,10 +80,11 @@ def test_zwei_crons_mit_tor_und_mehrfach_crons_vollstaendig():
     assert [x["nachstarten"] for x in b] == [True, False, False]
 
 
-def test_rot_nur_fuer_nicht_umgebaute_oder_abgebrochene():
+def test_rot_auch_fuer_umgebaute_und_abgebrochene():
     def art(wf, lauf):
         return [b["art"] for b in waechter.befunde(J, {}, {wf: [lauf]}, SB, {})]
-    assert art("neu", _lauf("schedule", "08:00", "failure")) == []
+    # M-2: ein Absturz vor lauf.abschliessen meldet sich nicht selbst
+    assert art("neu", _lauf("schedule", "08:00", "failure")) == ["rot"]
     assert art("taeglich", _lauf("schedule", "08:00", "failure")) == ["rot"]
     assert art("neu", _lauf("schedule", "08:00", "cancelled")) == ["abgebrochen"]
     assert art("taeglich", _lauf("push", "08:00", "failure")) == []
@@ -414,6 +415,14 @@ def test_telegram_fehler_mit_befund_exit_1(tmp_path, monkeypatch, capsys, antwor
     assert "kein Lauf" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("feld", ["created_at", "updated_at"])
+@pytest.mark.parametrize("zeit", [None, 5])
+def test_lauf_ohne_zeitfeld_ist_lesefehler(tmp_path, monkeypatch, zeit, feld):
+    lauf = {**_lauf("schedule", "08:00", "success"), feld: zeit}
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [lauf]})})
+    assert code == 1 and f"{RUNS}: unerwartete Antwort" in api.log and "abgestürzt" not in api.log
+
+
 def test_lesefehler_nennt_pfad(tmp_path, monkeypatch):
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (404, {})})
     assert code == 1 and api.texte == [] and f"{RUNS}: HTTP 404" in api.log and "konnte Läufe nicht lesen" in api.log
@@ -521,7 +530,8 @@ def test_untergrenze_aus_letztem_erfolgreichem_waechter(tmp_path, monkeypatch):
     # laufender Lauf 7 zählt nicht, roter Lauf 6 auch nicht -> U = 08.12. 10:17, Abruf ab U - 3 h - 7 h
     code, api = _lauf_api(tmp_path, monkeypatch, routes, run_id="7")
     assert code == 0 and _abruf(api) == [">=2026-12-08T00:17:00Z"]
-    assert [p["created"] for u, p, _ in api.gets if u.endswith(WRUNS)] == [">=2026-12-02T10:17:00Z"]  # 8 Tage
+    # 35 Tage: nach > 8 Tagen Pause greift sonst still der 24-h-Rückfall statt der 7-Tage-Meldung
+    assert [p["created"] for u, p, _ in api.gets if u.endswith(WRUNS)] == [">=2026-11-05T10:17:00Z"]
     _, api = _lauf_api(tmp_path, monkeypatch, routes)  # ohne GITHUB_RUN_ID wird nichts ausgeschlossen
     assert _abruf(api) == [">=2026-12-10T00:17:00Z"]
 
@@ -541,7 +551,22 @@ def test_untergrenze_hoechstens_sieben_tage(tmp_path, monkeypatch):
     routes = {RUNS: (200, {"workflow_runs": []}), WRUNS: (200, {"workflow_runs": [_w(5, "2026-12-02T10:00:00Z")]})}
     code, api = _lauf_api(tmp_path, monkeypatch, routes)
     assert _abruf(api) == [">=2026-12-03T00:17:00Z"] and "Wächter lief seit über 7 Tagen nicht erfolgreich" in api.texte[0]
-    assert code == 1 and "kein Lauf" not in api.texte[0]  # nachgestarteter Tageslauf nur im Protokoll
+    # Telegram ja, aber grün: sonst zählt dieser Lauf nicht als Erfolg und die Meldung käme täglich wieder
+    assert code == 0 and "kein Lauf" not in api.texte[0]  # nachgestarteter Tageslauf nur im Protokoll
+
+
+def test_lange_pause_wird_gemeldet_und_erholt_sich_am_naechsten_tag(tmp_path, monkeypatch):
+    erfolge = [_w(5, "2026-11-30T10:17:00Z")]  # 10 Tage vor J
+
+    def wrunds(p, h):  # filtert wie GitHub nach created
+        return 200, {"workflow_runs": [l for l in erfolge if l["created_at"] >= p["created"][2:]]}
+    routes = {RUNS: (200, {"workflow_runs": []}), WRUNS: wrunds}
+    code, api = _lauf_api(tmp_path, monkeypatch, routes)
+    assert code == 0 and _abruf(api) == [">=2026-12-03T00:17:00Z"]
+    assert "über 7 Tagen" in api.texte[0]
+    erfolge.append(_w(6, J.strftime("%Y-%m-%dT%H:%M:%SZ")))  # dieser Lauf war grün
+    code, api = _lauf_api(tmp_path, monkeypatch, routes, jetzt=J + timedelta(days=1))
+    assert code == 0 and api.texte == []
 
 
 def test_luecke_im_hauptprogramm(tmp_path, monkeypatch):
@@ -566,7 +591,7 @@ def test_ein_spaeter_lauf_erklaert_nur_einen_zeitpunkt():
     ("/repos/o/r/git/trees/main", {"tree": None}, "/repos/o/r/git/trees/main: unerwartete Antwort"),
     ("/repos/o/r/git/trees/main", {"tree": [], "truncated": True}, "/repos/o/r/git/trees/main: Dateibaum abgeschnitten"),
     (RUNS, {"workflow_runs": None}, f"{RUNS}: unerwartete Antwort"),
-    (RUNS, lambda p, h: (200, {"workflow_runs": [{}] * 100}), f"{RUNS}: zu viele Seiten"),
+    (RUNS, lambda p, h: (200, {"workflow_runs": [{"created_at": "2026-12-10T08:00:00Z", "updated_at": "2026-12-10T08:00:00Z"}] * 100}), f"{RUNS}: zu viele Seiten"),
 ])
 def test_formfehler_nennen_pfad(tmp_path, monkeypatch, pfad, body, erwartet):
     code, api = _privat(tmp_path, monkeypatch, {**_privat_routes(), pfad: body if callable(body) else (200, body)})
