@@ -4,7 +4,7 @@ name: Sicherheitsprüfung erinnern
 # Ohne Telegram-Secrets (To-do 42) wird still nichts gesendet; der Lauf schlägt nie fehl.
 on:
   schedule:
-    - cron: "0 7 3 * *"   # am 3. jedes Monats, nach den Update-Vorschlägen vom Monatsanfang
+    - cron: "7 7 3 * *"   # am 3. jedes Monats, nach den Update-Vorschlägen vom Monatsanfang
   workflow_dispatch:
 
 permissions:

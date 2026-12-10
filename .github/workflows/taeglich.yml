@@ -1,11 +1,11 @@
 # Holt die Stellen und schreibt sie in Supabase.
-# Läuft täglich um 04:00 UTC (5 bzw. 6 Uhr deutscher Zeit) und hält so auch Supabase wach.
+# Läuft täglich um 04:23 UTC (5:23 bzw. 6:23 Uhr deutscher Zeit) und hält so auch Supabase wach.
 # Per Knopf (Actions -> Täglicher Lauf -> Run workflow) jederzeit startbar.
 name: Täglicher Lauf
 
 on:
   schedule:
-    - cron: "0 4 * * *"
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sperre:
+    # Doppellauf-Sperre: verspätete Zeitplan-Läufe fallen weg, wenn ein späterer schon lief (scraper/doppellauf.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      weiter: ${{ steps.sperre.outputs.weiter }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install $(grep -iE '^(requests|pyyaml)==' requirements.txt)
+      - id: sperre
+        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow taeglich.yml --lauf ${{ github.run_id }} --cron "${{ github.event.schedule }}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   lauf:
+    needs: sperre
+    if: ${{ !cancelled() && needs.sperre.outputs.weiter != 'false' }}
     runs-on: ubuntu-latest
     # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S) + KI bis 2 × 60 Min. + Rest; GitHub erlaubt 360.
     timeout-minutes: 330

@@ -3,7 +3,7 @@ name: Ranglisten
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 3 1 * *"
+    - cron: "19 3 1 * *"
 
 permissions:
   contents: write
