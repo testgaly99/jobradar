@@ -180,3 +180,23 @@ def test_main_ohne_datei_wie_bisher(monkeypatch):
     digest.main('2026-11-21')
     assert 'Suche' not in gesendet[0] and 'Wunschfirmen' not in gesendet[0]
     assert erfolge == [({'W:1'}, '2026-11-18')]
+
+
+def test_main_stelle_in_suche_und_wunschfirma_nur_einmal(monkeypatch, tmp_path):
+    eigene = [dict(id='W:1', unternehmen='W', titel='Eins', ki_version=None),
+              dict(id='W:2', unternehmen='W', titel='Zwei', ki_version=None)]
+    erfolge = []
+    gesendet = _admin_lauf(monkeypatch, eigene, erfolge)
+    geliefert = set()
+    monkeypatch.setattr(db, 'digest_erfolg', lambda owner, ids, ab: geliefert.update(ids))
+    monkeypatch.setattr(db, 'digest_fenster', lambda owner, initial: {'ab': initial, 'gesendet_ids': list(geliefert)})
+    p = tmp_path / 's.json'
+    p.write_text('{"a":[{"name":"S","adresse":"/stellen?q=1","ids":["W:1"]},{"name":"T","adresse":"/stellen?q=2","ids":["W:1"]}]}', encoding='utf-8', newline='\n')
+    monkeypatch.setenv('SUCHEN_TREFFER', str(p))
+    digest.main('2026-11-21')
+    t = gesendet[0]
+    assert t.count('/stellen/W%3A1') == 1 and t.count('/stellen/W%3A2') == 1
+    assert t.index('/stellen/W%3A1') < t.index('Wunschfirmen und Stichwörter') < t.index('/stellen/W%3A2')
+    assert 'W:1' in geliefert
+    digest.main('2026-11-21')  # nächster Lauf: nichts mehr offen, nichts erneut
+    assert len(gesendet) == 1
