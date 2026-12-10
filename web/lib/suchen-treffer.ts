@@ -53,6 +53,7 @@ export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<
       sb.from("pendel_start").select("haltestelle_id").eq("owner_id", owner).limit(1),
       sb.from("digest_stand").select("ab").eq("owner_id", owner).limit(1),
     ]);
+    if (sp.error || pe.error || st.error) { aus.fehler += liste.length; continue; } // kein Rückfall auf Standardwerte; Text nie behalten
     const konto: Konto = { niveau: sp.data?.[0]?.niveau ?? null, pendelStart: (pe.data?.length ?? 0) > 0 };
     const ab: string = st.data?.[0]?.ab ?? tageZurueck(heute, 3);
     for (const s of liste) {

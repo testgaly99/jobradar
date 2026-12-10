@@ -141,3 +141,18 @@ test("CLI gibt nie Fehlertext aus", async () => {
   assert.equal(await hauptprogramm(datei, {}, (z) => z2.push(z)), 1);
   assert.match(z2[0], /\(Umgebung\)/);
 });
+
+test("Lesefehler der Konto-Einstellungen überspringen das Konto", async () => {
+  const sb = clientMit(fake([], {
+    suchen: () => ({ body: [
+      { owner_id: "u1", name: "A", adresse: "/stellen?q=A" }, { owner_id: "u1", name: "B", adresse: "/stellen?q=B" }, { owner_id: "u1", name: "S (still)", adresse: "/stellen?q=S" },
+      { owner_id: "u2", name: "C", adresse: "/stellen?q=C" },
+    ] }),
+    digest_stand: (o) => o === "u1" ? { status: 500, body: { code: "XX000", message: "Geheim AG" } } : { body: [{ ab: "2026-12-05" }] },
+    jobs: (_o, u) => ({ body: u.searchParams.get("select")?.includes("remote") ? [{ id: "A:1", remote: false }] : [] }),
+  }));
+  const r = await suchenTreffer(sb, "2026-12-10");
+  assert.deepEqual(r.konten.u1, []);
+  assert.equal(r.fehler, 2);
+  assert.deepEqual(r.konten.u2, [{ name: "C", adresse: "/stellen?q=C", ids: ["A:1"] }]);
+});
