@@ -34,6 +34,8 @@ Offene technische Fragen (Recherche ohne Live-Abrufe, nur Doku/Quellcode):
 - Ungeklärt bis zum ersten Lauf: ob `gotrue migrate` weitere Variablen braucht; ob das Storage-Init-Schema `storage.buckets.file_size_limit` (Migration 004) kennt; Lizenz `supabase/postgres` (privates Probe-Einspielen eigener Daten, Self-Hosting ist vorgesehener Weg).
 - **Claude-Entscheidung (strengere Variante):** scheitert das Einspielen von `auth.*` (z. B. Versionsdrift), ist das Handlungsbedarf (rot + Telegram E1a), nicht nur Notiz – Ziel E6 ist gerade „Konten wiederherstellbar ja/nein“; Abhilfe dann Tags anheben.
 
+**Umsetzung Task 2 (10.12., Claude):** `scraper/restore_pruefen.py` (`--sql` gibt die Zählabfrage aus, `--ist` vergleicht; ohne Ist-Datei „Einspielen gescheitert“; druckt „Konten wiederherstellbar: ja/nein“), Tests `tests/test_restore_pruefen.py`, Steckbrief `privat/restore-probe`, `waechter.BACKUP` um die Probe ergänzt. Privat `restore-probe.yml` (3. jedes Monats 07:30 UTC): Superuser `supabase_admin` über 127.0.0.1 (pg_hba „trust“ laut Image-Quelle), Passwort für `supabase_auth_admin` je Lauf zufällig, `gotrue migrate` mit den fünf Pflichtvariablen der Auth-README, Migrationen 001–040, Einspielen mit `session_replication_role = replica` (keine Trigger, keine Fremdschlüssel-Reihenfolge) und `VERBOSITY=terse` (keine Datenzeilen im Protokoll). Digests beim ersten Lauf ablesen, dann festnageln.
+
 Danach: `restore-probe.yml` privat, monatlich, nur Zeilenzahlen je Tabelle gegen die `COPY`-Zahlen + „Konten wiederherstellbar ja/nein“; Telegram nur bei Fehlschlag (E1a); Steckbrief + Ausfalltests.
 
 ## Prüfung und Veröffentlichung

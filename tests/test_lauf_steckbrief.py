@@ -35,7 +35,7 @@ def _tests_mit_marker(ordner):
 def test_jeder_oeffentliche_workflow_hat_steckbrief_und_umgekehrt():
     sb = steckbrief.lade(ROOT / "docs/laeufe.yml")
     assert steckbrief.pruefe(sb, WF, "oeffentlich", ROOT / "tests") == []
-    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 8
+    assert len([n for n, e in sb.items() if e["repo"] == "privat"]) == 9
     assert sb["waechter"]["nachstart"] == sb["privat/waechter"]["nachstart"] == "melden"  # sonst startet er sich selbst nach
 
 
