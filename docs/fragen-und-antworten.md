@@ -1,5 +1,29 @@
 # Projektweite Fragen und Antworten
 
+## Q792–Q793 – 2026-12-10 ~12:00 Berlin (Claude; Anlass: Nutzer „Kannst du was mit den GitHub timings machen“, P100)
+- **Q792** „Welchen Weg soll ich in einem kurzen Entwurf ausarbeiten?“ Optionen „Erst A, dann ggf. B (Empfohlen)“ / „Gleich B (Vercel-Cron)“ / „Nur A“. **Antwort: „Erst A, dann ggf. B (Empfohlen)“.**
+- **Q793** Entwurf `docs/superpowers/specs/2026-12-10-taktgeber-design.md` freigeben? Optionen „Freigeben (Empfohlen)“ / „Änderungen“. **Antwort: „Freigeben (Empfohlen)“.**
+
+## Q791 – 2026-12-10 ~11:45 Berlin (Claude; Anlass: Nutzer „Was hat der Wächter ergeben?“; Wächter 10:17 UTC nicht gestartet, Zeitpläne 12–15 h verspätet, STATUS P100)
+- **Q791** „Wie soll ich vorgehen?“ Optionen „Abwarten (Empfohlen)“ / „Wächter jetzt per Hand starten“. **Antwort: „Abwarten (Empfohlen)“** → kein Handstart.
+
+## Q785–Q790 – 2026-12-10 ~09:40–10:05 Berlin (Claude; Anlass: Paket 3 Task 2 Wiederherstellungsprobe fertig geprüft, F1-Grenze)
+- **Q785** öffentlicher Teil hochladen + mergen? Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“** → PR #99 6154f8f.
+- **Q786** privater Teil `restore-probe.yml` nach #99 hochladen + mergen? Gleiche Optionen. **Antwort: „Hochladen + mergen (Empfohlen)“** → privat PR #8 f4a6d65.
+- **Q787** erster Handlauf (Steckbrief-Satz Q760 genannt)? Optionen „Ja, direkt starten (Empfohlen)“ / „Nein, Zeitplan abwarten“. **Antwort: „Ja, direkt starten (Empfohlen)“** → Lauf 48509973141 rot (storage.buckets fehlt).
+- **Q788** Korrektur öffentlich (Grund ins Protokoll) hochladen + mergen? **Antwort: „Hochladen + mergen (Empfohlen)“** → PR #100 c9e294f.
+- **Q789** Korrektur privat (Storage-Ersatz) hochladen + mergen? **Antwort: „Hochladen + mergen (Empfohlen)“** → privat PR #9 a725d95.
+- **Q790** zweiter Handlauf? **Antwort: „Ja, direkt starten (Empfohlen)“** → Lauf 48511111325 ✅ vollständig 40.
+
+## Q784 – 2026-12-10 09:20 Berlin (Claude; Anlass: Nutzeridee „Claude-Oberfläche nur für den Admin … Suche … und mich dann direkt darüber … bewerbe. Geht das? Nur mal so als Idee.“)
+- **Q784** „Was soll ich mit der Idee Claude-Suchfeld tun?“ Optionen „Als Idee vormerken (Empfohlen)“ / „Jetzt Entwurf machen“ / „Verwerfen“. **Antwort: „Als Idee vormerken (Empfohlen)“** → STATUS Backlog.
+
+## Q781–Q783 – 2026-12-10 09:12 Berlin (Claude; Anlass: Auto-Modus blockierte nach dem Clear `gh pr merge 98`, weil er die Freigaben Q778–Q780 nicht sieht)
+- **Q781** Bestätigung Q778: „Darf ich PR #98 jetzt in main mergen?“ Optionen „Mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Mergen (Empfohlen)“** → #98 gemergt ee07450.
+- **Q782** Bestätigung Q779: privaten Zweig nach #98 hochladen, PR, mergen? Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“** → privat PR #7 gemergt e479324.
+- **Q783** Bestätigung Q780: erster echter Backup-Lauf per Hand? Optionen „Ja, direkt starten (Empfohlen)“ / „Nein, Zeitplan abwarten“. **Antwort: „Ja, direkt starten (Empfohlen)“** → Lauf 48502521295 ✅ (siehe HANDOFF).
+- Hinweis: Uhrzeiten „~10:00“/„~08:50“ bei Q777–Q780 waren geschätzt; laut `Get-Date` war es am 10.12. um 09:09 Berlin, die Fragen fielen also früher.
+
 ## Q778–Q780 – 2026-12-10 ~10:00 Berlin (Claude; Anlass: Paket 3 Task 1 fertig geprüft, F1-Grenze + Q753)
 - **Q778** „Paket 3 Task 1, öffentlicher Teil (Code backup_pruefen + lebenszeichen, Steckbrief): … Darf ich ihn hochladen und nach grünen Prüfungen in main mergen?“ Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“.**
 - **Q779** „Paket 3 Task 1, privater Teil (backup.yml …): Darf ich ihn NACH dem öffentlichen Merge hochladen und mergen? …“ Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“.**
