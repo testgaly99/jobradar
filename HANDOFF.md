@@ -1,6 +1,6 @@
 # Verbindliche Projektübergabe
 
-**Letzte Aktualisierung 10.12.2026 ~12:20 Europe/Berlin · Claude · Clear vorbereitet, kein Helfer/Lauf offen · Arbeitsordner `jobradar-entwurf`, Zweig `entwurf-ui` (lokal, Doku-Änderungen uncommittet) · Pakete 0–3 ✅ (main c9e294f, privat a725d95) · 2b wartet auf Nutzer-Token (To-do 43) · **Nach Clear: (1) beide Wächter lesen, (2) Klickfrage Plan Taktgeber + Ausführungsart, bauen, (3) Paket 4.** Neue Nutzer-Idee „Claude-Suchfeld für Admin“ (Q784, nur Idee, nichts gebaut). Sonst Push/Merge/Live nur per Klick-OK.** Frühere Kopfzeilen und Übergaben wortgleich im Archiv.
+**Letzte Aktualisierung 10.12.2026 ~12:20 Europe/Berlin · Claude · Clear vorbereitet, kein Helfer/Lauf offen · Arbeitsordner `jobradar-entwurf`, Zweig `entwurf-ui` (lokal, Doku lokal committet, nicht gepusht) · Pakete 0–3 ✅ (main c9e294f, privat a725d95) · 2b wartet auf Nutzer-Token (To-do 43) · **Nach Clear: (1) beide Wächter lesen, (2) Klickfrage Plan Taktgeber + Ausführungsart, bauen, (3) Paket 4.** Neue Nutzer-Idee „Claude-Suchfeld für Admin“ (Q784, nur Idee, nichts gebaut). Sonst Push/Merge/Live nur per Klick-OK.** Frühere Kopfzeilen und Übergaben wortgleich im Archiv.
 
 **Nur in `jobradar-entwurf` arbeiten.** Der Ordner `../jobradar` ist ein alter Zweig (`sitemap-rss-feed`) mit veralteter STATUS/CLAUDE.md; nicht hineinwechseln, nicht daraus lesen (kostet ~40.000 Token). `git fetch` dort klappt (gemeinsames Repo).
 
