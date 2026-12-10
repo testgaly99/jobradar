@@ -34,8 +34,8 @@ const codeVon = (e: { code?: string }) => (typeof e.code === "string" && /^\w{1,
 
 const tageZurueck = (tag: string, n: number) => { const d = new Date(`${tag}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
-export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<{ konten: Record<string, SuchTreffer[]>; suchen: number; fehler: number; gekappt: number }> {
-  const aus = { konten: {} as Record<string, SuchTreffer[]>, suchen: 0, fehler: 0, gekappt: 0 };
+export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<{ konten: Record<string, SuchTreffer[]>; suchen: number; fehler: number; gekappt: number; rangliste: number }> {
+  const aus = { konten: {} as Record<string, SuchTreffer[]>, suchen: 0, fehler: 0, gekappt: 0, rangliste: 0 };
   const { data, error } = await sb.from("suchen").select("owner_id,name,adresse").order("owner_id").order("name");
   if (error) throw new AbgleichFehler(codeVon(error));
   const je: Record<string, { name: string; adresse: string }[]> = {};
@@ -59,6 +59,8 @@ export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<
     for (const s of liste) {
       const f = sucheFilter(s.adresse, konto);
       if (!f) { aus.fehler += 1; continue; }
+      // shortcut: Ranglisten-RPCs brauchen auth.uid()/ist_admin(), Generalschlüssel liefert nichts; Lösung RPC mit p_owner (STATUS P101).
+      if (f.liste.length > 0 || f.rangkategorie.length > 0) { aus.rangliste += 1; continue; }
       const { data: zeilen, error: e } = await stellenFilter(sb, f, { tabelle: "id,remote,companies!inner(aktiv)", rpc: "id,remote" }, { ...opt, pendel: false })
         .gt("erstmals_gesehen", ab).order("erstmals_gesehen", { ascending: false }).order("id").limit(LIMIT);
       if (e) { aus.fehler += 1; continue; }

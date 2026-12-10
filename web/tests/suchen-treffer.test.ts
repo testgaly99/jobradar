@@ -100,6 +100,7 @@ test("Treffer je Konto, still, ungültige Suche, nur Zahlen", async () => {
     { owner_id: "u1", name: "Kaputt", adresse: "/stellen?x=1" },
     { owner_id: "u2", name: "Weg", adresse: "/stellen?liste=weg" },
   ];
+  // Rangliste: übersprungen und gezählt, nicht als Fehler
   const sb = clientMit(fake(a, {
     suchen: () => ({ body: suchen }),
     digest_stand: () => ({ body: [{ ab: "2026-12-05" }] }),
@@ -110,8 +111,40 @@ test("Treffer je Konto, still, ungültige Suche, nur Zahlen", async () => {
   assert.deepEqual(r.konten.u1, [{ name: "Data", adresse: "/stellen?q=Data", ids: ["A:2", "A:1"] }]);
   assert.deepEqual(r.konten.u2, []);
   assert.equal(r.suchen, 3);
-  assert.equal(r.fehler, 2);
+  assert.equal(r.fehler, 1);
+  assert.equal(r.rangliste, 1);
   assert.ok(a.some((u) => u.pathname.endsWith("/jobs") && u.searchParams.get("erstmals_gesehen") === "gt.2026-12-05"));
+});
+
+test("Suchen mit Rangliste oder Rangkategorie: übersprungen, gezählt, keine Ranking-Abfrage", async () => {
+  const a: URL[] = [];
+  const sb = clientMit(fake(a, {
+    suchen: () => ({ body: [
+      { owner_id: "u1", name: "L", adresse: "/stellen?liste=abc" }, { owner_id: "u1", name: "K", adresse: "/stellen?rangkategorie=Beratung" },
+      { owner_id: "u1", name: "Data", adresse: "/stellen?q=Data" },
+    ] }),
+    jobs: (_o, u) => ({ body: u.searchParams.get("select")?.includes("remote") ? [{ id: "A:1", remote: false }] : [] }),
+  }));
+  const r = await suchenTreffer(sb, "2026-12-10");
+  assert.equal(r.rangliste, 2);
+  assert.equal(r.fehler, 0);
+  assert.deepEqual(r.konten.u1.map((t) => t.name), ["Data"]);
+  assert.ok(!a.some((u) => u.pathname.includes("ranking")));
+});
+
+for (const tabelle of ["sperrliste", "synonymgruppen", "such_einstellung"]) test(`Lesefehler bei ${tabelle} überspringt das Konto (Nachtlauf)`, async () => {
+  const sb = clientMit(fake([], {
+    suchen: () => ({ body: [
+      { owner_id: "u1", name: "A", adresse: "/stellen?q=A" }, { owner_id: "u1", name: "B", adresse: "/stellen?q=B" },
+      { owner_id: "u2", name: "C", adresse: "/stellen?q=C" },
+    ] }),
+    [tabelle]: (o) => o === "u1" ? { status: 500, body: { code: "XX000", message: "Geheim AG" } } : { body: tabelle === "such_einstellung" ? { abschluss: 1 } : [] },
+    jobs: (_o, u) => ({ body: u.searchParams.get("select")?.includes("remote") ? [{ id: "A:1", remote: false }] : [] }),
+  }));
+  const r = await suchenTreffer(sb, "2026-12-10");
+  assert.deepEqual(r.konten.u1, []);
+  assert.equal(r.fehler, 2);
+  assert.deepEqual(r.konten.u2.map((t) => t.name), ["C"]);
 });
 
 test("Pendel im Speicher", async () => {

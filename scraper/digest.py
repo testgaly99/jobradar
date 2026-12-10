@@ -66,8 +66,9 @@ def suchen_text(suchen, eigene, basis):
             if i in eigene and i not in gezeigt and i not in zeilen:
                 zeilen.append(i)
         if zeilen:
+            m = len({i for i in s['ids'] if i in eigene and i not in gezeigt})  # Kandidaten vor den Kappungen
             gezeigt += zeilen
-            bloecke.append(f"Suche „{s['name']}“: {len(zeilen)} neu\n" + '\n'.join(
+            bloecke.append(f"Suche „{s['name']}“: {len(zeilen)}{f' von {m}' if m > len(zeilen) else ''} neu\n" + '\n'.join(
                 f"{eigene[i]['unternehmen']} – {eigene[i]['titel']}\n{basis}/stellen/{quote(i, safe='')}" for i in zeilen)
                 + f"\nZur Suche: {basis}{s['adresse']}")
     return LEERZEILE.join(bloecke), gezeigt

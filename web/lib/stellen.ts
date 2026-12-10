@@ -30,6 +30,7 @@ export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean, ow
   const von = <T,>(q: T): T => (owner ? (q as unknown as { eq: (c: string, v: string) => T }).eq("owner_id", owner) : q);
   const [sperr, syn, such, probe] = await Promise.all([von(sb.from("sperrliste").select("unternehmen")), von(sb.from("synonymgruppen").select("begriffe")), von(sb.from("such_einstellung").select("abschluss")).maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)]);
   if (neueSpaltenFehlen(probe.error?.code)) return undefined;
+  if (owner && (sperr.error || syn.error || such.error)) return undefined; // Nachtlauf: kein Rückfall auf Standardwerte
   return { angemeldet: true, sperrliste: (sperr.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn.error ? [] : (syn.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such.error ? null : such.data?.abschluss ?? null };
 }
 

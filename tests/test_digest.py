@@ -131,7 +131,7 @@ def test_suchen_abschnitt_grenzen_und_doppelte():
     suchen = [{'name': 'Erste', 'adresse': '/stellen?q=Data', 'ids': ids1},
               {'name': 'Zweite', 'adresse': '/stellen?q=X', 'ids': ids2}]
     t, gezeigt = digest.suchen_text(suchen, _eigene(ids1 + ids2), 'https://example.invalid/')
-    assert 'Suche „Erste“: 10 neu' in t and 'Suche „Zweite“: 10 neu' in t
+    assert 'Suche „Erste“: 10 von 12 neu' in t and 'Suche „Zweite“: 10 neu' in t
     assert 'Zur Suche: https://example.invalid/stellen?q=Data' in t
     assert len(gezeigt) == len(set(gezeigt)) == 20
     assert t.count('/stellen/A%3A8') == 1 and t.count('/stellen/A%3A10') == 1
@@ -151,6 +151,7 @@ def _admin_lauf(monkeypatch, eigene, erfolge):
     monkeypatch.setattr(db, 'sichtbare_firmen', lambda owner: {'A', 'W'})
     monkeypatch.setattr(db, 'wunsch_und_stichwoerter', lambda owner: ({'W'}, []))
     monkeypatch.setattr(db, 'digest_erfolg', lambda owner, ids, ab: erfolge.append((set(ids), ab)))
+    monkeypatch.setattr(db, 'erinnerungs_daten', lambda owner: (None, []))  # keine Erinnerungen fällig
     gesendet = []
     monkeypatch.setattr(telegram, 'sende', lambda text, **kw: gesendet.append(text) or True)
     return gesendet

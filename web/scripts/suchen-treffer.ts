@@ -12,7 +12,7 @@ export async function hauptprogramm(datei: string, umgebung: Record<string, stri
     const r = await suchenTreffer(sb, new Date().toISOString().slice(0, 10));
     writeFileSync(datei, JSON.stringify(r.konten), "utf8");
     const treffer = Object.values(r.konten).flat().reduce((n, s) => n + s.ids.length, 0);
-    log(`Suchen-Abgleich: ${Object.keys(r.konten).length} Konten, ${r.suchen} Suchen, ${treffer} Treffer, ${r.fehler} übersprungen, ${r.gekappt} gekappt`);
+    log(`Suchen-Abgleich: ${Object.keys(r.konten).length} Konten, ${r.suchen} Suchen, ${treffer} Treffer, ${r.fehler} übersprungen, ${r.gekappt} gekappt, ${r.rangliste} mit Rangliste`);
     return 0;
   } catch (e) {
     const c = (e as { code?: unknown })?.code; // nie e.message: kann Daten aus der Datenbank enthalten

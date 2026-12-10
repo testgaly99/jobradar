@@ -160,7 +160,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
               ))}</ul>
             ) : <p className="gedaempft">Noch keine Suche gespeichert. In der Stellenliste speicherst du die aktuellen Filter mit „Suche speichern“.</p>}
             <p className="gedaempft klein">Bis zu 30 Suchen.</p>
-            {n?.admin && <p className="gedaempft">Neue Treffer deiner Suchen kommen mit der täglichen Telegram-Zusammenfassung. Endet der Name auf „(still)“, bleibt die Suche stumm.</p>}
+            {n?.admin && <p className="gedaempft">Neue Treffer deiner Suchen kommen mit der täglichen Telegram-Zusammenfassung. Endet der Name auf „(still)“, bleibt die Suche stumm. Suchen mit Rangliste oder Rangkategorie werden noch nicht gemeldet.</p>}
           </section>
           <section className="abschnitt">
             <h2>Mein Abschluss</h2>
