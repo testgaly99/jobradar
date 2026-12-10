@@ -34,6 +34,13 @@ Seit 09.12. starten alle geplanten Läufe 12–15 h zu spät (Täglicher Lauf 04
 3. **Steckbriefe** (`docs/laeufe.yml`): kein neuer Lauf; Wächter-Tests decken die neuen Minuten über die Workflow-Dateien automatisch ab.
 4. **Messen und B entscheiden:** Der Wächter schreibt schon „geplant HH:MM UTC, kam erst HH:MM UTC“. Nach 5 Tagen mit A wertet Claude diese Zeilen aus; liegt die typische Verspätung noch über 2 h, folgt ein Entwurf B zur Freigabe.
 
+## Präzisierungen beim Planen (mit dem Plan freigegeben, Q794)
+
+- **P1:** Gezählt werden nur `workflow_dispatch`-Läufe (nicht „jeder Auslöser“), weil der CV-Abgleich je Tag einen zweiten, jahreszeitlich übersprungenen geplanten Lauf hat, der sonst als „schon gelaufen“ zählen würde.
+- **P2:** Läufe mit Titel ab „Teillauf“ (Einrichtung „nur privat“, CV-Probelauf) zählen nicht, weil sie den regulären Lauf nicht ersetzen.
+- **P3:** Sperre nur in `taeglich`, `einrichtung` (öffentlich), `karriere-suche`, `cv-abgleich` (privat); privat als Schritt statt eigener Job (keine zusätzliche aufgerundete Job-Minute, P95). Minuten werden überall verschoben; auskommentierte Zeitpläne (`linksammlung`, `google`, `pendelzeiten`) bleiben, die Minute wird beim Einschalten gesetzt.
+- **Beim Bauen (Claude):** Hauptjob/-schritt läuft bei `weiter != 'false'` (nicht `== 'true'`), damit eine selbst gescheiterte Sperre (leere Ausgabe) den Lauf nie still auslässt (Anti-Ziel).
+
 ## Dem Bauenden überlassen
 
 Name und genaue Form des Sperr-Jobs je Workflow; Tests mit Attrappen der GitHub-API (keine echten Abrufe); ob die Notiz zusätzlich in die Schritt-Zusammenfassung geht.
