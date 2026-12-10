@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q799–Q802 – 2026-12-10 ~14:30 Berlin (Claude; Anlass: Teilplan Paket 4 `docs/superpowers/plans/2026-12-10-paket4-suchen-telegram.md` auf Zweig `suchen-telegram` a45c938; E16 schon durch #69 gebaut; Wächter 10.12. noch nicht gelaufen)
+- **Q799** Teilplan Paket 4 freigeben (Tasks 0–4)? Optionen „Freigeben (Empfohlen)“ / „Änderungen“. **Antwort: „Freigeben (Empfohlen)“.**
+- **Q800** Hinweissatz auf der Konto-Seite (nur Admin) zu Telegram und „(still)“? Optionen „Ja, Hinweis zeigen (Empfohlen)“ / „Nein, kein Hinweis“. **Antwort: „Ja, Hinweis zeigen (Empfohlen)“.**
+- **Q801** Wie bauen? Optionen „Helfer je Task, sonnet (Empfohlen)“ / „Claude selbst“. **Antwort: „Helfer je Task, sonnet (Empfohlen)“.**
+- **Q802** `docs/anforderungen.md` Phase 5 „Suchen speichern (ohne Benachrichtigung)“ an E2 anpassen? Optionen „Anpassen (Empfohlen)“ / „So lassen“. **Antwort: „Anpassen (Empfohlen)“.**
+
 ## Q798 – 2026-12-10 ~13:45 Berlin (Claude; Anlass: Taktgeber live, Nutzer „Alle Fragen immer mit klicken“ → nächster Schritt als Klickfrage)
 - **Q798** Womit weiter? Optionen „Paket 4 beginnen (Empfohlen)“ / „Erst Wächter abwarten“ / „Pause“. **Antwort: „Paket 4 beginnen (Empfohlen)“.**
 
