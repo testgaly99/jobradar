@@ -264,7 +264,7 @@ PNE AG,https://www.pnegroup.com/karriere/arbeiten-bei-pne/,,,,,Sonstige,Cuxhaven
 INIT Innovation in Traffic Systems,https://www.initse.com/dede/jobs/,,,,,Sonstige,Karlsruhe,nein,,https://initse.com,Q1654187,sdax,offen,Karriereseite nicht gefunden
 Hornbach Holding,https://jobs.hornbach.com/,sitemap,https://jobs.hornbach.com/sitemap.xml#/Germany/job/,,,Sonstige,Neustadt an der Weinstraße,ja,,https://www.hornbach-holding.de/,Q17123663,sdax,aktiv,
 Mutares,https://career.mutares.com,sitemap,https://career.mutares.com/sitemap.xml#/jobs/,,,Sonstige,München,ja,,https://mutares.com/,Q17302497,sdax,aktiv,
-SFC Energy,https://www.sfc.com/de/karriere/,sitemap,https://www.sfc-power.com/sitemap_index.xml#/job/,,,Sonstige,Brunnthal,nein,,https://www.sfc.com/,Q1797038,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
+SFC Energy,https://www.sfc.com/de/karriere/,sitemap,https://www.sfc.com/sitemap_index.xml#/job/,,,Sonstige,Brunnthal,nein,,https://www.sfc.com/,Q1797038,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 LPKF Laser & Electronics,https://www.lpkf.com/de/unternehmen/jobs-karriere/einstiegsmoeglichkeiten/,,,,,Maschinenbau & Industrie,Garbsen,nein,,http://www.lpkf.com/,Q1798289,sdax,offen,Karriereseite nicht gefunden
 SAF-Holland,https://jobs.safholland.com/,sitemap,https://jobs.safholland.com/sitemap.xml#/job/,,,Automobil & Mobilität,Luxemburg,nein,,https://corporate.safholland.com/,Q1806059,sdax,keine_stellen_de,keine passenden Stellen in DE/remote
 MBB SE,https://www.mbb.com/ueber-uns/nachwuchs.html,,,,,Sonstige,Berlin,nein,,http://www.mbb.com/,Q1881223,sdax,offen,Karriereseite nicht gefunden
@@ -567,7 +567,7 @@ Fujitsu,https://www.jobs.global.fujitsu.com/,sitemap,https://www.jobs.global.fuj
 NIPPON STEEL,https://www.nipponsteel.com/recruit/,,,,,Sonstige,,nein,,https://www.nipponsteel.com,Q1151693,epa-patente,offen,Karriereseite nicht gefunden
 DSM-FIRMENICH,https://careers.dsm-firmenich.com/en/careers.html,,,,,Sonstige,,nein,,https://www.dsm-firmenich.com,Q120091633,epa-patente,offen,robots.txt verbietet Abruf
 GE VERNOVA,https://careers.gevernova.com/,sitemap,https://careers.gevernova.com/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.gevernova.com,Q118957699,epa-patente,aktiv,
-SCHNEIDER,,,,,,Sonstige,,nein,,https://www.se.com,Q93514377,epa-patente,offen,Karriereseite nicht gefunden
+SCHNEIDER,https://careers.se.com,sitemap,https://careers.se.com/sitemap.xml#/jobs/,,,Sonstige,,ja,,https://www.se.com,Q93514377,epa-patente,aktiv,
 Tetra Laval,https://www.tetralaval.com/career,,,,,Sonstige,Pully,nein,,http://www.tetralaval.com,Q3519156,epa-patente,portal_nicht_unterstuetzt,successfactors
 VOLKSWAGEN,https://jobs.volkswagen-group.com,sitemap,https://jobs.volkswagen-group.com/sitemap.xml#/job/,,,Sonstige,,ja,,https://www.vw.com,Q246,epa-patente,aktiv,
 CISCO,https://careers.cisco.com,sitemap,https://careers.cisco.com/global/en/sitemap_index.xml#/job/,,,Sonstige,,ja,,https://www.cisco.com,,epa-patente,aktiv,
