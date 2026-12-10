@@ -1,5 +1,8 @@
 # Projektweite Fragen und Antworten
 
+## Q798 – 2026-12-10 ~13:45 Berlin (Claude; Anlass: Taktgeber live, Nutzer „Alle Fragen immer mit klicken“ → nächster Schritt als Klickfrage)
+- **Q798** Womit weiter? Optionen „Paket 4 beginnen (Empfohlen)“ / „Erst Wächter abwarten“ / „Pause“. **Antwort: „Paket 4 beginnen (Empfohlen)“.**
+
 ## Q796–Q797 – 2026-12-10 ~13:20 Berlin (Claude; Anlass: Taktgeber Weg A gebaut, Task-Reviews + Abschluss-Review opus + Fix-Welle + Nachprüfung ✅, scan_pr 0/0, Suite 2301 passed; F1-Grenze)
 - **Q796** Öffentlichen Zweig `taktgeber` (f4da9e3) hochladen, PR öffnen und mergen? Optionen „Hochladen und mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen und mergen (Empfohlen)“.**
 - **Q797** Danach privaten Zweig `taktgeber-privat` (c4b1a62) hochladen, PR öffnen und mergen (erst nach dem öffentlichen Merge)? Optionen „Ja, nach dem öffentlichen (Empfohlen)“ / „Noch nicht“. **Antwort: „Ja, nach dem öffentlichen (Empfohlen)“.**
