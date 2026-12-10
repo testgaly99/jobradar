@@ -151,7 +151,7 @@ Konto-Seite, nur für Admins (`n?.admin`), unter der Liste: `<p className="gedae
 - [ ] **Step 2: Run** `python -B <wt>/pruefe_offline.py`. Expected: FAIL.
 - [ ] **Step 3: Implement** Workflow und Konto-Hinweis.
 - [ ] **Step 4: Run** `python -B <wt>/pruefe_offline.py`, `node --test tests/*.test.ts`, `tsc --noEmit`, `tests/test_lauf_steckbrief.py` (Teil der Suite). Expected: alles grün.
-- [ ] **Step 5: Doku** (STATUS: P83 (2) erledigt durch #69, Paket 4 Stand; ENTSCHEIDUNGEN: Claude-Entscheidungen „eigener Job mit Datei im Runner-Temp statt Job-Ausgaben“, „3-Tage-Fenster über `ab`“, „doppelte Stelle nur in der ersten Suche“; Gesamtplan E16-Vermerk), dann `scan_pr.py` 0/0.
+- [ ] **Step 5: Doku** (`docs/anforderungen.md` Phase 5: „Suchen speichern (ohne Benachrichtigung)“ → „Suchen speichern (neue Treffer im täglichen Telegram-Digest, E2/Q766)“ (Q802); STATUS: P83 (2) erledigt durch #69, Paket 4 Stand; ENTSCHEIDUNGEN: Claude-Entscheidungen „eigener Job mit Datei im Runner-Temp statt Job-Ausgaben“, „3-Tage-Fenster über `ab`“, „doppelte Stelle nur in der ersten Suche“; Gesamtplan E16-Vermerk), dann `scan_pr.py` 0/0.
 - [ ] **Step 6: Commit** `Täglicher Lauf: Job zusammenfassung mit Suchen-Abgleich, Konto-Hinweis (Paket 4 Task 3)`.
 
 ### Task 4: Review und Veröffentlichung
