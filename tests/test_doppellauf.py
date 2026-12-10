@@ -105,6 +105,20 @@ def test_karriere_vier_handstarts_ueberspringt():
     assert entscheide(KARRIERE, _t(10, 15, 0), laeufe, 99)[0] is False
 
 
+def test_puenktlich_laeuft_trotz_gestriger_handstarts():
+    gestern = [dict(_lauf(i, h=14 + i), created_at=f"2026-12-09T{14 + i:02d}:00:00Z",
+                    updated_at=f"2026-12-09T{14 + i:02d}:30:00Z") for i in range(1, 5)]
+    for h in (0, 1):
+        weiter, text = entscheide(KARRIERE, _t(10, h, 41), gestern, 99)
+        assert weiter is True and "pünktlich" in text
+
+
+def test_verspaetet_mit_genug_handstarts_ueberspringt():
+    laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
+    weiter, text = entscheide(KARRIERE, _t(10, 6, 41), laeufe, 99)
+    assert weiter is False and "übersprungen" in text
+
+
 def test_leerer_startzeitpunkt_laeuft_weiter(tmp_path, monkeypatch):
     ausgabe = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))

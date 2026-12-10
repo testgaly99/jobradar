@@ -48,3 +48,8 @@ Name und genaue Form des Sperr-Jobs je Workflow; Tests mit Attrappen der GitHub-
 ## Grenzen (benannt)
 
 Verspätung über 24 h: L ist dann schon der nächste Zeitpunkt, die Sperre zählt richtig weiter, aber der Wächter meldet „kam erst …“. Übersprungene Läufe zählen selbst als erfolgreich; dadurch kann höchstens ein weiterer überzähliger Lauf übersprungen werden, nie ein nötiger.
+
+- Nur verspätete Läufe (Start ≥ Wächter-Toleranz 3 h nach Soll) dürfen überspringen; pünktliche laufen immer (Abschluss-Review: sonst hätten gestrige Handstarts heutige pünktliche Karriere-Läufe ausgelassen).
+- Karriere-Suche: ein Wächter-Nachstart ersetzt nur einen von vier Läufen; in einer Verspätungsnacht laufen daher bis zu 5 Läufe (zusätzliche Actions-Minuten P95). Bewusst so, weil das Zählen geplanter Läufe den CV-Abgleich (P1) bräche.
+- Ein wartender Handstart zählt als „läuft“; scheitert er danach, bleibt der Tag rot (Wächter meldet, startet aber nicht erneut). Selten, nicht still.
+- Wird ein gesperrter Workflow später `umgebaut: true`, unterbricht ein übersprungener Lauf die Teilergebnis-Serie im Wächter (`_serie`); dann Sperre-Ausgang dort berücksichtigen.
