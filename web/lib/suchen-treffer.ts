@@ -66,11 +66,13 @@ export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<
       if (treffer.length >= LIMIT) aus.gekappt += 1;
       if (konto.pendelStart && (f.pendel_max !== null || f.pendel_bekannt)) {
         const minuten = new Map<string, number | null>();
+        let pendelFehler = false;
         for (let i = 0; i < treffer.length; i += 100) {
           const { data: pz, error: pf } = await sb.from("pendelzeiten").select("job_id,minuten").eq("owner_id", owner).in("job_id", treffer.slice(i, i + 100).map((t) => t.id));
-          if (pf) throw new AbgleichFehler(codeVon(pf));
+          if (pf) { pendelFehler = true; break; } // nur diese Suche überspringen, Text nie behalten
           for (const z of (pz ?? []) as { job_id: string; minuten: number | null }[]) minuten.set(z.job_id, z.minuten);
         }
+        if (pendelFehler) { aus.fehler += 1; continue; }
         treffer = treffer.filter((t) => pendelPasst(minuten.has(t.id) ? { minuten: minuten.get(t.id)! } : undefined, t.remote, f.pendel_max, f.pendel_bekannt));
       }
       if (treffer.length) aus.konten[owner].push({ name: s.name, adresse: s.adresse, ids: treffer.map((t) => t.id) });

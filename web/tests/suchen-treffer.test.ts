@@ -142,17 +142,34 @@ test("CLI gibt nie Fehlertext aus", async () => {
   assert.match(z2[0], /\(Umgebung\)/);
 });
 
-test("Lesefehler der Konto-Einstellungen überspringen das Konto", async () => {
+for (const tabelle of ["sprach_einstellung", "pendel_start", "digest_stand"]) test(`Lesefehler bei ${tabelle} überspringt das Konto`, async () => {
+  const kaputt = (o: string) => o === "u1" ? { status: 500, body: { code: "XX000", message: "Geheim AG" } } : { body: [] };
   const sb = clientMit(fake([], {
     suchen: () => ({ body: [
       { owner_id: "u1", name: "A", adresse: "/stellen?q=A" }, { owner_id: "u1", name: "B", adresse: "/stellen?q=B" }, { owner_id: "u1", name: "S (still)", adresse: "/stellen?q=S" },
       { owner_id: "u2", name: "C", adresse: "/stellen?q=C" },
     ] }),
-    digest_stand: (o) => o === "u1" ? { status: 500, body: { code: "XX000", message: "Geheim AG" } } : { body: [{ ab: "2026-12-05" }] },
+    [tabelle]: kaputt,
     jobs: (_o, u) => ({ body: u.searchParams.get("select")?.includes("remote") ? [{ id: "A:1", remote: false }] : [] }),
   }));
   const r = await suchenTreffer(sb, "2026-12-10");
   assert.deepEqual(r.konten.u1, []);
   assert.equal(r.fehler, 2);
   assert.deepEqual(r.konten.u2, [{ name: "C", adresse: "/stellen?q=C", ids: ["A:1"] }]);
+});
+
+test("Pendelzeiten-Lesefehler überspringt nur diese Suche", async () => {
+  const sb = clientMit(fake([], {
+    suchen: () => ({ body: [
+      { owner_id: "u1", name: "Nah", adresse: "/stellen?pendel_max=30" }, { owner_id: "u1", name: "Data", adresse: "/stellen?q=Data" },
+      { owner_id: "u2", name: "C", adresse: "/stellen?q=C" },
+    ] }),
+    pendel_start: () => ({ body: [{ haltestelle_id: "h" }] }),
+    jobs: (_o, u) => ({ body: u.searchParams.get("select")?.includes("remote") ? [{ id: "A:1", remote: false }] : [] }),
+    pendelzeiten: () => ({ status: 500, body: { code: "XX000", message: "Geheim AG" } }),
+  }));
+  const r = await suchenTreffer(sb, "2026-12-10");
+  assert.equal(r.fehler, 1);
+  assert.deepEqual(r.konten.u1.map((t) => t.name), ["Data"]);
+  assert.equal(r.konten.u2.length, 1);
 });
