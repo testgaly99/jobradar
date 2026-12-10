@@ -72,13 +72,18 @@ export async function synonymgruppeLoeschenMit(sb: SupabaseClient, owner: string
 
 // ---------- Gespeicherte Suchen ----------
 // Nur relative Stellen-Adressen, die leseFilter→filterZuUrl unverändert lassen: keine fremden Adressen, keine Zusatzparameter.
-export function adresseGueltig(adresse: unknown): adresse is string {
-  if (typeof adresse !== "string" || adresse.length > 2000 || !adresse.startsWith("/stellen")) return false;
+// Parameter einer Stellen-Adresse (Präfix, Länge, Form geprüft); null = keine Stellen-Adresse. Auch für den Nachtlauf (suchen-treffer.ts).
+export function adresseParameter(adresse: string): Record<string, string[]> | null {
+  if (typeof adresse !== "string" || adresse.length > 2000 || !adresse.startsWith("/stellen")) return null;
   const p: Record<string, string[]> = {};
   const rest = adresse.slice("/stellen".length);
-  if (rest !== "" && !rest.startsWith("?")) return false;
+  if (rest !== "" && !rest.startsWith("?")) return null;
   for (const [k, v] of new URLSearchParams(rest.slice(1))) (p[k] ??= []).push(v);
-  return filterZuUrl(leseFilter(p)) === adresse;
+  return p;
+}
+export function adresseGueltig(adresse: unknown): adresse is string {
+  const p = typeof adresse === "string" ? adresseParameter(adresse) : null;
+  return p !== null && filterZuUrl(leseFilter(p)) === adresse;
 }
 export async function sucheSpeichernMit(sb: SupabaseClient, owner: string, name: unknown, adresse: unknown): Promise<string | null> {
   const n = text(name, 1, 60);
