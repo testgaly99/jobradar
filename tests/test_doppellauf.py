@@ -1,0 +1,127 @@
+from datetime import UTC, datetime
+
+from scraper import doppellauf
+from scraper.doppellauf import block, entscheide
+
+TAEGLICH, KARRIERE, CV = "23 4 * * *", "41 0-3 * * 0,2-6", "37 7 * * *"
+
+
+def _t(tag, h, m):
+    return datetime(2026, 12, tag, h, m, tzinfo=UTC)
+
+
+def _lauf(id, event="workflow_dispatch", status="completed", conclusion="success", h=11, m=0, titel="Täglich"):
+    z = f"2026-12-10T{h:02d}:{m:02d}:00Z"
+    return {"id": id, "event": event, "status": status, "conclusion": conclusion,
+            "created_at": z, "updated_at": z, "display_title": titel}
+
+
+def test_block_taeglich():
+    assert block(TAEGLICH, _t(10, 17, 43)) == (1, _t(10, 4, 23))
+
+
+def test_block_karriere_vier():
+    assert block(KARRIERE, _t(10, 15, 0)) == (4, _t(10, 0, 41))
+
+
+def test_block_ueber_mitternacht():
+    assert block("13 21 * * 1-6", _t(11, 9, 13)) == (1, _t(10, 21, 13))
+
+
+def test_handstart_seit_soll_ueberspringt():
+    weiter, text = entscheide(TAEGLICH, _t(10, 17, 43), [_lauf(1)], 99)
+    assert weiter is False and "übersprungen" in text and "04:23 UTC" in text
+
+
+def test_handstart_vor_soll_zaehlt_nicht():
+    assert entscheide(TAEGLICH, _t(10, 17, 43), [_lauf(1, h=3)], 99)[0] is True
+
+
+def test_geplante_geschwister_zaehlen_nicht():
+    assert entscheide(CV, _t(10, 20, 10), [_lauf(1, event="schedule", h=20, m=10)], 99)[0] is True
+
+
+def test_zaehlt_nur_erfolg_oder_laufend_ohne_sich():
+    e = _t(10, 17, 43)
+    assert entscheide(TAEGLICH, e, [_lauf(1, conclusion="failure"), _lauf(2, conclusion="cancelled"), _lauf(99)], 99)[0] is True
+    assert entscheide(TAEGLICH, e, [_lauf(3, status="in_progress", conclusion=None)], 99)[0] is False
+
+
+def test_karriere_nachstart_blockiert_vier_nicht():
+    assert entscheide(KARRIERE, _t(10, 15, 0), [_lauf(1, h=5)], 99)[0] is True
+
+
+def test_teillauf_zaehlt_nicht():
+    assert entscheide(TAEGLICH, _t(10, 17, 43), [_lauf(1, titel="Teillauf nur privat")], 99)[0] is True
+
+
+class _R:
+    def __init__(self, status, body):
+        self.status_code, self._b = status, body
+
+    def json(self):
+        return self._b
+
+
+def _args(cron):
+    return ["--repo", "o/r", "--workflow", "taeglich.yml", "--lauf", "99", "--cron", cron]
+
+
+def test_ohne_zeitplan_kein_abruf(tmp_path, monkeypatch):
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+
+    def get(*a, **k):
+        assert False, "kein Abruf erwartet"
+
+    assert doppellauf.main(_args(""), get=get) == 0
+    assert "weiter=true" in ausgabe.read_text()
+
+
+def test_lesefehler_laeuft_weiter(tmp_path, monkeypatch, capsys):
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    assert doppellauf.main(_args(TAEGLICH), get=lambda *a, **k: _R(500, {})) == 0
+    assert "weiter=true" in ausgabe.read_text()
+    assert "Sperre konnte nicht lesen" in capsys.readouterr().out
+
+
+def test_main_ueberspringt(tmp_path, monkeypatch):
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    eigen = _lauf(99, event="schedule", status="in_progress", conclusion=None, h=17, m=43)
+
+    def get(url, headers=None, params=None, timeout=None, allow_redirects=None):
+        if url.endswith("/actions/runs/99"):
+            return _R(200, eigen)
+        return _R(200, {"workflow_runs": [eigen, _lauf(1)]})
+
+    assert doppellauf.main(_args(TAEGLICH), get=get) == 0
+    assert "weiter=false" in ausgabe.read_text()
+
+
+def test_karriere_vier_handstarts_ueberspringt():
+    laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
+    assert entscheide(KARRIERE, _t(10, 15, 0), laeufe, 99)[0] is False
+
+
+def test_puenktlich_laeuft_trotz_gestriger_handstarts():
+    gestern = [dict(_lauf(i, h=14 + i), created_at=f"2026-12-09T{14 + i:02d}:00:00Z",
+                    updated_at=f"2026-12-09T{14 + i:02d}:30:00Z") for i in range(1, 5)]
+    for h in (0, 1):
+        weiter, text = entscheide(KARRIERE, _t(10, h, 41), gestern, 99)
+        assert weiter is True and "pünktlich" in text
+
+
+def test_verspaetet_mit_genug_handstarts_ueberspringt():
+    laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
+    weiter, text = entscheide(KARRIERE, _t(10, 6, 41), laeufe, 99)
+    assert weiter is False and "übersprungen" in text
+
+
+def test_leerer_startzeitpunkt_laeuft_weiter(tmp_path, monkeypatch):
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    eigen = dict(_lauf(99, event="schedule"), created_at=None)
+    assert doppellauf.main(_args(TAEGLICH), get=lambda *a, **k: _R(200, eigen)) == 0
+    assert "weiter=true" in ausgabe.read_text()

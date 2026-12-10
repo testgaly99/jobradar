@@ -46,7 +46,7 @@ def test_beispielmarker_der_tests_gilt_nicht_fuer_echte_dienste(tmp_path):
 
 
 def test_zeitplan_trotz_on_als_true():
-    assert steckbrief.zeitplaene(WF / "taeglich.yml") == ["0 4 * * *"]
+    assert steckbrief.zeitplaene(WF / "taeglich.yml") == ["23 4 * * *"]
     assert steckbrief.zeitplaene(WF / "anzeige-lesen.yml") == []
 
 

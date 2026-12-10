@@ -1,4 +1,5 @@
 name: Einrichtung
+run-name: ${{ inputs.nur_privat && 'Teillauf nur privat' || 'Einrichtung' }}
 
 # Jede Nacht automatisch (Q299): setzt denselben Vorschlag (Zweig einrichtung-laufend) fort, bis alle Firmen versucht
 # sind; danach dauert ein Lauf nur Sekunden, bis neue Firmen kommen oder Fehlschläge nach 30 Tagen wieder fällig sind.
@@ -6,8 +7,8 @@ name: Einrichtung
 # übernommen; sonst bleibt der Vorschlag für den Nutzer offen. Code-Vorschläge übernimmt weiter nur der Nutzer (4.3).
 on:
   schedule:
-    - cron: "0 21 * * 1-6"   # 22:00 Winter- bzw. 23:00 Sommerzeit, vor dem Täglichen Lauf
-    - cron: "0 21 * * 0"     # sonntags zusätzlich die privaten Firmen der Nutzer (Datenbank)
+    - cron: "13 21 * * 1-6"  # 22:13 Winter- bzw. 23:13 Sommerzeit, vor dem Täglichen Lauf
+    - cron: "13 21 * * 0"    # sonntags zusätzlich die privaten Firmen der Nutzer (Datenbank)
   workflow_dispatch:
     inputs:
       nur_privat:
@@ -24,7 +25,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sperre:
+    # Doppellauf-Sperre: verspätete Zeitplan-Läufe fallen weg, wenn ein späterer schon lief (scraper/doppellauf.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      weiter: ${{ steps.sperre.outputs.weiter }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install $(grep -iE '^(requests|pyyaml)==' requirements.txt)
+      - id: sperre
+        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow einrichtung.yml --lauf ${{ github.run_id }} --cron "${{ github.event.schedule }}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   einrichtung:
+    needs: sperre
+    if: ${{ !cancelled() && needs.sperre.outputs.weiter != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -86,7 +110,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 21 * * 0' }}
+          EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '13 21 * * 0' }}
           EINRICHTUNG_NUR_PRIVAT: ${{ inputs.nur_privat == true }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
       - name: Vorschlag aktualisieren
