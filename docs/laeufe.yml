@@ -86,8 +86,16 @@ waechter:
   nachstart: melden
 "privat/backup":
   repo: privat
-  umgebaut: false
+  umgebaut: true
   nachstart: ja
+  dienste:
+    supabase: {verbindung: handlungsbedarf}
+    docker: {pull: handlungsbedarf}
+    github: {push: handlungsbedarf, lesefehler: handlungsbedarf}
+  grenzen: {budget_min: 5, datei_mb: 90}
+  mindestergebnis: "auth.users und companies > 0, keine Tabelle < 50 % des Vortags"
+  fortsetzung: "nicht nötig, jeder Lauf sichert alles"
+  speichern_schritte: []  # absichtlich: committet wird nur nach Erfolg, ein halber Dump darf nie ins Repo (Git behält die alte Fassung)
 "privat/cv-abgleich":
   repo: privat
   umgebaut: false
