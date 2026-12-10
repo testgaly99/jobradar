@@ -126,7 +126,7 @@ GRENZE_REPO_KB = 0.8 * 1024 * 1024  # 80 % von 1 GB
 GRENZE_DATEI = 90 * 1024 * 1024  # E5: große Dateien werden geteilt; darüber ist die Teilung kaputt
 GRENZE_MINUTEN = 0.8 * 2000
 PARTNER_FENSTER = timedelta(hours=26)
-BACKUP = {"privat/backup"}  # E1a: hier droht Datenverlust
+BACKUP = {"privat/backup", "privat/restore-probe"}  # E1a: hier droht Datenverlust (E6: Sicherung nicht wiederherstellbar)
 
 
 class _Lesefehler(Exception):

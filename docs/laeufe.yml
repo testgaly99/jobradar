@@ -127,6 +127,17 @@ waechter:
   repo: privat
   umgebaut: false
   nachstart: ja
+"privat/restore-probe":
+  repo: privat
+  umgebaut: true
+  nachstart: ja
+  dienste:
+    docker: {pull: handlungsbedarf}
+    postgres: {einspielen: handlungsbedarf, abweichung: handlungsbedarf}
+  grenzen: {budget_min: 5}
+  mindestergebnis: "jede Tabelle der Sicherung mit gleicher Zeilenzahl eingespielt, Konten wiederherstellbar: ja"
+  fortsetzung: "nicht nötig, jede Probe prüft die ganze letzte Sicherung"
+  speichern_schritte: []  # schreibt nichts: Wegwerf-Datenbank im Runner
 "privat/waechter":
   repo: privat
   umgebaut: false
