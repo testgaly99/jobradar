@@ -1,5 +1,20 @@
 # Projektweite Fragen und Antworten
 
+## Q778–Q780 – 2026-12-10 ~10:00 Berlin (Claude; Anlass: Paket 3 Task 1 fertig geprüft, F1-Grenze + Q753)
+- **Q778** „Paket 3 Task 1, öffentlicher Teil (Code backup_pruefen + lebenszeichen, Steckbrief): … Darf ich ihn hochladen und nach grünen Prüfungen in main mergen?“ Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“.**
+- **Q779** „Paket 3 Task 1, privater Teil (backup.yml …): Darf ich ihn NACH dem öffentlichen Merge hochladen und mergen? …“ Optionen „Hochladen + mergen (Empfohlen)“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“.**
+- **Q780** „Erster echter Lauf des umgebauten Backups per Hand (endet die Handstart-Pause Q753 fürs Backup) … Darf ich ihn direkt nach dem privaten Merge starten und das Ergebnis prüfen?“ Optionen „Ja, direkt starten (Empfohlen)“ / „Nein, Zeitplan abwarten“. **Antwort: „Ja, direkt starten (Empfohlen)“.**
+- **Nutzer danach (Wortlaut, Abbruch des Hochladens):** „Halte die Freigaben fest. Sie sollen als erstes nach dem clear laufen“ → Zweig `backup-regelwerk` 43cafbf war schon gepusht, **kein PR erstellt**; Ausführung Q778→Q779→Q780 als erster Schritt nach dem Clear.
+
+## Q777 – 2026-12-10 ~08:50 Berlin (Claude; Anlass: Nutzer „Kannst du die private Karriere Suche automatisch laufen lassen?“; Zeitplan nie ausgeführt, Q753-Pause)
+- **Q777** „Private Karriere-Suche heute: … Wie soll ich vorgehen?“ Empfehlung „Wächter abwarten (Empfohlen)“; Optionen „Wächter abwarten (Empfohlen)“ / „Jetzt einmal von Hand starten“ / „Pause Q753 aufheben“. **Antwort (Klickfrage, 10.12.): „Wächter abwarten (Empfohlen)“** → kein Handstart, Q753 bleibt; Wächter-Nachstart ~10:47 UTC prüfen.
+
+## Q776 – 2026-12-10 ~08:10 Berlin (Claude; Anlass: Paket 2 privater Teil)
+- **Q776** „Darf ich sie [privat `.github/workflows/freigabe-anfrage.yml`] im privaten Repo hochladen und den PR nach grünen Prüfungen mergen?“ (mit Steckbrief-Satz Q760). Empfehlung „Hochladen + mergen (Empfohlen)“; Optionen „Hochladen + mergen (Empfohlen)“ / „Nur hochladen“ / „Noch nicht“. **Antwort (Klickfrage, 10.12.): „Hochladen + mergen (Empfohlen)“** → privat PR #6 → main a13915e (privates Repo hat keine PR-Checks; Workflow-Test lokal von Hand).
+
+## Q775 – 2026-12-10 ~07:55 Berlin (Claude; Anlass: Paket 2 lokal fertig, F1-Grenze „Lauf-Logik per Klickfrage“)
+- **Q775** „Darf ich den Zweig auf GitHub hochladen, einen PR öffnen und ihn nach grünen Prüfungen in main mergen?“ (mit Steckbrief-Satz Q760). Empfehlung „Hochladen + mergen (Empfohlen)“; Optionen „Hochladen + mergen (Empfohlen)“ / „Nur hochladen“ / „Noch nicht“. **Antwort (Klickfrage, 10.12.): „Hochladen + mergen (Empfohlen)“** → PR #97 → main 95ea607 (alle Checks + Vercel grün).
+
 ## Q774 – 2026-12-09 ~22:15 Berlin (Claude; Anlass: Paket 1 Doku-Commit, CLAUDE.md „Ändert eine Entscheidung etwas … nach Rückfrage anpassen“)
 - **Q774** `docs/anforderungen.md` 4.3 Z. 87 („Zusätzlich bekomme ich eine Telegram-Nachricht mit Link“) und 6 Phase 4 Z. 314 („Gesundheitscheck mit Issue, Telegram und Selbstreparatur“) an E1 anpassen? Empfehlung „An E1 anpassen (Recommended)“; Optionen „An E1 anpassen (Recommended)“ / „So lassen“. **Antwort (Klickfrage, 09.12.): „An E1 anpassen (Recommended)“** → umgesetzt Z. 87 + Z. 314. (Fragetext nannte versehentlich „gestern umgesetzt“; #96 war am selben Tag.)
 
