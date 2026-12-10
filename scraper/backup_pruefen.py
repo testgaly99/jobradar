@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from . import telegram
-from .lauf import abschliessen
+from .lauf import _anhaengen, abschliessen
 
 PFLICHT = ("auth.users", "public.companies")  # ohne Zeilen ist der Dump kaputt
 MIN_ALT = 10  # kleinere Tabellen schwanken zu stark für die Halbierungsregel
@@ -39,10 +39,14 @@ def main(argv=None, senden=telegram.sende):
     neu = zaehle([neu_datei]) if neu_datei.is_file() else {}
     alt = zaehle(sorted(ordner.glob("jobradar.sql.[0-9][0-9]")))
     if any(not neu.get(t) for t in PFLICHT):
-        probleme = ["Dump fehlgeschlagen"]
+        probleme, art = ["Dump fehlgeschlagen"], "dump"
     else:
-        probleme = [f"Einbruch {t} {n} → {neu.get(t, 0)}" for t, n in sorted(alt.items())
-                    if n >= MIN_ALT and neu.get(t, 0) * 2 < n]
+        # nur Tabellen der neuen Sicherung: eine per Migration abgeschaffte Tabelle darf die Sicherung nicht dauerhaft stoppen
+        probleme = [f"Einbruch {t} {alt[t]} → {n}" for t, n in sorted(neu.items())
+                    if alt.get(t, 0) >= MIN_ALT and n * 2 < alt[t]]
+        art = "einbruch"
+    if probleme:  # der Workflow sichert bei „einbruch“ trotzdem (Git behält die alte Fassung), bei „dump“ nicht
+        _anhaengen("GITHUB_OUTPUT", f"grund={art}")
     for t in sorted(neu):
         print(f"{t} {alt.get(t, '-')} -> {neu[t]}")
     grund = "; ".join(probleme)

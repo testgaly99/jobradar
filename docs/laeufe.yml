@@ -93,9 +93,9 @@ waechter:
     docker: {pull: handlungsbedarf}
     github: {push: handlungsbedarf, lesefehler: handlungsbedarf}
   grenzen: {budget_min: 5, datei_mb: 90}
-  mindestergebnis: "auth.users und companies > 0, keine Tabelle < 50 % des Vortags"
+  mindestergebnis: "auth.users und companies > 0 (sonst wird nichts gesichert); Tabelle < 50 % des Vortags wird sofort gemeldet, gesichert wird trotzdem"
   fortsetzung: "nicht nötig, jeder Lauf sichert alles"
-  speichern_schritte: []  # absichtlich: committet wird nur nach Erfolg, ein halber Dump darf nie ins Repo (Git behält die alte Fassung)
+  speichern_schritte: []  # absichtlich: committet wird nur nach bestandenem Dump und erfolgreichem Teilen, ein halber Dump darf nie ins Repo (Git behält die alte Fassung)
 "privat/cv-abgleich":
   repo: privat
   umgebaut: false

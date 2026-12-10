@@ -44,9 +44,19 @@ def test_kleine_tabellen_zaehlen_nicht(tmp_path):
     assert _lauf(tmp_path, {**GUT, "public.klein": 0}, [_sql({**GUT, "public.klein": 9})])[0] == 0
 
 
-def test_fehlende_tabelle_ist_einbruch(tmp_path):
-    code, gesendet = _lauf(tmp_path, GUT, [_sql({**GUT, "public.weg": 10})])
-    assert code == 1 and "Einbruch public.weg 10 → 0" in gesendet[0]
+def test_abgeschaffte_tabelle_ist_kein_einbruch(tmp_path):
+    # Migrationen dürfen Tabellen entfernen; sonst stünde die Sicherung dauerhaft still
+    assert _lauf(tmp_path, GUT, [_sql({**GUT, "public.weg": 10})])[0] == 0
+
+
+@pytest.mark.parametrize("neu,grund", [(None, "dump"), ({**GUT, "public.jobs": 1}, "einbruch"), (GUT, None)])
+def test_grund_im_github_output(tmp_path, monkeypatch, neu, grund):
+    ausgabe = tmp_path / "out.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    _lauf(tmp_path, neu, [_sql(GUT)])
+    zeilen = ausgabe.read_text(encoding="utf-8").split()
+    assert ("grund=" + grund in zeilen) if grund else not any(z.startswith("grund=") for z in zeilen)
+    assert any(z.startswith("ausgang=") for z in zeilen)
 
 
 def test_block_ueber_dateigrenze_wird_zusammengezaehlt(tmp_path):
