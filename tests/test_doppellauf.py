@@ -98,3 +98,16 @@ def test_main_ueberspringt(tmp_path, monkeypatch):
 
     assert doppellauf.main(_args(TAEGLICH), get=get) == 0
     assert "weiter=false" in ausgabe.read_text()
+
+
+def test_karriere_vier_handstarts_ueberspringt():
+    laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
+    assert entscheide(KARRIERE, _t(10, 15, 0), laeufe, 99)[0] is False
+
+
+def test_leerer_startzeitpunkt_laeuft_weiter(tmp_path, monkeypatch):
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    eigen = dict(_lauf(99, event="schedule"), created_at=None)
+    assert doppellauf.main(_args(TAEGLICH), get=lambda *a, **k: _R(200, eigen)) == 0
+    assert "weiter=true" in ausgabe.read_text()

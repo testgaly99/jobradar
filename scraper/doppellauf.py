@@ -49,7 +49,7 @@ def main(argv=None, get=requests.get):
             erstellt = _zeit(api.json(f"/repos/{a.repo}/actions/runs/{a.lauf}"))
             laeufe = api.laeufe(a.repo, a.workflow, block(a.cron, erstellt)[1])
             weiter, text = entscheide(a.cron, erstellt, laeufe, int(a.lauf))
-        except (_Lesefehler, ValueError, KeyError, TypeError) as e:
+        except (_Lesefehler, ValueError, KeyError, TypeError, AttributeError) as e:
             weiter, text = True, f"weiter: Sperre konnte nicht lesen: {e}"
     print(text)
     _anhaengen("GITHUB_OUTPUT", f"weiter={'true' if weiter else 'false'}")
