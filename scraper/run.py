@@ -518,7 +518,6 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         except Exception as e:
             print('Zusätzliche Gesundheitsdiagnosen nicht gespeichert.')
             _fange("gesundheit", e)
-    LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
     LAUFSTAND["verschoben"] = vertagt
     if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
         hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
@@ -529,6 +528,8 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         return db.speichere_lauf(bericht, lauf_id)
     bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
     lauf_id = sichern()  # Zwischenbericht: übersteht Abbruch und Ausnahmen der späteren Phasen; am Ende wird dieselbe laeufe-Zeile ergänzt
+    # erst nach dem Speichern: ohne laeufe-Zeile gibt es auch keinen Digest, dann soll das Mindestergebnis rot werden
+    LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
     try:
         db.snapshot_nachruesten()  # nach allen Firmen
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)

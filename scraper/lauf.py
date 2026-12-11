@@ -31,8 +31,8 @@ def ist_zugang(e):
 
 def ist_fremd(e):
     """Vorübergehender Ausfall eines fremden Dienstes (Teilergebnis bleibt, nächster Lauf macht weiter)."""
-    if isinstance(e, ki.GroqWeg):
-        return not ist_zugang(e)
+    if isinstance(e, ki.GroqWeg) and e.status is None:  # Netzfehler; mit Status gilt die allgemeine Regel (4xx = unser Fehler, z. B. model_decommissioned)
+        return True
     if isinstance(e, (requests.Timeout, requests.ConnectionError, http.RobotsNichtErreichbar,
                       ki.Erschoepft, claude_cli.AboLimit)):
         return True

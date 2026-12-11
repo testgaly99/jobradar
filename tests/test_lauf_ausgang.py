@@ -368,3 +368,55 @@ def test_workflow_zusammenfassung_exit_codes():
     assert namen.index("Tägliche Zusammenfassungen") < namen.index(lauf.TEILERGEBNIS_SCHRITT) < namen.index("Suchen-Abgleich fehlgeschlagen")
     rot = next(s for s in schritte if s.get("name") == "Suchen-Abgleich fehlgeschlagen")
     assert "== '1'" in rot["if"] and "exit 1" in rot["run"]
+
+
+# --- Fix-Runde 1 ---
+
+def test_zwischenbericht_nicht_gespeichert_ist_rot(aufbau, monkeypatch, tmp_path):
+    main, gesendet, _ = _main(aufbau, monkeypatch)
+    fehler = _db_fehler(monkeypatch, status=503, code="PGRST000")
+    monkeypatch.setattr(db, "speichere_lauf", _wirft(fehler))
+    assert main() == 1  # fremder Fehler, aber ohne laeufe-Zeile gibt es kein Ergebnis (und keinen Digest)
+    assert "Mindestergebnis verfehlt" in _notiz(tmp_path)
+
+
+@pytest.mark.parametrize("status,code", [(400, "model_decommissioned"), (404, "model_not_found")])
+def test_groq_4xx_ist_nicht_fremd_und_wird_vermerkt(kidb, monkeypatch, status, code):
+    body = '{"error":{"message":"x","type":"invalid_request_error","code":"%s"}}' % code
+    _auswerten_mit(kidb, monkeypatch, [Antwort(status, text=body)], None)
+    (e,) = ki.AUSFAELLE
+    assert e.status == status and not lauf.ist_fremd(e)
+
+
+def test_groq_4xx_mit_ausweichanbieter_wird_trotzdem_vermerkt(kidb, monkeypatch):
+    body = '{"error":{"code":"model_decommissioned"}}'
+    _auswerten_mit(kidb, monkeypatch, [Antwort(400, text=body)], [Antwort(content=__import__("json").dumps(GUT))])
+    (e,) = ki.AUSFAELLE
+    assert not lauf.ist_fremd(e)
+
+
+def test_groq_netzfehler_ohne_status_ist_fremd():
+    assert lauf.ist_fremd(ki.GroqWeg("ConnectionError"))
+
+
+def _digest_basis(monkeypatch):
+    monkeypatch.setenv("SEITE_URL", "https://example.invalid")
+    monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+    monkeypatch.setattr(db, "letzte_laeufe", lambda n: [{"stand": "2026-12-11"}, {"stand": "2026-12-10"}])
+    monkeypatch.setattr(db, "admin_ids", lambda: [{"user_id": "a", "telegram_chat_id": "chat-a"}])
+
+
+def test_digest_vorbereitung_fremd_notiz_eigen_rot(monkeypatch, tmp_path):
+    _digest_basis(monkeypatch)
+    monkeypatch.setattr(db, "admin_ids", _wirft(_db_fehler(monkeypatch, status=503, code="PGRST000")))
+    assert digest.main("2026-12-11") == 0 and "ausgang=teilweise" in (tmp_path / "out").read_text()
+    monkeypatch.setattr(db, "admin_ids", _wirft(KeyError("bug")))
+    assert digest.main("2026-12-11") == 1 and "KeyError" in _notiz(tmp_path)
+
+
+def test_digest_je_admin_fremd_notiz_eigen_rot(monkeypatch, tmp_path):
+    _digest_basis(monkeypatch)
+    monkeypatch.setattr(db, "digest_fenster", _wirft(_db_fehler(monkeypatch, status=503, code="PGRST000")))
+    assert digest.main("2026-12-11") == 0 and "ausgang=teilweise" in (tmp_path / "out").read_text()
+    monkeypatch.setattr(db, "digest_fenster", _wirft(KeyError("bug")))
+    assert digest.main("2026-12-11") == 1 and "KeyError" in _notiz(tmp_path)

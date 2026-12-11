@@ -454,7 +454,8 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt
                 break
             except (Erschoepft, GroqWeg) as e:
                 modelle.pop(0)
-                if not modelle or getattr(e, "status", None) in (401, 403):  # mit Ausweichanbieter ist nur ein Zugangsfehler ein Ausfall
+                status = getattr(e, "status", None)
+                if not modelle or (status is not None and 400 <= status < 500 and status != 429):  # mit Ausweichanbieter zählt nur ein 4xx (Zugang, Modell weg) als Ausfall
                     AUSFAELLE.append(e)
                 print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf." if not modelle
                       else f"Hinweis: KI-Anbieter gewechselt ({kurzfehler(e)}), weiter mit {modelle[0]}.")
