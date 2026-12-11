@@ -73,7 +73,7 @@ Jedes Paket folgt diesem Ablauf: Teilplan in `docs/superpowers/plans/`, Bau mit 
 2b. **Reparatur-Automatik freischalten (E8, To-do 43):** Steckbrief für `reparatur.yml`/`firmendaten.yml` prüfen (Kontingent-Grenze), Labels anlegen, nach deinen Secrets Test-Issue-Abnahme.
 3. **Backup = Lauf 1 des Regelwerks (Plan 2):** Steckbrief, Ergebnisregel, Ausfalltests; E6 Wiederherstellungsprobe (`restore-probe.yml` privat, monatlich).
 4. **Gespeicherte Suchen → Telegram (E16 zuerst, dann E2/E3):**
-   - E16 („Meine Suchen“ Deutsch) bauen, weil es festlegt, was eine gespeicherte Suche enthält.
+   - E16 („Meine Suchen“ Deutsch) bauen, weil es festlegt, was eine gespeicherte Suche enthält. **Schon gebaut: PR #69 (2396e3c, Q658; Vermerk 10.12.)**
    - Task 0: Offline-Probe mit Attrappe, dass `stellenFilter` mit `owner`-Parameter in Node 24 dieselben IDs liefert wie die Website, einschließlich Pendel- und Deutsch-Voreinstellung.
    - Node-Schritt als eigener Job, nur Zahlen im Log.
    - `digest.py` nimmt die IDs je Suche entgegen und bleibt alleiniger Absender und Fensterführer (`digest_erfolg`).

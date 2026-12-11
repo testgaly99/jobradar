@@ -1,5 +1,15 @@
 # Projektweite Fragen und Antworten
 
+## Q806 – 2026-12-11 16:15 Berlin (Claude; Anlass: geplantes privates Backup 11.12. 05:11 UTC bis 15:05 UTC nicht gestartet, letztes Backup 10.12. 08:13 UTC; GitHub-Verspätung P100; Steckbrief privat/backup umgebaut, test_lauf_steckbrief 14 grün)
+- **Q806** Privates Backup jetzt einmal von Hand starten? Optionen „Jetzt starten (Empfohlen)“ / „Auf den geplanten Lauf warten“. **Antwort: offen.**
+
+## Q805 – 2026-12-10 ~19:10 Berlin (Claude; Anlass: Paket 4 fertig: Tasks 0–3 je Review sauber, Abschluss-Review opus + Fixwelle 49d43d7 + Nachprüfung ✅, Mutationsprobe, ponytail-review „Ship“, scan_pr 0/0, Suite 2307/1 skip, node 786, tsc 0; F1-Grenze; Steckbrief geprüft: taeglich umgebaut: false)
+- **Q805** Zweig `suchen-telegram` (49d43d7) hochladen, PR öffnen und nach grünen Prüfungen mergen? Optionen „Hochladen und mergen (Empfohlen)“ / „Nur hochladen, PR offen lassen“ / „Noch nicht“. **Antwort: „Hochladen und mergen (Empfohlen)“.**
+
+## Q803–Q804 – 2026-12-10 ~18:40 Berlin (Claude; Anlass: Abschluss-Review opus Paket 4, Zweig `suchen-telegram` 35d1a0f: Important 1 „Ranglisten-Suchen nachts stumm“ – `ranking_kategorien` nur bei `auth.uid()` (015:85/96), `ranking_ausgabe_aktuell` prüft `ist_admin()`, beides mit Generalschlüssel leer; Minor 3 Überschrift zählt nur Gezeigte)
+- **Q803** Gespeicherte Suchen mit Rangliste/Rangkategorie bekommen nachts keine Treffer. Wie umgehen? Optionen „Überspringen + Hinweis, später Migration (Empfohlen)“ / „Jetzt richtig lösen (Migration)“ / „Hinnehmen ohne Hinweis“. **Antwort: „Überspringen + Hinweis (Empfohlen)“.**
+- **Q804** Überschrift je Suche bei mehr als 10 Treffern? Optionen „„10 von 37 neu“ (Empfohlen)“ / „„10 neu“ wie im Plan“. **Antwort: „„10 von 37 neu“ (Empfohlen)“.**
+
 ## Q799–Q802 – 2026-12-10 ~14:30 Berlin (Claude; Anlass: Teilplan Paket 4 `docs/superpowers/plans/2026-12-10-paket4-suchen-telegram.md` auf Zweig `suchen-telegram` a45c938; E16 schon durch #69 gebaut; Wächter 10.12. noch nicht gelaufen)
 - **Q799** Teilplan Paket 4 freigeben (Tasks 0–4)? Optionen „Freigeben (Empfohlen)“ / „Änderungen“. **Antwort: „Freigeben (Empfohlen)“.**
 - **Q800** Hinweissatz auf der Konto-Seite (nur Admin) zu Telegram und „(still)“? Optionen „Ja, Hinweis zeigen (Empfohlen)“ / „Nein, kein Hinweis“. **Antwort: „Ja, Hinweis zeigen (Empfohlen)“.**
