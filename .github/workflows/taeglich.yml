@@ -80,6 +80,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - name: Änderungen committen
+        if: always() && !cancelled()  # auch nach rotem/abgebrochenem Scraper-Schritt: der Bericht des Laufs soll ins Repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -88,8 +89,13 @@ jobs:
           git add data/bericht.md data/companies.csv
           if ! git diff --cached --quiet; then
             git commit -m "Täglicher Lauf $(date -u +%F)"
-            git pull --rebase
-            git push
+            # Push-Konflikt (anderer Lauf war schneller): bis 3 Versuche, danach rot (github.push_konflikt: wiederholen)
+            for versuch in 1 2 3; do
+              if git pull --rebase && git push; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+            done
+            echo "Push nach 3 Versuchen fehlgeschlagen" >&2
+            exit 1
           fi
   zusammenfassung:
     # Telegram-Digest mit Treffern der gespeicherten Suchen (Paket 4); eigener Job, damit er nur die nötigen Geheimnisse sieht.

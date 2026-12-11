@@ -63,6 +63,9 @@ class FakeDB:
             return len(treffer)
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
+            return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST
+        elif method == "PATCH" and pfad == "laeufe":
+            self.t["laeufe"][int(params["id"][3:]) - 1].update(json)
         elif method == "POST":
             assert "merge-duplicates" in headers["Prefer"]
             key = params["on_conflict"]

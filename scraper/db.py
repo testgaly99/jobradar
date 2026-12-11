@@ -916,8 +916,13 @@ def setze_original(app_id, patch, owner, stand):
                 'p_stand': stand, 'p_patch': patch})
 
 
-def speichere_lauf(bericht):
-    _req("POST", "laeufe", json={"datum": bericht["stand"], "bericht": bericht})
+def speichere_lauf(bericht, lauf_id=None):
+    """Ohne lauf_id neue Zeile (Rückgabe: ihre id); mit lauf_id dieselbe Zeile ergänzen (PATCH per id, kein Schema nötig)."""
+    if lauf_id is not None:
+        _req("PATCH", "laeufe", params={"id": f"eq.{lauf_id}"}, json={"bericht": bericht})
+        return lauf_id
+    zeilen = _req("POST", "laeufe", headers={"Prefer": "return=representation"}, json={"datum": bericht["stand"], "bericht": bericht})
+    return zeilen[0]["id"]
 
 
 def letzte_laeufe(n=7):

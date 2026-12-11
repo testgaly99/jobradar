@@ -469,22 +469,31 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
     # Alle Phasen nach dem Firmenabruf teilen sich eine Frist; was nicht mehr passt, bleibt für den nächsten Lauf.
     rest, stopp, gestoppt = _frist(start + (LAUF_BUDGET_MIN - RESERVE_MIN) * 60, uhr)
-    db.snapshot_nachruesten()  # nach allen Firmen
-    bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
-    bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
-    bericht["ki"] = _ki(heute, rest, stopp)
-    bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
-    bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
-    bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
-    bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen, für Task 4)
-    if gestoppt:
-        hinweise.append("Zeitfrist erreicht, Rest im nächsten Lauf: " + ", ".join(gestoppt) + ".")
+    def sichern(lauf_id=None):
+        _schreibe_text(datenordner / "bericht.md", _markdown({**bericht, 'firmen': oeffentliche_firmen}))
+        return db.speichere_lauf(bericht, lauf_id)
     bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
-    if bericht['laufzeit_min'] >= NOTIZ_AB * LAUF_BUDGET_MIN:  # Notiz, nicht rot (Spec 6.4)
-        _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ Täglicher Lauf: Laufzeit {bericht['laufzeit_min']} min, "
-                   f"mindestens 80 % des Budgets von {LAUF_BUDGET_MIN} min.")
-    _schreibe_text(datenordner / "bericht.md", _markdown({**bericht,'firmen':oeffentliche_firmen}))
-    db.speichere_lauf(bericht)
+    lauf_id = sichern()  # Zwischenbericht: übersteht Abbruch und Ausnahmen der späteren Phasen; am Ende wird dieselbe laeufe-Zeile ergänzt
+    try:
+        db.snapshot_nachruesten()  # nach allen Firmen
+        bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
+        bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
+        bericht["ki"] = _ki(heute, rest, stopp)
+        bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
+        bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
+        bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
+    finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
+        bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen, für Task 4)
+        if gestoppt:
+            hinweise.append("Zeitfrist erreicht, Rest im nächsten Lauf: " + ", ".join(gestoppt) + ".")
+        bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
+        sichern(lauf_id)
+        if bericht['laufzeit_min'] >= NOTIZ_AB * LAUF_BUDGET_MIN:  # Notiz, nicht rot (Spec 6.4); erst nach dem Speichern, ein Schreibfehler verhindert nichts
+            try:
+                _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ Täglicher Lauf: Laufzeit {bericht['laufzeit_min']} min, "
+                           f"mindestens 80 % des Budgets von {LAUF_BUDGET_MIN} min.")
+            except OSError as e:
+                print(f"Hinweis: Laufzeit-Notiz nicht geschrieben: {kurzfehler(e)}")
     return bericht
 
 
