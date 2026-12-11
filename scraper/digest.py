@@ -1,5 +1,6 @@
 """Tägliche neue Stellen je Admin, stets vor Auswahl und Zählung nach Sichtbarkeit filtern."""
 from datetime import date, timedelta
+import json
 import os
 import re
 from urllib.parse import quote, urlsplit
@@ -34,6 +35,43 @@ def _basis(wert):
 
 
 LEERZEILE = chr(10) * 2
+ABSCHLUSS_TAGE = 3
+
+
+def _eintrag_ok(e):
+    return (isinstance(e, dict) and isinstance(e.get('name'), str) and isinstance(e.get('adresse'), str)
+            and isinstance(e.get('ids'), list) and all(isinstance(i, str) for i in e['ids']))
+
+
+def lade_suchen(pfad):
+    try:
+        with open(pfad, encoding='utf-8') as f:
+            daten = json.load(f)
+        if not isinstance(daten, dict):
+            raise ValueError
+        return {k: [e for e in v if _eintrag_ok(e)] for k, v in daten.items() if isinstance(v, list)}
+    except (OSError, TypeError, ValueError):
+        print('Hinweis: Suchen-Abgleich fehlt; Digest ohne Suchen.')
+        return {}
+
+
+def suchen_text(suchen, eigene, basis):
+    basis = basis.rstrip('/')
+    bloecke, gezeigt = [], []
+    for s in suchen:
+        zeilen = []
+        for i in s['ids']:
+            if len(zeilen) == 10 or len(gezeigt) + len(zeilen) == 50:
+                break
+            if i in eigene and i not in gezeigt and i not in zeilen:
+                zeilen.append(i)
+        if zeilen:
+            m = len({i for i in s['ids'] if i in eigene and i not in gezeigt})  # Kandidaten vor den Kappungen
+            gezeigt += zeilen
+            bloecke.append(f"Suche „{s['name']}“: {len(zeilen)}{f' von {m}' if m > len(zeilen) else ''} neu\n" + '\n'.join(
+                f"{eigene[i]['unternehmen']} – {eigene[i]['titel']}\n{basis}/stellen/{quote(i, safe='')}" for i in zeilen)
+                + f"\nZur Suche: {basis}{s['adresse']}")
+    return LEERZEILE.join(bloecke), gezeigt
 
 
 def _faellig(owner, heute, hinweis):
@@ -69,7 +107,9 @@ def main(heute=None):
         if not admins:
             print('Hinweis: Keine Digest-Admins eingerichtet.')
             return 0
-        abgeschlossen=(date.fromisoformat(heute)-timedelta(days=1)).isoformat()
+        abgeschlossen=(date.fromisoformat(heute)-timedelta(days=ABSCHLUSS_TAGE)).isoformat()
+        pfad = os.environ.get('SUCHEN_TREFFER')
+        alle_suchen = lade_suchen(pfad) if pfad else {}
         cache={}
         hinweis=[False]
         gesendet = 0
@@ -89,13 +129,20 @@ def main(heute=None):
                     db.digest_erfolg(admin['user_id'],[],abgeschlossen)
                     continue
                 nachricht = ''
+                zeigen = []
                 if eigene:
+                    such_text, gezeigt = suchen_text(alle_suchen.get(admin['user_id'], []), {s['id']: s for s in eigene}, basis)
                     wunsch, woerter = db.wunsch_und_stichwoerter(admin['user_id'])
-                    treffer = [s for s in eigene if passt(s, wunsch, woerter)]
-                    nachricht = text(treffer, len(eigene)-len(treffer), basis)
+                    treffer = [s for s in eigene if s['id'] not in gezeigt and passt(s, wunsch, woerter)]
+                    nachricht = text(treffer, len(eigene)-len(gezeigt)-len(treffer), basis)
+                    if such_text:
+                        kopf = 'Wunschfirmen und Stichwörter' + chr(10) if treffer else ''
+                        nachricht = such_text + (LEERZEILE + kopf + nachricht if nachricht else '')
+                    # shortcut: unbewertete, nicht gezeigte Stellen zählen bis zu 3 Tage in "weitere" mit; ändern, falls das stört.
+                    zeigen = gezeigt + [s['id'] for s in treffer[:20]] + [s['id'] for s in eigene if s.get('ki_version') is not None]
                 nachricht = (nachricht + LEERZEILE + faellig) if nachricht and faellig else (nachricht or faellig)
                 if nachricht and telegram.sende(nachricht, chat=admin['telegram_chat_id']):
-                    db.digest_erfolg(admin['user_id'],[s['id'] for s in eigene],abgeschlossen)
+                    db.digest_erfolg(admin['user_id'],zeigen,abgeschlossen)
                     gesendet += 1
             except Exception:
                 print('Hinweis: Ein Digest konnte nicht vollständig abgeschlossen werden.')

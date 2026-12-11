@@ -1035,7 +1035,7 @@ def digest_erfolg(owner, ids, ab):
 
 def neue_stellen_seit(datum):
     date.fromisoformat(datum)
-    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel','status':'eq.offen','sichtbar':'eq.true',
+    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version','status':'eq.offen','sichtbar':'eq.true',
                                'erstmals_gesehen':'gt.'+datum,'order':'id'})
 
 
