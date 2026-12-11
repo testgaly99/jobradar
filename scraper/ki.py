@@ -173,6 +173,8 @@ def pruefe(roh: dict) -> dict:
 
 # P89 Schritt 0: Token je Modell in diesem Lauf (Groq `usage`); run._ki leert es zu Beginn und meldet es im Bericht
 VERBRAUCH = {}
+# Ausnahmen, die einen Schritt vorzeitig beendet haben („Rest folgt beim nächsten Lauf“); run.py wertet sie als Teilergebnis oder Zugangsfehler aus
+AUSFAELLE = []
 
 
 def _zaehle(modell, usage, kopf):
@@ -387,6 +389,7 @@ def titel_vorpruefung(frage=None, groesse=50, max_buendel=30, stopp=lambda: Fals
             werte = frage([((z.get("titel") or "")[:200], (z.get("unternehmen") or "")[:200]) for z in teil])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+            AUSFAELLE.append(e)
             break
         except (Ungueltig, ValueError) as e:
             print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}"
@@ -451,6 +454,8 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt
                 break
             except (Erschoepft, GroqWeg) as e:
                 modelle.pop(0)
+                if not modelle or getattr(e, "status", None) in (401, 403):  # mit Ausweichanbieter ist nur ein Zugangsfehler ein Ausfall
+                    AUSFAELLE.append(e)
                 print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf." if not modelle
                       else f"Hinweis: KI-Anbieter gewechselt ({kurzfehler(e)}), weiter mit {modelle[0]}.")
             except Exception as e:  # nur diese Stelle auslassen; sie bleibt in der Warteschlange
@@ -477,6 +482,7 @@ def nachfuellen(frage_ft=firma_titel, frist_s=5400, uhr=time.monotonic):
             firma, titel = frage_ft(a["snapshot_text"])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Nachfüllen beendet ({kurzfehler(e)}).")
+            AUSFAELLE.append(e)
             break
         except Exception as e:  # Ungueltig o. Ae.: der naechste Lauf versucht es erneut
             print(f"Hinweis: Nachfüllen fehlgeschlagen: {kurzfehler(e)}")

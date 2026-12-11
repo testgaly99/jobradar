@@ -5,7 +5,12 @@ import os
 import re
 from urllib.parse import quote, urlsplit
 
+from types import SimpleNamespace
+
+import requests
+
 from scraper import db, telegram
+from scraper.lauf import abschliessen
 from scraper.erinnerungen_faellig import faellig_eintraege, faellig_text
 
 
@@ -112,7 +117,8 @@ def main(heute=None):
         alle_suchen = lade_suchen(pfad) if pfad else {}
         cache={}
         hinweis=[False]
-        gesendet = 0
+        gesendet = nicht_zugestellt = 0
+        zugang = None
         for admin in admins:
             try:
                 fenster=db.digest_fenster(admin['user_id'],vorher)
@@ -144,11 +150,18 @@ def main(heute=None):
                 if nachricht and telegram.sende(nachricht, chat=admin['telegram_chat_id']):
                     db.digest_erfolg(admin['user_id'],zeigen,abgeschlossen)
                     gesendet += 1
+                elif nachricht and telegram.letzter_fehler is not None:  # „nicht eingerichtet“ ist kein Versandfehler
+                    nicht_zugestellt += 1
+                    zugang = zugang or (telegram.letzter_fehler if telegram.letzter_fehler in (401, 403) else None)
             except Exception:
                 print('Hinweis: Ein Digest konnte nicht vollständig abgeschlossen werden.')
         if hinweis[0]:
             print('Hinweis: Migration 032 offen, Abschnitt „Fällig heute“ entfällt.')
         print(f'Digests gesendet: {gesendet}')
+        # Telegram-Fehler: Notiz (der Eintrag bleibt offen, der nächste Lauf sendet erneut); 401/403 = Schlüssel kaputt, rot (Telegram selbst fällt aus)
+        fehler = requests.HTTPError(response=SimpleNamespace(status_code=zugang)) if zugang else None
+        return abschliessen('digest', gesendet, 0, fehler=fehler, senden=lambda _: None,
+                            teilweise=f'{nicht_zugestellt} Telegram-Nachrichten nicht zugestellt' if nicht_zugestellt else '')
     except Exception:
         print('Hinweis: Digest konnte nicht vorbereitet werden.')
     return 0

@@ -55,8 +55,12 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -B pruefe_offline.py  # gleiche Tests wie die Prüfung „Python offline“, ohne Live-Zugriff
       # Browser für Bewerbungen aus Karriereseiten, die per JavaScript laden (Rückfall, falls der Sofort-Lauf nicht lief)
+      # Scheitert der Download (fremder Ausfall), läuft der Rest weiter; Nachrüsten meldet dann „teilweise“ (PLAYWRIGHT_FEHLT).
       - run: python -m playwright install --with-deps chromium
-      # Exit 1 = alle Firmen fehlgeschlagen: Job schlägt fehl, GitHub schickt eine Mail.
+        id: playwright
+        continue-on-error: true
+      # Exit 1 = Handlungsbedarf (lauf.abschliessen: eigener Fehler, keine Firma ohne Fehler, abgelaufener Schlüssel): Job schlägt fehl, GitHub schickt eine Mail.
+      # Fremder Ausfall oder verschobene Firmen: Exit 0, ausgang=teilweise (Schritt „Teilergebnis“ unten).
       - run: python -m scraper.run
         id: scraper
         timeout-minutes: 315  # scraper/run.py LAUF_BUDGET_MIN 300 + 15: bei Überzug endet nur dieser Schritt rot, Gesundheit/Commit/Digest laufen noch
@@ -66,7 +70,14 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}  # P89/Q695: gpt-oss-120b nach Groq; leer = nur Groq
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PLAYWRIGHT_FEHLT: ${{ steps.playwright.outcome == 'failure' && '1' || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}  # nur für die Meldung bei 401/403 (E1b)
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"  # P43: Ausgaben sofort ins Protokoll, auch wenn der Lauf am Zeitlimit abbricht
+      # Der Wächter (scraper/waechter.py) zählt diesen Schritt; 3 Läufe in Folge werden Handlungsbedarf (nur Protokoll).
+      - name: Teilergebnis (fremder Ausfall)
+        if: ${{ !cancelled() && steps.scraper.outputs.ausgang == 'teilweise' }}
+        run: echo "Teilergebnis, Grund in der Job-Zusammenfassung; der nächste Lauf macht weiter."
       # Ein früher fehlgeschlagener Test darf keine alten Laufberichte melden.
       # Ein begrenztes PAT kann Issues-Ereignisse auslösen; github.token allein nicht.
       - name: Gesundheit prüfen
@@ -116,9 +127,11 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: web
         continue-on-error: true
-      - run: node scripts/suchen-treffer.ts "$RUNNER_TEMP/suchen.json"
+      # Exit 2 = fremder Ausfall (Supabase 5xx/keine Verbindung), 1 = unser Fehler. Der Digest läuft in beiden Fällen;
+      # der Schritt selbst bleibt grün, der Exit-Code geht in die Ausgabe (Schritte „Teilergebnis“ und „Suchen-Abgleich“ unten).
+      - run: node scripts/suchen-treffer.ts "$RUNNER_TEMP/suchen.json" && echo "exit=0" >> "$GITHUB_OUTPUT" || echo "exit=$?" >> "$GITHUB_OUTPUT"
+        id: treffer
         working-directory: web
-        continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -128,6 +141,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Tägliche Zusammenfassungen
+        id: digest
         run: python -m scraper.digest
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -135,3 +149,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SEITE_URL: ${{ secrets.SEITE_URL }}
           SUCHEN_TREFFER: ${{ runner.temp }}/suchen.json
+      - name: Teilergebnis (fremder Ausfall)
+        if: ${{ !cancelled() && (steps.treffer.outputs.exit == '2' || steps.digest.outputs.ausgang == 'teilweise') }}
+        run: |
+          echo "⚠️ Zusammenfassung: fremder Ausfall (Suchen-Abgleich oder Telegram); nächster Lauf macht weiter." >> "$GITHUB_STEP_SUMMARY"
+      - name: Suchen-Abgleich fehlgeschlagen
+        if: ${{ !cancelled() && steps.treffer.outputs.exit == '1' }}  # unser Fehler: erst nach dem Digest rot
+        run: |
+          echo "❌ Suchen-Abgleich: Handlungsbedarf (Exit 1, Protokoll im Schritt davor)." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

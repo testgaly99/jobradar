@@ -17,7 +17,7 @@ export async function hauptprogramm(datei: string, umgebung: Record<string, stri
   } catch (e) {
     const c = (e as { code?: unknown })?.code; // nie e.message: kann Daten aus der Datenbank enthalten
     log(`Suchen-Abgleich fehlgeschlagen (${typeof c === "string" && /^\w{1,12}$/.test(c) ? c : "Fehler"})`);
-    return 1;
+    return (e as { fremd?: unknown })?.fremd === true ? 2 : 1; // 2 = fremder Ausfall (Teilergebnis), 1 = unser Fehler
   }
 }
 

@@ -123,6 +123,7 @@ def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDAR
             leer = {"firma": firma, "titel": titel, "standort": d["ort"], "snapshot_text": text}
         except (ki.Erschoepft, ki.GroqWeg) as e:
             print(f"Hinweis: Nachrüsten beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+            ki.AUSFAELLE.append(e)
             break
         except Exception as e:  # nur diese Bewerbung: Markierung weg, damit sie nicht jede Nacht wieder abgerufen wird
             print(f"Hinweis: Bewerbung nicht nachgerüstet: {kurzfehler(e)}")

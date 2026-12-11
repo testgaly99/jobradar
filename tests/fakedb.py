@@ -46,7 +46,7 @@ class FakeDB:
             raise RuntimeError('Supabase GET jobs: 400 column anforderungs_hash does not exist')
         if method=='GET' and pfad=='companies' and params.get('select') in ('herkunft', 'fuer_alle'):
             raise RuntimeError('Supabase GET companies: 400 column herkunft does not exist')
-        if method == 'POST' and pfad == 'rpc/bereinige_ranking_ausgaben':
+        if method == 'POST' and pfad in ('rpc/bereinige_ranking_ausgaben', 'rpc/speichere_firmen_gesundheit'):
             return None
         elif method == "POST" and pfad == "rpc/snapshot_nachruesten":
             self.nachgeruestet += 1
