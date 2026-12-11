@@ -98,3 +98,8 @@ def test_workflow_ohne_steckbrief_und_steckbrief_ohne_workflow(tmp_path):
     assert "weg: Workflow-Datei fehlt" in steckbrief.pruefe(
         {"probe": {"repo": "oeffentlich", "umgebaut": False}, "weg": {"repo": "oeffentlich", "umgebaut": False}},
         tmp_path, "oeffentlich", None)
+
+
+def test_lauf_budget_ist_die_eine_zahl_aus_dem_steckbrief():
+    from scraper import run
+    assert run.LAUF_BUDGET_MIN == steckbrief.lade(ROOT / "docs/laeufe.yml")["taeglich"]["grenzen"]["budget_min"]

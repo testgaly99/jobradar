@@ -74,8 +74,21 @@ sicherheit-erinnerung:
   nachstart: ja
 taeglich:
   repo: oeffentlich
-  umgebaut: false
+  umgebaut: true
   nachstart: ja
+  dienste:
+    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf}
+    groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
+    cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
+    wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
+    karriereseiten: {alle_fehlgeschlagen: handlungsbedarf}
+    playwright: {installation: teilweise}
+    telegram: {fehler: teilweise, zugang: handlungsbedarf}
+    github: {push_konflikt: wiederholen}
+  grenzen: {budget_min: 300}
+  mindestergebnis: "mindestens 1 Firma ohne Fehler und Laufbericht in `laeufe` gespeichert"
+  fortsetzung: "keine eigene: jeder Lauf ruft alle Firmen der Reihe nach ab; was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben. Die Startfirma wechselt täglich zufällig (Zufall je Datum), eine Abdeckung alle 2 Tage ist NICHT garantiert; private DB-Firmen stehen immer hinten ohne Rotation"
+  speichern_schritte: ["Gesundheit prüfen", "Änderungen committen"]
 titel-probe:
   repo: oeffentlich
   umgebaut: false
