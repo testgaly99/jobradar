@@ -368,7 +368,7 @@ def titel_doppelt(eintraege):
     return werte
 
 
-def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
+def titel_vorpruefung(frage=None, groesse=50, max_buendel=30, stopp=lambda: False):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
     blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
     1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es). Jede Anfrage enthält nur Titel derselben Firma;
@@ -379,6 +379,9 @@ def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
     erg = {"titel_geprueft": 0, "titel_nein": 0}
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
         if nr >= max_buendel:
+            break
+        if stopp():  # Zeitfrist des Täglichen Laufs: Rest folgt beim nächsten Lauf
+            print("Hinweis: Titel-Vorprüfung beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
             break
         try:
             werte = frage([((z.get("titel") or "")[:200], (z.get("unternehmen") or "")[:200]) for z in teil])

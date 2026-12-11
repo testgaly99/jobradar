@@ -22,6 +22,7 @@ from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
 from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land, stellenart
 from scraper.fehler import kurzfehler
+from scraper.lauf import _anhaengen
 
 
 def _schreibe_text(pfad, text):
@@ -41,6 +42,9 @@ def _schreibe_text(pfad, text):
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
 FIRMEN_BUDGET_S = 180 * 60
+LAUF_BUDGET_MIN = 300  # einzige Zeitzahl des Gesamtlaufs; Schritt-Limit im Workflow 315, Job-Limit 330
+RESERVE_MIN = 10  # am Ende für Bericht + Speichern
+NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 30  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501)
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
@@ -161,6 +165,20 @@ def _firma(f, heute):
     return zeile
 
 
+def _frist(ende, uhr):
+    """(rest, stopp, gestoppt): rest() = Sekunden bis ende; stopp(phase) = True (und vermerkt die Phase), wenn die Frist um ist."""
+    gestoppt = []
+    def rest():
+        return ende - uhr()
+    def stopp(phase):
+        if rest() > 0:
+            return False
+        if phase not in gestoppt:
+            gestoppt.append(phase)
+        return True
+    return rest, stopp, gestoppt
+
+
 def _parallel(firmen, heute, in_zeit):
     """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt)."""
     with ThreadPoolExecutor(PARALLEL) as pool:
@@ -207,7 +225,7 @@ def _logos(firmen):
         print(f"Hinweis: Logos fehlgeschlagen: {kurzfehler(e)}")
 
 
-def _ki(heute):
+def _ki(heute, rest=lambda: 3600, stopp=lambda phase: False):
     """Groq-Auswertung und Nachfuellen nur mit Migration 009 und Schluessel; 'nein' wird immer ausgeblendet.
     Kein Schritt darf den Lauf kippen."""
     erg = {}
@@ -225,14 +243,24 @@ def _ki(heute):
                 return frozenset()
         def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
             erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
+        def frist():  # Rest bis zur Laufgrenze, höchstens 60 Min. je Schritt
+            return max(0, min(3600, rest()))
+        def auswerten():
+            if not stopp("ki"):
+                erg.update(ki.auswerten(heute, frist_s=frist(), gemerkt=gemerkt()))
+                stopp("ki")  # vermerkt, falls die Frist die Auswertung beendet hat
+        def nachfuellen():
+            if not stopp("ki"):
+                erg.update(nachgefuellt=ki.nachfuellen(frist_s=frist()))
+                stopp("ki")
         schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
         if not os.environ.get("GROQ_API_KEY"):
             erg["hinweis"] = "GROQ_API_KEY fehlt, keine KI-Auswertung"
         else:
-            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
+            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung(stopp=lambda: stopp("titel_vorpruefung")))),  # Plan 2026-12-03, vor dem Ausblenden
                          ("ausblenden", ausblenden),
-                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600, gemerkt=gemerkt()))),
-                         ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
+                         ("auswerten", auswerten),
+                         ("nachfuellen", nachfuellen),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:
             try:
@@ -246,10 +274,12 @@ def _ki(heute):
     return erg
 
 
-def _filterwerte(heute, firmen, datenordner):
+def _filterwerte(heute, firmen, datenordner, stopp=lambda phase: False):
     """Phase 5 Task 4: Filterwerte, Dubletten und Gehaltsschätzung je offener Stelle, danach Eigentümer und
     Geschäftsmodell je Firma; nur geänderte Zeilen. Ohne Migration 033 nur ein Hinweis; darf den Lauf nie kippen."""
     erg = {}
+    if stopp("filterwerte"):
+        return erg
     try:
         if not db.ki_version_da():  # gleiche Migration wie die Filterspalten
             return {"hinweis": "Migration 033 fehlt, Filterwerte übersprungen"}
@@ -259,6 +289,8 @@ def _filterwerte(heute, firmen, datenordner):
         offen = [f["wikidata_id"] for f in firmen_db if f.get("eigentuemer") is None and f.get("wikidata_id")]
         wd = {}
         for i in range(0, len(offen), 200):  # nur nie gefragte Firmen; bei Fehler morgen erneut
+            if stopp("filterwerte"):
+                break
             try:
                 wd.update(wikidata.suche_eigentuemer(offen[i:i + 200]))
             except Exception as e:
@@ -272,13 +304,15 @@ def _filterwerte(heute, firmen, datenordner):
     return erg
 
 
-def _deutsch_nachruesten():
+def _deutsch_nachruesten(stopp=lambda phase: False):
     """Deutschniveau für Stellen von vor Migration 013 nachtragen; darf den Lauf nie kippen."""
     n = 0
     try:
         if not db.deutsch_spalte_da():
             return 0
         for s in db.stellen_ohne_deutsch():
+            if stopp("deutsch"):
+                break
             try:
                 sb = deutsch_nachtragen(s.get("steckbrief"), s.get("abschnitte"), s.get("text"))
             except Exception as e:  # eine kaputte Anzeige darf die übrigen nicht aufhalten
@@ -291,7 +325,7 @@ def _deutsch_nachruesten():
     return n
 
 
-def _anforderungen_nachruesten(grenze=2000):
+def _anforderungen_nachruesten(grenze=2000, stopp=lambda phase: False):
     """Plan 6a, Task 1: Anforderungsliste je offener Stelle und je Bewerbung ohne Stelle (Q111) neu berechnen, wenn
     die Prüfsumme fehlt oder nicht mehr passt; darf den Lauf nie kippen."""
     n = 0
@@ -301,7 +335,7 @@ def _anforderungen_nachruesten(grenze=2000):
         for tabelle, zeilen, feld in (('jobs', db.anforderungen_stellen(), 'abschnitte'),
                                       ('applications', db.anforderungen_bewerbungen(), 'snapshot_abschnitte')):
             for z in zeilen:
-                if n >= grenze:
+                if n >= grenze or stopp("anforderungen"):
                     return n
                 liste = zerlege(z.get(feld))
                 summe = pruefsumme(liste)
@@ -313,22 +347,22 @@ def _anforderungen_nachruesten(grenze=2000):
     return n
 
 
-def _nachruesten():
+def _nachruesten(stopp=lambda: False):
     """Bewerbungen aus Firmenseiten nachrüsten (Link-Schnellstart); darf den Lauf nie kippen."""
     try:
-        return nachruesten.lauf()
+        return nachruesten.lauf(stopp=stopp)
     except Exception as e:
         print(f"Hinweis: Nachrüsten fehlgeschlagen: {kurzfehler(e)}")
         return {}
 
 
-def _original_suche():
+def _original_suche(stopp=lambda: False):
     """Original-Suche darf keine privaten Fehlermeldungen oder Namen protokollieren."""
     try:
         from scraper import original_suche
         log = io.StringIO()
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(io.StringIO()):
-            erg = original_suche.lauf()
+            erg = original_suche.lauf(stopp=stopp)
         if 'Hinweis: Migration 020 offen, Original-Suche übersprungen.' in log.getvalue():
             print('Hinweis: Migration 020 offen, Original-Suche übersprungen.')
         return {k: erg[k] for k in ('gesucht','gefunden','auswahl','nicht_gefunden')
@@ -338,8 +372,8 @@ def _original_suche():
         return {}
 
 
-def lauf(heute, datenordner="data"):
-    start = time.monotonic()
+def lauf(heute, datenordner="data", uhr=time.monotonic):
+    start = uhr()
     datenordner = Path(datenordner)
     firmen = lade_unternehmen(datenordner / "companies.csv")
     hinweise, ausgaben = [], []
@@ -387,7 +421,7 @@ def lauf(heute, datenordner="data"):
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
     def in_zeit():
-        return time.monotonic() - start <= FIRMEN_BUDGET_S
+        return uhr() - start <= FIRMEN_BUDGET_S
     # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
     k = random.Random(heute).randrange(len(aktive)) if aktive else 0
     reihe = aktive[k:] + aktive[:k]
@@ -433,14 +467,22 @@ def lauf(heute, datenordner="data"):
             print('Zusätzliche Gesundheitsdiagnosen nicht gespeichert.')
     if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
         hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
+    # Alle Phasen nach dem Firmenabruf teilen sich eine Frist; was nicht mehr passt, bleibt für den nächsten Lauf.
+    rest, stopp, gestoppt = _frist(start + (LAUF_BUDGET_MIN - RESERVE_MIN) * 60, uhr)
     db.snapshot_nachruesten()  # nach allen Firmen
-    bericht["deutsch"] = _deutsch_nachruesten()  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
-    bericht["anforderungen"] = _anforderungen_nachruesten()  # Plan 6a, Task 1
-    bericht["ki"] = _ki(heute)
-    bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner)  # nach der KI: braucht deren neue Felder
-    bericht["nachruesten"] = _nachruesten()
-    bericht["original_suche"] = _original_suche()
-    bericht['laufzeit_min'] = round((time.monotonic() - start) / 60, 1)
+    bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
+    bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
+    bericht["ki"] = _ki(heute, rest, stopp)
+    bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
+    bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
+    bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
+    bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen, für Task 4)
+    if gestoppt:
+        hinweise.append("Zeitfrist erreicht, Rest im nächsten Lauf: " + ", ".join(gestoppt) + ".")
+    bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
+    if bericht['laufzeit_min'] >= NOTIZ_AB * LAUF_BUDGET_MIN:  # Notiz, nicht rot (Spec 6.4)
+        _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ Täglicher Lauf: Laufzeit {bericht['laufzeit_min']} min, "
+                   f"mindestens 80 % des Budgets von {LAUF_BUDGET_MIN} min.")
     _schreibe_text(datenordner / "bericht.md", _markdown({**bericht,'firmen':oeffentliche_firmen}))
     db.speichere_lauf(bericht)
     return bericht

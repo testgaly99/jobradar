@@ -42,7 +42,7 @@ jobs:
     needs: sperre
     if: ${{ !cancelled() && needs.sperre.outputs.weiter != 'false' }}
     runs-on: ubuntu-latest
-    # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S) + KI bis 2 × 60 Min. + Rest; GitHub erlaubt 360.
+    # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S), alle Phasen zusammen höchstens LAUF_BUDGET_MIN (300) Min.; GitHub erlaubt 360.
     timeout-minutes: 330
     outputs:
       scraper: ${{ steps.scraper.outcome }}
@@ -53,12 +53,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: python -B pruefe_offline.py  # gleiche Tests wie die Prüfung „Python offline“, ohne Live-Zugriff
       # Browser für Bewerbungen aus Karriereseiten, die per JavaScript laden (Rückfall, falls der Sofort-Lauf nicht lief)
       - run: python -m playwright install --with-deps chromium
       # Exit 1 = alle Firmen fehlgeschlagen: Job schlägt fehl, GitHub schickt eine Mail.
       - run: python -m scraper.run
         id: scraper
+        timeout-minutes: 315  # scraper/run.py LAUF_BUDGET_MIN 300 + 15: bei Überzug endet nur dieser Schritt rot, Gesundheit/Commit/Digest laufen noch
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

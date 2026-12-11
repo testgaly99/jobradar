@@ -90,7 +90,7 @@ def snapshot_felder(gliederung, text, frage=None):
     return patch
 
 
-def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDARD, frage_ft=_STANDARD):
+def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDARD, frage_ft=_STANDARD, stopp=lambda: False):
     """frage/frage_ft=None: ohne Groq (Gliederung, Steckbrief und Text trotzdem). browser=None: nur einfacher Abruf.
     Groq weg oder Tageslimit: Rest bleibt markiert. Eingetragenes des Nutzers wird nie überschrieben."""
     mit_groq = bool(os.environ.get("GROQ_API_KEY"))
@@ -102,6 +102,9 @@ def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDAR
         browser = browser_seite.lies
     erg = {"nachgeruestet": 0, "uebersprungen": 0}
     for a in db.bewerbungen_zum_nachruesten():
+        if stopp():  # Zeitfrist des Täglichen Laufs: Rest bleibt markiert
+            print("Hinweis: Nachrüsten beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
+            break
         def pruefe(url):
             pruefe_ziel(url, aufloesen)
         try:

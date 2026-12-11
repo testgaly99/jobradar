@@ -206,7 +206,7 @@ def test_ausblenden_vor_der_ki(aufbau, monkeypatch):
     monkeypatch.setattr(db, "nein_ausblenden", lambda: reihe.append("aus") or 0)
     monkeypatch.setattr(run.ki, "auswerten", lambda *a, **k: reihe.append("auswerten") or {})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **kw: reihe.append("nachfuellen") or 0)
-    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: reihe.append("vorpruefung") or {})
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda **k: reihe.append("vorpruefung") or {})
     run.lauf("2026-11-07", d)
     assert reihe == ["aus", "vorpruefung", "aus", "auswerten", "nachfuellen", "aus"]  # Titel-„nein“ vor der vollen Auswertung weg  # danach: frische "nein" ausblenden, Whitelist bleibt sichtbar
 
@@ -217,7 +217,7 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     fristen = []
     monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: fristen.append(("auswerten", k.get("frist_s"))) or {"ausgewertet": 2, "fehler": 0, "wartend": 5})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: fristen.append(("nachfuellen", k.get("frist_s"))) or 1)
-    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: {"titel_geprueft": 3, "titel_nein": 1})
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda **k: {"titel_geprueft": 3, "titel_nein": 1})
     ki_ = run.lauf("2026-11-07", d)["ki"]
     assert fristen == [("auswerten", 3600), ("nachfuellen", 3600)]  # vorhandenes Schrittbudget auch beim Nachfüllen
     assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0,
@@ -230,7 +230,7 @@ def test_lauf_meldet_tokenverbrauch_nur_dieses_laufs(aufbau, monkeypatch):
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
     monkeypatch.setenv("GROQ_API_KEY", "k")
     run.ki.VERBRAUCH["alt"] = {"anfragen": 9}
-    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda: {})
+    monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda **k: {})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **k: 0)
     monkeypatch.setattr(run.ki, "auswerten", lambda heute, **k: run.ki.VERBRAUCH.update(m={"anfragen": 1}) or {})
     assert run.lauf("2026-11-07", d)["ki"]["tokens"] == {"m": {"anfragen": 1}}
