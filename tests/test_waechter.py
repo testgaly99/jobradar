@@ -205,6 +205,20 @@ def test_backup_rot_oder_abgebrochen_eilt(tmp_path, monkeypatch, c):
     assert code == 1 and len(api.texte) == 1 and "taeglich: Lauf 1" in api.texte[0]
 
 
+@pytest.mark.parametrize("c", ["failure", "cancelled"])
+def test_backup_rot_danach_gruen_eilt_nicht(tmp_path, monkeypatch, c):
+    # 11.12.: Probe rot, 7 min später grün -> kein Handlungsbedarf; sonst bliebe der Wächter rot und sein Fenster stünde still
+    _backup(monkeypatch)
+    rot, gruen = _lauf("workflow_dispatch", "04:01", c), {**_lauf("workflow_dispatch", "04:08", "success"), "id": 2}
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [gruen, rot]})})
+    assert code == 0 and api.texte == [] and "Lauf 1 rot" in api.log and "danach Lauf 2 grün" in api.log
+
+
+def test_rot_vor_spaeterem_roten_lauf_bleibt_rot():
+    erst, dann = _lauf("schedule", "04:01", "failure"), {**_lauf("schedule", "05:01", "failure"), "id": 2}
+    assert [b["art"] for b in waechter.befunde(J, {}, {"taeglich": [dann, erst]}, SB, {})] == ["rot", "rot"]
+
+
 def test_backup_ausgeblieben_nachgestartet_eilt_nicht(tmp_path, monkeypatch):
     _backup(monkeypatch)
     code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": []})})

@@ -105,7 +105,12 @@ def befunde(jetzt, plaene, laeufe, steckbriefe, teilweise_serie, ab=None):
                     or not ab < _zeit(l, "updated_at") <= jetzt):
                 continue
             c = l.get("conclusion")
-            if c == "cancelled":
+            # später grün = kein Handlungsbedarf (Q751); sonst bliebe der Wächter rot und sein Fenster (Q759) stünde still
+            gruen = next((g for g in liste if g.get("conclusion") == "success" and _zeit(g) > _zeit(l)), None)
+            if gruen and c not in (None, "success", "skipped", "neutral"):
+                out.append({"art": "ueberholt", "lauf": name, "text": f"Lauf {l.get('id')} rot ({c}), danach Lauf {gruen.get('id')} grün",
+                            "nachstarten": False})
+            elif c == "cancelled":
                 out.append({"art": "abgebrochen", "lauf": name, "text": f"Lauf {l.get('id')} abgebrochen", "nachstarten": False})
             elif c not in (None, "success", "skipped", "neutral"):  # M-2: auch umgebaute, ein Absturz meldet sich nicht selbst
                 out.append({"art": "rot", "lauf": name, "text": f"Lauf {l.get('id')} rot ({c})", "nachstarten": False})
