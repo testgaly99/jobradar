@@ -1,5 +1,14 @@
 # Projektweite Fragen und Antworten
 
+## Q809 – 2026-12-11 ~20:30 Berlin (Claude; Anlass: Nutzer lieferte ChatGPT-Ergebnisse Teil 1/6; Offline-Prüfung: 200/200 zugeordnet, 155 geklärt (35 öffentlich in companies.csv, 120 nur DB), 45 offen; Russland-Firmen nach Q305 raus, Dubletten nach Q365; Admin-Seite kann Karriereseiten nicht ändern; `karriere_suche.pruefe_antwort/belegt/uebernehmen` vorhanden; Ergebnis `jobradar-privat/docs-privat/karriereseiten-chatgpt-2026-12-11/pruefung-teil-1-offline.txt`)
+- **Q809** Wie sollen die ChatGPT-Ergebnisse übernommen werden? Optionen „Alle 6 Teile, dann ein Prüflauf (Empfohlen)“ / „Teil 1 sofort prüfen“ / „Später entscheiden“. **Antwort: „Alle 6 Teile, dann 1 Lauf (Empfohlen)“.** Folge: Zusatz (ChatGPT-CSV → `karriere_suche.pruefe_antwort/belegt/uebernehmen`) lokal bauen; nach Teil 6 ein privater Lauf; Upload + Laufstart je Klickfrage. Ohne Frage angewandt: Q305 (Russland raus: Sberbank, Gazprom), Q365 (Dubletten: je ein Eintrag, schlechterer Name abgeschaltet).
+
+## Q808 – 2026-12-11 ~19:45 Berlin (Claude; Anlass: HANDOFF-Schritt (4) Paket 6, erster Lauf = Täglicher Lauf; Teilplan `docs/superpowers/plans/2026-12-11-paket6-taeglicher-lauf.md`; setzt nur Spec Q756 + E1 um)
+- **Q808** Teilplan Paket 6 / Täglicher Lauf freigeben, damit Claude ihn lokal baut und testet (Hochladen weiter per eigener Klickfrage)? Optionen „Freigeben (Empfohlen)“ / „Erst Änderungen besprechen“ / „Später“. **Antwort: „Freigeben (Empfohlen)“.**
+
+## Q807 – 2026-12-11 ~19:05 Berlin (Claude; Anlass: privater Wächter 48708949518 rot + Telegram wegen Wiederherstellungsprobe 48509973141 rot, obwohl 48511111325 7 min später grün; Fenster Q759 rückt nur nach grünem Wächter vor → Folge-Wächter blieben rot bis ~17.12.; Fix lokal Zweig `waechter-ueberholt` 0e3ce7e, Offline-Suite 2310 grün)
+- **Q807** Wächter-Korrektur hochladen, als PR öffnen und nach grünen Prüfungen mergen? Optionen „Hochladen + mergen (Empfohlen)“ / „Nur hochladen, Merge später“ / „Noch nicht“. **Antwort: „Hochladen + mergen (Empfohlen)“.**
+
 ## Q806 – 2026-12-11 16:15 Berlin (Claude; Anlass: geplantes privates Backup 11.12. 05:11 UTC bis 15:05 UTC nicht gestartet, letztes Backup 10.12. 08:13 UTC; GitHub-Verspätung P100; Steckbrief privat/backup umgebaut, test_lauf_steckbrief 14 grün)
 - **Q806** Privates Backup jetzt einmal von Hand starten? Optionen „Jetzt starten (Empfohlen)“ / „Auf den geplanten Lauf warten“. **Antwort: „Jetzt starten (Empfohlen)“.**
 
