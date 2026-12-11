@@ -1,7 +1,7 @@
 # Projektweite Fragen und Antworten
 
 ## Q806 – 2026-12-11 16:15 Berlin (Claude; Anlass: geplantes privates Backup 11.12. 05:11 UTC bis 15:05 UTC nicht gestartet, letztes Backup 10.12. 08:13 UTC; GitHub-Verspätung P100; Steckbrief privat/backup umgebaut, test_lauf_steckbrief 14 grün)
-- **Q806** Privates Backup jetzt einmal von Hand starten? Optionen „Jetzt starten (Empfohlen)“ / „Auf den geplanten Lauf warten“. **Antwort: offen.**
+- **Q806** Privates Backup jetzt einmal von Hand starten? Optionen „Jetzt starten (Empfohlen)“ / „Auf den geplanten Lauf warten“. **Antwort: „Jetzt starten (Empfohlen)“.**
 
 ## Q805 – 2026-12-10 ~19:10 Berlin (Claude; Anlass: Paket 4 fertig: Tasks 0–3 je Review sauber, Abschluss-Review opus + Fixwelle 49d43d7 + Nachprüfung ✅, Mutationsprobe, ponytail-review „Ship“, scan_pr 0/0, Suite 2307/1 skip, node 786, tsc 0; F1-Grenze; Steckbrief geprüft: taeglich umgebaut: false)
 - **Q805** Zweig `suchen-telegram` (49d43d7) hochladen, PR öffnen und nach grünen Prüfungen mergen? Optionen „Hochladen und mergen (Empfohlen)“ / „Nur hochladen, PR offen lassen“ / „Noch nicht“. **Antwort: „Hochladen und mergen (Empfohlen)“.**
