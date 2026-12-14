@@ -87,7 +87,7 @@ taeglich:
     github: {push_konflikt: wiederholen}
   grenzen: {budget_min: 300}
   mindestergebnis: "mindestens 1 Firma ohne Fehler und Laufbericht in `laeufe` gespeichert"
-  fortsetzung: "keine eigene: jeder Lauf ruft alle Firmen der Reihe nach ab; was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben. Die Startfirma wechselt täglich zufällig (Zufall je Datum), eine Abdeckung alle 2 Tage ist NICHT garantiert; private DB-Firmen stehen immer hinten ohne Rotation"
+  fortsetzung: "reihum: jeder Lauf ordnet CSV- und DB-Firmen gemeinsam nach dem letzten Abruf ohne Fehler (nie/älteste zuerst, aus `laeufe` und `firmen_gesundheit`); was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben und steht beim nächsten Lauf vorn. Sind die Datumsquellen nicht lesbar, läuft der Tag nach Namen (Hinweis im Bericht)"
   speichern_schritte: ["Gesundheit prüfen", "Änderungen committen"]
 titel-probe:
   repo: oeffentlich

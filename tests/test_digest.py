@@ -107,6 +107,25 @@ def test_fehlgeschlagene_wiederholung_am_selben_tag_nutzt_nie_altbericht(monkeyp
     assert digest.main('2026-11-21')==0
 
 
+def test_lauf_ueber_mitternacht_sendet_mit_stand_des_vortags(monkeypatch):
+    # Review 14.12. Finding 4: auf GitHub zählt die Laufkennung, nicht das Kalenderdatum des Digest-Schritts
+    monkeypatch.setenv('SEITE_URL','https://example.invalid')
+    monkeypatch.setenv('GITHUB_RUN_ID','lauf-1')
+    monkeypatch.setenv('GITHUB_RUN_ATTEMPT','1')
+    monkeypatch.setattr(db,'letzte_laeufe',lambda n:[{'stand':'2026-11-20','workflow_lauf':{'id':'lauf-1','versuch':'1'}},{'stand':'2026-11-19'}])
+    monkeypatch.setattr(db,'admin_ids',lambda:[{'user_id':'a','telegram_chat_id':'chat-a'}])
+    fenster=[]
+    monkeypatch.setattr(db,'digest_fenster',lambda owner,initial:fenster.append(initial) or {'ab':'2026-11-19','gesendet_ids':[]})
+    monkeypatch.setattr(db,'digest_erfolg',lambda owner,ids,ab:None)
+    monkeypatch.setattr(db,'neue_stellen_seit',lambda ab:[job('A',id='eins')])
+    monkeypatch.setattr(db,'sichtbare_firmen',lambda owner:{'A'})
+    monkeypatch.setattr(db,'wunsch_und_stichwoerter',lambda owner:({'A'},[]))
+    gesendet=[]
+    monkeypatch.setattr(telegram,'sende',lambda text,**kw:gesendet.append(text) or True)
+    assert digest.main('2026-11-21')==0
+    assert len(gesendet)==1 and fenster==['2026-11-19']  # Vortag relativ zum Laufstand 20.11., nicht zum 21.11.
+
+
 def test_lade_suchen_fehlt_kaputt_teilweise(tmp_path):
     def datei(inhalt):
         p = tmp_path / 'x.json'

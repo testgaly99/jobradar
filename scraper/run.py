@@ -3,10 +3,10 @@ import os
 import sys
 import tempfile
 import json
-import random
 import time
 import contextlib
 import io
+import itertools
 import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -203,6 +203,17 @@ def _frist(ende, uhr):
             gestoppt.append(phase)
         return True
     return rest, stopp, gestoppt
+
+
+def _zuletzt_ok(laeufe, gesundheit):
+    """Firmenname -> Datum des letzten Abrufs ohne Fehler: CSV-Firmen aus `laeufe`, DB-Firmen aus `firmen_gesundheit`."""
+    zuletzt = {}
+    for datum, firmen in ([(l.get('stand') or '', l.get('firmen') or []) for l in laeufe]
+                          + [(g.get('datum') or '', [g.get('bericht') or {}]) for g in gesundheit]):
+        for f in firmen:
+            if isinstance(f, dict) and f.get('name') and not f.get('fehler'):
+                zuletzt[f['name']] = max(zuletzt.get(f['name'], ''), datum)
+    return zuletzt
 
 
 def _parallel(firmen, heute, in_zeit):
@@ -474,39 +485,51 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     _logos(aktive)
     def in_zeit():
         return uhr() - start <= FIRMEN_BUDGET_S
-    # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
-    k = random.Random(heute).randrange(len(aktive)) if aktive else 0
-    reihe = aktive[k:] + aktive[:k]
-    zeilen = _parallel(reihe, heute, in_zeit)
+    bereits_abgerufen = {(f.get('ats_typ'), f.get('ats_id')) for f in aktive if f.get('ats_typ') and f.get('ats_id')}
+    # DB-Firmen nie in öffentliche Workflow-Logs (auch nicht über Fehlermeldungen beim Lesen).
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        private_firmen = db.db_firmen()
+    auswahl = []
+    for f in private_firmen:
+        if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
+            portal = (f.get('ats_typ'), f.get('ats_id'))
+            if f.get('ats_typ') and f.get('ats_id') and portal in bereits_abgerufen:
+                continue
+            if f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0:
+                continue
+            if f.get('ats_typ') and f.get('ats_id'):
+                bereits_abgerufen.add(portal)
+            auswahl.append(f)
+    # Eine Reihe über CSV- und DB-Firmen, älteste zuerst (Review 14.12. Finding 2): nie oder am längsten nicht ohne Fehler
+    # abgerufene Firmen kommen vorn, so trifft das Zeitbudget jede Firma reihum. Je Datum CSV vor DB, weil DB-Abrufe ohne Log laufen.
+    try:
+        zuletzt = _zuletzt_ok(db.letzte_laeufe(7), db.lade_firmen_gesundheit())
+    except Exception as e:
+        zuletzt = {}
+        hinweise.append(f'Abrufreihenfolge: letzte Abrufe nicht lesbar ({kurzfehler(e)}), heute nach Namen.')
+        _fange("reihenfolge", e)
+    reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
+                   key=lambda e: (zuletzt.get(e[0]['name'], ''), e[1], e[0]['name']))
+    zeilen = []
+    for privat, gruppe in itertools.groupby(reihe, key=lambda e: e[1]):
+        gruppe = [f for f, _ in gruppe]
+        # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
+        with contextlib.redirect_stdout(io.StringIO()) if privat else contextlib.nullcontext(), \
+                contextlib.redirect_stderr(io.StringIO()) if privat else contextlib.nullcontext():
+            zeilen += _parallel(gruppe, heute, in_zeit)
     vertagt = zeilen.count(None)
-    erg = {f["name"]: z for f, z in zip(reihe, zeilen) if z is not None}
+    erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
     oeffentliche_firmen=list(bericht['firmen'])
     bericht['private_firmen'] = {'abgerufen': 0, 'fehler': 0}
-    diagnosen_db = []
+    diagnosen_db = [z for (f, privat), z in zip(reihe, zeilen) if privat and z is not None]
     bericht['gesundheit_db_aktuell'] = False
-    bereits_abgerufen = {(f.get('ats_typ'), f.get('ats_id')) for f in aktive if f.get('ats_typ') and f.get('ats_id')}
-    # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        private_firmen=db.db_firmen()
-        auswahl = []
-        for f in private_firmen:
-            if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
-                portal = (f.get('ats_typ'), f.get('ats_id'))
-                if f.get('ats_typ') and f.get('ats_id') and portal in bereits_abgerufen:
-                    continue
-                if f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0:
-                    continue
-                if f.get('ats_typ') and f.get('ats_id'):
-                    bereits_abgerufen.add(portal)
-                auswahl.append(f)
-        for f, zeile in zip(auswahl, _parallel(auswahl, heute, in_zeit)):
-            if zeile is None:
-                vertagt += 1
+        for (f, privat), zeile in zip(reihe, zeilen):
+            if not privat or zeile is None:
                 continue
-            diagnosen_db.append(zeile)
             if f.get('fuer_alle', True) is False:
                 bericht['private_firmen']['abgerufen'] += 1
                 bericht['private_firmen']['fehler'] += bool(zeile['fehler'])

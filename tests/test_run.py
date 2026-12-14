@@ -71,16 +71,44 @@ def test_zeitbudget_vertagt_restliche_firmen_ohne_schliessen(aufbau, monkeypatch
 
 def test_startfirma_wechselt_bericht_bleibt_geordnet(aufbau, monkeypatch):
     monkeypatch.setattr(run, "PARALLEL", 1)  # Startreihenfolge nur nacheinander beobachtbar
-    namen = [chr(65 + i) for i in range(8)]
+    namen = [chr(65 + i) for i in range(4)]
     reihenfolge = []
     d, t = aufbau([firma(n, "x") for n in namen], {"x": lambda i, **k: reihenfolge.append(i) or []})
-    starts = set()
-    for tag in ("2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"):
-        reihenfolge.clear()
-        assert [f["name"] for f in run.lauf(tag, d)["firmen"]] == namen
-        assert sorted(reihenfolge) == namen
-        starts.add(reihenfolge[0])
-    assert len(starts) > 1
+    # Tag 1: nie abgerufen, Namensreihenfolge; Bericht bleibt in CSV-Reihenfolge
+    assert [f["name"] for f in run.lauf("2026-11-06", d)["firmen"]] == namen and reihenfolge == namen
+    # Tag 2: B scheitert, danach ist das Budget weg (C, D vertagt)
+    def adapter(i, **k):
+        reihenfolge.append(i)
+        if i == "B":
+            monkeypatch.setattr(run, "FIRMEN_BUDGET_S", -1)
+            raise RuntimeError("kaputt")
+        return []
+    monkeypatch.setattr(run, "ADAPTER", {"x": adapter})
+    reihenfolge.clear()
+    run.lauf("2026-11-07", d)
+    assert reihenfolge == ["A", "B"]
+    # Tag 3: C und D (zuletzt ok am 06.) und B (Fehler am 07.) vor A (ok am 07.)
+    monkeypatch.setattr(run, "FIRMEN_BUDGET_S", 10 ** 9)
+    monkeypatch.setattr(run, "ADAPTER", {"x": lambda i, **k: reihenfolge.append(i) or []})
+    reihenfolge.clear()
+    run.lauf("2026-11-08", d)
+    assert reihenfolge == ["B", "C", "D", "A"]
+
+
+def test_zuletzt_ok_vereint_laeufe_und_db_gesundheit():
+    laeufe = [{"stand": "2026-11-08", "firmen": [{"name": "A", "fehler": ""}, {"name": "B", "fehler": "Abruf: x"}]},
+              {"stand": "2026-11-07", "firmen": [{"name": "B", "fehler": ""}]}]
+    gesundheit = [{"datum": "2026-11-08", "bericht": {"name": "P", "fehler": ""}}, {"datum": "2026-11-09", "bericht": None}]
+    assert run._zuletzt_ok(laeufe, gesundheit) == {"A": "2026-11-08", "B": "2026-11-07", "P": "2026-11-08"}
+
+
+def test_reihenfolge_ohne_laufdaten_laeuft_nach_namen(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "PARALLEL", 1)
+    monkeypatch.setattr(db, "letzte_laeufe", lambda n: (_ for _ in ()).throw(RuntimeError("Supabase GET laeufe: 503")))
+    reihenfolge = []
+    d, t = aufbau([firma("B", "x"), firma("A", "x")], {"x": lambda i, **k: reihenfolge.append(i) or []})
+    bericht = run.lauf("2026-11-06", d)
+    assert reihenfolge == ["A", "B"] and any(h.startswith("Abrufreihenfolge:") for h in bericht["ranglisten_hinweise"])
 
 
 def test_fehler_schliesst_nichts(aufbau):

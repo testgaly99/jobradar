@@ -66,6 +66,11 @@ class FakeDB:
             return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST
         elif method == "PATCH" and pfad == "laeufe":
             self.t["laeufe"][int(params["id"][3:]) - 1].update(json)
+        elif method == "GET" and pfad == "laeufe":
+            rows = sorted(self.t["laeufe"], key=lambda l: l["datum"], reverse=True)
+            return [{"datum": l["datum"], "bericht": l["bericht"]} for l in rows[:params["limit"]]]
+        elif method == "GET" and pfad == "firmen_gesundheit":
+            return list(self.t.get("firmen_gesundheit", []))
         elif method == "POST":
             assert "merge-duplicates" in headers["Prefer"]
             key = params["on_conflict"]

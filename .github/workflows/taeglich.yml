@@ -53,7 +53,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -B pruefe_offline.py  # gleiche Tests wie die Prüfung „Python offline“, ohne Live-Zugriff
+      # Keine Tests vor dem Abruf: ein roter Test (Doku-Länge, fremder Dienst) darf den Tageslauf nicht verhindern; codepruefung.yml prüft jeden Push.
       # Browser für Bewerbungen aus Karriereseiten, die per JavaScript laden (Rückfall, falls der Sofort-Lauf nicht lief)
       # Scheitert der Download (fremder Ausfall), läuft der Rest weiter; Nachrüsten meldet dann „teilweise“ (PLAYWRIGHT_FEHLT).
       - run: python -m playwright install --with-deps chromium

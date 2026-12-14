@@ -41,7 +41,7 @@ def test_beschaedigter_bestand_schreibt_nichts(monkeypatch, bestand, antwort, zw
     def req(method, pfad, **kw):
         if method != "GET":
             writes.append((method, pfad))
-        if method == "GET" and pfad == "jobs" and kw["params"].get("select") == "id,status,erstmals_gesehen":
+        if method == "GET" and pfad == "jobs" and kw["params"].get("select") == "id,status,erstmals_gesehen,sichtbar":
             if kw["params"]["offset"] == (2 if zweite_seite else 0):
                 return antwort
         return bestand(method, pfad, **kw)

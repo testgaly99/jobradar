@@ -99,12 +99,15 @@ def main(heute=None):
         if not basis_ok:
             print('Hinweis: Digest-Adresse nicht eingerichtet; Fenster bleibt erhalten.')
         laeufe = db.letzte_laeufe(2)
-        if not laeufe or laeufe[0].get('stand') != heute:
-            print('Hinweis: Kein heutiger Lauf für den Digest; nichts gesendet.')
-            return 0
         lauf_id = os.environ.get('GITHUB_RUN_ID')
-        if lauf_id and laeufe[0].get('workflow_lauf') != {'id':lauf_id,'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}:
-            print('Hinweis: Kein Bericht dieses Workflow-Laufs für den Digest; nichts gesendet.')
+        if lauf_id:
+            # Auf GitHub zählt der eigene Lauf, nicht das Datum: ein Lauf über Mitternacht UTC trägt den Stand des Vortags.
+            if not laeufe or laeufe[0].get('workflow_lauf') != {'id':lauf_id,'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}:
+                print('Hinweis: Kein Bericht dieses Workflow-Laufs für den Digest; nichts gesendet.')
+                return 0
+            heute = laeufe[0]['stand']
+        elif not laeufe or laeufe[0].get('stand') != heute:
+            print('Hinweis: Kein heutiger Lauf für den Digest; nichts gesendet.')
             return 0
         vorher = next((b['stand'] for b in laeufe[1:] if b.get('stand', '') < heute),
                       (date.fromisoformat(heute)-timedelta(days=1)).isoformat())

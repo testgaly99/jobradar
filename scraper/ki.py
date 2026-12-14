@@ -61,6 +61,7 @@ KI_VERSION = 3
 # ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
 # bleiben ~132.000 für neue Stellen (~39) und die Titel-Vorprüfung; neue Stellen stehen in der Schlange ohnehin vorn.
 NACHHOL_MAX = 20
+FEHLER_MAX = 20  # je Lauf erneut versuchte Stellen mit ki_modell "fehler" (ki.warteschlange)
 SCHLUESSEL = ("aufgaben", "rahmen", "abschluss", "erfahrung", "muss", "benefits", "studium", "taetigkeit", "sprache")
 # Neue Filterfelder: fehlen sie in der Antwort (alte Antworten, qwen-Anleitung), werden sie None.
 NEUE_FELDER = ("fuehrung", "vertrieb", "buerotage", "remote_gebiet", "workation", "variabel", "vermittler",
@@ -409,9 +410,18 @@ def warteschlange(zeilen, heute, gemerkt=frozenset()):
     Anleitung (`ki_version` fehlt/None = 1; ohne den Schluessel gibt es keine Gruppe 3), gemerkte zuerst, hoechstens
     NACHHOL_MAX. Gruppe 3 steht immer hinter 1 und 2, auch fuer Muenchen/Remote."""
     grenze = (date.fromisoformat(heute) - timedelta(days=2)).isoformat()
-    offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]  # gleicher Hash = fertig, auch bei ki_modell "fehler"
+    offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]
     gruppe = {z["id"]: 1 if (z["erstmals_gesehen"] or "") >= grenze or z["ki_hash"] is not None else 2 for z in offen}
-    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
+    # Gleicher Hash mit ki_modell "fehler" (ungültige Antwort): je Lauf FEHLER_MAX davon erneut als Gruppe 2, Fenster wandert
+    # täglich, damit nicht jede Nacht dieselben Stellen scheitern (Review 14.12. Finding 6; kein Zeitstempel in der Tabelle).
+    fehler = sorted((z for z in zeilen if z["ki_hash"] == z["text_hash"] and z.get("ki_modell") == "fehler"), key=lambda z: z["id"])
+    if fehler:
+        k = date.fromisoformat(heute).toordinal() * FEHLER_MAX % len(fehler)
+        fehler = (fehler[k:] + fehler[:k])[:FEHLER_MAX]
+    gruppe.update({z["id"]: 2 for z in fehler})
+    offen += fehler
+    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and z["id"] not in gruppe
+           and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
     gruppe.update({z["id"]: 3 for z in alt})
     offen += alt
     offen.sort(key=lambda z: z["id"])

@@ -441,7 +441,7 @@ def _bestand(firma):
     bestand = {}
     while True:
         teil = _objektliste(_req("GET", "jobs", params={
-            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen",
+            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar",
             "order": "id", "limit": SEITE, "offset": len(bestand),
         }), "Bestandsantwort")
         for z in teil:
@@ -818,7 +818,9 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
                                  "erfahrungslevel", "url", "beschreibung_kurz", "text")},
             "text_hash": hashlib.sha256(n["text"].encode("utf-8")).hexdigest(),
             "erstmals_gesehen": alt[id_]["erstmals_gesehen"] if id_ in alt else heute,
-            "zuletzt_gesehen": heute, "status": "offen", "sichtbar": True,
+            "zuletzt_gesehen": heute, "status": "offen",
+            # Ausgeblendete offene Stellen (KI „Studium: nein“, Titelliste) bleiben ausgeblendet; wieder geöffnete werden sichtbar.
+            "sichtbar": alt[id_].get("sichtbar") is not False if id_ in alt and alt[id_]["status"] == "offen" else True,
             **({"abschnitte": n.get("abschnitte"), "land": n.get("land", ""),
                                                   "steckbrief": sbr} if neue_spalten else {}),
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
