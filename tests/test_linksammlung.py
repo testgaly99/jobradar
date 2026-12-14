@@ -87,6 +87,16 @@ def test_ungueltige_struktur_schreibt_nichts(antwort, tmp_path):
     assert code == 1 and not daten.geschrieben
 
 
+@pytest.mark.parametrize('antwort, grund', [
+    ({'links': [{'url': 'https://geheim.example.invalid'}]}, 'Ungültige Einträge (dict, 1)'),
+    ([NEU] * 41, 'Ungültige Einträge (list, 41)'), ('geheim', 'Ungültige Einträge (str, -)')])
+def test_ungueltige_eintraege_nennen_art_und_zahl_ohne_inhalt(antwort, grund, tmp_path, capsys):
+    # Lauf 48294196728 meldete nur „Ungültige Einträge“: kein Hinweis, ob Objekt statt Liste oder zu viele Einträge.
+    code, _, _ = lauf(antwort, tmp_path)
+    ausgabe = capsys.readouterr().out
+    assert code == 1 and grund in ausgabe and 'geheim' not in ausgabe
+
+
 def test_neuer_katalogtitel(tmp_path):
     code, daten, _ = lauf([{'titel': 'Liste B', 'url': NEU['url']}], tmp_path)
     assert code == 0 and daten.geschrieben == [([], [{'titel': 'Liste B', 'url': NEU['url']}])]

@@ -221,9 +221,9 @@ def test_tageslauf_bindet_suche_nach_nachruesten_ein(monkeypatch,capsys):
     from scraper import run
     m=modul()
     fn=getattr(run,'_original_suche',None);assert callable(fn)
-    monkeypatch.setattr(m,'lauf',lambda:(_ for _ in ()).throw(ValueError('Private Musterfirma')))
+    monkeypatch.setattr(m,'lauf',lambda **k:(_ for _ in ()).throw(ValueError('Private Musterfirma')))
     assert fn()=={}
     assert 'Private Musterfirma' not in capsys.readouterr().out
     from pathlib import Path
     s=Path(run.__file__).read_text(encoding='utf-8')
-    assert s.index('bericht["nachruesten"] = _nachruesten()')<s.index('bericht["original_suche"] = _original_suche()')
+    assert s.index('bericht["nachruesten"] = _nachruesten(')<s.index('bericht["original_suche"] = _original_suche(')

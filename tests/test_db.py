@@ -37,6 +37,21 @@ def test_bleibt_offen(fake):
     assert (s["erstmals_gesehen"], s["zuletzt_gesehen"]) == ("2026-11-07", "2026-11-08")
 
 
+def test_ausgeblendete_offene_stelle_bleibt_ausgeblendet(fake):
+    # Review 14.12. Finding 3: der tägliche Upsert darf KI-/Titel-Ausblendung nicht bis zum KI-Schritt zurücksetzen
+    db.schreibe("acme", [job("1"), job("2")], "2026-11-07")
+    fake.t["jobs"]["acme:1"]["sichtbar"] = False
+    db.schreibe("acme", [job("1"), job("2")], "2026-11-08")
+    assert fake.t["jobs"]["acme:1"]["sichtbar"] is False and fake.t["jobs"]["acme:2"]["sichtbar"] is True
+    db.schreibe("acme", [job("2")], "2026-11-09")  # geschlossen: Text weg, ausgeblendet
+    assert fake.t["jobs"]["acme:1"]["status"] == "geschlossen"
+    db.schreibe("acme", [job("1")], "2026-11-10")  # wieder da: wieder sichtbar
+    assert (fake.t["jobs"]["acme:1"]["status"], fake.t["jobs"]["acme:1"]["sichtbar"]) == ("offen", True)
+    fake.t["jobs"]["acme:1"]["sichtbar"] = False
+    db.schreibe("acme", [job("1", titel="Neuer Titel")], "2026-11-11")  # Titel geändert: wieder sichtbar (Titelliste/KI prüfen neu)
+    assert fake.t["jobs"]["acme:1"]["sichtbar"] is True
+
+
 def test_unveraendert_bleibt_offen(fake):
     db.schreibe("A", [job("1")], "2026-11-07")
     assert db.schreibe("A", [], "2026-11-08", unveraendert=["1"]) == (0, 0)

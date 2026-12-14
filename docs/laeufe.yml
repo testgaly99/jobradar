@@ -1,0 +1,158 @@
+# Steckbrief aller Läufe (GitHub Actions): ein Eintrag je Workflow-Datei.
+# Schlüssel = Dateiname ohne .yml; Läufe des privaten Repos heißen "privat/<Dateiname ohne .yml>",
+# weil z. B. karriere-suche.yml in beiden Repos existiert. repo: oeffentlich | privat.
+# nachstart: ja | melden (melden = der geplante Lauf verhält sich anders als ein Handstart mit Standard-Eingaben).
+# umgebaut: false = Übergang, bis der Lauf nach seinem eigenen Plan umgebaut ist; dann ist nur repo Pflicht.
+# Ab umgebaut: true sind zusätzlich Pflicht (scraper/lauf_steckbrief.py prüft sie, tests/test_lauf_steckbrief.py erzwingt es):
+#   dienste: {<dienst>: {<fall>: wiederholen | teilweise | handlungsbedarf}}  (je Fall ein Test mit Kommentar # ausfall("<dienst>", "<fall>"))
+#   grenzen: {budget_min: 20, ...}   (budget_min + 15 Minuten Puffer müssen in die Job-Zeitgrenze passen)
+#   mindestergebnis: "..."   fortsetzung: "..."   speichern_schritte: ["Schrittname mit if: always()"] ([] = nichts zu speichern)
+# Hier stehen nur Workflow-, Dienstnamen und Grenzen, keine Firmen-, Listennamen oder Adressen.
+# Wecker: Vercel Cron (`web/vercel.json`) stößt taeglich, einrichtung, privat/backup, privat/cv-abgleich, privat/karriere-suche per `workflow_dispatch` mit `zeitplan` an; GitHub-`schedule` bleibt Rückfall; Sperre = ein Lauf je Soll-Zeitpunkt (Slot = Cron-Vorkommen in der Startstunde; Zeitplan-Läufe und Nachstarts bedienen den jüngsten freien Soll-Zeitpunkt der letzten 20 h)
+
+anzeige-lesen:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+codepruefung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+einrichtung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: melden
+firmendaten:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+freigabe-anfrage:
+  repo: oeffentlich
+  umgebaut: true
+  nachstart: melden  # nur Handstart durch Claude
+  dienste:
+    github: {5xx: handlungsbedarf, "401": handlungsbedarf, pr-zu: handlungsbedarf}
+    telegram: {fehler: handlungsbedarf}
+  grenzen: {budget_min: 2}
+  mindestergebnis: "1 Telegram-Nachricht gesendet"
+  fortsetzung: "keine; bei rot startet Claude neu oder fragt im Chat"
+  speichern_schritte: []
+groq-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+hook-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+karriere-suche:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+mandantenliste:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+ort-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+portal-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+ranglisten:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+reparatur:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+sicherheit-erinnerung:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+taeglich:
+  repo: oeffentlich
+  umgebaut: true
+  nachstart: ja
+  dienste:
+    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf}
+    groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
+    cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
+    wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
+    karriereseiten: {alle_fehlgeschlagen: handlungsbedarf}
+    playwright: {installation: teilweise}
+    telegram: {fehler: teilweise, zugang: handlungsbedarf}
+    github: {push_konflikt: wiederholen}
+  grenzen: {budget_min: 300}
+  mindestergebnis: "mindestens 1 Firma ohne Fehler (private Firmen zählen nicht) und Laufbericht in `laeufe` gespeichert; fällt Supabase ganz aus, ist das rot (kein Bericht, Ergebnis 0), nicht teilweise"
+  fortsetzung: "reihum: jeder Lauf ordnet CSV- und DB-Firmen gemeinsam nach dem letzten Abruf ohne Fehler (nie/älteste zuerst, aus `laeufe` und `firmen_gesundheit`); was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben und steht beim nächsten Lauf vorn. Sind die Datumsquellen nicht lesbar, läuft der Tag nach Namen (Hinweis im Bericht)"
+  speichern_schritte: ["Gesundheit prüfen", "Änderungen committen"]
+titel-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
+waechter:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: melden
+"privat/backup":
+  repo: privat
+  umgebaut: true
+  nachstart: ja
+  dienste:
+    supabase: {verbindung: handlungsbedarf}
+    docker: {pull: handlungsbedarf}
+    github: {push: handlungsbedarf, lesefehler: handlungsbedarf}
+  grenzen: {budget_min: 5, datei_mb: 90}
+  mindestergebnis: "auth.users und companies > 0 (sonst wird nichts gesichert); Tabelle < 50 % des Vortags wird sofort gemeldet, gesichert wird trotzdem"
+  fortsetzung: "nicht nötig, jeder Lauf sichert alles"
+  speichern_schritte: []  # absichtlich: committet wird nur nach bestandenem Dump und erfolgreichem Teilen, ein halber Dump darf nie ins Repo (Git behält die alte Fassung)
+"privat/cv-abgleich":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/freigabe-anfrage":
+  repo: privat
+  umgebaut: true
+  nachstart: melden
+  dienste:
+    github: {5xx: handlungsbedarf, "401": handlungsbedarf, pr-zu: handlungsbedarf}
+    telegram: {fehler: handlungsbedarf}
+  grenzen: {budget_min: 2}
+  mindestergebnis: "1 Telegram-Nachricht gesendet"
+  fortsetzung: "keine; bei rot startet Claude neu oder fragt im Chat"
+  speichern_schritte: []
+"privat/google":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/karriere-suche":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/linksammlung":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/pendelzeiten":
+  repo: privat
+  umgebaut: false
+  nachstart: ja
+"privat/restore-probe":
+  repo: privat
+  umgebaut: true
+  nachstart: ja
+  dienste:
+    docker: {pull: handlungsbedarf}
+    postgres: {einspielen: handlungsbedarf, abweichung: handlungsbedarf}
+  grenzen: {budget_min: 5}
+  mindestergebnis: "jede Tabelle der Sicherung mit gleicher Zeilenzahl eingespielt, Konten wiederherstellbar: ja"
+  fortsetzung: "nicht nötig, jede Probe prüft die ganze letzte Sicherung"
+  speichern_schritte: []  # schreibt nichts: Wegwerf-Datenbank im Runner
+"privat/waechter":
+  repo: privat
+  umgebaut: false
+  nachstart: melden

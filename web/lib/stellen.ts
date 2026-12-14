@@ -24,10 +24,13 @@ const GAST: AbfrageOpt = { angemeldet: false, sperrliste: [], synonyme: [] };
 
 // Nutzerdaten der Angemeldeten (Phase 5), einmal geladen fuer Stellenliste und aufgeklappte Firmen. undefined = Gast oder 033 fehlt (alte Abfrage).
 // Die Probe auf eine 033-Spalte (jobs.f_abschluss) entscheidet, ob es 033 gibt; andere Fehler zaehlen nicht als "fehlt".
-export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean): Promise<AbfrageOpt | undefined> {
+// owner: nur der Nachtlauf (Generalschlüssel, keine Zeilenrechte) filtert die drei Nutzertabellen selbst auf ein Konto.
+export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean, owner?: string): Promise<AbfrageOpt | undefined> {
   if (!angemeldet) return undefined;
-  const [sperr, syn, such, probe] = await Promise.all([sb.from("sperrliste").select("unternehmen"), sb.from("synonymgruppen").select("begriffe"), sb.from("such_einstellung").select("abschluss").maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)]);
+  const von = <T,>(q: T): T => (owner ? (q as unknown as { eq: (c: string, v: string) => T }).eq("owner_id", owner) : q);
+  const [sperr, syn, such, probe] = await Promise.all([von(sb.from("sperrliste").select("unternehmen")), von(sb.from("synonymgruppen").select("begriffe")), von(sb.from("such_einstellung").select("abschluss")).maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)]);
   if (neueSpaltenFehlen(probe.error?.code)) return undefined;
+  if (owner && (sperr.error || syn.error || such.error)) return undefined; // Nachtlauf: kein Rückfall auf Standardwerte
   return { angemeldet: true, sperrliste: (sperr.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn.error ? [] : (syn.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such.error ? null : such.data?.abschluss ?? null };
 }
 

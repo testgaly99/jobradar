@@ -12,6 +12,7 @@ CDX = "https://index.commoncrawl.org/CC-MAIN-2026-47-index"
 class Antwort:
     def __init__(self, text):
         self.text = text
+        self.content = text.encode("utf-8")
 
     def json(self):
         return json.loads(self.text)
@@ -30,7 +31,8 @@ def holen_mit(seiten, gesamt=None):
                 raise requests.HTTPError("404", response=type("R", (), {"status_code": 404})())
             return Antwort(json.dumps({"pages": gesamt}))
         nr = int(url.rsplit("page=", 1)[1])
-        return Antwort("\n".join(json.dumps({"url": u}) for u in seiten[nr]))
+        # Der Index liefert Nicht-ASCII roh in UTF-8, nicht als \uXXXX.
+        return Antwort("\n".join(json.dumps({"url": u}, ensure_ascii=False) for u in seiten[nr]))
     return holen, abrufe
 
 
@@ -41,6 +43,13 @@ def test_sammelt_personio_slugs_ohne_dubletten():
     assert slugs == {"acme", "beta-gmbh"}
     assert info == {"index": "CC-MAIN-2026-47", "seiten": 2, "von": 2, "adressen": 4}
     assert all(u.startswith(CDX) or u.endswith("collinfo.json") for u in abrufe)
+
+
+def test_unicode_zeilentrenner_in_adresse_zerreisst_keine_zeile():
+    # Lauf 48290934936: U+2028/U+0085 stehen in JSON-Strings unmaskiert; str.splitlines() trennte dort -> JSONDecodeError.
+    holen, _ = holen_mit([["https://acme.jobs.personio.de/a b", "https://beta.jobs.personio.de/a\x85b"]], gesamt=1)
+    slugs, info = commoncrawl.sammle("personio", holen)
+    assert slugs == {"acme", "beta"} and info["adressen"] == 2
 
 
 def test_greenhouse_slug_aus_pfad():

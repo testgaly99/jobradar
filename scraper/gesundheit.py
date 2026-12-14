@@ -1,4 +1,5 @@
-"""Gesundheitsprüfung ohne KI. Öffentliche Issues ausschließlich für Dateifirmen."""
+"""Gesundheitsprüfung ohne KI. Öffentliche Issues ausschließlich für Dateifirmen.
+Kein Telegram (E1, Q765): Befunde stehen nur im Lauf-Protokoll, in `laeufe` und in den Issues."""
 from collections import defaultdict
 from datetime import date, timedelta
 import os
@@ -6,7 +7,7 @@ import re
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
-from scraper import db, telegram
+from scraper import db
 from scraper.companies import lade_unternehmen
 
 
@@ -141,10 +142,6 @@ def _mit_stammdaten(bericht,firmen):
     return {**bericht,'firmen':[dict(f,stammdaten=firmen.get(f.get('name'),{})) for f in bericht.get('firmen',[]) if f.get('name') in firmen]}
 
 
-def _nachricht(probleme):
-    return 'Gesundheitscheck\n'+'\n'.join(f"{p['firma']}: {p['art']} – {p['text']}" for p in probleme)
-
-
 def main(heute=None):
     tag=heute or date.today().isoformat()
     try:
@@ -155,7 +152,6 @@ def main(heute=None):
             aktuell=None
         if not aktuell:
             print('Kein aktueller Laufbericht; Gesundheitscheck übersprungen.')
-            telegram.sende('Nachtlauf: Kein aktueller Laufbericht vorhanden. Bitte den GitHub-Lauf prüfen.')
             return 0
         vorher=[b for b in berichte if b.get('stand','')<tag]
         firmen={f['name']:dict(f,herkunft='datei') for f in lade_unternehmen()}
@@ -164,9 +160,7 @@ def main(heute=None):
         db.ergaenze_lauf(tag,{'gesundheit':oeffentlich})
         alte_probleme={p.get('firma') for b in vorher[:1] for p in b.get('gesundheit',[])}
         gesund={f['name']:f['gefunden'] for f in aktuell.get('firmen',[]) if f.get('name') in alte_probleme and f.get('name') not in {p['firma'] for p in oeffentlich} and (_zahl(f.get('gefunden')) or 0)>0}
-        links=melde_issues(oeffentlich,firmen,heute=tag,gesund=gesund)
-        if oeffentlich:
-            telegram.sende(_nachricht(oeffentlich)+ ('\n'+'\n'.join(links) if links else ''))
+        melde_issues(oeffentlich,firmen,heute=tag,gesund=gesund)
         if aktuell.get('gesundheit_db_aktuell') is not True:
             print('Keine bestätigten aktuellen Zusatzdiagnosen; private Meldungen übersprungen.')
             return 0
@@ -177,17 +171,9 @@ def main(heute=None):
         aktuell_db={'stand':tag,'firmen':privat_historie.get(tag,[])}
         probleme_db=pruefe(_mit_stammdaten(aktuell_db,db_firmen),[{'stand':d,'firmen':rows} for d,rows in privat_historie.items() if d<tag])
         db.ergaenze_lauf(tag,{'gesundheit_db_anzahl':len(probleme_db)})
-        for admin in db.admin_ids():
-            if not admin.get('telegram_chat_id'):
-                continue
-            sichtbar=db.sichtbare_firmen(admin['user_id'])
-            eigene=[p for p in probleme_db if p['firma'] in sichtbar]
-            if eigene:
-                telegram.sende(_nachricht(eigene),chat=admin['telegram_chat_id'])
         print(f'Gesundheitscheck: {len(oeffentlich)} öffentliche Probleme verarbeitet.')
     except Exception:
         print('Gesundheitscheck nicht vollständig möglich; übrige Schritte bleiben unabhängig.')
-        telegram.sende('Gesundheitscheck nicht vollständig möglich. Bitte den GitHub-Lauf und die Datenbank-Einrichtung prüfen.')
     return 0
 
 

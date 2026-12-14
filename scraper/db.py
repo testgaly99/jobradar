@@ -441,7 +441,7 @@ def _bestand(firma):
     bestand = {}
     while True:
         teil = _objektliste(_req("GET", "jobs", params={
-            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen",
+            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel",
             "order": "id", "limit": SEITE, "offset": len(bestand),
         }), "Bestandsantwort")
         for z in teil:
@@ -818,7 +818,11 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
                                  "erfahrungslevel", "url", "beschreibung_kurz", "text")},
             "text_hash": hashlib.sha256(n["text"].encode("utf-8")).hexdigest(),
             "erstmals_gesehen": alt[id_]["erstmals_gesehen"] if id_ in alt else heute,
-            "zuletzt_gesehen": heute, "status": "offen", "sichtbar": True,
+            "zuletzt_gesehen": heute, "status": "offen",
+            # Ausgeblendete offene Stellen (KI „Studium: nein“, Titelliste) bleiben ausgeblendet, solange der Titel gleich ist
+            # (Titel-Vorprüfung und KI lesen Ausgeblendete nicht); neuer Titel oder wieder geöffnet → sichtbar.
+            "sichtbar": not (id_ in alt and alt[id_]["status"] == "offen" and alt[id_].get("sichtbar") is False
+                             and alt[id_].get("titel") == n["titel"]),
             **({"abschnitte": n.get("abschnitte"), "land": n.get("land", ""),
                                                   "steckbrief": sbr} if neue_spalten else {}),
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
@@ -916,14 +920,19 @@ def setze_original(app_id, patch, owner, stand):
                 'p_stand': stand, 'p_patch': patch})
 
 
-def speichere_lauf(bericht):
-    _req("POST", "laeufe", json={"datum": bericht["stand"], "bericht": bericht})
+def speichere_lauf(bericht, lauf_id=None):
+    """Ohne lauf_id neue Zeile (Rückgabe: ihre id); mit lauf_id dieselbe Zeile ergänzen (PATCH per id, kein Schema nötig)."""
+    if lauf_id is not None:
+        _req("PATCH", "laeufe", params={"id": f"eq.{lauf_id}"}, json={"bericht": bericht})
+        return lauf_id
+    zeilen = _req("POST", "laeufe", headers={"Prefer": "return=representation"}, json={"datum": bericht["stand"], "bericht": bericht})
+    return zeilen[0]["id"]
 
 
 def letzte_laeufe(n=7):
     if type(n) is not int or not 1 <= n <= 100:
         raise ValueError('Ungültige Laufanzahl')
-    rows = _objektliste(_req('GET', 'laeufe', params={'select':'datum,bericht', 'order':'datum.desc', 'limit':n}), 'Laufantwort')
+    rows = _objektliste(_req('GET', 'laeufe', params={'select':'datum,bericht', 'order':'datum.desc,id.desc', 'limit':n}), 'Laufantwort')
     result=[]
     for r in rows:
         if not isinstance(r.get('bericht'),dict):
@@ -1035,7 +1044,7 @@ def digest_erfolg(owner, ids, ab):
 
 def neue_stellen_seit(datum):
     date.fromisoformat(datum)
-    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel','status':'eq.offen','sichtbar':'eq.true',
+    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version','status':'eq.offen','sichtbar':'eq.true',
                                'erstmals_gesehen':'gt.'+datum,'order':'id'})
 
 

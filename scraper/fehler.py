@@ -19,6 +19,7 @@ class DatenbankFehler(RuntimeError):
         methode = method if method in {"GET", "POST", "PATCH", "DELETE"} else "HTTP"
         ziel = pfad if pfad in {"jobs", "companies", "applications", "laeufe", "rpc/snapshot_nachruesten"} else "Abfrage"
         klasse = ursache if isinstance(ursache, str) and re.fullmatch(r"[A-Za-z_]{1,64}", ursache) else ""
+        self.ursache = klasse  # Klassenname der Netzausnahme (Timeout, ConnectionError …); lauf.ist_fremd wertet ihn aus
         # Das bisherige Statusformat bleibt für die vorhandenen Migrations-Fallbacks erhalten.
         super().__init__(f"Supabase {methode} {ziel}: {self.status or '-'} {self.code or '-'} {klasse}".rstrip())
 
