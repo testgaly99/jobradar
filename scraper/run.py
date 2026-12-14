@@ -602,7 +602,8 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
 
 def main(heute=None, senden=telegram.sende):
     """Exit-Code nach der gemeinsamen Ergebnisregel (lauf.abschliessen): rot bei unserem Fehler, Zugangsfehler (401/403)
-    oder wenn keine Firma ohne Fehler blieb; Teilergebnis (fremder Ausfall, verschobene Firmen, Zeitfrist) bleibt grün mit Notiz."""
+    oder wenn keine Firma ohne Fehler blieb; Teilergebnis (fremder Ausfall) bleibt grün mit Notiz. Verschobene Firmen und
+    Zeitfrist sind Alltag (fast täglich) und nur eine Notiz, sonst meldet der Wächter dauerhaft „3× teilweise“ (Q811)."""
     ausnahme, b = None, None
     try:
         b = lauf(heute or date.today().isoformat())
@@ -621,12 +622,17 @@ def main(heute=None, senden=telegram.sende):
             fremd.append(f"Lauf: {kurzfehler(ausnahme)}")
         else:
             eigene.insert(0, ausnahme)
-    gruende = ([f"{s['verschoben']} Firmen verschoben"] if s["verschoben"] else []) \
-        + ([f"Zeitfrist erreicht: {', '.join(s['frist'])}"] if s["frist"] else []) + fremd
+    notiz = ([f"{s['verschoben']} Firmen verschoben"] if s["verschoben"] else []) \
+        + ([f"Zeitfrist erreicht: {', '.join(s['frist'])}"] if s["frist"] else [])
+    if notiz:
+        try:
+            _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ taeglich: {'; '.join(notiz)}; nächster Lauf macht weiter.")
+        except OSError as e:
+            print(f"Hinweis: Notiz nicht geschrieben: {kurzfehler(e)}")
     fehler = next((e for e in eigene if ist_zugang(e)), eigene[0] if eigene else None)
     # Telegram nur bei abgelaufenem Schlüssel (E1b); alles andere steht in Notiz und Protokoll
     nur_zugang = senden if fehler is not None and ist_zugang(fehler) else (lambda _: None)
-    return abschliessen("taeglich", s["ergebnis"], 1, fehler=fehler, teilweise="; ".join(gruende), senden=nur_zugang)
+    return abschliessen("taeglich", s["ergebnis"], 1, fehler=fehler, teilweise="; ".join(fremd), senden=nur_zugang)
 
 
 if __name__ == "__main__":

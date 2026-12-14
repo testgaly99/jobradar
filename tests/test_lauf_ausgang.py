@@ -1,5 +1,6 @@
 """Täglicher Lauf: Ergebnisregel (Paket 6, Task 4). Rot = unser Fehler, abgelaufener Schlüssel oder keine Firma ohne Fehler;
-grün + Notiz = fremder Ausfall, verschobene Firmen, Zeitfrist. Attrappen in der Antwortform der Dienste."""
+grün + Notiz „teilweise“ = fremder Ausfall; verschobene Firmen und Zeitfrist sind Alltag und bleiben vollständig mit Notiz (Q811).
+Attrappen in der Antwortform der Dienste."""
 from types import SimpleNamespace
 
 import pytest
@@ -111,24 +112,37 @@ def test_alle_firmen_fehlgeschlagen_ist_rot(aufbau, monkeypatch, tmp_path):
     assert "Mindestergebnis verfehlt" in _notiz(tmp_path)
 
 
-def test_verschobene_firmen_teilweise(aufbau, monkeypatch, tmp_path):
+def _verschoben(aufbau, monkeypatch):  # zwei Firmen, die erste verbraucht das Firmen-Budget -> eine wird verschoben
     monkeypatch.setattr(run, "PARALLEL", 1)
     def adapter(_, **k):
-        monkeypatch.setattr(run, "FIRMEN_BUDGET_S", -1)  # die erste Firma verbraucht das Budget
+        monkeypatch.setattr(run, "FIRMEN_BUDGET_S", -1)
         return []
     d, t = aufbau([firma("A", "a"), firma("B", "a")], {"a": adapter})
     echt = run.lauf
     monkeypatch.setattr(run, "lauf", lambda heute: echt(heute, d))
+
+
+# Q811: Verschiebung ist Alltag -> vollständig + Notiz, sonst meldet der Wächter dauerhaft „3× teilweise in Folge“
+def test_verschobene_firmen_vollstaendig_mit_notiz(aufbau, monkeypatch, tmp_path):
+    _verschoben(aufbau, monkeypatch)
     assert run.main("2026-12-11", senden=pytest.fail) == 0
-    assert "1 Firmen verschoben" in _notiz(tmp_path) and "ausgang=teilweise" in (tmp_path / "out").read_text()
+    assert "1 Firmen verschoben" in _notiz(tmp_path) and "ausgang=vollstaendig" in (tmp_path / "out").read_text()
 
 
-def test_zeitfrist_teilweise(aufbau, monkeypatch, tmp_path):
+def test_verschoben_plus_fremder_ausfall_bleibt_teilweise(aufbau, monkeypatch, tmp_path):
+    _verschoben(aufbau, monkeypatch)
+    monkeypatch.setattr(db, "anforderung_spalte_da", _wirft(_db_fehler(monkeypatch, status=503, code="PGRST000")))
+    assert run.main("2026-12-11", senden=pytest.fail) == 0
+    notiz = _notiz(tmp_path)
+    assert "1 Firmen verschoben" in notiz and "anforderungen" in notiz and "ausgang=teilweise" in (tmp_path / "out").read_text()
+
+
+def test_zeitfrist_vollstaendig_mit_notiz(aufbau, monkeypatch, tmp_path):
     main, _, _ = _main(aufbau, monkeypatch)
     monkeypatch.setattr(run, "LAUF_BUDGET_MIN", 0)
     monkeypatch.setattr(run, "RESERVE_MIN", 0)
     assert main() == 0
-    assert "Zeitfrist erreicht" in _notiz(tmp_path)
+    assert "Zeitfrist erreicht" in _notiz(tmp_path) and "ausgang=vollstaendig" in (tmp_path / "out").read_text()
 
 
 # ausfall("supabase", "verbindung")

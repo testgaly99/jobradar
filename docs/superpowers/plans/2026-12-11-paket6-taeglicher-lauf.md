@@ -40,7 +40,7 @@ Stand 11.12.2026 ~19:40 Berlin, Claude. Status: **freigegeben (Q808, 11.12. ~19:
 
 - `run.py __main__`: Ausgang über `lauf.abschliessen("taeglich", ergebnis=Firmen ohne Fehler, mindest=1, …)`.
   - **Handlungsbedarf (rot):** Mindestergebnis verfehlt; Ausnahme aus unserem Code; 401/403.
-  - **Teilweise (grün + Notiz):** fremder Ausfall einer Phase (`lauf.ist_fremd`) oder Firmen vom Zeitbudget verschoben. Notiz nennt Dienst/Grund und „wie weit“, z. B. „121 Firmen verschoben“. Dafür bekommt `abschliessen` die kleinste Erweiterung um einen Teilweise-Grund ohne Ausnahme; Backup-Aufrufe bleiben unverändert.
+  - **Teilweise (grün + Notiz):** fremder Ausfall einer Phase (`lauf.ist_fremd`) oder Firmen vom Zeitbudget verschoben. Notiz nennt Dienst/Grund und „wie weit“, z. B. „121 Firmen verschoben“. Dafür bekommt `abschliessen` die kleinste Erweiterung um einen Teilweise-Grund ohne Ausnahme; Backup-Aufrufe bleiben unverändert. **Geändert 14.12. (Q811, Review S3):** verschobene Firmen und Zeitfrist sind Alltag und nur noch Notiz bei „vollständig“; „teilweise“ nur bei fremdem Ausfall, damit der Wächter nicht dauerhaft „3× teilweise“ meldet.
 - **Telegram nach E1:** nur bei 401/403 (E1b). Alles andere: rot + Wächter-Protokoll (Claude liest es zu Sitzungsbeginn). Umsetzung über den vorhandenen Parameter `senden`.
 - Workflow: Schritt `Teilergebnis (fremder Ausfall)` (`lauf.TEILERGEBNIS_SCHRITT`) mit `if: steps.scraper.outputs.ausgang == 'teilweise'`. Der Wächter zählt ihn; 3× in Folge wird Handlungsbedarf (nur Protokoll, E1).
 - `playwright install`: `continue-on-error: true`; fehlt der Browser, meldet Nachrüsten „teilweise“ statt den Job vor dem Lauf rot zu machen.
