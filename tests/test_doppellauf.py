@@ -55,6 +55,18 @@ def test_anderer_slot_laeuft():
     assert entscheide(KARRIERE, _t(10, 1, 45), [_lauf(1, h=0, m=50)], 2)[0] is True
 
 
+# Wecker und GitHub-Zeitplan nutzen beide den vollen Workflow-Cron (Vorgabe), daher sieht entscheide immer denselben Cron
+def test_wecker_jitter_im_selben_karriere_slot():
+    laeufe = [_lauf(1, event="schedule", status="in_progress", conclusion=None, h=1, m=41)]
+    assert entscheide(KARRIERE, _t(10, 1, 50), laeufe, 2)[0] is False
+
+
+def test_wecker_nachbarstunde_sperrt_nicht():
+    assert entscheide(KARRIERE, _t(10, 1, 50), [_lauf(1, event="schedule", h=0, m=41)], 2)[0] is True
+    laeufe = [_lauf(1, status="in_progress", conclusion=None, h=0, m=50)]
+    assert entscheide(KARRIERE, _t(10, 1, 50), laeufe, 2)[0] is True
+
+
 def test_zaehlt_nur_erfolg_oder_laufend_ohne_sich():
     e = _t(10, 17, 43)
     assert entscheide(TAEGLICH, e, [_lauf(1, conclusion="failure"), _lauf(2, conclusion="cancelled"), _lauf(99)], 99)[0] is True
