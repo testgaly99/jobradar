@@ -50,6 +50,18 @@ def cron_zeitpunkte(cron, von, bis):
     return treffer
 
 
+def slot(cron, start):
+    """Soll-Zeitpunkt eines Laufs: Cron-Vorkommen in seiner Startstunde (Vercel feuert irgendwo in der Stunde), sonst das letzte davor."""
+    stunde = start.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+    in_stunde = cron_zeitpunkte(cron, stunde, stunde + timedelta(minutes=59))
+    if in_stunde:
+        return max((t for t in in_stunde if t <= start), default=in_stunde[0])
+    davor = cron_zeitpunkte(cron, start - timedelta(days=32), start)
+    if not davor:
+        raise ValueError(f"kein Zeitpunkt in 32 Tagen: {cron}")
+    return davor[-1]
+
+
 def _zeit(lauf, feld="created_at"):
     return datetime.fromisoformat(lauf[feld].replace("Z", "+00:00"))
 

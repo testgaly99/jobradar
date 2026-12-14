@@ -1,4 +1,4 @@
-"""Doppellauf-Sperre: ein Lauf überspringt sich, wenn für denselben Soll-Zeitpunkt (Slot) schon ein anderer lief oder läuft."""
+"""Doppellauf-Sperre: ein Lauf überspringt sich, wenn für denselben Soll-Zeitpunkt (Slot) schon ein früherer lief oder läuft."""
 import argparse
 import os
 import sys
@@ -7,7 +7,7 @@ from datetime import timedelta
 import requests
 
 from .lauf import _anhaengen
-from .waechter import _Api, _Lesefehler, _zeit, cron_zeitpunkte
+from .waechter import _Api, _Lesefehler, _zeit, cron_zeitpunkte, slot
 
 _AKTIV = ("queued", "in_progress", "waiting", "requested", "pending")
 
@@ -27,15 +27,18 @@ def block(cron, erstellt):
 
 
 def entscheide(cron, erstellt, laeufe, eigene_id):
-    """(weiter, Text). Wecker (Vercel) und GitHub-Zeitplan feuern beide, nur der erste je Slot (letzter Soll-Zeitpunkt vor dem Start) läuft."""
-    slot = _soll(cron, erstellt)[-1]
+    """(weiter, Text). Vercel feuert irgendwo in der Stunde; je Slot sperren nur frühere Läufe (kleinere ID), Zeitplan sperrt nie Zeitplan."""
+    s = slot(cron, erstellt)
+    zeitplan = next((x for x in laeufe if x.get("id") == eigene_id), {}).get("event") == "schedule"
     for x in laeufe:
-        if (x.get("id") != eigene_id
+        if (x["id"] < eigene_id
                 and not (x.get("display_title") or "").startswith("Teillauf")
                 and (x.get("conclusion") == "success" or x.get("status") in _AKTIV)
-                and _soll(cron, _zeit(x))[-1] == slot):
-            return False, f"übersprungen: Slot {slot:%d.%m. %H:%M} UTC schon gelaufen (Lauf {x.get('id')})"
-    return True, f"weiter: Slot {slot:%d.%m. %H:%M} UTC frei"
+                # ein Zeitplan-Lauf vor der Slot-Zeit gehört zu einem früheren Soll; im Rückfall nie weniger Läufe als ohne Wecker
+                and not (x.get("event") == "schedule" and (zeitplan or _zeit(x) < s))
+                and slot(cron, _zeit(x)) == s):
+            return False, f"übersprungen: Slot {s:%d.%m. %H:%M} UTC schon gelaufen (Lauf {x.get('id')})"
+    return True, f"weiter: Slot {s:%d.%m. %H:%M} UTC frei"
 
 
 def main(argv=None, get=requests.get):
@@ -50,8 +53,10 @@ def main(argv=None, get=requests.get):
     else:
         try:
             api = _Api(get, None)
-            erstellt = _zeit(api.json(f"/repos/{a.repo}/actions/runs/{a.lauf}"))
-            laeufe = api.laeufe(a.repo, a.workflow, block(a.cron, erstellt)[1])
+            eigen = api.json(f"/repos/{a.repo}/actions/runs/{a.lauf}")
+            erstellt = _zeit(eigen)
+            # eigener Lauf vorn: entscheide liest daraus das Ereignis (schedule oder workflow_dispatch)
+            laeufe = [eigen, *api.laeufe(a.repo, a.workflow, block(a.cron, erstellt)[1])]
             weiter, text = entscheide(a.cron, erstellt, laeufe, int(a.lauf))
         except (_Lesefehler, ValueError, KeyError, TypeError, AttributeError) as e:
             weiter, text = True, f"weiter: Sperre konnte nicht lesen: {e}"

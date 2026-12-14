@@ -10,8 +10,8 @@ def _t(tag, h, m):
     return datetime(2026, 12, tag, h, m, tzinfo=UTC)
 
 
-def _lauf(id, event="workflow_dispatch", status="completed", conclusion="success", h=11, m=0, titel="Täglich"):
-    z = f"2026-12-10T{h:02d}:{m:02d}:00Z"
+def _lauf(id, event="workflow_dispatch", status="completed", conclusion="success", h=11, m=0, titel="Täglich", tag=10):
+    z = f"2026-12-{tag:02d}T{h:02d}:{m:02d}:00Z"
     return {"id": id, "event": event, "status": status, "conclusion": conclusion,
             "created_at": z, "updated_at": z, "display_title": titel}
 
@@ -57,8 +57,54 @@ def test_anderer_slot_laeuft():
 
 # Wecker und GitHub-Zeitplan nutzen beide den vollen Workflow-Cron (Vorgabe), daher sieht entscheide immer denselben Cron
 def test_wecker_jitter_im_selben_karriere_slot():
-    laeufe = [_lauf(1, event="schedule", status="in_progress", conclusion=None, h=1, m=41)]
+    # pünktlicher Zeitplan-Lauf (01:42, kleinere ID) läuft schon: der spätere Wecker überspringt
+    laeufe = [_lauf(1, event="schedule", status="in_progress", conclusion=None, h=1, m=42)]
     assert entscheide(KARRIERE, _t(10, 1, 50), laeufe, 2)[0] is False
+
+
+def test_wecker_vor_der_cron_minute():
+    # Vercel feuert irgendwo in der Stunde, auch vor :23; der gestrige Lauf gehört zu einem anderen Slot
+    assert entscheide(TAEGLICH, _t(10, 4, 5), [_lauf(1, h=4, m=30, tag=9)], 2)[0] is True
+
+
+def test_keine_gegenseitige_sperre():
+    a = _lauf(1, status="in_progress", conclusion=None, h=4, m=30)
+    b = _lauf(2, event="schedule", status="pending", conclusion=None, h=4, m=31)
+    assert entscheide(TAEGLICH, _t(10, 4, 30), [a, b], 1)[0] is True  # B hat die größere ID
+    assert entscheide(TAEGLICH, _t(10, 4, 31), [a, b], 2)[0] is False
+
+
+def test_vercel_doppelzustellung():
+    erster = _lauf(1, status="in_progress", conclusion=None, h=4, m=5)
+    zweiter = _lauf(2, status="pending", conclusion=None, h=4, m=6)
+    assert entscheide(TAEGLICH, _t(10, 4, 5), [erster, zweiter], 1)[0] is True
+    assert entscheide(TAEGLICH, _t(10, 4, 6), [erster, zweiter], 2)[0] is False
+
+
+def test_rueckfall_zeitplan_zwoelf_stunden_spaet_laeuft_viermal():
+    # Wecker aus: GitHub-Zeitplan allein, alle 12 h zu spät; Zeitplan sperrt nie Zeitplan (Q810: 4 Läufe wie heute)
+    laeufe = [_lauf(i, event="schedule", h=11 + i, m=41) for i in range(1, 5)]
+    for i in range(1, 5):
+        assert entscheide(KARRIERE, _t(10, 11 + i, 41), laeufe[:i], i)[0] is True
+
+
+def test_karriere_erster_wecker_ausgefallen():
+    w2 = _lauf(1, status="in_progress", conclusion=None, h=1, m=10)
+    g1 = _lauf(2, event="schedule", status="in_progress", conclusion=None, h=2, m=0)
+    assert entscheide(KARRIERE, _t(10, 2, 0), [w2, g1], 2)[0] is True  # W2 hat Slot 01:41, G1 Slot 02:41
+    # G1 startete vor 02:41, gehört also zu einem früheren Soll und sperrt den Wecker 02:50 nicht
+    assert entscheide(KARRIERE, _t(10, 2, 50), [w2, g1], 3)[0] is True
+
+
+def test_zeitplan_nach_laufendem_wecker_ueberspringt():
+    laeufe = [_lauf(1, status="in_progress", conclusion=None, h=1, m=10), _lauf(2, event="schedule", h=1, m=42)]
+    assert entscheide(KARRIERE, _t(10, 1, 42), laeufe, 2)[0] is False
+
+
+def test_zeitplan_abends_nach_fruehem_wecker_ueberspringt():
+    laeufe = [_lauf(1, h=4, m=5), _lauf(2, event="schedule", status="in_progress", conclusion=None, h=19, m=16)]
+    weiter, text = entscheide(TAEGLICH, _t(10, 19, 16), laeufe, 2)
+    assert weiter is False and "Slot 10.12. 04:23 UTC" in text
 
 
 def test_wecker_nachbarstunde_sperrt_nicht():
