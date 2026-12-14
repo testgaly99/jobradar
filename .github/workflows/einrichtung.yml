@@ -47,9 +47,10 @@ jobs:
           python-version: "3.12"
       - run: pip install $(grep -iE '^(requests|pyyaml)==' requirements.txt)
       - id: sperre
-        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow einrichtung.yml --lauf ${{ github.run_id }} --cron "${{ github.event.schedule || inputs.zeitplan }}"
+        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow einrichtung.yml --lauf ${{ github.run_id }} --cron "$ZEITPLAN"
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          ZEITPLAN: ${{ github.event.schedule || inputs.zeitplan }}  # Umgebungsvariable statt Ausdruck im Skript: Eingabe bleibt Text, kein Shell-Code
   einrichtung:
     needs: sperre
     if: ${{ !cancelled() && needs.sperre.outputs.weiter != 'false' }}

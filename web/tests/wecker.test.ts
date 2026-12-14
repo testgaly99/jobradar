@@ -95,14 +95,27 @@ test("Route: GET reicht Parameter und Header an wecken weiter (ohne Secret: 503)
   }
 });
 
-test("vercel.json: 10 Einträge, Pfad passt zu LAEUFE, höchstens einmal pro Tag", () => {
-  const { crons } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as { crons: { path: string; schedule: string }[] };
-  assert.equal(crons.length, 10);
-  for (const c of crons) {
-    assert.match(c.path, /^\/api\/wecker\//);
-    assert.ok(Object.hasOwn(LAEUFE, c.path.slice("/api/wecker/".length)), c.path);
-    const [minute, stunde] = c.schedule.split(" ");
-    assert.match(minute, /^\d+$/);
-    assert.match(stunde, /^\d+$/);
+test("400 bei Cron-Ausdruck, der nicht zum Lauf gehört, kein Aufruf", async () => {
+  for (const [lauf, zeit] of [["taeglich", "37 7 * * *"], ["karriere-suche", "41 0-3 * * 0,2-6"], ["backup", "11 5 * * *; rm -rf /"]]) {
+    const aufrufe: Aufruf[] = [];
+    assert.equal(await wecken(lauf, kopf(zeit), { env, holen: fetchMit(204, aufrufe) }), 400);
+    assert.equal(aufrufe.length, 0);
   }
+});
+
+test("vercel.json: genau die zehn Paare aus dem Plan, jeder Zeitplan in LAEUFE[lauf].crons", () => {
+  const { crons } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as { crons: { path: string; schedule: string }[] };
+  assert.deepEqual(crons.map((c) => [c.path, c.schedule]), [
+    ["/api/wecker/taeglich", "23 4 * * *"],
+    ["/api/wecker/einrichtung", "13 21 * * 1-6"],
+    ["/api/wecker/einrichtung", "13 21 * * 0"],
+    ["/api/wecker/backup", "11 5 * * *"],
+    ["/api/wecker/cv-abgleich", "37 6 * * *"],
+    ["/api/wecker/cv-abgleich", "37 7 * * *"],
+    ["/api/wecker/karriere-suche", "41 0 * * 0,2-6"],
+    ["/api/wecker/karriere-suche", "41 1 * * 0,2-6"],
+    ["/api/wecker/karriere-suche", "41 2 * * 0,2-6"],
+    ["/api/wecker/karriere-suche", "41 3 * * 0,2-6"],
+  ]);
+  for (const c of crons) assert.ok(LAEUFE[c.path.slice("/api/wecker/".length)].crons.includes(c.schedule), c.schedule);
 });
