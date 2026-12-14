@@ -1,5 +1,23 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-14 ab 20:38 Europe/Berlin – Claude – Nach Clear: Wächter, Täglicher Lauf, To-do 69, ChatGPT-Import Task 4 Step 2, Sperrprüfung `entwurf-ui` gesichtet, Worktree-Liste, Klickfragen Q822–Q824
+
+- Wächter 14.12. (öffentlich 49194602626, privat 49196726501): keine neuen Läufe seit 18:22 UTC. Täglicher Lauf 14.12. bis 19:47 UTC nicht gestartet (Cron `23 4 * * *`, Gruppe `taeglich`; letzter 13.12. 19:16 UTC) → Abnahme PR #114 (Squash c79af85) weiter offen. To-do 69: `gh secret list` beider Repos ohne `GITHUB_DISPATCH_TOKEN`.
+- Codex-Prüfung: `git log --grep "Agent:" 4f3931d..HEAD` nur 110720f = Main-Kopie des geprüften ec17b63 (Q716); keine neuen Protokolleinträge, Arbeitsbaum sauber.
+- Zeitkorrektur: die Vorsitzung (Bau ChatGPT-Import) hat Uhrzeiten geschätzt; HANDOFF „~21:25/~21:35“, Ledger „~19:40–21:20“ liegen bis 70 min nach den Dateizeiten (19:24–20:19). Archiv-Blocknamen bleiben als Kennung.
+- ChatGPT-Import Task 4 Step 2 (Doku): STATUS To-do 72 + P6, ENTSCHEIDUNGEN (Review-Korrekturen eb451ab), Protokolleintrag der Bausitzung nachgetragen (unten). Tests nur `tests/test_doku_budget.py`: 2 passed (0,07 s).
+- Sperrprüfung `entwurf-ui` (`scan_pr.py`, 38 Muster): Treffer 0, neue Zeilen mit Muster 0, 208 Andeutungen gesichtet: generische Begriffe „Hand-Liste/Hand-Link“, Kennungen `hand-link-<id>-2026` mit Firmenzahlen, Pfade privater Dateien, Link-Nummern, eine Code-Zeile (`handliste-`-Testmodus); keine Listennamen, keine Firmenlisten. Einzige Auffälligkeit: privater Dateiname `unicorn-ergaenzung-2026-12-08` (Thema von Link 4) in Protokoll und Archiv; „unicorn“ steht auf `main` bereits in `docs/fragen-und-antworten.md` und `docs/ranking-recherche-v2.md` → Q822.
+- Worktrees: 59 unter `.pruefung/`, 43 gemergt (42 als Vorfahr von `origin/main`, `taeglich-regelwerk` per Squash #114), davon 8 mit Ledger `.superpowers/`, 10 mit Junction `web/node_modules`. `wt-linksammlung-c` und 9 ungemergte Codex-Worktrees gehören dem Sandbox-Benutzer (git „dubious ownership“, Status dort nicht prüfbar). **Fund:** `wt-robots` (Zweig `robots-rfc9309` ohne eigene Commits, Basis 4844082 vom 09.12.) enthält ungesicherte P93-Arbeit (`scraper/http.py` +46/−6, `scraper/einrichtung.py` −1, `tests/test_robots_rfc9309.py` neu), nicht geprüft → nicht löschen.
+- Klickfragen Q822 (unicorn-Dateiname), Q823 (`entwurf-ui` hochladen + PR), Q824 (43 Worktrees löschen) gestellt; Antworten im Fragenprotokoll.
+
+## 2026-12-14 19:24–20:19 Europe/Berlin – Claude – ChatGPT-Import gebaut (Q820/Q821, Helfer je Task), Gesamtreview, Korrekturwelle, Clear vorbereitet
+
+- Nachgetragen 14.12. 20:50 aus dem Ledger `.pruefung/wt-chatgpt-import/.superpowers/sdd/2026-12-14-chatgpt-import/progress.md` (die Sitzung schrieb keinen Protokolleintrag).
+- Öffentlich Worktree `.pruefung/wt-chatgpt-import`, Zweig `chatgpt-import` ab `origin/main` 0ff568f: bd9e194 Task 1 CSV lesen (fokussiert 1/1, Datei 48/48); e5f76c5 Task 2 prüfen/belegen/übernehmen (RED 5 → GREEN 6 `-k chatgpt`, 54 in beiden Testdateien); 01cd742 Task 3 Steckbrief (`test_lauf_steckbrief` RED 9 ≠ 10 → GREEN 15). Privat Zweig `chatgpt-import` ab f5b55d4: ffc5bce `.github/workflows/chatgpt-import.yml` (`werkzeuge.test_workflows` 6 OK). Je Task sonnet-Review „Approved“, Sperrprüfung 0/0/0.
+- Volle Offline-Suite auf 01cd742 (107 Dateien ohne `test_google_token`/`test_rls`/`test_konto_loeschen`, `PYTHONTZPATH` gesetzt): **2.405 bestanden, 1 übersprungen, 27 Subtests, 0 Warnungen** (38 s).
+- Gesamtreview (opus) „With fixes“: C1 Planlücke (kein `_suchstand` je Firma → gespeicherte Sperrhosts ignoriert und privat überschrieben) und M1 (leerer Ordner endet grün) behoben in eb451ab (RED 2 failed/6 passed → GREEN 8 `-k chatgpt`, 56 in beiden Dateien); Nachprüfung (sonnet) „alle behoben“. Suite auf eb451ab: **2.407 bestanden, 1 übersprungen, 27 Subtests, 0 Warnungen** (38 s). Vertagt: M2–M5 und 9 Task-Minors (HANDOFF).
+- Nicht geprüft: echter Actions-Lauf, Inhalt der privaten CSVs. Nichts hochgeladen.
+
 ## 2026-12-14 ~18:50–19:25 Europe/Berlin – Claude – Nach Clear: Wächter, To-do 69, ChatGPT Teil 2/3, Plan ChatGPT-Import, Codex-Commit, Merge main → entwurf-ui, Clear vorbereitet
 
 - Q820 „Freigeben“, Q821 „Helfer je Task, sonnet“ (19:15); danach „Clear vorbereiten“: Bau nicht begonnen, keine Worktrees, keine Helfer. HANDOFF-Kopf neu (alter Block wortgleich im Archiv „~19:15“), Budget-Test grün.
