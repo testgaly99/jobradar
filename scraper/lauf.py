@@ -69,7 +69,7 @@ def abschliessen(lauf, ergebnis, mindest, fehler=None, fortschritt="", senden=te
         _anhaengen("GITHUB_STEP_SUMMARY", f"{lauf}: vollständig ({ergebnis})")
     if ausgang != HANDLUNGSBEDARF:
         return 0
-    grund = kurzfehler(fehler) if fehler is not None else f"Mindestergebnis verfehlt ({ergebnis} < {mindest})"
+    grund = kurzfehler(fehler) if fehler is not None else f"Mindestergebnis verfehlt ({ergebnis} < {mindest})" + (f"; {teilweise}" if teilweise else "")
     _anhaengen("GITHUB_STEP_SUMMARY", f"❌ {lauf}: Handlungsbedarf – {grund}")
     senden(f"{lauf}: Handlungsbedarf – {grund}")
     return 1

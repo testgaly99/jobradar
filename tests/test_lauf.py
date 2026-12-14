@@ -57,6 +57,9 @@ def test_mindestergebnis_verfehlt_ist_rot_und_meldet_sofort():
     gesendet = []
     assert lauf.abschliessen("pendelzeiten", 0, 1, senden=gesendet.append) == 1
     assert gesendet == ["pendelzeiten: Handlungsbedarf – Mindestergebnis verfehlt (0 < 1)"]
+    gesendet.clear()  # fremde Gründe (als `teilweise` übergeben) stehen mit im Grund, sonst sieht man bei Supabase-Ausfall nur „0 < 1“
+    assert lauf.abschliessen("taeglich", 0, 1, teilweise="3 Firmen verschoben; supabase: HTTP 503", senden=gesendet.append) == 1
+    assert gesendet == ["taeglich: Handlungsbedarf – Mindestergebnis verfehlt (0 < 1); 3 Firmen verschoben; supabase: HTTP 503"]
 
 
 def test_eigener_fehler_rot_ohne_privaten_text():

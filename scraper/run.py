@@ -6,7 +6,7 @@ import json
 import time
 import contextlib
 import io
-import itertools
+import threading
 import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -216,10 +216,31 @@ def _zuletzt_ok(laeufe, gesundheit):
     return zuletzt
 
 
-def _parallel(firmen, heute, in_zeit):
-    """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt)."""
-    with ThreadPoolExecutor(PARALLEL) as pool:
-        return list(pool.map(lambda f: _firma(f, heute) if in_zeit() else None, firmen))
+_PRIVAT = threading.local()
+
+
+class _OhnePrivat:
+    """Ersatz für stdout/stderr während des Firmenabrufs: Ausgaben aus Threads privater DB-Firmen (Adapter können Namen
+    und URLs ausgeben) werden verworfen, alle anderen gehen durch. DB-Firmen nie in öffentliche Workflow-Logs."""
+    def __init__(self, ziel):
+        self.ziel = ziel
+
+    def write(self, s):
+        return len(s) if getattr(_PRIVAT, "an", False) else self.ziel.write(s)
+
+    def __getattr__(self, name):
+        return getattr(self.ziel, name)
+
+
+def _parallel(firmen, heute, in_zeit, privat=frozenset()):
+    """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt).
+    `privat`: id() der Firmen-Dicts, deren Ausgaben unterdrückt werden."""
+    def eine(f):
+        _PRIVAT.an = id(f) in privat
+        return _firma(f, heute) if in_zeit() else None
+    with contextlib.redirect_stdout(_OhnePrivat(sys.stdout)), contextlib.redirect_stderr(_OhnePrivat(sys.stderr)), \
+            ThreadPoolExecutor(PARALLEL) as pool:
+        return list(pool.map(eine, firmen))
 
 
 def _markdown(bericht):
@@ -501,7 +522,9 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
                 bereits_abgerufen.add(portal)
             auswahl.append(f)
     # Eine Reihe über CSV- und DB-Firmen, älteste zuerst (Review 14.12. Finding 2): nie oder am längsten nicht ohne Fehler
-    # abgerufene Firmen kommen vorn, so trifft das Zeitbudget jede Firma reihum. Je Datum CSV vor DB, weil DB-Abrufe ohne Log laufen.
+    # abgerufene Firmen kommen vorn, so trifft das Zeitbudget jede Firma reihum.
+    # shortcut: bei gleichem Datum entscheidet der Name und die Quellen reichen 7 Tage zurück; Upgrade auf täglich wechselnde
+    # Reihenfolge, falls ein Durchgang je länger als 7 Tage dauert (heute ~1,6 Tage).
     try:
         zuletzt = _zuletzt_ok(db.letzte_laeufe(7), db.lade_firmen_gesundheit())
     except Exception as e:
@@ -509,14 +532,8 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         hinweise.append(f'Abrufreihenfolge: letzte Abrufe nicht lesbar ({kurzfehler(e)}), heute nach Namen.')
         _fange("reihenfolge", e)
     reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
-                   key=lambda e: (zuletzt.get(e[0]['name'], ''), e[1], e[0]['name']))
-    zeilen = []
-    for privat, gruppe in itertools.groupby(reihe, key=lambda e: e[1]):
-        gruppe = [f for f, _ in gruppe]
-        # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
-        with contextlib.redirect_stdout(io.StringIO()) if privat else contextlib.nullcontext(), \
-                contextlib.redirect_stderr(io.StringIO()) if privat else contextlib.nullcontext():
-            zeilen += _parallel(gruppe, heute, in_zeit)
+                   key=lambda e: (zuletzt.get(e[0]['name'], ''), e[0]['name']))
+    zeilen = _parallel([f for f, _ in reihe], heute, in_zeit, privat={id(f) for f in auswahl})
     vertagt = zeilen.count(None)
     erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
@@ -598,7 +615,7 @@ def main(heute=None, senden=telegram.sende):
         print(f"{len(b['firmen'])} Unternehmen, {len(fehler)} Fehler, "
               f"{sum(f['neu'] for f in b['firmen'])} neu, {sum(f['geschlossen'] for f in b['firmen'])} geschlossen")
     s = LAUFSTAND
-    eigene, fremd = list(s["eigene"]), list(s["fremd"])
+    eigene, fremd = list(s["eigene"]), list(dict.fromkeys(s["fremd"]))  # je Firma gefangene Gründe nur einmal
     if ausnahme is not None:
         if ist_fremd(ausnahme):
             fremd.append(f"Lauf: {kurzfehler(ausnahme)}")

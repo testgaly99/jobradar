@@ -102,13 +102,73 @@ def test_zuletzt_ok_vereint_laeufe_und_db_gesundheit():
     assert run._zuletzt_ok(laeufe, gesundheit) == {"A": "2026-11-08", "B": "2026-11-07", "P": "2026-11-08"}
 
 
-def test_reihenfolge_ohne_laufdaten_laeuft_nach_namen(aufbau, monkeypatch):
+@pytest.mark.parametrize("quelle", ["letzte_laeufe", "lade_firmen_gesundheit"])
+def test_reihenfolge_ohne_laufdaten_laeuft_nach_namen(aufbau, monkeypatch, quelle):
     monkeypatch.setattr(run, "PARALLEL", 1)
-    monkeypatch.setattr(db, "letzte_laeufe", lambda n: (_ for _ in ()).throw(RuntimeError("Supabase GET laeufe: 503")))
+    monkeypatch.setattr(db, quelle, lambda *a, **k: (_ for _ in ()).throw(RuntimeError(f"Supabase GET {quelle}: 503")))
     reihenfolge = []
     d, t = aufbau([firma("B", "x"), firma("A", "x")], {"x": lambda i, **k: reihenfolge.append(i) or []})
     bericht = run.lauf("2026-11-06", d)
     assert reihenfolge == ["A", "B"] and any(h.startswith("Abrufreihenfolge:") for h in bericht["ranglisten_hinweise"])
+
+
+def _db_firma():
+    return {**firma("Geheim GmbH", "x"), "ats_id": "geheim-id", "fuer_alle": False, "nutzer": 1, "status": "aktiv"}
+
+
+def test_db_firma_in_einer_reihe_ohne_ausgabe_im_log(aufbau, monkeypatch, capsys):
+    # Review 14.12. S4/T1: eine Reihe über CSV und DB; Ausgaben privater Firmen erreichen das Log nie, die der CSV-Firmen schon
+    monkeypatch.setattr(run, "PARALLEL", 1)
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [_db_firma()])
+    reihenfolge = []
+    d, t = aufbau([firma("A", "x")], {"x": lambda i, **k: reihenfolge.append(i) or print(f"Abruf {i}") or []})
+    t["laeufe"].append({"datum": "2026-11-05", "bericht": {"stand": "2026-11-05", "firmen": [{"name": "A", "fehler": ""}]}})
+    bericht = run.lauf("2026-11-06", d)  # Geheim nie abgerufen → vor A
+    out = capsys.readouterr().out
+    assert reihenfolge == ["geheim-id", "A"] and "Abruf A" in out and "geheim" not in out.lower()
+    assert bericht["private_firmen"] == {"abgerufen": 1, "fehler": 0} and [f["name"] for f in bericht["firmen"]] == ["A"]
+    assert "Geheim" not in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_reihenfolge_nutzt_datum_aus_firmen_gesundheit(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "PARALLEL", 1)
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [_db_firma()])
+    reihenfolge = []
+    d, t = aufbau([firma("A", "x")], {"x": lambda i, **k: reihenfolge.append(i) or []})
+    t["laeufe"].append({"datum": "2026-11-04", "bericht": {"stand": "2026-11-04", "firmen": [{"name": "A", "fehler": ""}]}})
+    t["firmen_gesundheit"] = [{"datum": "2026-11-05", "bericht": {"name": "Geheim GmbH", "fehler": ""}}]
+    run.lauf("2026-11-06", d)
+    assert reihenfolge == ["A", "geheim-id"]  # A (04.) vor Geheim (05.); ohne Gesundheitsdatum käme Geheim zuerst
+
+
+def test_zeitbudget_vertagt_auch_db_firmen(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "PARALLEL", 1)
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [_db_firma()])
+    gespeichert = []
+    monkeypatch.setattr(db, "speichere_firmen_gesundheit", lambda datum, rows: gespeichert.append(rows))
+
+    def adapter(i, **k):
+        monkeypatch.setattr(run, "FIRMEN_BUDGET_S", -1)  # die erste Firma (A, nach Namen) verbraucht das Budget
+        return []
+    d, t = aufbau([firma("A", "x")], {"x": adapter})
+    bericht = run.lauf("2026-11-06", d)
+    assert "Zeitbudget: 1 Firmen auf den nächsten Lauf verschoben" in (d / "bericht.md").read_text(encoding="utf-8")
+    assert gespeichert == [[]] and bericht["private_firmen"] == {"abgerufen": 0, "fehler": 0}
+
+
+def test_main_fasst_gleiche_fremde_gruende_zusammen(aufbau, monkeypatch, tmp_path):
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary"))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    echt = run.lauf
+
+    def lauf(heute):
+        b = echt(heute, d)
+        run.LAUFSTAND["fremd"].extend(["verworfene: DatenbankFehler: HTTP 503"] * 3)  # je Firma gefangen
+        return b
+    monkeypatch.setattr(run, "lauf", lauf)
+    assert run.main("2026-11-06", senden=lambda _: None) == 0
+    assert (tmp_path / "summary").read_text(encoding="utf-8").count("verworfene:") == 1
 
 
 def test_fehler_schliesst_nichts(aufbau):

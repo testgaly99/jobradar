@@ -61,7 +61,7 @@ KI_VERSION = 3
 # ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
 # bleiben ~132.000 für neue Stellen (~39) und die Titel-Vorprüfung; neue Stellen stehen in der Schlange ohnehin vorn.
 NACHHOL_MAX = 20
-FEHLER_MAX = 20  # je Lauf erneut versuchte Stellen mit ki_modell "fehler" (ki.warteschlange)
+FEHLER_MAX = 5  # je Lauf erneut versuchte Stellen mit ki_modell "fehler" (ki.warteschlange); 5 × ~3.400 Token ≈ 8 % des Tages
 SCHLUESSEL = ("aufgaben", "rahmen", "abschluss", "erfahrung", "muss", "benefits", "studium", "taetigkeit", "sprache")
 # Neue Filterfelder: fehlen sie in der Antwort (alte Antworten, qwen-Anleitung), werden sie None.
 NEUE_FELDER = ("fuehrung", "vertrieb", "buerotage", "remote_gebiet", "workation", "variabel", "vermittler",

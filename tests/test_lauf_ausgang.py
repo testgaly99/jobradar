@@ -367,7 +367,7 @@ def test_workflow_zusammenfassung_exit_codes():
     namen = [s.get("name") for s in schritte]
     assert namen.index("Tägliche Zusammenfassungen") < namen.index(lauf.TEILERGEBNIS_SCHRITT) < namen.index("Suchen-Abgleich fehlgeschlagen")
     rot = next(s for s in schritte if s.get("name") == "Suchen-Abgleich fehlgeschlagen")
-    assert "== '1'" in rot["if"] and "exit 1" in rot["run"]
+    assert "!= '0'" in rot["if"] and "!= '2'" in rot["if"] and "exit 1" in rot["run"]
 
 
 # --- Fix-Runde 1 ---

@@ -47,6 +47,9 @@ def test_ausgeblendete_offene_stelle_bleibt_ausgeblendet(fake):
     assert fake.t["jobs"]["acme:1"]["status"] == "geschlossen"
     db.schreibe("acme", [job("1")], "2026-11-10")  # wieder da: wieder sichtbar
     assert (fake.t["jobs"]["acme:1"]["status"], fake.t["jobs"]["acme:1"]["sichtbar"]) == ("offen", True)
+    fake.t["jobs"]["acme:1"]["sichtbar"] = False
+    db.schreibe("acme", [job("1", titel="Neuer Titel")], "2026-11-11")  # Titel geändert: wieder sichtbar (Titelliste/KI prüfen neu)
+    assert fake.t["jobs"]["acme:1"]["sichtbar"] is True
 
 
 def test_unveraendert_bleibt_offen(fake):

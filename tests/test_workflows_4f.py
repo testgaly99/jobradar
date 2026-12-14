@@ -72,6 +72,9 @@ def test_tageslauf_benachrichtigt_nur_nach_tatsaechlichem_scraperstart():
     assert text.count(bedingung) >= 1
     assert 'python -m scraper.gesundheit' in text and 'python -m scraper.digest' in text
     assert 'secrets.GITHUB_ISSUE_TOKEN || github.token' in text
+    # Suchen-Abgleich: jeder Exit außer 0 (ok) und 2 (fremd) macht rot, auch 137/127
+    assert "steps.treffer.outputs.exit != '0' && steps.treffer.outputs.exit != '2'" in text
+    assert 'python -B pruefe_offline.py' not in text and 'pytest' not in text  # kein Testschritt vor dem Abruf
     import yaml
     jobs = yaml.safe_load(text)['jobs']
     lauf, zus = jobs['lauf'], jobs['zusammenfassung']

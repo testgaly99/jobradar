@@ -78,7 +78,7 @@ jobs:
       - name: Teilergebnis (fremder Ausfall)
         if: ${{ !cancelled() && steps.scraper.outputs.ausgang == 'teilweise' }}
         run: echo "Teilergebnis, Grund in der Job-Zusammenfassung; der nächste Lauf macht weiter."
-      # Ein früher fehlgeschlagener Test darf keine alten Laufberichte melden.
+      # Scheitert ein Schritt vor dem Scraper (Installation), darf die Prüfung keine alten Laufberichte melden.
       # Ein begrenztes PAT kann Issues-Ereignisse auslösen; github.token allein nicht.
       - name: Gesundheit prüfen
         if: always() && !cancelled() && steps.scraper.outcome != 'skipped' && steps.scraper.outcome != ''
@@ -154,7 +154,7 @@ jobs:
         run: |
           echo "⚠️ Zusammenfassung: fremder Ausfall (Suchen-Abgleich oder Telegram); nächster Lauf macht weiter." >> "$GITHUB_STEP_SUMMARY"
       - name: Suchen-Abgleich fehlgeschlagen
-        if: ${{ !cancelled() && steps.treffer.outputs.exit == '1' }}  # unser Fehler: erst nach dem Digest rot
+        if: ${{ !cancelled() && steps.treffer.outputs.exit != '0' && steps.treffer.outputs.exit != '2' }}  # alles außer ok/fremd (auch 137/127): erst nach dem Digest rot
         run: |
-          echo "❌ Suchen-Abgleich: Handlungsbedarf (Exit 1, Protokoll im Schritt davor)." >> "$GITHUB_STEP_SUMMARY"
+          echo "❌ Suchen-Abgleich: Handlungsbedarf (Exit ${{ steps.treffer.outputs.exit }}, Protokoll im Schritt davor)." >> "$GITHUB_STEP_SUMMARY"
           exit 1

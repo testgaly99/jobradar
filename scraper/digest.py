@@ -101,11 +101,11 @@ def main(heute=None):
         laeufe = db.letzte_laeufe(2)
         lauf_id = os.environ.get('GITHUB_RUN_ID')
         if lauf_id:
-            # Auf GitHub zählt der eigene Lauf, nicht das Datum: ein Lauf über Mitternacht UTC trägt den Stand des Vortags.
+            # Auf GitHub zählt der eigene Lauf, nicht das Datum: ein Lauf über Mitternacht UTC trägt den Stand des Vortags;
+            # `heute` bleibt der Kalendertag (Fälligkeiten), `vorher` ergibt sich aus den Laufständen.
             if not laeufe or laeufe[0].get('workflow_lauf') != {'id':lauf_id,'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}:
                 print('Hinweis: Kein Bericht dieses Workflow-Laufs für den Digest; nichts gesendet.')
                 return 0
-            heute = laeufe[0]['stand']
         elif not laeufe or laeufe[0].get('stand') != heute:
             print('Hinweis: Kein heutiger Lauf für den Digest; nichts gesendet.')
             return 0
