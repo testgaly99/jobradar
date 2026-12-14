@@ -71,15 +71,18 @@ def _ausgeblieben(jetzt, crons, laeufe, nachstart, ab):
     # noch nicht fällige Zeitpunkte bis jetzt bekommen ihre Läufe, damit die nicht als „zu spät“ zählen
     erwartet = sorted({t for c in crons for t in cron_zeitpunkte(c, ab - TOLERANZ, jetzt) if t > ab - TOLERANZ})
     geplant = sorted(_zeit(l) for l in laeufe if l.get("event") == "schedule")
+    hand = sorted(_zeit(l) for l in laeufe if l.get("event") == "workflow_dispatch")
     fehlt = []
     for t in erwartet:
         # jeder Lauf zählt nur für einen Zeitpunkt (Mehrfach-Crons)
         passend = next((z for z in geplant if t <= z <= t + TOLERANZ), None)
         if passend is not None:
             geplant.remove(passend)
+        # Wecker (Vercel) feuert in der Stunde des Soll-Zeitpunkts; ein späterer Handstart erfüllt ihn nicht
+        elif any(abs(z - t) < timedelta(hours=1) and slot(c, z) == t for z in hand for c in crons):
+            pass
         elif t <= jetzt - TOLERANZ:
             fehlt.append(t)
-    hand = sorted(_zeit(l) for l in laeufe if l.get("event") == "workflow_dispatch")
     befunde = []
     offen = nachstart == "ja"  # höchstens ein Nachstart je Workflow und Durchgang
     for t in fehlt:
@@ -207,7 +210,9 @@ def _minuten(laeufe, jobs):
 
 def _serie(api, repo, laeufe):
     n = 0
-    for l in sorted(laeufe, key=_zeit, reverse=True)[:SERIE]:
+    for l in sorted(laeufe, key=_zeit, reverse=True):
+        if n == SERIE:
+            break
         if "id" not in l:
             raise _Lesefehler(f"/repos/{repo}/actions/runs: unerwartete Antwort")
         pfad = f"/repos/{repo}/actions/runs/{l['id']}/jobs"
@@ -218,9 +223,12 @@ def _serie(api, repo, laeufe):
         schritte = [s for j in jobs for s in (j.get("steps") or [])]
         if not all(isinstance(s, dict) for s in schritte):
             raise _Lesefehler(f"{pfad}: unerwartete Antwort")
-        if not any(s.get("name") == TEILERGEBNIS_SCHRITT and s.get("conclusion") == "success" for s in schritte):
+        if any(s.get("name") == TEILERGEBNIS_SCHRITT and s.get("conclusion") == "success" for s in schritte):
+            n += 1
+        # von der Doppellauf-Sperre übersprungen (Hauptjob skipped, sonst grün): zählt nicht und unterbricht die Serie nicht
+        elif not (any(j.get("conclusion") == "skipped" for j in jobs)
+                  and all(j.get("conclusion") in ("success", "skipped") for j in jobs)):
             break
-        n += 1
     return n
 
 
