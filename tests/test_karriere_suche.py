@@ -441,3 +441,28 @@ def test_chatgpt_supabase_ausfall_bricht_ab(tmp_path, capsys):
     db.setze_einrichtung = kaputt
     assert k.chatgpt(chatgpt_ordner(tmp_path, chatgpt_zeile('Privat')), db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
     assert 'ChatGPT-Import fehlgeschlagen' in capsys.readouterr().out
+
+
+def test_chatgpt_gespeicherter_sperrhost_wird_beachtet_und_bleibt(tmp_path, capsys):
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat'}])
+    db.staende['Privat'] = {'gesperrte_hosts': ['jobs.beispiel.example']}
+    def holen(url):
+        raise AssertionError('auf gesperrtem Host darf nichts abgerufen werden')
+    ordner = chatgpt_ordner(tmp_path, [['Privat', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']]])
+    assert k.chatgpt(ordner, db=db, holen=holen, korrektur_pfad=pfad) == 0
+    assert patches == [] and 'ChatGPT-Import abgelehnt (Regel): Privat' in capsys.readouterr().out
+    # anderer gültiger Host wird übernommen, der alte Sperrhost bleibt gespeichert
+    neu = 'https://karriere.beispiel.example'
+    (tmp_path / 'zwei').mkdir()
+    ordner = chatgpt_ordner(tmp_path / 'zwei', [['Privat', 'careers_url', neu, ANTWORT['quelle']]])
+    assert k.chatgpt(ordner, db=db, holen=lambda u: SimpleNamespace(text=f'<a href="{neu}">Stellen</a>', url=u), korrektur_pfad=pfad) == 0
+    assert patches and patches[0][1]['careers_url'] == neu
+    assert 'jobs.beispiel.example' in db.staende['Privat']['gesperrte_hosts']
+
+
+def test_chatgpt_leerer_ordner_schlaegt_fehl(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
+    leer = tmp_path / 'leer'
+    leer.mkdir()
+    assert k.chatgpt(leer, db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
+    assert 'ChatGPT-Import fehlgeschlagen; keine Korrekturzeilen in' in capsys.readouterr().out

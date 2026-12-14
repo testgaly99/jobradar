@@ -200,6 +200,8 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
     zaehler = dict(privat=0, oeffentlich=0, abgelehnt=0, uebersprungen=0, vertagt=0)
     try:
         antworten = lies_chatgpt(ordner)
+        if not antworten:
+            raise ValueError(f'keine Korrekturzeilen in {ordner}')
         oeffentlich = wende_korrekturen_an(lade_unternehmen(pfad.parent / 'companies.csv'), pfad)
         db_namen = db.oeffentliche_firmennamen()
         firmen = {f['name']: ('oeffentlich', f) for f in oeffentlich if f['name'] in db_namen}
@@ -207,6 +209,7 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
         staende = db.suchstaende()
         if staende is None:
             raise ValueError('Migration 040 erforderlich')
+        firmen = {n: (m, dict(f, _suchstand=staende.get(n, {}))) for n, (m, f) in firmen.items()}
         diagnosen = db.firmen_diagnosen()
         for a in antworten:
             name = a['name']
@@ -232,7 +235,7 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
             gesperrt = sorted(sperrhosts(firma))
             uebernehmen(modus, [dict(name=name, felder={'website': a['website'], 'careers_url': a['careers_url']},
                                      quelle=f"ChatGPT {heute.isoformat()}: {a['quelle']}", gesperrt=gesperrt,
-                                     suchstand=staende.get(name, {}))], Path(ausgabe or korrektur_pfad), db)
+                                     suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
             if modus == 'privat':
                 db.speichere_suchstand(name, 'websuche_treffer', {'hash': such_hash(dict(firma, website=a['website'], careers_url=a['careers_url'])),
                                                                   'am': heute.isoformat(), 'gesperrte_hosts': gesperrt})
