@@ -22,6 +22,12 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 ## Global Constraints
 
+**Implementierungsnachtrag 06.12.2026:** Code Tasks 2–10 integriert, lokale Abnahme siehe Agentenprotokoll. Zusätzliche Datenfelder: stabile `google_sub` je Verbindung/Mail/Löschmarke, `interviews.ende` und `quelle_event_id`; Nachrichten-/Löschschlüssel je Besitzer+Postfach+Gmail-ID, Hand-Erinnerungen je Besitzer+Liste. Atomare begrenzte RPCs zum Anwenden, Rückgängigmachen, Zuordnen, Löschen und versionsgebundenen Service-Schreiben. JSON-Export `/export/google` enthält vollständige Mails/Automatik/Briefings und Firmen-Domains, keine Tokens. Testschlüssel ausschließlich ephemer. Frühere offene Paket-/Kalenderfragen erledigt (Q552/Q553). Privater Workflow/Backup/echtes Google-Projekt bleiben ausdrücklich nicht als erledigt markiert.
+
+**Pause 06.12.2026 13:48 Europe/Berlin, ausdrücklicher Nutzerwunsch:** Task 2/4/5 lokal gebaut und gezielt geprüft; Task 3 Kern/Anschluss gebaut, Task 6/7/8/10 Bausteine vorhanden, gemeinsame Integration offen. Task 9 nur teilweise (Mails/Automatik/Briefing); Export/Datenschutz/README fehlen. Neue SQL-RPCs syntaktisch geladen, tatsächliche Verhaltensprobe wegen fehlender Berliner Zeitzonendaten des Testservers abgebrochen, keine grüne Abnahme. Task 11 offen. Nächste Aktion und alle Befunde in HANDOFF Abschnitt 6 + lokalem SDD-Ledger. Nichts veröffentlicht/committet; 038 nicht live einspielen.
+
+**Verbindliche Fortsetzung 06.12.2026:** Q552 gibt `cryptography` frei, Q553 beschränkt die Termin-Erkennung auf den Hauptkalender (`primary`), ohne CalendarList-Aufruf oder sechste Berechtigung. Task 3 normalisiert Googles `userinfo.email` auf `email`; alte Texte zu ausstehenden Entscheidungen/allen eigenen Kalendern sind damit überholt. Nutzer bestätigt anschließend „Please implement the plan.“; lokaler Bau bis Task 11, keine echte Nutzung/Veröffentlichung. Fortschritt im lokalen SDD-Ledger.
+
 - **Zwei Admin-Konten (Q236/Q237, 2026-11-19):** `google_erlaubt(userId)` = `istAdmin` (Website) bzw. `owner_id in db.admin_ids()` (Lauf); jedes Admin-Konto verbindet sein **eigenes** Google-Konto (Token je `owner_id`); der stündliche Lauf geht über alle verbundenen Konten, Mails und Termine werden nur Bewerbungen desselben Kontos zugeordnet; Briefings und Status-Telegram an dessen `telegram_chat_id`. Beide Gmail-Adressen müssen in der Google Cloud Console als Testnutzer stehen. Test: Mail aus Postfach A ändert nie eine Bewerbung von Konto B.
 
 - **Nur Admin:** Die Zwei-Admin-Regel oben ist maßgeblich; kein überholter Einzel-Admin-Vergleich im Lauf. Spätere Freigaben nur über die zentrale Prüfung ändern.
@@ -71,7 +77,7 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 
 - [x] **Step 1: sichere Tests** in `tests/test_google_schema.py` und `tests/sql/google.sql`: tatsächliche künstliche Rollen-/Besitzer-/Service-/Grenzen-/Löschprüfung. B sieht keine Ausgaben von A; Token für A selbst unlesbar, bereinigter eigener Adminstatus, Gast ohne Zugriff. Live-Testdatei nicht lesen/importieren.
 - [x] **Step 2:** 038 gebaut; geschützte Offline-Suite sowie tatsächliche neue künstliche PostgreSQL-Instanz mit zweimal038 und SQL-Verhaltensprobe grün. Unabhängige Zusatzbefunde korrigiert; Einzelzahlen im Agentenprotokoll.
-- [ ] **Step 3: Commit** — „3: Migration 038 Google“ + `Agent: Codex`.
+- [x] **Step 3: Commit** — „3: Migration 038 Google“ + `Agent: Codex`.
 
 ### Task 2: Token verschließen (TS) und öffnen (Python)
 
@@ -83,9 +89,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - TS: `verschliesse(token: string, publicKeyPem: string): Promise<string>` (Format aus den Global Constraints).
 - Python: `oeffne(chiffrat: str, private_key_pem: str) -> str`; falsches Format/Version → `ValueError`.
 
-- [ ] **Step 1: Tests:** TS-Rundtest mit Fixture-Schlüsseln (Python öffnet das in der Fixture gespeicherte TS-Chiffrat → Originaltext); zweimal verschließen → verschiedene Chiffrate; verändertes Byte → `ValueError`; `v2.` → `ValueError`.
-- [ ] **Step 2–4:** FAIL → umsetzen → `npm test` (in `web/`) und `py -m pytest -q tests/test_google_token.py` grün.
-- [ ] **Step 5: Commit** — „3: Gmail-Token nur verschließbar auf der Website“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** TS-Rundtest mit Fixture-Schlüsseln (Python öffnet das in der Fixture gespeicherte TS-Chiffrat → Originaltext); zweimal verschließen → verschiedene Chiffrate; verändertes Byte → `ValueError`; `v2.` → `ValueError`.
+- [x] **Step 2–4:** FAIL → umsetzen → `npm test` (in `web/`) und `py -m pytest -q tests/test_google_token.py` grün.
+- [x] **Step 5: Commit** — „3: Gmail-Token nur verschließbar auf der Website“ + `Agent: Codex`.
 
 ### Task 3: Google verbinden auf der Website
 
@@ -100,9 +106,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - Aktionen: `googleTrennen()` → `status = 'trennen'`; `mailsLoeschen()` → löscht `bewerbung_mails` des Nutzers.
 - Konto-Texte exakt: nicht verbunden „Nicht verbunden“ + Knopf „Google verbinden“ + Hinweis „Google zeigt ‚App nicht überprüft‘ – das ist bei deiner eigenen App normal: ‚Erweitert‘ → ‚Weiter zu jobradar‘.“; verbunden „Verbunden mit <E-Mail> · letzter Abgleich <Zeit>“ + „Trennen“ + „Gespeicherte Mails löschen“; `trennen` „Wird beim nächsten Abgleich innerhalb einer Stunde getrennt. Sofort: myaccount.google.com/permissions“; `unterbrochen` „Verbindung unterbrochen“ + „Google neu verbinden“.
 
-- [ ] **Step 1: Tests:** `startUrl` enthält genau die Scopes, `access_type=offline`, `prompt=consent`, `code_challenge_method=S256`, `redirect_uri=<origin>/api/google/zurueck`; `pruefeState` lehnt fehlenden, falschen und abgelaufenen Zustand ab; Nicht-Admin → 404 (Route-Test mit Attrappe).
-- [ ] **Step 2–4:** FAIL → umsetzen → `npm test` und `npm run build` grün.
-- [ ] **Step 5: Commit** — „3: Knopf Google verbinden“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** `startUrl` enthält genau die Scopes, `access_type=offline`, `prompt=consent`, `code_challenge_method=S256`, `redirect_uri=<origin>/api/google/zurueck`; `pruefeState` lehnt fehlenden, falschen und abgelaufenen Zustand ab; Nicht-Admin → 404 (Route-Test mit Attrappe).
+- [x] **Step 2–4:** FAIL → umsetzen → `npm test` und `npm run build` grün.
+- [x] **Step 5: Commit** — „3: Knopf Google verbinden“ + `Agent: Codex`.
 
 ### Task 4: Google-Zugriff im Lauf (HTTP, ohne Bibliothek)
 
@@ -117,9 +123,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `widerrufe(refresh, post=...) -> None` (`https://oauth2.googleapis.com/revoke`).
 - Kalender: `termine(token, von: datetime, bis: datetime, get=...) -> list[dict]` (alle eigenen Kalender aus `users/me/calendarList` mit `accessRole == owner`, `singleEvents=true`); `lege_an(token, kalender_id, ereignis) -> str`, `aendere(token, kalender_id, event_id, ereignis)`, `loesche(token, kalender_id, event_id)` (404 bei Löschen = ok).
 
-- [ ] **Step 1: Tests** gegen die Fixtures und Attrappen: Multipart → nur Klartext; HTML-only → Text ohne Tags; `invalid_grant` → `Unterbrochen`; Seitenweise Suche (2 Seiten) → alle IDs.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Gmail- und Kalender-Zugriff“ + `Agent: Codex`.
+- [x] **Step 1: Tests** gegen die Fixtures und Attrappen: Multipart → nur Klartext; HTML-only → Text ohne Tags; `invalid_grant` → `Unterbrochen`; Seitenweise Suche (2 Seiten) → alle IDs.
+- [x] **Step 2–4:** FAIL → umsetzen → grün.
+- [x] **Step 5: Commit** — „3: Gmail- und Kalender-Zugriff“ + `Agent: Codex`.
 
 ### Task 5: Mails finden und speichern
 
@@ -132,9 +138,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `anfrage(bewerbung, domains, ats, seit: date) -> str`: `after:YYYY/MM/DD (from:(a.de OR b.de) OR (from:(greenhouse.io OR …) "Firma"))`; ohne Domains nur der ATS-Teil; Anführungszeichen im Firmennamen entfernt.
 - `sammle(token, bewerbungen, db, api) -> int`: je laufender Bewerbung suchen (`seit` = `letzter_lauf − 1 Tag`, erster Lauf 30 Tage), neue `gmail_id` holen, speichern (`application_id` vorläufig `null`, `kandidaten` = alle Bewerbungen, deren Suche die Mail fand); gibt Anzahl neuer Mails.
 
-- [ ] **Step 1: Tests:** Kontakt `anna@firma-x.example` + Link `jobs.lever.co/…` → `["firma-x.example"]`; Freemail-Kontakt zählt nicht; Anfrage-Text exakt; Mail von zwei Suchen gefunden → einmal gespeichert, zwei Kandidaten.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Bewerbungsmails finden“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** Kontakt `anna@firma-x.example` + Link `jobs.lever.co/…` → `["firma-x.example"]`; Freemail-Kontakt zählt nicht; Anfrage-Text exakt; Mail von zwei Suchen gefunden → einmal gespeichert, zwei Kandidaten.
+- [x] **Step 2–4:** FAIL → umsetzen → grün.
+- [x] **Step 5: Commit** — „3: Bewerbungsmails finden“ + `Agent: Codex`.
 
 ### Task 6: Auswerten und Anwenden
 
@@ -147,9 +153,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `aenderungen(bewerbung, geprueft) -> list[dict]`: Status nach Statusfolge (`eingang` → bei Status `gemerkt` (nur mit `helfer_geoeffnet_am`, s. o.) Status `beworben` über dieselbe Logik wie `aufBeworben` (Datum nur wenn leer, Datum = Maildatum), `abgeschickt_quelle 'mail'`, Telegram „Bewerbung bei <Firma> ist eingegangen“; sonst kein Statuswechsel, nur Verlauf (Q192); `einladung`→`im_gespraech`, `angebot`→`angebot`, `absage`→`abgeschlossen`+`ergebnis 'absage'`), neues Interview (nur wenn kein Interview ±30 Minuten existiert), nächster Schritt (nur wenn Fälligkeit neuer oder bisher leer); je Eintrag `{feld, vorher, nachher}`.
 - `werte_aus(db, mails, frage=claude_cli.frage, telegram=telegram.sende) -> dict` (Zahlen): bündelt ≤ 10, schreibt Mail-Zuordnung, `automatik_aenderungen`, Änderung selbst, `application_events` (`notiz: "Automatisch aus Mail vom TT.MM."`), Telegram bei einladung/absage/angebot; bei mehreren `kandidaten` und `bewerbung_id null` bleibt die Mail unzugeordnet, nichts wird gesetzt (Website zeigt „Mail zuordnen“).
 
-- [ ] **Step 1: Tests (Attrappe `frage`):** Einladung mit Beleg → Status `im_gespraech`, Interview 10:00 Europe/Berlin, Telegram-Text exakt; Absage bei Status `angebot` → `abgeschlossen`/`absage`; `eingang` bei `beworben` → keine Statusänderung; `eingang` bei `gemerkt` mit `helfer_geoeffnet_am` vor 3 Tagen → `beworben`, `beworben_am` = Maildatum, `abgeschickt_quelle 'mail'`; `eingang` bei `gemerkt` ohne `helfer_geoeffnet_am` → nichts; `einladung` bei `angebot` → keine Statusänderung (nur vorwärts); Review Focus 1 und 2; `AboLimit` im 2. Bündel → 1. Bündel gespeichert, keine weiteren Aufrufe.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Mails setzen Status und Termine“ + `Agent: Codex`.
+- [x] **Step 1: Tests (Attrappe `frage`):** Einladung mit Beleg → Status `im_gespraech`, Interview 10:00 Europe/Berlin, Telegram-Text exakt; Absage bei Status `angebot` → `abgeschlossen`/`absage`; `eingang` bei `beworben` → keine Statusänderung; `eingang` bei `gemerkt` mit `helfer_geoeffnet_am` vor 3 Tagen → `beworben`, `beworben_am` = Maildatum, `abgeschickt_quelle 'mail'`; `eingang` bei `gemerkt` ohne `helfer_geoeffnet_am` → nichts; `einladung` bei `angebot` → keine Statusänderung (nur vorwärts); Review Focus 1 und 2; `AboLimit` im 2. Bündel → 1. Bündel gespeichert, keine weiteren Aufrufe.
+- [x] **Step 2–4:** FAIL → umsetzen → grün.
+- [x] **Step 5: Commit** — „3: Mails setzen Status und Termine“ + `Agent: Codex`.
 
 ### Task 7: Kalender „Jobradar“ und Termin-Erkennung
 
@@ -161,9 +167,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `gleiche_ab(token, kalender_id, soll, ist, api) -> dict`: anlegen/ändern/löschen nur im Kalender „Jobradar“; `interviews.kalender_event_id` setzen.
 - `erkenne(termine, bewerbungen) -> list[dict]`: Termin passt zu einer laufenden Bewerbung, wenn ein Teilnehmer eine ihrer `firma_domains` hat oder der Firmenname (ohne Rechtsform, ganze Wörter) im Titel steht; Termine aus dem Kalender „Jobradar“ ignorieren; bei mehreren Bewerbungen → keine Zuordnung. Treffer ohne Interview ±30 Minuten → neues Interview (`quelle 'kalender'`) + `automatik_aenderungen`.
 
-- [ ] **Step 1: Tests:** Interview 2026-01-15 10:00 und 2026-07-15 10:00 Berlin → Ereignis-Start `10:00` mit Zeitzone (Review Focus 5); gelöschtes Interview → Ereignis gelöscht; fremder Termin mit `@firma-x.example` → erkannt; Termin „Zahnarzt“ → nichts; zwei passende Bewerbungen → nichts.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Kalender Jobradar“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** Interview 2026-01-15 10:00 und 2026-07-15 10:00 Berlin → Ereignis-Start `10:00` mit Zeitzone (Review Focus 5); gelöschtes Interview → Ereignis gelöscht; fremder Termin mit `@firma-x.example` → erkannt; Termin „Zahnarzt“ → nichts; zwei passende Bewerbungen → nichts.
+- [x] **Step 2–4:** FAIL → umsetzen → grün.
+- [x] **Step 5: Commit** — „3: Kalender Jobradar“ + `Agent: Codex`.
 
 ### Task 8: Briefing und stündlicher Lauf
 
@@ -175,9 +181,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `fragen(bewerbung, interview, cv_text|None, frage=...) -> dict`: `{"fragen": [5–8 str], "eigene": [3 str]}`; gespeichert in `briefings`, einmal je Interview.
 - `google_lauf.main() -> int`: für jede Verbindung mit `google_erlaubt`: `trennen` → widerrufen, Zeile löschen; Token öffnen; `Unterbrochen` → `status 'unterbrochen'`, Telegram „Google neu verbinden“ nur wenn `gemeldet` false, dann `gemeldet true`; sonst `sammle` → `werte_aus` → Kalender → Briefings; `letzter_lauf` setzen; Log nur Zahlen; Rückgabe immer 0. `python -m scraper.google_lauf --braucht-claude`: nur Token öffnen, suchen und Fälligkeiten prüfen, nichts schreiben; gibt `1` aus, wenn es neue Mails oder fällige Vorbereitungsfragen gibt, sonst `0` (Workflow installiert Claude Code nur bei `1`).
 
-- [ ] **Step 1: Tests:** Interview in 25 h → `vortag`; in 2 h → nur `kurz`; nach `vortag`-Versand in 2 h → `kurz`; Telegram „Morgen 10:00 …“ exakt; Review Focus 3 (zwei Läufe, eine Nachricht); `trennen` → `widerrufe` aufgerufen, Zeile gelöscht.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün; danach `py -m pytest -q` (ohne `-m supabase`) grün.
-- [ ] **Step 5: Commit** — „3: Briefing und stündlicher Google-Lauf“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** Interview in 25 h → `vortag`; in 2 h → nur `kurz`; nach `vortag`-Versand in 2 h → `kurz`; Telegram „Morgen 10:00 …“ exakt; Review Focus 3 (zwei Läufe, eine Nachricht); `trennen` → `widerrufe` aufgerufen, Zeile gelöscht.
+- [x] **Step 2–4:** FAIL → umsetzen → grün; danach `py -m pytest -q` (ohne `-m supabase`) grün.
+- [x] **Step 5: Commit** — „3: Briefing und stündlicher Google-Lauf“ + `Agent: Codex`.
 
 ### Task 9: Website – Mails, Automatik, Briefing, Datenschutz
 
@@ -192,9 +198,9 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - Briefing-Seite: Firma, Stelle, Termin, Teilnehmer, empfohlener CV (aus 6a, falls vorhanden), Verlauf (Runden, Ereignisse), Vorbereitungsfragen, eigene Fragen, Notizfeld der Runde.
 - Datenschutzerklärung: Abschnitt „Gmail und Google Kalender (nur Admin)“ mit Speicherort, Anthropic (Consumer-Abo, reguläre Frist abhängig von Modellverbesserung; Safety-/Feedback-/Rechtsausnahmen gemäß aktuellem Quellenabgleich), Telegram (Firma/Stelle/Uhrzeit), nicht im Backup, Löschen; Limited-Use-Absatz aus Task 0 wörtlich; „Stand“ aktualisieren.
 
-- [ ] **Step 1: Tests:** `kannRueckgaengig` (Review Focus 4); Export enthält Spalten der Mails; Briefing-Seite für fremde Bewerbung → 404.
-- [ ] **Step 2–4:** FAIL → umsetzen → `npm test`, `npm run build` grün.
-- [ ] **Step 5: Commit** — „3: Mails und Automatik in der Bewerbung“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** `kannRueckgaengig` (Review Focus 4); Export enthält Spalten der Mails; Briefing-Seite für fremde Bewerbung → 404.
+- [x] **Step 2–4:** FAIL → umsetzen → `npm test`, `npm run build` grün.
+- [x] **Step 5: Commit** — „3: Mails und Automatik in der Bewerbung“ + `Agent: Codex`.
 
 ### Task 10: Anzeige offline und Hand-Quellen (täglicher Lauf)
 
@@ -206,12 +212,16 @@ Aktueller Nutzerauftrag: Findings vollständig umsetzen, dann nächstes Paket be
 - `offline_meldungen(bewerbungen_mit_job) -> list[dict]`: laufend, `job.status == 'geschlossen'`, `offline_gemeldet` leer → Telegram-Text exakt, dann `offline_gemeldet = zuletzt_gesehen`.
 - `hand_faellig(quellen, letzte_ausgaben: dict[str, date|None], gemeldet: dict, heute) -> list[str]`: älter als `rhythmus_monate` oder nie geladen, und seit der letzten Meldung keine neue Ausgabe.
 
-- [ ] **Step 1: Tests:** geschlossene Stelle einer laufenden Bewerbung → eine Meldung, zweiter Lauf → keine; `gemerkt` → keine; EIC-Ausgabe 13 Monate alt → fällig, nach Meldung nicht erneut.
-- [ ] **Step 2–4:** FAIL → umsetzen → grün.
-- [ ] **Step 5: Commit** — „3: Anzeige offline und fällige Hand-Quellen“ + `Agent: Codex`.
+- [x] **Step 1: Tests:** geschlossene Stelle einer laufenden Bewerbung → eine Meldung, zweiter Lauf → keine; `gemerkt` → keine; EIC-Ausgabe 13 Monate alt → fällig, nach Meldung nicht erneut.
+- [x] **Step 2–4:** FAIL → umsetzen → grün.
+- [x] **Step 5: Commit** — „3: Anzeige offline und fällige Hand-Quellen“ + `Agent: Codex`.
 
 ### Task 11: Doku und Halt
 
-- [ ] `docs/STATUS.md` (Nutzer-To-dos: Migration 038; Google-Projekt aus Task 0; Secrets; „Google verbinden“), `docs/agenten-protokoll.md`, README-Abschnitt „Gmail und Kalender“.
+- [x] `docs/STATUS.md` (Nutzer-To-dos: Migration 038; Google-Projekt aus Task 0; Secrets; „Google verbinden“), `docs/agenten-protokoll.md`, README-Abschnitt „Gmail und Kalender“.
 - [ ] **Claude (privates Repo, nicht Codex):** `jobradar-privat/.github/workflows/google.yml` – `cron: "7 * * * *"`, `workflow_dispatch`; öffentliches Repo auschecken; Claude Code nur installieren, wenn `python -m scraper.google_lauf --braucht-claude` 1 liefert; Secrets aus den Global Constraints. `backup.yml`: `--exclude-table-data` für `public.bewerbung_mails`, `public.google_verbindung`, `public.briefings`.
 - [ ] **🛑 Halte-Punkt:** Nutzer spielt Migration 038 ein, erledigt To-dos 22 und 24, richtet das Google-Projekt ein und verbindet; Claude startet den Workflow einmal von Hand, prüft Zahlen im Log, eine Test-Mail von einer eigenen zweiten Adresse an eine künstliche Bewerbung (`firma_domains` = diese Adresse) und einen Test-Termin; Nutzer prüft Telegram und Kalender „Jobradar“.
+
+**Lokaler Abschluss 06.12.2026:** Code/Tests/Doku fertig, Produktionsbau und Browser geprüft. Task 11 erreicht den vorgesehenen Halt; private Einrichtung, Task 0 und echte Abnahme bleiben offen. Zusammenhängende lokale Sicherung wegen atomar gemeinsam geänderter Daten-/Service-/Website-Verträge; keine Veröffentlichung.
+
+Lokaler Paketcommit: `d528bb7` (Agent: Codex); privater Workflow/Backup, Task 0 und Live-Abnahme bleiben am Halt offen.

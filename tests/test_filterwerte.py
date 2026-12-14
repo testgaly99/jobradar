@@ -104,6 +104,15 @@ def test_filterwerte_fuehrung_nein_und_leere_kundenbranche():
     assert r["f_fuehrung"] is False and r["f_kundenbranche"] is None
 
 
+def test_unveraenderte_stelle_mit_firmenerfahrung_korrigiert_steckbrief_und_level():
+    s = stelle(titel="HR Business Partner", text="Mit über 75 Jahren Erfahrung sind wir etabliert. Mehrjährige Berufserfahrung im HR-Bereich.",
+               steckbrief={"erfahrung_jahre": 75, "sicherheitsueberpruefung": True}, erfahrungslevel="Lead", f_erfahrung=75)
+    patch = f.aenderungen([s], [], HEUTE)[s["id"]]
+    assert patch["steckbrief"] == {"erfahrung_jahre": None, "sicherheitsueberpruefung": True}
+    assert patch["erfahrungslevel"] == "Mid" and patch["f_erfahrung"] is None
+    assert f.aenderungen([{**s, **patch}], [], HEUTE) == {}
+
+
 def test_kundenbranche_nur_bei_beratung_oder_dienstleister():  # Groq-Probe 03.12.: Sales-Stelle einer Bank mit ["Bank", "Fintech"]
     ki = {"geschaeftsmodell": "finanz", "kundenbranche": ["Bank", "Fintech"], "rahmen": []}
     assert f.filterwerte(stelle(ki=ki), HEUTE, [])["f_kundenbranche"] is None

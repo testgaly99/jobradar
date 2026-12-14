@@ -35,8 +35,13 @@ export function seitenBereich(seite: number): { seite: number; von: number; bis:
     ? { seite, von, bis } : { seite: 1, von: 0, bis: PRO_SEITE - 1 };
 }
 
-const liste = (v: string | string[] | undefined) =>
-  [...new Set((Array.isArray(v) ? v : v === undefined ? [] : [v]).map((s) => s.trim()).filter(Boolean))];
+const liste = (v: string | string[] | undefined, bereinigen = (s: string) => s.trim()) =>
+  [...new Set((Array.isArray(v) ? v : v === undefined ? [] : [v]).map(bereinigen).filter(Boolean))];
+
+function suchtext(s: string): string {
+  const text = s.trim();
+  return text && s.endsWith(" ") ? text + " " : text;
+}
 
 const zahl = (v: string | string[] | undefined, max = Number.MAX_SAFE_INTEGER): number | null => {
   const t = liste(v)[0];
@@ -45,7 +50,7 @@ const zahl = (v: string | string[] | undefined, max = Number.MAX_SAFE_INTEGER): 
 const nur = (v: string | string[] | undefined, erlaubt: string[]) => liste(v).filter((x) => erlaubt.includes(x));
 
 export function leseFilter(p: Params): Filter {
-  const f = { q: liste(p.q)[0] ?? "", ohne: liste(p.ohne)[0] ?? "", volltext: liste(p.volltext)[0] === "1", seit: "", seite: 1, sort: "neu", richtung: liste(p.dir)[0] === "auf" ? "auf" : "ab", deutsch: "", rangliste: liste(p.rl)[0] || "alle" } as Filter;
+  const f = { q: liste(p.q, suchtext)[0] ?? "", ohne: liste(p.ohne)[0] ?? "", volltext: liste(p.volltext)[0] === "1", seit: "", seite: 1, sort: "neu", richtung: liste(p.dir)[0] === "auf" ? "auf" : "ab", deutsch: "", rangliste: liste(p.rl)[0] || "alle" } as Filter;
   for (const g of GRUPPEN) f[g] = liste(p[g]);
   const seit = liste(p.seit)[0] as Seit;
   if (SEIT_WERTE.includes(seit)) f.seit = seit;
@@ -160,18 +165,25 @@ export function onlineSeitGrenze(wahl: Seit, jetzt: Date): string {
 export const istNeu = (erstmals: string, jetzt: Date, ersterLauf: string | null = null): boolean =>
   erstmals >= tagePlus(lokal(jetzt), -3) && !(ersterLauf && erstmals <= ersterLauf);
 
-// Anzeige der Stadt: bei Filter die gefilterte Stadt der Stelle, sonst erste Stadt plus Anzahl der übrigen.
-export function stadtAnzeige(staedte: string[], gefiltert: string[]): string {
-  const treffer = staedte.find((s) => gefiltert.includes(s));
-  if (treffer) return treffer;
-  if (!staedte.length) return "";
-  return staedte.length > 1 ? `${staedte[0]} +${staedte.length - 1} weitere` : staedte[0];
+export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: string[] = []): string {
+  const orte = [...new Set([...staedte, ...gruppe])];
+  const ort = orte.find((s) => gefiltert.includes(s)) ?? orte[0];
+  if (!ort) return "";
+  const weitere = orte.length - 1;
+  return weitere ? `${ort} +${weitere} ${weitere === 1 ? "weiterer Ort" : "weitere Orte"}` : ort;
 }
 
 // Baustein für PostgREST .or(): Standard nur Titel, mit Volltext auch der Anzeigentext.
-export function suchBedingung(q: string, volltext: boolean): string {
-  const m = escapeIlike(q);
-  return volltext ? `titel.ilike.${m},text.ilike.${m}` : `titel.ilike.${m}`;
+export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false): string {
+  let muster = escapeIlike(q);
+  if (ganzerBegriff) {
+    // Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
+    const literal = q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
+    muster = `"(^|[^[:alnum:]_])${literal}($|[^[:alnum:]_])"`;
+  }
+  const op = ganzerBegriff ? "imatch" : "ilike";
+  const titel = `titel.${op}.${muster}`;
+  return volltext ? `${titel},text.${op}.${muster}` : titel;
 }
 
 // Ausschluss-Suche: Wörter durch Komma oder Leerzeichen getrennt; Einzelzeichen und Doppelte fallen weg, höchstens 10.
@@ -202,8 +214,9 @@ export const ID_FORM = /^[^:]{1,100}:\S{1,200}$/;
 export function formZuUrl(aktion: string, form: URLSearchParams, aktuell: URLSearchParams, mitSuche: boolean, textFelder: string[] = ["q", "ohne", "volltext"]): string {
   const u = new URLSearchParams();
   const suche = (k: string) => textFelder.includes(k);
-  for (const [k, v] of form) if (v.trim() !== "" && k !== "seite" && (mitSuche || !suche(k))) u.append(k, v.trim());
-  if (!mitSuche) for (const [k, v] of aktuell) if (suche(k) && v.trim() !== "") u.append(k, v.trim());
+  const wert = (k: string, v: string) => aktion === "/stellen" && k === "q" ? suchtext(v) : v.trim();
+  for (const [k, v] of form) if (v.trim() !== "" && k !== "seite" && (mitSuche || !suche(k))) u.append(k, wert(k, v));
+  if (!mitSuche) for (const [k, v] of aktuell) if (suche(k) && v.trim() !== "") u.append(k, wert(k, v));
   const s = u.toString();
   return s ? `${aktion}?${s}` : aktion;
 }

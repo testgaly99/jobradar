@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rueckfall, fehlendeAngaben, ghostText, gehaltSpanneText, neueSpaltenFehlen, weitereOrte, zaehleNeueFilter, schaetzText, leseGehalt, leseSteckbrief } from "../lib/stellendaten.ts";
+import { rueckfall, fehlendeAngaben, ghostText, gehaltSpanneText, neueSpaltenFehlen, zaehleNeueFilter, schaetzText, leseGehalt, leseSteckbrief } from "../lib/stellendaten.ts";
 import { leseFilter } from "../lib/filter.ts";
 import { leseSteckbrief as bisherigerImport, kurzzeile, type KurzDaten } from "../lib/steckbrief.ts";
 
@@ -119,13 +119,11 @@ test("Zähler aktiver Filter zählt alle neuen Filter mit", () => {
   assert.equal(zaehleNeueFilter(leseFilter({ abschluss: "3" })), 1);
 });
 
-test("Gehaltstexte: echte Spanne, Schätzung nach Quelle, weitere Orte", () => {
+test("Gehaltstexte: echte Spanne und Schätzung nach Quelle", () => {
   assert.equal(gehaltSpanneText(70000, 85000), "70.000–85.000 €");
   assert.equal(schaetzText(65000, 80000, "firma", 4), "≈ 65.000–80.000 € (geschätzt aus 4 Anzeigen derselben Firma)");
   assert.equal(schaetzText(65000, 80000, "aehnlich", 3), "≈ 65.000–80.000 € (geschätzt aus 3 Anzeigen ähnlicher Stellen)");
   assert.equal(schaetzText(65000, 80000, "xyz", 3), null);
-  assert.equal(weitereOrte(["München"], ["München", "Köln", "Berlin"]), 2);
-  assert.equal(weitereOrte(["München"], null), 0);
 });
 
 test("Rückfall ohne Migration 033 bei fehlender Spalte/Funktion/Tabelle", () => {

@@ -96,6 +96,15 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Offline-Anzeigen und Hand-Quellen erinnern
+        if: always() && !cancelled() && steps.scraper.outcome != 'skipped' && steps.scraper.outcome != ''
+        continue-on-error: true
+        run: python -m scraper.erinnerungen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          APP_URL: ${{ secrets.SEITE_URL }}
       - name: Änderungen committen
         if: always() && !cancelled()  # auch nach rotem/abgebrochenem Scraper-Schritt: der Bericht des Laufs soll ins Repo
         run: |

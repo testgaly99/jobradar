@@ -13,6 +13,19 @@ def test_erfahrung():
     assert sb("Founded 10 years ago. You have 4 years of experience.")["erfahrung_jahre"] == 4
 
 
+def test_firmenerfahrung_ist_keine_bewerberanforderung():
+    for text, titel, anforderung in (
+        ("With over 75 years of experience, we are a trusted partner.", "Your Profile", "Professional HR experience"),
+        ("Mit 25 Jahren Erfahrung sind wir ein etablierter Anbieter.", "Ihr Profil", "Mehrjährige Berufserfahrung im Personalbereich"),
+    ):
+        abschnitte = [{"titel": titel, "punkte": [anforderung]}]
+        assert sb(text, abschnitte)["erfahrung_jahre"] is None
+        abschnitte[0]["punkte"] = ["5 Jahre Berufserfahrung"]
+        assert sb(text, abschnitte)["erfahrung_jahre"] == 5
+    assert sb("Mit über 75 Jahren Erfahrung sind wir ein etablierter Anbieter.")["erfahrung_jahre"] is None
+    assert sb("With over 75 years of experience, we are established. You have 10 years of experience.")["erfahrung_jahre"] == 10
+
+
 def test_gehalt():
     erwartet = {"min": 70000, "max": 85000, "waehrung": "EUR", "zeitraum": "Jahr"}
     assert sb("€70.000 – €85.000 brutto pro Jahr")["gehalt"] == erwartet
