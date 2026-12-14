@@ -8,7 +8,7 @@
 #   grenzen: {budget_min: 20, ...}   (budget_min + 15 Minuten Puffer müssen in die Job-Zeitgrenze passen)
 #   mindestergebnis: "..."   fortsetzung: "..."   speichern_schritte: ["Schrittname mit if: always()"] ([] = nichts zu speichern)
 # Hier stehen nur Workflow-, Dienstnamen und Grenzen, keine Firmen-, Listennamen oder Adressen.
-# Wecker: Vercel Cron (`web/vercel.json`) stößt taeglich, einrichtung, privat/backup, privat/cv-abgleich, privat/karriere-suche per `workflow_dispatch` mit `zeitplan` an; GitHub-`schedule` bleibt Rückfall; Sperre = ein Lauf je Soll-Zeitpunkt (Slot = Cron-Vorkommen in der Startstunde)
+# Wecker: Vercel Cron (`web/vercel.json`) stößt taeglich, einrichtung, privat/backup, privat/cv-abgleich, privat/karriere-suche per `workflow_dispatch` mit `zeitplan` an; GitHub-`schedule` bleibt Rückfall; Sperre = ein Lauf je Soll-Zeitpunkt (Slot = Cron-Vorkommen in der Startstunde; verspätete Läufe und Nachstarts bedienen den jüngsten freien Soll-Zeitpunkt ihres 24-h-Blocks)
 
 anzeige-lesen:
   repo: oeffentlich

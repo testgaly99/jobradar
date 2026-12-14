@@ -120,8 +120,33 @@ def test_zaehlt_nur_erfolg_oder_laufend_ohne_sich():
 
 
 def test_karriere_nachstart_blockiert_vier_nicht():
-    # Slot-Regel: der Nachstart um 05:00 gehört zu Slot 03:41 und sperrt den früheren Slot 02:41 nicht
+    # der Nachstart um 05:00 bedient den jüngsten freien Slot (03:41) und sperrt den Slot 02:41 nicht
     assert entscheide(KARRIERE, _t(10, 2, 45), [_lauf(1, h=5)], 99)[0] is True
+
+
+def test_n1_nachstart_und_vier_spaete_zeitplanlaeufe():
+    # Wecker aus: Wächter-Nachstart 11:00 (ohne Zeitplan, läuft immer) + Zeitplan 12 h spät; alle vier Soll-Zeitpunkte bekommen einen Lauf
+    laeufe = [_lauf(1, h=11)] + [_lauf(1 + i, event="schedule", h=11 + i, m=41) for i in range(1, 5)]
+    ergebnis = [entscheide(KARRIERE, _t(10, 11 + i, 41), laeufe[:i + 1], 1 + i) for i in range(1, 5)]
+    assert [w for w, _ in ergebnis] == [True, True, True, False]
+    assert "Slot 10.12. 02:41 UTC frei" in ergebnis[0][1] and "Slot 10.12. 00:41 UTC frei" in ergebnis[2][1]
+    assert "übersprungen: Slot 10.12. 03:41 UTC schon gelaufen (Lauf 1)" in ergebnis[3][1]
+
+
+def test_n1_ein_wecker_ausgefallen_zeitplan_fuellt_luecke():
+    # W2 fehlt; der erste verspätete Zeitplan-Lauf bedient 01:41, der zweite wird übersprungen (4 statt 3 Läufe)
+    laeufe = [_lauf(1, h=0, m=10), _lauf(2, h=2, m=10), _lauf(3, h=3, m=10),
+              _lauf(4, event="schedule", h=12, m=41), _lauf(5, event="schedule", h=13, m=41)]
+    weiter, text = entscheide(KARRIERE, _t(10, 12, 41), laeufe, 4)
+    assert weiter is True and "Slot 10.12. 01:41 UTC frei" in text
+    assert entscheide(KARRIERE, _t(10, 13, 41), laeufe, 5)[0] is False
+
+
+def test_zeitplan_leicht_verspaetet_bedient_eigenen_slot():
+    # GitHub 39 min spät (01:20 für 00:41): kein Vorkommen in Stunde 1 vor dem Start, bedient trotzdem 00:41, nicht 01:41
+    laeufe = [_lauf(1, event="schedule", h=1, m=20), _lauf(2, h=1, m=30)]
+    assert "Slot 10.12. 00:41 UTC frei" in entscheide(KARRIERE, _t(10, 1, 20), laeufe, 1)[1]
+    assert entscheide(KARRIERE, _t(10, 1, 30), laeufe, 2)[0] is True  # Wecker 01:30 bedient 01:41
 
 
 def test_teillauf_zaehlt_nicht():

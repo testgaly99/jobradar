@@ -151,9 +151,10 @@ def test_einrichtung_privat_nur_sonntags_oder_handstart():
 ## Nicht geprüft / Risiken
 
 - Änderung nach Gesamtreview 14.12.: Vercel Hobby feuert irgendwo in der Stunde („could trigger an invocation anytime between `08:00:00` and `08:59:59`“) → Slot-Regel ersetzt: Slot = Cron-Vorkommen in der Startstunde, sonst das letzte davor; nur frühere Läufe (kleinere ID) sperren; Zeitplan sperrt nie Zeitplan.
+- Änderung nach Re-Review 14.12. (N1, Q815 „Jetzt bauen“): verspätete Läufe und Nachstarts (kein Soll in ihrer Startstunde) bedienen den jüngsten noch freien Soll-Zeitpunkt ihres 24-h-Blocks; welche Zeitpunkte bedient sind, spielt `entscheide` aus den früheren Läufen (kleinere ID) mit derselben Regel nach. Damit ersetzt „alle Soll-Zeitpunkte des Blocks bedient“ die Ausnahme „Zeitplan sperrt nie Zeitplan“ (sie würde verspätete Zeitplan-Läufe sonst alle auf denselben freien Slot setzen). Nicht abgedeckt: über 20 h verspätete Läufe fallen in den nächsten Block (bis dahin hat der Wächter nachgestartet).
 - Änderung nach Gesamtreview 14.12.: Vercel kann denselben Lauf doppelt zustellen („may invoke the same scheduled run more than once“); die Sperre lässt dann nur den Lauf mit der kleineren ID laufen.
 
 - Vercel-Cron-Ausdruck mit Wochentagsliste `0,2-6`: in der Doku nicht ausdrücklich belegt; schlägt das Deployment fehl, Rückfall `41 0 * * *` usw. täglich plus Montag-Ausschluss in der Route (dann Task 3 nachziehen).
 - Vercel bezeichnet Cron Jobs als „legacy“; Umstieg auf „Schedules“ (Beta, 15-min-Jitter, Zeitzonen) später ohne Routen-Änderung.
 - Token-Erweiterung auf das private Repo: erst nach Nutzer-Schritt 2 funktionieren die 7 privaten Einträge; vorher antwortet die Route 502 (nur Log), GitHub-Zeitplan läuft wie heute.
-- Wecker-Läufe sind `workflow_dispatch`: Wächter zählt sie als Läufe (schedule + dispatch, `waechter.py` ~Z. 104); Einrichtung heißt bei Handstart ohne `zeitplan` weiter „Einrichtung“ (run-name unverändert).
+- Wecker-Läufe sind `workflow_dispatch`: Wächter zählt sie als pünktlich, wenn sie bis 1 h nach dem Soll starten (`waechter._ausgeblieben`, Fix I4); Einrichtung heißt bei Handstart ohne `zeitplan` weiter „Einrichtung“ (run-name unverändert).
