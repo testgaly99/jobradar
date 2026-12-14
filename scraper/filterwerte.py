@@ -4,7 +4,9 @@ import re
 from collections import Counter
 from datetime import date
 
+from scraper.filter import erfahrungslevel
 from scraper.gehalt_schaetzung import schaetze
+from scraper.steckbrief import MAX_ERFAHRUNGSJAHRE, erfahrungsjahre
 from scraper.titel_vergleich import norm_titel_streng
 
 # Wie proJahr in web/lib/steckbrief.ts: Monat x 12, Stunde x 2.080 (40 h x 52 Wochen).
@@ -86,8 +88,14 @@ def filterwerte(stelle, heute, geschlossene):
     sb, ki = stelle.get("steckbrief") or {}, stelle.get("ki") or {}
     text = stelle.get("text") or ""
     g_min, g_max = jahresgehalt(sb.get("gehalt"))
+    jahre = sb.get("erfahrung_jahre")
+    korrektur = {}
+    if isinstance(jahre, (int, float)) and jahre > MAX_ERFAHRUNGSJAHRE:
+        # Bekannte Sitemap-Stellen werden nicht neu geladen. Ihren Steckbrief mit dem gespeicherten Text korrigieren.
+        jahre = erfahrungsjahre(text)
+        korrektur = {"steckbrief": {**sb, "erfahrung_jahre": jahre}, "erfahrungslevel": erfahrungslevel(stelle["titel"], jahre)}
     return {
-        "f_gehalt_min": g_min, "f_gehalt_max": g_max, "f_erfahrung": sb.get("erfahrung_jahre"),
+        **korrektur, "f_gehalt_min": g_min, "f_gehalt_max": g_max, "f_erfahrung": jahre,
         "f_abschluss": abschluss_stufe(ki.get("abschluss")),
         "f_fuehrung": {"ja": True, "nein": False}.get(ki.get("fuehrung")), "f_vertrieb": ki.get("vertrieb"),
         "f_buerotage": ki.get("buerotage"), "f_remote_gebiet": ki.get("remote_gebiet"),
@@ -143,7 +151,7 @@ SPALTEN = ("f_gehalt_min", "f_gehalt_max", "f_erfahrung", "f_abschluss", "f_fueh
 
 
 def aenderungen(stellen, geschlossene, heute):
-    """Je Stelle-id nur die Spalten, deren neuer Wert (Filterwerte, Dubletten, Gehaltsschätzung) vom gespeicherten abweicht."""
+    """Je Stellen-ID nur abweichende Filterwerte, Dubletten, Gehaltsschätzungen und Erfahrungskorrekturen."""
     werte = {s["id"]: filterwerte(s, heute, geschlossene) for s in stellen}
     for i, d in dubletten(stellen).items():
         werte[i].update(d)

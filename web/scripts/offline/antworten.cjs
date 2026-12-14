@@ -199,7 +199,10 @@ globalThis.fetch = async (input, init = {}) => {
   if(url.pathname==='/rest/v1/ranking_listen') return antwort([{id:'test-a',kategorie:'Innovation'},{id:'test-b',kategorie:'Innovation'}]);
   if (url.pathname === '/rest/v1/rpc/ranking_stellen' || url.pathname === '/rest/v1/jobs') {
     let daten = jobs;
-    if (hat033) daten = daten.filter(j => !f033.get(mode).sperr.includes(j.unternehmen)); // gesperrte Firmen fehlen wie live
+    if (hat033) {
+      daten = daten.filter(j => !f033.get(mode).sperr.includes(j.unternehmen));
+      daten = daten.map(j => j.id === 'Testfirma A:1' ? { ...j, gruppe_staedte: ['Berlin', 'Hamburg'], f_ghost: ['wieder_neu'] } : j);
+    }
     if (url.searchParams.get('order')?.startsWith('companies')) daten = groessenJobs;
     if (body.p_listen?.length === 1 && body.p_listen[0] === 'test-a') daten = daten.filter(j => j.unternehmen === 'Testfirma A');
     if (url.searchParams.get('id')?.startsWith('eq.')) daten = daten.filter(j => j.id === url.searchParams.get('id').slice(3));

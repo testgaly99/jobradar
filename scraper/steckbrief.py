@@ -5,6 +5,10 @@ from scraper.sprachniveau import deutsch, englisch
 
 _JAHRE = re.compile(r"(?<![\d.,])(\d{1,2})\s*(?:[-–]\s*\d{1,2})?\s*\+?\s*(?:years?|jahre?n?)\b(?!\s*(?:ago|old|vor))", re.I)
 _BEZUG = re.compile(r"experience|erfahrung", re.I)
+_PROFIL = {"profil", "dein profil", "ihr profil", "anforderungen", "deine anforderungen", "ihre anforderungen",
+           "qualifikationen", "deine qualifikationen", "ihre qualifikationen",
+           "your profile", "requirements", "qualifications", "minimum qualifications", "required qualifications"}
+MAX_ERFAHRUNGSJAHRE = 50  # Höhere Zahlen in Anzeigen sind in der Regel Unternehmensgeschichte.
 
 _NIVEAU = [(r"\b([ABC][12])\b", None), (r"flie(?:ß|ss)end|fluent(?:ly)?", "fließend"),
            (r"verhandlungssicher", "verhandlungssicher"), (r"muttersprach\w*|native", "Muttersprache")]
@@ -19,11 +23,12 @@ _EINZEL = re.compile(rf"({_W})?\s*(\d[\d.,]*)\s*({_W})?\s*(?:/|pro|per|je)\s*(mo
 _SICHER = re.compile(r"security clearance|sicherheits(?:ü|ue)berpr(?:ü|ue)fung|\bÜ[123]\b", re.I)
 
 
-def _erfahrung(t):
+def erfahrungsjahre(t):
     # Nur Treffer mit "experience/Erfahrung" in der Naehe ("3 years contract", "within 2 years" zaehlen nicht)
     for m in _JAHRE.finditer(t):
-        if _BEZUG.search(t[max(0, m.start() - 60):m.end() + 60]):
-            return int(m.group(1))
+        jahre = int(m.group(1))
+        if jahre <= MAX_ERFAHRUNGSJAHRE and _BEZUG.search(t[max(0, m.start() - 60):m.end() + 60]):
+            return jahre
     return None
 
 
@@ -106,8 +111,10 @@ def _mit_deutsch(sprachen, de):
 
 def steckbrief(abschnitte, text):
     t = " ".join([text or ""] + [" ".join([a["titel"], *a["punkte"]]) for a in abschnitte or []])
+    profil = [" ".join(a["punkte"]) for a in abschnitte or [] if a["titel"].strip(" :").casefold() in _PROFIL]
     de = _deutsch(abschnitte, text)
-    return {"erfahrung_jahre": _erfahrung(t), "sprachen": _mit_deutsch(_sprachen(t), de), "gehalt": _gehalt(t),
+    return {"erfahrung_jahre": erfahrungsjahre(" ".join(profil) if profil else t),
+            "sprachen": _mit_deutsch(_sprachen(t), de), "gehalt": _gehalt(t),
             "sicherheitsueberpruefung": bool(_SICHER.search(t)), "deutsch": de}
 
 
