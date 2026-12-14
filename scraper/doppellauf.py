@@ -41,7 +41,9 @@ def entscheide(cron, erstellt, laeufe, eigene_id):
     # shortcut: ein übersprungener Lauf ist auch „success“ und zählt im Nachspielen wie sein Vorgänger; schlägt der
     # später fehl, gilt der Slot trotzdem als bedient (Wächter-Nachstart fängt das) – bei Bedarf Jobs-API abfragen
     for x in sorted((x for x in laeufe if x["id"] < eigene_id), key=lambda x: x["id"]):
-        if ((x.get("display_title") or "").startswith("Teillauf")
+        titel = x.get("display_title") or ""
+        if (titel.startswith("Teillauf")
+                or ("* *" in titel and cron not in titel)  # nennt der Titel einen anderen Fahrplan, ist es ein Jahreszeit-Zwilling (CV-Abgleich)
                 or not (x.get("conclusion") == "success" or x.get("status") in _AKTIV)):
             continue
         s = _bedient(cron, x.get("event"), _zeit(x), belegt)[1]

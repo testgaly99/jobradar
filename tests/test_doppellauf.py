@@ -156,6 +156,15 @@ def test_teillauf_zaehlt_nicht():
     assert entscheide(TAEGLICH, _t(10, 17, 43), [_lauf(1, titel="Teillauf nur privat")], 99)[0] is True
 
 
+def test_lauf_anderen_fahrplans_zaehlt_nicht():
+    # CV-Abgleich im Winter (Cron 37 7): der Sommer-Zwilling (06:10 Wecker, 18:37 Zeitplan) endet grün ohne Arbeit und sperrt nicht
+    zwilling = [_lauf(1, h=6, m=10, titel="CV-Abgleich 37 6 * * *"), _lauf(2, event="schedule", h=18, m=37, titel="CV-Abgleich 37 6 * * *")]
+    assert entscheide(CV, _t(10, 19, 37), zwilling + [_lauf(3, event="schedule", h=19, m=37, titel="CV-Abgleich 37 7 * * *")], 3)[0] is True
+    echt = [_lauf(1, event="schedule", h=18, m=37, titel="CV-Abgleich 37 7 * * *")]
+    assert entscheide(CV, _t(10, 19, 37), echt, 3)[0] is False
+    assert entscheide(CV, _t(10, 19, 37), [_lauf(1, h=10, m=47, titel="CV-Abgleich ")], 3)[0] is False  # Nachstart ohne Fahrplan zählt
+
+
 class _R:
     def __init__(self, status, body):
         self.status_code, self._b = status, body
