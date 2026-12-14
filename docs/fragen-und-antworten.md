@@ -1,5 +1,10 @@
 # Projektweite Fragen und Antworten
 
+## Q825-Q826 - 2026-12-14 ~21:50 Berlin (Claude; Anlass: PR #116 nach CodeQL-Fix 17a1d07 komplett gruen; Helfer-Teilplan Einrichtung `docs/superpowers/plans/2026-12-14-paket6-einrichtung.md` fertig)
+
+- **Q825** PR #116 (`entwurf-ui` -> `main`, 40 Commits, 95 Dateien) mergen (Merge-Commit)? Optionen "Mergen (Empfohlen)" / "Noch nicht". **Antwort: "Mergen (Empfohlen)".** Gemergt 0ebba1b.
+- **Q826** Teilplan Einrichtung (Laeufe-Regelwerk Lauf 3, 6 Tasks) freigeben, mit den drei Empfehlungen (gescheiterte Uebernahme rot; keine eigene Wikidata-Zeitgrenze, ab 20.12. messen; private Firmen sonntags reihum)? Optionen "Freigeben mit Empfehlungen (Empfohlen)" / "Erst lesen, spaeter entscheiden" / "Aenderungen besprechen". **Antwort: "Freigeben mit Empfehlungen (Empfohlen)".**
+
 ## Q822–Q824 – 2026-12-14 ~20:55 Berlin (Claude; Anlass: HANDOFF Schritt (6) Review Finding 10 (`docs/plans/2026-12-14-review-gesamt.md`): `entwurf-ui` liegt 36 Commits vor `origin/main` (Codex 12.12., Google-Code inaktiv ohne `GOOGLE_CLIENT_ID`, Erinnerungs-Schritt im Täglichen Lauf, Doku); Sperrprüfung 0 Treffer / 0 neue Zeilen mit Muster / 208 Andeutungen gesichtet; 59 Worktrees unter `.pruefung/`, 43 gemergt)
 
 - **Q822** Sichtung der 208 Andeutungen ergab nur generische Begriffe, Kennungen `hand-link-<id>` und private Pfade; einzige Auffälligkeit: privater Dateiname `unicorn-ergaenzung-2026-12-08` (Thema von Link 4) in `docs/agenten-protokoll.md` und `docs/handoff-archiv.md`; „unicorn“ steht auf `main` schon in `docs/fragen-und-antworten.md` und `docs/ranking-recherche-v2.md`. So lassen? Optionen „So lassen (Empfohlen)“ / „Vor dem Hochladen neutralisieren“. **Antwort: „So lassen (Empfohlen)“.**
