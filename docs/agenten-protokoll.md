@@ -7,6 +7,7 @@
 - ChatGPT Runde 2 Teil 2 und 3 offline geprüft (`pruefen_offline.py`, kein Netz): je 200/200 zugeordnet, 151/154 geklärt, 49/46 offen, 31/43 Hinweiszeilen (fast alle Karriere-Host ≠ Firmendomain ohne bekanntes ATS; 1 bzw. 2 Website-Änderungen); Teil 2: 2 Zeilen, Teil 3: 1 Zeile mit `.ru`-Host → Q305 vor dem Lauf entfernen. Ergebnis privat `pruefung-teil-2/3-offline.txt`.
 - Plan `docs/superpowers/plans/2026-12-14-chatgpt-import.md` geschrieben (Q820 offen). Keine Tests gelaufen.
 - Codex-Code vom 12.12. (13 Dateien, Prüfvermerk 14.12. ~11:10) lokal committet: `entwurf-ui` 4f3931d (kein Push).
+- Doku committet abfff3a. **Merge `origin/main` (0ff568f) → `entwurf-ui` ddd7c94** (Review Finding 10): 7 Konflikte (`taeglich.yml`, `web/proxy.ts`, `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md`, Pläne Paket 6/Wecker) gelöst, Entscheidungen im Commit-Text. Danach Python offline (116 Dateien, ohne `test_google_token.py`, mit `PYTHONTZPATH`) **2.479 bestanden, 1 übersprungen, 27 Subtests** (35 s); `tsc --noEmit` Exit 0; Web `node --test` **813/813** (29 s). `entwurf-ui` jetzt 0 hinter / 32 vor `origin/main`, nicht gepusht.
 
 ## 2026-12-14 ~13:35–17:00 Europe/Berlin – Claude – Wecker Vercel Cron (Q813/Q814) gebaut, Fix-Welle 1, N1
 
