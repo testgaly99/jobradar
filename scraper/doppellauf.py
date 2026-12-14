@@ -1,4 +1,4 @@
-"""Doppellauf-Sperre: ein verspäteter geplanter Lauf überspringt sich, wenn der Wächter den Slot schon per Handstart nachgeholt hat."""
+"""Doppellauf-Sperre: ein Lauf überspringt sich, wenn für denselben Soll-Zeitpunkt (Slot) schon ein anderer lief oder läuft."""
 import argparse
 import os
 import sys
@@ -7,7 +7,7 @@ from datetime import timedelta
 import requests
 
 from .lauf import _anhaengen
-from .waechter import TOLERANZ, _Api, _Lesefehler, _zeit, cron_zeitpunkte
+from .waechter import _Api, _Lesefehler, _zeit, cron_zeitpunkte
 
 _AKTIV = ("queued", "in_progress", "waiting", "requested", "pending")
 
@@ -27,19 +27,15 @@ def block(cron, erstellt):
 
 
 def entscheide(cron, erstellt, laeufe, eigene_id):
-    """(weiter, Text). Nur verspätete Läufe (>= TOLERANZ nach Soll L) dürfen überspringen; gezählt werden fremde Handstarts seit dem ersten Sollzeitpunkt des Blocks."""
-    soll = _soll(cron, erstellt)[-1]
-    if erstellt - soll < TOLERANZ:
-        return True, f"weiter: pünktlich (Start {erstellt:%H:%M}, Soll {soll:%H:%M} UTC)"
-    n, erster = block(cron, erstellt)
-    k = sum(1 for x in laeufe
-            if x.get("event") == "workflow_dispatch" and x.get("id") != eigene_id
-            and not (x.get("display_title") or "").startswith("Teillauf")
-            and _zeit(x) >= erster
-            and (x.get("conclusion") == "success" or x.get("status") in _AKTIV))
-    if k >= n:
-        return False, f"übersprungen: schon {k} Handstart(s) seit {erster:%d.%m. %H:%M} UTC"
-    return True, f"weiter: {k} von {n} seit {erster:%d.%m. %H:%M} UTC"
+    """(weiter, Text). Wecker (Vercel) und GitHub-Zeitplan feuern beide, nur der erste je Slot (letzter Soll-Zeitpunkt vor dem Start) läuft."""
+    slot = _soll(cron, erstellt)[-1]
+    for x in laeufe:
+        if (x.get("id") != eigene_id
+                and not (x.get("display_title") or "").startswith("Teillauf")
+                and (x.get("conclusion") == "success" or x.get("status") in _AKTIV)
+                and _soll(cron, _zeit(x))[-1] == slot):
+            return False, f"übersprungen: Slot {slot:%d.%m. %H:%M} UTC schon gelaufen (Lauf {x.get('id')})"
+    return True, f"weiter: Slot {slot:%d.%m. %H:%M} UTC frei"
 
 
 def main(argv=None, get=requests.get):

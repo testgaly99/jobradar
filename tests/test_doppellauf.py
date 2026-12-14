@@ -38,7 +38,21 @@ def test_handstart_vor_soll_zaehlt_nicht():
 
 
 def test_geplante_geschwister_zaehlen_nicht():
-    assert entscheide(CV, _t(10, 20, 10), [_lauf(1, event="schedule", h=20, m=10)], 99)[0] is True
+    # Slot-Regel: ein Zeitplan-Lauf von gestern gehört zu einem anderen Slot und sperrt heute nicht
+    assert entscheide(CV, _t(11, 20, 10), [_lauf(1, event="schedule", h=20, m=10)], 99)[0] is True
+
+
+def test_wecker_nach_puenktlichem_zeitplan_ueberspringt():
+    assert entscheide(TAEGLICH, _t(10, 4, 50), [_lauf(1, event="schedule", h=4, m=24)], 2)[0] is False
+
+
+def test_zeitplan_nach_wecker_ueberspringt():
+    laeufe = [_lauf(1, status="in_progress", conclusion=None, h=4, m=50)]
+    assert entscheide(TAEGLICH, _t(10, 19, 16), laeufe, 2)[0] is False
+
+
+def test_anderer_slot_laeuft():
+    assert entscheide(KARRIERE, _t(10, 1, 45), [_lauf(1, h=0, m=50)], 2)[0] is True
 
 
 def test_zaehlt_nur_erfolg_oder_laufend_ohne_sich():
@@ -48,7 +62,8 @@ def test_zaehlt_nur_erfolg_oder_laufend_ohne_sich():
 
 
 def test_karriere_nachstart_blockiert_vier_nicht():
-    assert entscheide(KARRIERE, _t(10, 15, 0), [_lauf(1, h=5)], 99)[0] is True
+    # Slot-Regel: der Nachstart um 05:00 gehört zu Slot 03:41 und sperrt den früheren Slot 02:41 nicht
+    assert entscheide(KARRIERE, _t(10, 2, 45), [_lauf(1, h=5)], 99)[0] is True
 
 
 def test_teillauf_zaehlt_nicht():
@@ -102,7 +117,8 @@ def test_main_ueberspringt(tmp_path, monkeypatch):
 
 def test_karriere_vier_handstarts_ueberspringt():
     laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
-    assert entscheide(KARRIERE, _t(10, 15, 0), laeufe, 99)[0] is False
+    weiter, text = entscheide(KARRIERE, _t(10, 15, 0), laeufe, 99)
+    assert weiter is False and "übersprungen: Slot 10.12. 03:41 UTC" in text
 
 
 def test_puenktlich_laeuft_trotz_gestriger_handstarts():
@@ -110,13 +126,13 @@ def test_puenktlich_laeuft_trotz_gestriger_handstarts():
                     updated_at=f"2026-12-09T{14 + i:02d}:30:00Z") for i in range(1, 5)]
     for h in (0, 1):
         weiter, text = entscheide(KARRIERE, _t(10, h, 41), gestern, 99)
-        assert weiter is True and "pünktlich" in text
+        assert weiter is True and f"weiter: Slot 10.12. {h:02d}:41 UTC frei" in text
 
 
 def test_verspaetet_mit_genug_handstarts_ueberspringt():
     laeufe = [_lauf(i, h=1 + i) for i in range(1, 5)]
     weiter, text = entscheide(KARRIERE, _t(10, 6, 41), laeufe, 99)
-    assert weiter is False and "übersprungen" in text
+    assert weiter is False and "übersprungen: Slot 10.12. 03:41 UTC" in text
 
 
 def test_leerer_startzeitpunkt_laeuft_weiter(tmp_path, monkeypatch):
