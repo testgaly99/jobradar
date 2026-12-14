@@ -31,6 +31,19 @@ def test_sperre_vor_hauptjob(datei, haupt):
     assert "needs.sperre.outputs.weiter != 'false'" in job["if"] and "!cancelled()" in job["if"]
 
 
+@pytest.mark.parametrize("datei", ["taeglich.yml", "einrichtung.yml"])
+def test_wecker_eingabe_zeitplan(datei):
+    wf = _lade(datei)
+    on = wf.get("on", wf.get(True))  # PyYAML liest den Schlüssel `on` als True
+    assert on["workflow_dispatch"]["inputs"]["zeitplan"]["default"] == ""
+    assert '--cron "${{ github.event.schedule || inputs.zeitplan }}"' in (WF / datei).read_text(encoding="utf-8")
+
+
+def test_einrichtung_privat_nur_sonntags_oder_handstart():
+    t = (WF / "einrichtung.yml").read_text(encoding="utf-8")
+    assert "inputs.zeitplan == '13 21 * * 0'" in t and "inputs.zeitplan == ''" in t
+
+
 def test_einrichtung_teillauf_titel():
     name = _lade("einrichtung.yml")["run-name"]
     assert "inputs.nur_privat" in name and "'Teillauf" in name

@@ -15,6 +15,10 @@ on:
         description: 'Nur alle offenen privaten Firmen (Datenbank) mit vollem Zeitbudget; öffentliche Liste bleibt für die Nacht (Q680)'
         type: boolean
         default: false
+      zeitplan:
+        description: 'Cron-Ausdruck des Wecker-Laufs (nur Vercel); leer = Handstart'
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -26,7 +30,7 @@ concurrency:
 
 jobs:
   sperre:
-    # Doppellauf-Sperre: verspätete Zeitplan-Läufe fallen weg, wenn ein späterer schon lief (scraper/doppellauf.py).
+    # Doppellauf-Sperre: ein Lauf je Soll-Zeitpunkt; Wecker (Vercel) und Zeitplan feuern beide, nur der erste läuft (scraper/doppellauf.py).
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -43,7 +47,7 @@ jobs:
           python-version: "3.12"
       - run: pip install $(grep -iE '^(requests|pyyaml)==' requirements.txt)
       - id: sperre
-        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow einrichtung.yml --lauf ${{ github.run_id }} --cron "${{ github.event.schedule }}"
+        run: python -m scraper.doppellauf --repo ${{ github.repository }} --workflow einrichtung.yml --lauf ${{ github.run_id }} --cron "${{ github.event.schedule || inputs.zeitplan }}"
         env:
           GITHUB_TOKEN: ${{ github.token }}
   einrichtung:
@@ -110,7 +114,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          EINRICHTUNG_PRIVAT: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '13 21 * * 0' }}
+          EINRICHTUNG_PRIVAT: ${{ (github.event_name == 'workflow_dispatch' && inputs.zeitplan == '') || github.event.schedule == '13 21 * * 0' || inputs.zeitplan == '13 21 * * 0' }}
           EINRICHTUNG_NUR_PRIVAT: ${{ inputs.nur_privat == true }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
       - name: Vorschlag aktualisieren
