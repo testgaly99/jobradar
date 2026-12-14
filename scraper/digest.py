@@ -5,7 +5,12 @@ import os
 import re
 from urllib.parse import quote, urlsplit
 
+from types import SimpleNamespace
+
+import requests
+
 from scraper import db, telegram
+from scraper.lauf import abschliessen, ist_fremd
 from scraper.erinnerungen_faellig import faellig_eintraege, faellig_text
 
 
@@ -94,12 +99,15 @@ def main(heute=None):
         if not basis_ok:
             print('Hinweis: Digest-Adresse nicht eingerichtet; Fenster bleibt erhalten.')
         laeufe = db.letzte_laeufe(2)
-        if not laeufe or laeufe[0].get('stand') != heute:
-            print('Hinweis: Kein heutiger Lauf für den Digest; nichts gesendet.')
-            return 0
         lauf_id = os.environ.get('GITHUB_RUN_ID')
-        if lauf_id and laeufe[0].get('workflow_lauf') != {'id':lauf_id,'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}:
-            print('Hinweis: Kein Bericht dieses Workflow-Laufs für den Digest; nichts gesendet.')
+        if lauf_id:
+            # Auf GitHub zählt der eigene Lauf, nicht das Datum: ein Lauf über Mitternacht UTC trägt den Stand des Vortags;
+            # `heute` bleibt der Kalendertag (Fälligkeiten), `vorher` ergibt sich aus den Laufständen.
+            if not laeufe or laeufe[0].get('workflow_lauf') != {'id':lauf_id,'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}:
+                print('Hinweis: Kein Bericht dieses Workflow-Laufs für den Digest; nichts gesendet.')
+                return 0
+        elif not laeufe or laeufe[0].get('stand') != heute:
+            print('Hinweis: Kein heutiger Lauf für den Digest; nichts gesendet.')
             return 0
         vorher = next((b['stand'] for b in laeufe[1:] if b.get('stand', '') < heute),
                       (date.fromisoformat(heute)-timedelta(days=1)).isoformat())
@@ -112,7 +120,8 @@ def main(heute=None):
         alle_suchen = lade_suchen(pfad) if pfad else {}
         cache={}
         hinweis=[False]
-        gesendet = 0
+        gesendet = nicht_zugestellt = 0
+        zugang = eigener = None
         for admin in admins:
             try:
                 fenster=db.digest_fenster(admin['user_id'],vorher)
@@ -144,13 +153,25 @@ def main(heute=None):
                 if nachricht and telegram.sende(nachricht, chat=admin['telegram_chat_id']):
                     db.digest_erfolg(admin['user_id'],zeigen,abgeschlossen)
                     gesendet += 1
-            except Exception:
+                elif nachricht and telegram.letzter_fehler is not None:  # „nicht eingerichtet“ ist kein Versandfehler
+                    nicht_zugestellt += 1
+                    zugang = zugang or (telegram.letzter_fehler if telegram.letzter_fehler in (401, 403) else None)
+            except Exception as e:
                 print('Hinweis: Ein Digest konnte nicht vollständig abgeschlossen werden.')
+                if ist_fremd(e):
+                    nicht_zugestellt += 1
+                else:
+                    eigener = eigener or e
         if hinweis[0]:
             print('Hinweis: Migration 032 offen, Abschnitt „Fällig heute“ entfällt.')
         print(f'Digests gesendet: {gesendet}')
-    except Exception:
+        # Telegram-Fehler: Notiz (der Eintrag bleibt offen, der nächste Lauf sendet erneut); 401/403 = Schlüssel kaputt, rot (Telegram selbst fällt aus)
+        fehler = eigener or (requests.HTTPError(response=SimpleNamespace(status_code=zugang)) if zugang else None)
+        return abschliessen('digest', gesendet, 0, fehler=fehler, senden=lambda _: None,
+                            teilweise=f'{nicht_zugestellt} Telegram-Nachrichten nicht zugestellt' if nicht_zugestellt else '')
+    except Exception as e:
         print('Hinweis: Digest konnte nicht vorbereitet werden.')
+        return abschliessen('digest', 0, 0, fehler=e, senden=lambda _: None)  # fremd: Notiz, sonst rot
     return 0
 
 

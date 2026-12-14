@@ -448,7 +448,8 @@ def test_warteschlange_reihenfolge():
          dict(id="kaputt", text_hash="6", ki_hash="6", ki_modell="fehler", erstmals_gesehen=h),
          dict(id="b", text_hash="8", ki_hash=None, ki_modell=None, erstmals_gesehen="2026-11-01"),
          dict(id="a", text_hash="9", ki_hash=None, ki_modell=None, erstmals_gesehen="2026-11-01")]
-    assert ki.warteschlange(z, h) == [("neu", 1), ("grenze", 1), ("geaendert", 1), ("a", 2), ("alt", 2), ("b", 2)]
+    # "kaputt" (fehler, gleicher Hash) kommt seit Review 14.12. Finding 6 als Gruppe 2 erneut dran
+    assert ki.warteschlange(z, h) == [("neu", 1), ("grenze", 1), ("geaendert", 1), ("kaputt", 2), ("a", 2), ("alt", 2), ("b", 2)]
 
 
 @pytest.fixture
@@ -951,6 +952,17 @@ def test_warteschlange_ohne_ki_version_unveraendert():
     z = [dict(id="fertig", text_hash="5", ki_hash="5", ki_modell=ki.GROSS, erstmals_gesehen=h)]
     assert ki.warteschlange(z, h) == []
     assert ki.warteschlange([_zeile("null", version=None)], h) == [("null", 3)]  # NULL in der Datenbank = Version 1
+
+
+def test_warteschlange_fehler_stellen_begrenzt_erneut(monkeypatch):
+    # Review 14.12. Finding 6: „fehler“ mit gleichem Hash kommt als Gruppe 2 wieder dran, je Lauf FEHLER_MAX, Fenster wandert
+    monkeypatch.setattr(ki, "FEHLER_MAX", 2)
+    fehler = lambda i, version=ki.KI_VERSION: {**_zeile(i, version=version), "ki_modell": "fehler"}
+    z = [fehler(f"f{i}") for i in range(3)] + [_zeile("fertig", version=ki.KI_VERSION)]
+    tag1, tag2 = ki.warteschlange(z, "2026-11-12"), ki.warteschlange(z, "2026-11-13")
+    assert all(g == 2 for _, g in tag1) and len(tag1) == 2 and {i for i, _ in tag1} != {i for i, _ in tag2}
+    # alte Version mit „fehler“: nur einmal in der Schlange (Gruppe 2, nicht zusätzlich Gruppe 3)
+    assert ki.warteschlange([fehler("f", version=1)], "2026-11-12") == [("f", 2)]
 
 
 def test_auswerten_reicht_gemerkte_durch(kidb, monkeypatch):

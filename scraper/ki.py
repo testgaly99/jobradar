@@ -61,6 +61,7 @@ KI_VERSION = 3
 # ~2.300 + Anzeige ~700 + Antwort ~400); der Gratis-Tarif erlaubt ~200.000 am Tag. 20 Stellen = ~68.000 (34 %), also
 # bleiben ~132.000 für neue Stellen (~39) und die Titel-Vorprüfung; neue Stellen stehen in der Schlange ohnehin vorn.
 NACHHOL_MAX = 20
+FEHLER_MAX = 5  # je Lauf erneut versuchte Stellen mit ki_modell "fehler" (ki.warteschlange); 5 × ~3.400 Token ≈ 8 % des Tages
 SCHLUESSEL = ("aufgaben", "rahmen", "abschluss", "erfahrung", "muss", "benefits", "studium", "taetigkeit", "sprache")
 # Neue Filterfelder: fehlen sie in der Antwort (alte Antworten, qwen-Anleitung), werden sie None.
 NEUE_FELDER = ("fuehrung", "vertrieb", "buerotage", "remote_gebiet", "workation", "variabel", "vermittler",
@@ -173,6 +174,8 @@ def pruefe(roh: dict) -> dict:
 
 # P89 Schritt 0: Token je Modell in diesem Lauf (Groq `usage`); run._ki leert es zu Beginn und meldet es im Bericht
 VERBRAUCH = {}
+# Ausnahmen, die einen Schritt vorzeitig beendet haben („Rest folgt beim nächsten Lauf“); run.py wertet sie als Teilergebnis oder Zugangsfehler aus
+AUSFAELLE = []
 
 
 def _zaehle(modell, usage, kopf):
@@ -368,7 +371,7 @@ def titel_doppelt(eintraege):
     return werte
 
 
-def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
+def titel_vorpruefung(frage=None, groesse=50, max_buendel=30, stopp=lambda: False):
     """Plan 2026-12-03, Task 2: ungeprüfte Titel bündelweise einstufen. „nein“ setzt studium='nein' (nein_ausblenden
     blendet aus, Whitelist bleibt; 50 Titel je Bündel, P44: bei 100 vermutlich Antwort samt Denk-Tokens an der Grenze von
     1500 Ausgabe-Tokens abgeschnitten; finish_reason im Hinweis belegt es). Jede Anfrage enthält nur Titel derselben Firma;
@@ -380,10 +383,14 @@ def titel_vorpruefung(frage=None, groesse=50, max_buendel=30):
     for nr, teil in enumerate(_buendel(db.titel_kandidaten(), groesse)):
         if nr >= max_buendel:
             break
+        if stopp():  # Zeitfrist des Täglichen Laufs: Rest folgt beim nächsten Lauf
+            print("Hinweis: Titel-Vorprüfung beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
+            break
         try:
             werte = frage([((z.get("titel") or "")[:200], (z.get("unternehmen") or "")[:200]) for z in teil])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Titel-Vorprüfung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+            AUSFAELLE.append(e)
             break
         except (Ungueltig, ValueError) as e:
             print(f"Hinweis: Titel-Bündel ungültig ({kurzfehler(e)}"
@@ -403,9 +410,18 @@ def warteschlange(zeilen, heute, gemerkt=frozenset()):
     Anleitung (`ki_version` fehlt/None = 1; ohne den Schluessel gibt es keine Gruppe 3), gemerkte zuerst, hoechstens
     NACHHOL_MAX. Gruppe 3 steht immer hinter 1 und 2, auch fuer Muenchen/Remote."""
     grenze = (date.fromisoformat(heute) - timedelta(days=2)).isoformat()
-    offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]  # gleicher Hash = fertig, auch bei ki_modell "fehler"
+    offen = [z for z in zeilen if z["ki_hash"] != z["text_hash"]]
     gruppe = {z["id"]: 1 if (z["erstmals_gesehen"] or "") >= grenze or z["ki_hash"] is not None else 2 for z in offen}
-    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
+    # Gleicher Hash mit ki_modell "fehler" (ungültige Antwort): je Lauf FEHLER_MAX davon erneut als Gruppe 2, Fenster wandert
+    # täglich, damit nicht jede Nacht dieselben Stellen scheitern (Review 14.12. Finding 6; kein Zeitstempel in der Tabelle).
+    fehler = sorted((z for z in zeilen if z["ki_hash"] == z["text_hash"] and z.get("ki_modell") == "fehler"), key=lambda z: z["id"])
+    if fehler:
+        k = date.fromisoformat(heute).toordinal() * FEHLER_MAX % len(fehler)
+        fehler = (fehler[k:] + fehler[:k])[:FEHLER_MAX]
+    gruppe.update({z["id"]: 2 for z in fehler})
+    offen += fehler
+    alt = [z for z in zeilen if z["ki_hash"] == z["text_hash"] and z["id"] not in gruppe
+           and "ki_version" in z and (z["ki_version"] or 1) < KI_VERSION]
     gruppe.update({z["id"]: 3 for z in alt})
     offen += alt
     offen.sort(key=lambda z: z["id"])
@@ -448,6 +464,9 @@ def auswerten(heute, frage=frage_groq, frist_s=5400, uhr=time.monotonic, gemerkt
                 break
             except (Erschoepft, GroqWeg) as e:
                 modelle.pop(0)
+                status = getattr(e, "status", None)
+                if not modelle or (status is not None and 400 <= status < 500 and status != 429):  # mit Ausweichanbieter zählt nur ein 4xx (Zugang, Modell weg) als Ausfall
+                    AUSFAELLE.append(e)
                 print(f"Hinweis: KI-Auswertung beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf." if not modelle
                       else f"Hinweis: KI-Anbieter gewechselt ({kurzfehler(e)}), weiter mit {modelle[0]}.")
             except Exception as e:  # nur diese Stelle auslassen; sie bleibt in der Warteschlange
@@ -474,6 +493,7 @@ def nachfuellen(frage_ft=firma_titel, frist_s=5400, uhr=time.monotonic):
             firma, titel = frage_ft(a["snapshot_text"])
         except (Erschoepft, GroqWeg) as e:
             print(f"Hinweis: Nachfüllen beendet ({kurzfehler(e)}).")
+            AUSFAELLE.append(e)
             break
         except Exception as e:  # Ungueltig o. Ae.: der naechste Lauf versucht es erneut
             print(f"Hinweis: Nachfüllen fehlgeschlagen: {kurzfehler(e)}")

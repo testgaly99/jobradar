@@ -3,10 +3,11 @@ import os
 import sys
 import tempfile
 import json
-import random
 import time
 import contextlib
 import io
+import threading
+import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
-from scraper import db, filterwerte, http, ki, nachruesten
+from scraper import db, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
@@ -22,6 +23,31 @@ from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
 from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land, stellenart
 from scraper.fehler import kurzfehler
+from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
+
+
+def _neuer_stand():
+    return {"fremd": [], "eigene": [], "ergebnis": 0, "verschoben": 0, "frist": []}
+
+
+# Was der Lauf für sein Ergebnis (main → lauf.abschliessen) merkt; lauf() setzt es zurück.
+LAUFSTAND = _neuer_stand()
+
+
+def _fange(phase, e):
+    """Eine Phase fängt eine Ausnahme ab, damit der Lauf weitergeht: fremder Ausfall = Teilergebnis,
+    alles andere ist unser Fehler und lässt den Lauf am Ende rot enden (nie verschlucken)."""
+    if ist_fremd(e):
+        LAUFSTAND["fremd"].append(f"{phase}: {kurzfehler(e)}")
+    else:
+        LAUFSTAND["eigene"].append(e)
+
+
+def _ki_ausfaelle(phase):
+    """Vorzeitig beendete KI-Schritte (Kontingent leer, Anbieter weg, Zugang) hat das Modul nur vermerkt."""
+    for e in ki.AUSFAELLE:
+        _fange(phase, e)
+    ki.AUSFAELLE.clear()
 
 
 def _schreibe_text(pfad, text):
@@ -41,6 +67,9 @@ def _schreibe_text(pfad, text):
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
 FIRMEN_BUDGET_S = 180 * 60
+LAUF_BUDGET_MIN = 300  # einzige Zeitzahl des Gesamtlaufs; Schritt-Limit im Workflow 315, Job-Limit 330
+RESERVE_MIN = 10  # am Ende für Bericht + Speichern
+NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 30  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501)
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
@@ -104,6 +133,7 @@ def _firma(f, heute):
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
+                _fange("verworfene", e)
             with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
                 stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen)
         else:
@@ -161,10 +191,56 @@ def _firma(f, heute):
     return zeile
 
 
-def _parallel(firmen, heute, in_zeit):
-    """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt)."""
-    with ThreadPoolExecutor(PARALLEL) as pool:
-        return list(pool.map(lambda f: _firma(f, heute) if in_zeit() else None, firmen))
+def _frist(ende, uhr):
+    """(rest, stopp, gestoppt): rest() = Sekunden bis ende; stopp(phase) = True (und vermerkt die Phase), wenn die Frist um ist."""
+    gestoppt = []
+    def rest():
+        return ende - uhr()
+    def stopp(phase):
+        if rest() > 0:
+            return False
+        if phase not in gestoppt:
+            gestoppt.append(phase)
+        return True
+    return rest, stopp, gestoppt
+
+
+def _zuletzt_ok(laeufe, gesundheit):
+    """Firmenname -> Datum des letzten Abrufs ohne Fehler: CSV-Firmen aus `laeufe`, DB-Firmen aus `firmen_gesundheit`."""
+    zuletzt = {}
+    for datum, firmen in ([(l.get('stand') or '', l.get('firmen') or []) for l in laeufe]
+                          + [(g.get('datum') or '', [g.get('bericht') or {}]) for g in gesundheit]):
+        for f in firmen:
+            if isinstance(f, dict) and f.get('name') and not f.get('fehler'):
+                zuletzt[f['name']] = max(zuletzt.get(f['name'], ''), datum)
+    return zuletzt
+
+
+_PRIVAT = threading.local()
+
+
+class _OhnePrivat:
+    """Ersatz für stdout/stderr während des Firmenabrufs: Ausgaben aus Threads privater DB-Firmen (Adapter können Namen
+    und URLs ausgeben) werden verworfen, alle anderen gehen durch. DB-Firmen nie in öffentliche Workflow-Logs."""
+    def __init__(self, ziel):
+        self.ziel = ziel
+
+    def write(self, s):
+        return len(s) if getattr(_PRIVAT, "an", False) else self.ziel.write(s)
+
+    def __getattr__(self, name):
+        return getattr(self.ziel, name)
+
+
+def _parallel(firmen, heute, in_zeit, privat=frozenset()):
+    """Berichtszeilen in Firmenreihenfolge; None = Zeitbudget beim Start schon verbraucht (vertagt).
+    `privat`: id() der Firmen-Dicts, deren Ausgaben unterdrückt werden."""
+    def eine(f):
+        _PRIVAT.an = id(f) in privat
+        return _firma(f, heute) if in_zeit() else None
+    with contextlib.redirect_stdout(_OhnePrivat(sys.stdout)), contextlib.redirect_stderr(_OhnePrivat(sys.stderr)), \
+            ThreadPoolExecutor(PARALLEL) as pool:
+        return list(pool.map(eine, firmen))
 
 
 def _markdown(bericht):
@@ -205,13 +281,15 @@ def _logos(firmen):
                     db.setze_logo(f["name"], url)
     except Exception as e:
         print(f"Hinweis: Logos fehlgeschlagen: {kurzfehler(e)}")
+        _fange("logos", e)
 
 
-def _ki(heute):
+def _ki(heute, rest=lambda: 3600, stopp=lambda phase: False):
     """Groq-Auswertung und Nachfuellen nur mit Migration 009 und Schluessel; 'nein' wird immer ausgeblendet.
     Kein Schritt darf den Lauf kippen."""
     erg = {}
     ki.VERBRAUCH.clear()
+    ki.AUSFAELLE.clear()
     try:
         if not db.ki_spalten_da():
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
@@ -222,34 +300,50 @@ def _ki(heute):
                 return db.gemerkte_job_ids() if db.ki_version_da() else frozenset()
             except Exception as e:
                 print(f"Hinweis: gemerkte Stellen nicht lesbar: {kurzfehler(e)}")
+                _fange("ki", e)
                 return frozenset()
         def titel():  # P41: erweiterte Titelliste wirkt auch auf schon gespeicherte Stellen, ohne KI-Kontingent
             erg["titel_ausgeblendet"] = db.titel_ausblenden(stellenart)
+        def frist():  # Rest bis zur Laufgrenze, höchstens 60 Min. je Schritt
+            return max(0, min(3600, rest()))
+        def auswerten():
+            if not stopp("ki"):
+                erg.update(ki.auswerten(heute, frist_s=frist(), gemerkt=gemerkt()))
+                stopp("ki")  # vermerkt, falls die Frist die Auswertung beendet hat
+        def nachfuellen():
+            if not stopp("ki"):
+                erg.update(nachgefuellt=ki.nachfuellen(frist_s=frist()))
+                stopp("ki")
         schritte = [("titel", titel), ("ausblenden", ausblenden)]  # zuerst: wieder sichtbar gesetzte "nein"-Stellen sofort weg
         if not os.environ.get("GROQ_API_KEY"):
             erg["hinweis"] = "GROQ_API_KEY fehlt, keine KI-Auswertung"
         else:
-            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung())),  # Plan 2026-12-03, vor dem Ausblenden
+            schritte += [("vorpruefung", lambda: erg.update(ki.titel_vorpruefung(stopp=lambda: stopp("titel_vorpruefung")))),  # Plan 2026-12-03, vor dem Ausblenden
                          ("ausblenden", ausblenden),
-                         ("auswerten", lambda: erg.update(ki.auswerten(heute, frist_s=3600, gemerkt=gemerkt()))),
-                         ("nachfuellen", lambda: erg.update(nachgefuellt=ki.nachfuellen(frist_s=3600))),
+                         ("auswerten", auswerten),
+                         ("nachfuellen", nachfuellen),
                          ("ausblenden", ausblenden)]  # frisch ausgewertete "nein"-Stellen; Whitelist-Firmen bleiben sichtbar
         for name, schritt in schritte:
             try:
                 schritt()
             except Exception as e:
                 print(f"Hinweis: KI {name} fehlgeschlagen: {kurzfehler(e)}")
+                _fange(f"ki {name}", e)
     except Exception as e:
         print(f"Hinweis: KI-Schritt fehlgeschlagen: {kurzfehler(e)}")
+        _fange("ki", e)
+    _ki_ausfaelle("ki")
     if ki.VERBRAUCH:
         erg["tokens"] = {m: dict(v) for m, v in ki.VERBRAUCH.items()}
     return erg
 
 
-def _filterwerte(heute, firmen, datenordner):
+def _filterwerte(heute, firmen, datenordner, stopp=lambda phase: False):
     """Phase 5 Task 4: Filterwerte, Dubletten und Gehaltsschätzung je offener Stelle, danach Eigentümer und
     Geschäftsmodell je Firma; nur geänderte Zeilen. Ohne Migration 033 nur ein Hinweis; darf den Lauf nie kippen."""
     erg = {}
+    if stopp("filterwerte"):
+        return erg
     try:
         if not db.ki_version_da():  # gleiche Migration wie die Filterspalten
             return {"hinweis": "Migration 033 fehlt, Filterwerte übersprungen"}
@@ -259,39 +353,47 @@ def _filterwerte(heute, firmen, datenordner):
         offen = [f["wikidata_id"] for f in firmen_db if f.get("eigentuemer") is None and f.get("wikidata_id")]
         wd = {}
         for i in range(0, len(offen), 200):  # nur nie gefragte Firmen; bei Fehler morgen erneut
+            if stopp("filterwerte"):
+                break
             try:
                 wd.update(wikidata.suche_eigentuemer(offen[i:i + 200]))
             except Exception as e:
                 print(f"Hinweis: Wikidata-Eigentümer nicht abrufbar: {kurzfehler(e)}")
+                _fange("wikidata", e)
                 break
         korr = {f["name"]: {k: f[k] for k in KORREKTUR_NUR if f.get(k)}
                 for f in wende_korrekturen_an(firmen, datenordner / "firmen_korrekturen.csv")}
         erg["firmen"] = db.schreibe_werte("companies", "name", filterwerte.firmenwerte(firmen_db, stellen, wd, korr))
     except Exception as e:
         print(f"Hinweis: Filterwerte fehlgeschlagen: {kurzfehler(e)}")
+        _fange("filterwerte", e)
     return erg
 
 
-def _deutsch_nachruesten():
+def _deutsch_nachruesten(stopp=lambda phase: False):
     """Deutschniveau für Stellen von vor Migration 013 nachtragen; darf den Lauf nie kippen."""
     n = 0
     try:
         if not db.deutsch_spalte_da():
             return 0
         for s in db.stellen_ohne_deutsch():
+            if stopp("deutsch"):
+                break
             try:
                 sb = deutsch_nachtragen(s.get("steckbrief"), s.get("abschnitte"), s.get("text"))
             except Exception as e:  # eine kaputte Anzeige darf die übrigen nicht aufhalten
                 print(f"Hinweis: Deutschniveau einer Stelle übersprungen: {kurzfehler(e)}")
+                _fange("deutsch", e)
                 continue
             db.setze_deutsch(s["id"], sb, rang(sb["deutsch"]))
             n += 1
     except Exception as e:
         print(f"Hinweis: Deutschniveau nachrüsten fehlgeschlagen: {kurzfehler(e)}")
+        _fange("deutsch", e)
     return n
 
 
-def _anforderungen_nachruesten(grenze=2000):
+def _anforderungen_nachruesten(grenze=2000, stopp=lambda phase: False):
     """Plan 6a, Task 1: Anforderungsliste je offener Stelle und je Bewerbung ohne Stelle (Q111) neu berechnen, wenn
     die Prüfsumme fehlt oder nicht mehr passt; darf den Lauf nie kippen."""
     n = 0
@@ -301,7 +403,7 @@ def _anforderungen_nachruesten(grenze=2000):
         for tabelle, zeilen, feld in (('jobs', db.anforderungen_stellen(), 'abschnitte'),
                                       ('applications', db.anforderungen_bewerbungen(), 'snapshot_abschnitte')):
             for z in zeilen:
-                if n >= grenze:
+                if n >= grenze or stopp("anforderungen"):
                     return n
                 liste = zerlege(z.get(feld))
                 summe = pruefsumme(liste)
@@ -310,36 +412,48 @@ def _anforderungen_nachruesten(grenze=2000):
                     n += 1
     except Exception as e:
         print(f"Hinweis: Anforderungslisten nachrüsten fehlgeschlagen: {kurzfehler(e)}")
+        _fange("anforderungen", e)
     return n
 
 
-def _nachruesten():
+def _nachruesten(stopp=lambda: False):
     """Bewerbungen aus Firmenseiten nachrüsten (Link-Schnellstart); darf den Lauf nie kippen."""
+    if os.environ.get("PLAYWRIGHT_FEHLT"):  # Workflow setzt es, wenn `playwright install` scheiterte; ohne Browser würden JS-Seiten als „nicht lesbar“ abgehakt
+        print("Hinweis: Nachrüsten übersprungen, Browser nicht installiert.")
+        LAUFSTAND["fremd"].append("nachruesten: Browser nicht installiert")
+        return {}
+    ki.AUSFAELLE.clear()
     try:
-        return nachruesten.lauf()
+        return nachruesten.lauf(stopp=stopp)
     except Exception as e:
         print(f"Hinweis: Nachrüsten fehlgeschlagen: {kurzfehler(e)}")
+        _fange("nachruesten", e)
         return {}
+    finally:
+        _ki_ausfaelle("nachruesten")
 
 
-def _original_suche():
+def _original_suche(stopp=lambda: False):
     """Original-Suche darf keine privaten Fehlermeldungen oder Namen protokollieren."""
     try:
         from scraper import original_suche
         log = io.StringIO()
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(io.StringIO()):
-            erg = original_suche.lauf()
+            erg = original_suche.lauf(stopp=stopp)
         if 'Hinweis: Migration 020 offen, Original-Suche übersprungen.' in log.getvalue():
             print('Hinweis: Migration 020 offen, Original-Suche übersprungen.')
         return {k: erg[k] for k in ('gesucht','gefunden','auswahl','nicht_gefunden')
                 if type(erg.get(k)) is int and erg[k] >= 0}
-    except Exception:
+    except Exception as e:
         print('Hinweis: Original-Suche konnte nicht abgeschlossen werden.')
+        _fange("original_suche", e)
         return {}
 
 
-def lauf(heute, datenordner="data"):
-    start = time.monotonic()
+def lauf(heute, datenordner="data", uhr=time.monotonic):
+    start = uhr()
+    LAUFSTAND.clear()
+    LAUFSTAND.update(_neuer_stand())
     datenordner = Path(datenordner)
     firmen = lade_unternehmen(datenordner / "companies.csv")
     hinweise, ausgaben = [], []
@@ -353,6 +467,7 @@ def lauf(heute, datenordner="data"):
             ausgaben.append((pfad, a))
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
+            _fange("ranglisten", e)
     db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
@@ -371,11 +486,13 @@ def lauf(heute, datenordner="data"):
             db.bereinige_ausgaben()
         except Exception as e:
             hinweise.append(f'Ranglisten-Aufbewahrung: {kurzfehler(e)}')
+            _fange("ranglisten", e)
         for pfad, a in ausgaben:
             try:
                 db.importiere_ausgabe(a)
             except Exception as e:
                 hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
+                _fange("ranglisten", e)
     try:
         if db.verworfene_da():
             db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
@@ -384,43 +501,52 @@ def lauf(heute, datenordner="data"):
     except Exception as e:  # Nebenfunktion: nie den Lauf kippen; für heute aus, keine Wiederholung je Firma
         db._verworfene = False
         hinweise.append(f'Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
+        _fange("verworfene", e)
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
     def in_zeit():
-        return time.monotonic() - start <= FIRMEN_BUDGET_S
-    # Startfirma wechselt täglich: reicht das Budget nicht, trifft das Verschieben nicht immer dieselben Firmen.
-    k = random.Random(heute).randrange(len(aktive)) if aktive else 0
-    reihe = aktive[k:] + aktive[:k]
-    zeilen = _parallel(reihe, heute, in_zeit)
+        return uhr() - start <= FIRMEN_BUDGET_S
+    bereits_abgerufen = {(f.get('ats_typ'), f.get('ats_id')) for f in aktive if f.get('ats_typ') and f.get('ats_id')}
+    # DB-Firmen nie in öffentliche Workflow-Logs (auch nicht über Fehlermeldungen beim Lesen).
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        private_firmen = db.db_firmen()
+    auswahl = []
+    for f in private_firmen:
+        if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
+            portal = (f.get('ats_typ'), f.get('ats_id'))
+            if f.get('ats_typ') and f.get('ats_id') and portal in bereits_abgerufen:
+                continue
+            if f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0:
+                continue
+            if f.get('ats_typ') and f.get('ats_id'):
+                bereits_abgerufen.add(portal)
+            auswahl.append(f)
+    # Eine Reihe über CSV- und DB-Firmen, älteste zuerst (Review 14.12. Finding 2): nie oder am längsten nicht ohne Fehler
+    # abgerufene Firmen kommen vorn, so trifft das Zeitbudget jede Firma reihum.
+    # shortcut: bei gleichem Datum entscheidet der Name und die Quellen reichen 7 Tage zurück; Upgrade auf täglich wechselnde
+    # Reihenfolge, falls ein Durchgang je länger als 7 Tage dauert (heute ~1,6 Tage).
+    try:
+        zuletzt = _zuletzt_ok(db.letzte_laeufe(7), db.lade_firmen_gesundheit())
+    except Exception as e:
+        zuletzt = {}
+        hinweise.append(f'Abrufreihenfolge: letzte Abrufe nicht lesbar ({kurzfehler(e)}), heute nach Namen.')
+        _fange("reihenfolge", e)
+    reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
+                   key=lambda e: (zuletzt.get(e[0]['name'], ''), e[0]['name']))
+    zeilen = _parallel([f for f, _ in reihe], heute, in_zeit, privat={id(f) for f in auswahl})
     vertagt = zeilen.count(None)
-    erg = {f["name"]: z for f, z in zip(reihe, zeilen) if z is not None}
+    erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
     oeffentliche_firmen=list(bericht['firmen'])
     bericht['private_firmen'] = {'abgerufen': 0, 'fehler': 0}
-    diagnosen_db = []
+    diagnosen_db = [z for (f, privat), z in zip(reihe, zeilen) if privat and z is not None]
     bericht['gesundheit_db_aktuell'] = False
-    bereits_abgerufen = {(f.get('ats_typ'), f.get('ats_id')) for f in aktive if f.get('ats_typ') and f.get('ats_id')}
-    # Adapter können URLs ausgeben: DB-Firmen auch vor öffentlichen Workflow-Logs schützen.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        private_firmen=db.db_firmen()
-        auswahl = []
-        for f in private_firmen:
-            if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
-                portal = (f.get('ats_typ'), f.get('ats_id'))
-                if f.get('ats_typ') and f.get('ats_id') and portal in bereits_abgerufen:
-                    continue
-                if f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0:
-                    continue
-                if f.get('ats_typ') and f.get('ats_id'):
-                    bereits_abgerufen.add(portal)
-                auswahl.append(f)
-        for f, zeile in zip(auswahl, _parallel(auswahl, heute, in_zeit)):
-            if zeile is None:
-                vertagt += 1
+        for (f, privat), zeile in zip(reihe, zeilen):
+            if not privat or zeile is None:
                 continue
-            diagnosen_db.append(zeile)
             if f.get('fuer_alle', True) is False:
                 bericht['private_firmen']['abgerufen'] += 1
                 bericht['private_firmen']['fehler'] += bool(zeile['fehler'])
@@ -429,27 +555,85 @@ def lauf(heute, datenordner="data"):
         try:
             db.speichere_firmen_gesundheit(heute, diagnosen_db)
             bericht['gesundheit_db_aktuell'] = True
-        except Exception:
+        except Exception as e:
             print('Zusätzliche Gesundheitsdiagnosen nicht gespeichert.')
+            _fange("gesundheit", e)
+    LAUFSTAND["verschoben"] = vertagt
     if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
         hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
-    db.snapshot_nachruesten()  # nach allen Firmen
-    bericht["deutsch"] = _deutsch_nachruesten()  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
-    bericht["anforderungen"] = _anforderungen_nachruesten()  # Plan 6a, Task 1
-    bericht["ki"] = _ki(heute)
-    bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner)  # nach der KI: braucht deren neue Felder
-    bericht["nachruesten"] = _nachruesten()
-    bericht["original_suche"] = _original_suche()
-    bericht['laufzeit_min'] = round((time.monotonic() - start) / 60, 1)
-    _schreibe_text(datenordner / "bericht.md", _markdown({**bericht,'firmen':oeffentliche_firmen}))
-    db.speichere_lauf(bericht)
+    # Alle Phasen nach dem Firmenabruf teilen sich eine Frist; was nicht mehr passt, bleibt für den nächsten Lauf.
+    rest, stopp, gestoppt = _frist(start + (LAUF_BUDGET_MIN - RESERVE_MIN) * 60, uhr)
+    def sichern(lauf_id=None):
+        _schreibe_text(datenordner / "bericht.md", _markdown({**bericht, 'firmen': oeffentliche_firmen}))
+        return db.speichere_lauf(bericht, lauf_id)
+    bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
+    lauf_id = sichern()  # Zwischenbericht: übersteht Abbruch und Ausnahmen der späteren Phasen; am Ende wird dieselbe laeufe-Zeile ergänzt
+    # erst nach dem Speichern: ohne laeufe-Zeile gibt es auch keinen Digest, dann soll das Mindestergebnis rot werden
+    LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
+    try:
+        db.snapshot_nachruesten()  # nach allen Firmen
+        bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
+        bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
+        bericht["ki"] = _ki(heute, rest, stopp)
+        bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
+        bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
+        bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
+    finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
+        bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
+        LAUFSTAND["frist"] = gestoppt
+        laufend = sys.exc_info()[1]  # Ausnahme einer Phase, die gerade weiterläuft; sie bleibt die, die zählt
+        if gestoppt:
+            hinweise.append("Zeitfrist erreicht, Rest im nächsten Lauf: " + ", ".join(gestoppt) + ".")
+        bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
+        try:
+            sichern(lauf_id)
+        except Exception as e:
+            if laufend is None:
+                raise
+            print(f"Hinweis: Endbericht nicht gespeichert: {kurzfehler(e)}")
+        if bericht['laufzeit_min'] >= NOTIZ_AB * LAUF_BUDGET_MIN:  # Notiz, nicht rot (Spec 6.4); erst nach dem Speichern, ein Schreibfehler verhindert nichts
+            try:
+                _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ Täglicher Lauf: Laufzeit {bericht['laufzeit_min']} min, "
+                           f"mindestens 80 % des Budgets von {LAUF_BUDGET_MIN} min.")
+            except OSError as e:
+                print(f"Hinweis: Laufzeit-Notiz nicht geschrieben: {kurzfehler(e)}")
     return bericht
 
 
+def main(heute=None, senden=telegram.sende):
+    """Exit-Code nach der gemeinsamen Ergebnisregel (lauf.abschliessen): rot bei unserem Fehler, Zugangsfehler (401/403)
+    oder wenn keine Firma ohne Fehler blieb; Teilergebnis (fremder Ausfall) bleibt grün mit Notiz. Verschobene Firmen und
+    Zeitfrist sind Alltag (fast täglich) und nur eine Notiz, sonst meldet der Wächter dauerhaft „3× teilweise“ (Q811)."""
+    ausnahme, b = None, None
+    try:
+        b = lauf(heute or date.today().isoformat())
+    except Exception as e:  # nur zum Einstufen; Protokoll wie bei einer unbehandelten Ausnahme
+        ausnahme = e
+        traceback.print_exc()
+    if b:
+        fehler = [f for f in b["firmen"] if f["fehler"]]
+        # Firmennamen aus DB-Listen dürfen nicht im öffentlichen Workflow-Protokoll stehen.
+        print(f"{len(b['firmen'])} Unternehmen, {len(fehler)} Fehler, "
+              f"{sum(f['neu'] for f in b['firmen'])} neu, {sum(f['geschlossen'] for f in b['firmen'])} geschlossen")
+    s = LAUFSTAND
+    eigene, fremd = list(s["eigene"]), list(dict.fromkeys(s["fremd"]))  # je Firma gefangene Gründe nur einmal
+    if ausnahme is not None:
+        if ist_fremd(ausnahme):
+            fremd.append(f"Lauf: {kurzfehler(ausnahme)}")
+        else:
+            eigene.insert(0, ausnahme)
+    notiz = ([f"{s['verschoben']} Firmen verschoben"] if s["verschoben"] else []) \
+        + ([f"Zeitfrist erreicht: {', '.join(s['frist'])}"] if s["frist"] else [])
+    if notiz:
+        try:
+            _anhaengen("GITHUB_STEP_SUMMARY", f"ℹ️ taeglich: {'; '.join(notiz)}; nächster Lauf macht weiter.")
+        except OSError as e:
+            print(f"Hinweis: Notiz nicht geschrieben: {kurzfehler(e)}")
+    fehler = next((e for e in eigene if ist_zugang(e)), eigene[0] if eigene else None)
+    # Telegram nur bei abgelaufenem Schlüssel (E1b); alles andere steht in Notiz und Protokoll
+    nur_zugang = senden if fehler is not None and ist_zugang(fehler) else (lambda _: None)
+    return abschliessen("taeglich", s["ergebnis"], 1, fehler=fehler, teilweise="; ".join(fremd), senden=nur_zugang)
+
+
 if __name__ == "__main__":
-    b = lauf(date.today().isoformat())
-    fehler = [f for f in b["firmen"] if f["fehler"]]
-    print(f"{len(b['firmen'])} Unternehmen, {len(fehler)} Fehler, "
-          f"{sum(f['neu'] for f in b['firmen'])} neu, {sum(f['geschlossen'] for f in b['firmen'])} geschlossen")
-    # Firmennamen aus DB-Listen dürfen nicht im öffentlichen Workflow-Protokoll stehen.
-    sys.exit(1 if b["firmen"] and len(fehler) == len(b["firmen"]) else 0)
+    sys.exit(main())

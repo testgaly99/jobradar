@@ -46,7 +46,7 @@ class FakeDB:
             raise RuntimeError('Supabase GET jobs: 400 column anforderungs_hash does not exist')
         if method=='GET' and pfad=='companies' and params.get('select') in ('herkunft', 'fuer_alle'):
             raise RuntimeError('Supabase GET companies: 400 column herkunft does not exist')
-        if method == 'POST' and pfad == 'rpc/bereinige_ranking_ausgaben':
+        if method == 'POST' and pfad in ('rpc/bereinige_ranking_ausgaben', 'rpc/speichere_firmen_gesundheit'):
             return None
         elif method == "POST" and pfad == "rpc/snapshot_nachruesten":
             self.nachgeruestet += 1
@@ -63,6 +63,14 @@ class FakeDB:
             return len(treffer)
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
+            return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST
+        elif method == "PATCH" and pfad == "laeufe":
+            self.t["laeufe"][int(params["id"][3:]) - 1].update(json)
+        elif method == "GET" and pfad == "laeufe":
+            rows = sorted(self.t["laeufe"], key=lambda l: l["datum"], reverse=True)
+            return [{"datum": l["datum"], "bericht": l["bericht"]} for l in rows[:params["limit"]]]
+        elif method == "GET" and pfad == "firmen_gesundheit":
+            return list(self.t.get("firmen_gesundheit", []))
         elif method == "POST":
             assert "merge-duplicates" in headers["Prefer"]
             key = params["on_conflict"]

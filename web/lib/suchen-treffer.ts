@@ -29,15 +29,16 @@ export function pendelPasst(z: { minuten: number | null } | undefined, remote: b
 
 const LIMIT = 1000;
 // Nur der Fehlercode wird weitergereicht, nie der Text (kann Listennamen o. Ä. enthalten).
-export class AbgleichFehler extends Error { code: string; constructor(code: string) { super(code); this.code = code; } }
+export class AbgleichFehler extends Error { code: string; fremd: boolean; constructor(code: string, fremd = false) { super(code); this.code = code; this.fremd = fremd; } }
 const codeVon = (e: { code?: string }) => (typeof e.code === "string" && /^\w{1,12}$/.test(e.code) ? e.code : "Fehler");
 
 const tageZurueck = (tag: string, n: number) => { const d = new Date(`${tag}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
 export async function suchenTreffer(sb: SupabaseClient, heute: string): Promise<{ konten: Record<string, SuchTreffer[]>; suchen: number; fehler: number; gekappt: number; rangliste: number }> {
   const aus = { konten: {} as Record<string, SuchTreffer[]>, suchen: 0, fehler: 0, gekappt: 0, rangliste: 0 };
-  const { data, error } = await sb.from("suchen").select("owner_id,name,adresse").order("owner_id").order("name");
-  if (error) throw new AbgleichFehler(codeVon(error));
+  const { data, error, status } = await sb.from("suchen").select("owner_id,name,adresse").order("owner_id").order("name");
+  // fremder Ausfall: Supabase 5xx/429 oder keine Verbindung (Status 0); alles andere ist unser Fehler (Workflow: Exit 2 = Teilergebnis, 1 = rot)
+  if (error) throw new AbgleichFehler(codeVon(error), status === 0 || status >= 500 || status === 429);
   const je: Record<string, { name: string; adresse: string }[]> = {};
   for (const s of (data ?? []) as { owner_id: string; name: string; adresse: string }[]) {
     if (/\(still\)\s*$/i.test(s.name)) continue;

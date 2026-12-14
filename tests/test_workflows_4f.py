@@ -72,6 +72,9 @@ def test_tageslauf_benachrichtigt_nur_nach_tatsaechlichem_scraperstart():
     assert text.count(bedingung) >= 1
     assert 'python -m scraper.gesundheit' in text and 'python -m scraper.digest' in text
     assert 'secrets.GITHUB_ISSUE_TOKEN || github.token' in text
+    # Suchen-Abgleich: jeder Exit außer 0 (ok) und 2 (fremd) macht rot, auch 137/127
+    assert "steps.treffer.outputs.exit != '0' && steps.treffer.outputs.exit != '2'" in text
+    assert 'python -B pruefe_offline.py' not in text and 'pytest' not in text  # kein Testschritt vor dem Abruf
     import yaml
     jobs = yaml.safe_load(text)['jobs']
     lauf, zus = jobs['lauf'], jobs['zusammenfassung']
@@ -84,7 +87,8 @@ def test_tageslauf_benachrichtigt_nur_nach_tatsaechlichem_scraperstart():
     npm = [s for s in zus['steps'] if 'npm ci --ignore-scripts' in s.get('run', '')]
     cli = [s for s in zus['steps'] if 'scripts/suchen-treffer.ts' in s.get('run', '')]
     assert len(npm) == 1 and len(cli) == 1
-    assert npm[0]['continue-on-error'] is True and cli[0]['continue-on-error'] is True
+    # Der Abgleich bricht den Job nicht ab (Exit-Code in die Ausgabe, Task 4 von Paket 6): der Digest läuft immer
+    assert npm[0]['continue-on-error'] is True and 'continue-on-error' not in cli[0] and cli[0]['id'] == 'treffer' and '$?' in cli[0]['run']
     digest = [s for s in zus['steps'] if s.get('run') == 'python -m scraper.digest']
     assert len(digest) == 1 and digest[0]['env']['SUCHEN_TREFFER'] == '${{ runner.temp }}/suchen.json'
     assert 'issues: write' in text

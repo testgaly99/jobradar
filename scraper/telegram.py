@@ -5,6 +5,7 @@ import requests
 
 _UNSET = object()
 GRENZE = 4096
+letzter_fehler = None  # None = kein Versandfehler; sonst HTTP-Status der abgelehnten Anfrage (401/403 = Schlüssel), 0 = Netzfehler
 
 
 def _stuecke(text):
@@ -27,6 +28,8 @@ def _stuecke(text):
 
 def sende(text, post=None, token=_UNSET, chat=_UNSET, knopf=None):
     """Ein explizit fehlender Empfänger fällt niemals auf den Systemchat zurück. knopf=(Text, URL) unter dem letzten Stück."""
+    global letzter_fehler
+    letzter_fehler = None
     token = os.environ.get('TELEGRAM_BOT_TOKEN') if token is _UNSET else token
     chat = os.environ.get('TELEGRAM_CHAT_ID') if chat is _UNSET else chat
     if not token or not chat:
@@ -42,10 +45,12 @@ def sende(text, post=None, token=_UNSET, chat=_UNSET, knopf=None):
                 daten['reply_markup'] = {'inline_keyboard': [[{'text': knopf[0], 'url': knopf[1]}]]}
             r = (post or requests.post)(f'https://api.telegram.org/bot{token}/sendMessage', json=daten, timeout=15)
             if not r.ok or r.json().get('ok') is not True:
+                letzter_fehler = r.status_code
                 print('Hinweis: Telegram-Versand fehlgeschlagen.')
                 return False
         return True
     except Exception:
         # RequestException kann die vollständige URL mit Bot-Token enthalten.
+        letzter_fehler = 0
         print('Hinweis: Telegram-Versand fehlgeschlagen.')
         return False

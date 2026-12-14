@@ -165,7 +165,7 @@ test("CLI gibt nie Fehlertext aus", async () => {
   const zeilen: string[] = [];
   const f: typeof fetch = async () => new Response(JSON.stringify({ code: "XX000", message: "Geheim AG" }), { status: 500, ...JSON_KOPF });
   const env = { SUPABASE_URL: "https://datenbank.example.invalid", SUPABASE_SERVICE_KEY: "test" };
-  assert.equal(await hauptprogramm(datei, env, (z) => zeilen.push(z), f), 1);
+  assert.equal(await hauptprogramm(datei, env, (z) => zeilen.push(z), f), 2); // Supabase 5xx = fremder Ausfall
   assert.equal(zeilen.length, 1);
   assert.match(zeilen[0], /fehlgeschlagen/);
   assert.doesNotMatch(zeilen[0], /Geheim/);
@@ -173,6 +173,18 @@ test("CLI gibt nie Fehlertext aus", async () => {
   const z2: string[] = [];
   assert.equal(await hauptprogramm(datei, {}, (z) => z2.push(z)), 1);
   assert.match(z2[0], /\(Umgebung\)/);
+});
+
+test("CLI: Exit 2 nur bei fremdem Ausfall (5xx, keine Verbindung), Zugangsfehler bleibt 1", async () => {
+  const datei = join(mkdtempSync(join(tmpdir(), "st-")), "t.json");
+  const env = { SUPABASE_URL: "https://datenbank.example.invalid", SUPABASE_SERVICE_KEY: "test" };
+  const mit = (f: typeof fetch) => hauptprogramm(datei, env, () => {}, f);
+  const antwort = (status: number, code: string) => async () => new Response(JSON.stringify({ code, message: "x" }), { status, ...JSON_KOPF });
+  assert.equal(await mit(antwort(401, "PGRST301")), 1);
+  assert.equal(await mit(antwort(403, "42501")), 1);
+  assert.equal(await mit(antwort(400, "42703")), 1);
+  assert.equal(await mit(antwort(503, "PGRST000")), 2);
+  assert.equal(await mit(async () => { throw new TypeError("fetch failed"); }), 2);
 });
 
 for (const tabelle of ["sprach_einstellung", "pendel_start", "digest_stand"]) test(`Lesefehler bei ${tabelle} überspringt das Konto`, async () => {

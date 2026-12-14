@@ -74,8 +74,21 @@ sicherheit-erinnerung:
   nachstart: ja
 taeglich:
   repo: oeffentlich
-  umgebaut: false
+  umgebaut: true
   nachstart: ja
+  dienste:
+    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf}
+    groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
+    cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
+    wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
+    karriereseiten: {alle_fehlgeschlagen: handlungsbedarf}
+    playwright: {installation: teilweise}
+    telegram: {fehler: teilweise, zugang: handlungsbedarf}
+    github: {push_konflikt: wiederholen}
+  grenzen: {budget_min: 300}
+  mindestergebnis: "mindestens 1 Firma ohne Fehler (private Firmen zählen nicht) und Laufbericht in `laeufe` gespeichert; fällt Supabase ganz aus, ist das rot (kein Bericht, Ergebnis 0), nicht teilweise"
+  fortsetzung: "reihum: jeder Lauf ordnet CSV- und DB-Firmen gemeinsam nach dem letzten Abruf ohne Fehler (nie/älteste zuerst, aus `laeufe` und `firmen_gesundheit`); was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben und steht beim nächsten Lauf vorn. Sind die Datumsquellen nicht lesbar, läuft der Tag nach Namen (Hinweis im Bericht)"
+  speichern_schritte: ["Gesundheit prüfen", "Änderungen committen"]
 titel-probe:
   repo: oeffentlich
   umgebaut: false
