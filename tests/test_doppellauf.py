@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from scraper import doppellauf
-from scraper.doppellauf import block, entscheide
+from scraper.doppellauf import entscheide
 
 TAEGLICH, KARRIERE, CV = "23 4 * * *", "41 0-3 * * 0,2-6", "37 7 * * *"
 
@@ -14,18 +14,6 @@ def _lauf(id, event="workflow_dispatch", status="completed", conclusion="success
     z = f"2026-12-{tag:02d}T{h:02d}:{m:02d}:00Z"
     return {"id": id, "event": event, "status": status, "conclusion": conclusion,
             "created_at": z, "updated_at": z, "display_title": titel}
-
-
-def test_block_taeglich():
-    assert block(TAEGLICH, _t(10, 17, 43)) == (1, _t(10, 4, 23))
-
-
-def test_block_karriere_vier():
-    assert block(KARRIERE, _t(10, 15, 0)) == (4, _t(10, 0, 41))
-
-
-def test_block_ueber_mitternacht():
-    assert block("13 21 * * 1-6", _t(11, 9, 13)) == (1, _t(10, 21, 13))
 
 
 def test_handstart_seit_soll_ueberspringt():
@@ -97,8 +85,23 @@ def test_karriere_erster_wecker_ausgefallen():
 
 
 def test_zeitplan_nach_laufendem_wecker_ueberspringt():
-    laeufe = [_lauf(1, status="in_progress", conclusion=None, h=1, m=10), _lauf(2, event="schedule", h=1, m=42)]
+    # W1 (00:41) und W2 (01:41, läuft) sind bedient: der pünktliche Zeitplan-Lauf 01:42 findet keinen freien Soll
+    laeufe = [_lauf(0, h=0, m=10), _lauf(1, status="in_progress", conclusion=None, h=1, m=10), _lauf(2, event="schedule", h=1, m=42)]
     assert entscheide(KARRIERE, _t(10, 1, 42), laeufe, 2)[0] is False
+
+
+def test_zeitplan_ohne_wecker_rutscht_hinter_naechste_minute():
+    # C1: S1 (für 00:41) kommt erst 01:45, S2 pünktlich 01:46; beide laufen (01:41 und 00:41), nichts geht verloren
+    laeufe = [_lauf(1, event="schedule", h=1, m=45), _lauf(2, event="schedule", h=1, m=46)]
+    assert "Slot 10.12. 01:41 UTC frei" in entscheide(KARRIERE, _t(10, 1, 45), laeufe, 1)[1]
+    assert "Slot 10.12. 00:41 UTC frei" in entscheide(KARRIERE, _t(10, 1, 46), laeufe, 2)[1]
+    # Häufung: S3 02:45, S1 02:50, S2 02:55 – alle drei laufen
+    laeufe = [_lauf(i, event="schedule", h=2, m=40 + 5 * i) for i in (1, 2, 3)]
+    assert all(entscheide(KARRIERE, _t(10, 2, 40 + 5 * i), laeufe, i)[0] for i in (1, 2, 3))
+
+
+def test_handstart_fern_jedes_solls_laeuft():
+    assert "kein Soll-Zeitpunkt" in entscheide(KARRIERE, _t(14, 23, 0), [], 99)[1]  # Montag: Karriere-Suche hat keinen Soll
 
 
 def test_zeitplan_abends_nach_fruehem_wecker_ueberspringt():
@@ -196,6 +199,23 @@ def test_main_ueberspringt(tmp_path, monkeypatch):
 
     assert doppellauf.main(_args(TAEGLICH), get=get) == 0
     assert "weiter=false" in ausgabe.read_text()
+
+
+def test_main_fenster_ab_stundenbeginn_sieht_fruehen_wecker(tmp_path, monkeypatch):
+    # I1: der Wecker 04:05 feuert vor der Cron-Minute; das Fenster beginnt 20 h vorher zur vollen Stunde und enthält ihn
+    ausgabe = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(ausgabe))
+    eigen = _lauf(99, event="schedule", status="in_progress", conclusion=None, h=4, m=23)
+    fenster = []
+
+    def get(url, headers=None, params=None, timeout=None, allow_redirects=None):
+        if url.endswith("/actions/runs/99"):
+            return _R(200, eigen)
+        fenster.append(params["created"])
+        return _R(200, {"workflow_runs": [eigen, _lauf(1, h=4, m=5)]})
+
+    assert doppellauf.main(_args(TAEGLICH), get=get) == 0
+    assert fenster == [">=2026-12-09T08:00:00Z"] and "weiter=false" in ausgabe.read_text()
 
 
 def test_karriere_vier_handstarts_ueberspringt():
