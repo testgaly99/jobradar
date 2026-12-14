@@ -13,7 +13,6 @@ import contextlib
 import io
 import sys
 from urllib.parse import urldefrag, urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
 
 import requests
 
@@ -382,7 +381,7 @@ def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
     text = (robots or _Robots(holen)).text(basis)
     if text is None:
         return None  # ohne robots.txt bietet die Seite keine Sitemap an
-    robots = RobotFileParser(); robots.parse(text.splitlines())
+    robots = http.Robots(text)
     if not robots.can_fetch(http.USER_AGENT, basis + stellenpfad):
         return None
     sitemaps = robots.site_maps() or []
