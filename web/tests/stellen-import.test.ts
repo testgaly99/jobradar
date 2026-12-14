@@ -224,7 +224,7 @@ test("Tatsächliche POST-Route verwendet denselben geprüften Ablauf", async () 
   assert.equal(route.GET, undefined, "GET darf keinen Import auslösen");
 });
 
-test("Proxy lässt nur die exakte Import-API selbst mit JSON authentifizieren; andere private Pfade bleiben geschützt", async () => {
+test("Proxy lässt nur die exakte Import-API und den Wecker selbst authentifizieren; andere private Pfade bleiben geschützt", async () => {
   const cookies = { getAll: () => [], set: () => {} };
   const next = () => ({ art: "next", cookies });
   const proxy = ladeTs("../proxy.ts", id => {
@@ -233,7 +233,7 @@ test("Proxy lässt nur die exakte Import-API selbst mit JSON authentifizieren; a
     if (id === "@/lib/oeffentlich") return { istOeffentlich: () => false };
     throw new Error(`Unvorbereiteter Proxyimport ${id}`);
   });
-  for (const [pfad, erwartet] of [["/api/stellen-import", "next"], ["/api/stellen-import/extra", "redirect"], ["/api/stellen-import-fremd", "redirect"], ["/bewerbungen/import", "redirect"], ["/konto", "redirect"]]) {
+  for (const [pfad, erwartet] of [["/api/stellen-import", "next"], ["/api/stellen-import/extra", "redirect"], ["/api/stellen-import-fremd", "redirect"], ["/bewerbungen/import", "redirect"], ["/konto", "redirect"], ["/api/wecker/taeglich", "next"], ["/api/weckerx", "redirect"]]) {
     const url = new URL(pfad, APP) as URL & { clone: () => URL };
     url.clone = () => new URL(url);
     const r = await proxy.proxy({ cookies, nextUrl: url });
