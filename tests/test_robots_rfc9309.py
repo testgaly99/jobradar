@@ -32,6 +32,7 @@ def darf(text, pfad):
     ('User-agent: *\nDisallow: /\n\nUser-agent: jobradar\nDisallow: /privat', '/privat/x', False),
     ('User-agent: a\nUser-agent: *\nDisallow: /x # Kommentar', '/x', False),  # mehrere Agenten, Kommentar
     ('User-agent: *\nDisallow: /', '/robots.txt', True),
+    ('﻿User-agent: *\nDisallow: /', '/alles', False),  # BOM am Dateianfang (z. B. IIS) darf die Gruppe nicht verstecken
 ])
 def test_rfc9309(text, pfad, erwartet):
     assert darf(text, pfad) is erwartet

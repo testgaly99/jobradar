@@ -281,7 +281,7 @@ class Robots:
 
     def __init__(self, text):
         gruppen, aktuell, self._sitemaps = [], None, []
-        for zeile in text.splitlines():
+        for zeile in text.lstrip('﻿').splitlines():  # BOM (z. B. IIS) würde die erste Agentenzeile verstecken
             feld, _, wert = zeile.split('#', 1)[0].partition(':')
             feld, wert = feld.strip().lower(), wert.strip()
             if feld == 'sitemap' and wert:
@@ -317,7 +317,7 @@ class Robots:
 
 def _darf(basis: str, url: str, pruefe=None) -> bool:
     # Q702: Common Crawl sperrt per robots.txt alles, schreibt dort aber, die CDX-API sei davon nicht gemeint. Nur Index-Pfade.
-    # collinfo.json erlaubt die Datei selbst; robotparser wertet aber die erste passende Regel statt der längsten (RFC 9309).
+    # collinfo.json erlaubt die Datei selbst; die Ausnahme bleibt für die Indexpfade /CC-MAIN- (Parser seit P93 nach RFC 9309).
     pfad = urlsplit(url).path
     if basis == "https://index.commoncrawl.org" and (pfad.startswith("/CC-MAIN-") or pfad == "/collinfo.json"):
         return True
