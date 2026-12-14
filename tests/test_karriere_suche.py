@@ -327,3 +327,16 @@ def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
 ])
 def test_name_auf_seite_gross_klein_und_kurze_namen(name, text, erwartet):
     assert k._name_auf_seite(name, text) is erwartet
+
+
+def test_lies_chatgpt_eine_antwort_je_firma(tmp_path):
+    kopf = 'name,feld,wert,quelle\r\n'
+    (tmp_path / 'korrekturen-teil-2.csv').write_bytes(('﻿' + kopf
+        + 'Zwei,careers_url,https://jobs.zwei.example,https://zwei.example/karriere\r\n').encode('utf-8'))
+    (tmp_path / 'korrekturen-teil-1.csv').write_bytes((kopf
+        + '"Eins, AG",website,https://eins.example,https://eins.example/impressum\r\n'
+        + '"Eins, AG",careers_url,https://eins.example/jobs,https://eins.example/karriere\r\n'
+        + 'NurWebsite,website,https://nur.example,https://nur.example\r\n').encode('utf-8'))
+    assert k.lies_chatgpt(tmp_path) == [
+        {'name': 'Eins, AG', 'website': 'https://eins.example', 'careers_url': 'https://eins.example/jobs', 'quelle': 'https://eins.example/karriere'},
+        {'name': 'Zwei', 'website': None, 'careers_url': 'https://jobs.zwei.example', 'quelle': 'https://zwei.example/karriere'}]

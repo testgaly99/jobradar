@@ -172,6 +172,21 @@ def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
         _schreibe_text(pfad, s.getvalue())
 
 
+def lies_chatgpt(ordner):
+    """Liest korrekturen-teil-*.csv (name, feld, wert, quelle): je Firma website (optional) und careers_url samt Quelle; Firmen ohne careers_url entfallen."""
+    firmen = {}
+    for datei in sorted(Path(ordner).glob('korrekturen-teil-*.csv')):
+        with open(datei, encoding='utf-8-sig', newline='') as f:
+            for z in csv.DictReader(f):
+                name, feld = z['name'].strip(), z['feld'].strip()
+                eintrag = firmen.setdefault(name, {'name': name, 'website': None, 'careers_url': None, 'quelle': None})
+                if feld == 'website':
+                    eintrag['website'] = z['wert'].strip()
+                elif feld == 'careers_url':
+                    eintrag['careers_url'], eintrag['quelle'] = z['wert'].strip(), z['quelle'].strip()
+    return [e for e in firmen.values() if e['careers_url']]
+
+
 def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', heute=None, holen=http.hole, identitaeten=websites_zu_namen):
     if modus not in ('privat', 'oeffentlich'):
         raise ValueError('Modus muss privat oder oeffentlich sein')
