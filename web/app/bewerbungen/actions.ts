@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma } from "@/lib/link-import";
+import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma, wort } from "@/lib/link-import";
 import { aufBeworben, type JobZeile } from "@/lib/bewerbung-anlegen";
 import { istUuid } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
@@ -171,13 +171,18 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
     if (tr?.length === 1) ziel = { link, quelle: a.quelle, job: tr[0] };
   }
 
-  // Schritt 1c: Board-Kennung über die Firmentabelle (gleicher Host wie der Link, gleicher ATS-Typ).
+  // Schritt 1c: Board-Kennung über die Firmentabelle (gleicher Host wie der Link, gleicher ATS-Typ). Fehlt die Firma dort,
+  // bei Ashby der Domainname (tacto.ai → "tacto"): die Job-Kennung ist eine UUID und trifft in einem fremden Board nie.
   if (!ziel && a.ats && !a.ats.id) {
     const host = hostOhneWww(link);
     const { data: fs } = host ? await sb.from("companies").select("careers_url,ats_id").eq("ats_typ", a.ats.typ).not("ats_id", "is", null).limit(1000) : { data: null };
     const f = fs?.find((c) => c.careers_url && hostOhneWww(c.careers_url) === host);
-    if (f?.ats_id) {
-      try { ziel = await ausStelle(await holeStelle({ ...a.ats, id: f.ats_id }), a.ats.typ, f.ats_id); } catch { /* weiter mit Schritt 2 */ }
+    const board = f?.ats_id || (a.ats.typ === "ashby" ? host.split(".").at(-2) : undefined);
+    if (board) {
+      try {
+        ziel = await ausStelle(await holeStelle({ ...a.ats, id: board }), a.ats.typ, board);
+        if (!f?.ats_id && !ziel.firma) ziel.firma = wort(board); // Ashby nennt keine Firma; das Board heißt wie sie (tacto → Tacto)
+      } catch { /* weiter mit Schritt 2 */ }
     }
   }
 

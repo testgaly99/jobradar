@@ -10,6 +10,7 @@ import pytest
 
 from scraper import pendeln as p, db
 from scraper.fehler import DatenbankFehler
+from tests.test_gemeinden import GEM, KRS, _mini_gpkg
 
 HEUTE = date(2026, 12, 4)
 START = {'owner_id': 'konto-a', 'haltestelle_id': 'S1', 'haltestelle_name': 'Start',
@@ -158,6 +159,84 @@ def test_katalog_aus_feed_ohne_externe_stadtanfragen(feed):
     daten.daten['jobs'][0]['staedte'] = ['Unbekannte Stadt']
     assert p.rechne_alle(daten, feed, HEUTE, finde=lambda *a: pytest.fail('Fernsuche'))['gerechnet'] == 1
     assert daten.zeiten[-1]['minuten'] is None
+
+
+def _feed_mit_orten(tmp_path):
+    ziel = tmp_path / 'orte.zip'
+    with zipfile.ZipFile(ziel, 'w') as z:
+        for datei in (Path(__file__).parent / 'fixtures/gtfs_mini').iterdir():
+            text = datei.read_text(encoding='utf-8')
+            if datei.name == 'stops.txt':
+                text = text.rstrip('\n') + '\nS7,Buchenau,48.02,9.02\nS8,"München, Hbf",48.05,9.05\n'
+            z.writestr(datei.name, text)
+    return ziel
+
+
+def _grenzen_zip(tmp_path, name='vg250.zip', gpkg=True, extra=''):
+    ziel = tmp_path / name
+    quelle = _mini_gpkg(tmp_path / (name + '.gpkg'), GEM, KRS)
+    with zipfile.ZipFile(ziel, 'w') as z:
+        if gpkg:
+            z.write(quelle, 'vg250.gpkg')
+        else:
+            z.writestr('liesmich.txt', 'kein GeoPackage')
+        if extra:
+            z.writestr(extra, 'x')
+    return ziel
+
+
+def _orte(daten):
+    return {r['name']: r['ort'] for r in daten.katalog}
+
+
+def test_import_setzt_ort_und_behaelt_komma_ort(tmp_path):
+    daten = DB()
+    zahlen = p.rechne_alle(daten, _feed_mit_orten(tmp_path), HEUTE, grenzen_zip=_grenzen_zip(tmp_path))
+    orte = _orte(daten)
+    assert orte['Buchenau'] == 'A, Lkr. Testkreis'
+    assert orte['München, Hbf'] == 'München'  # vorhandener Komma-Ort bleibt, auch im Loch von A
+    assert orte['Start'] is None  # außerhalb der Grenzen
+    assert zahlen['orte_gesetzt'] == 1 and type(zahlen['ort_s']) is int
+
+
+def test_neuimport_bei_neuer_ortversion_oder_neuen_grenzen(tmp_path, monkeypatch):
+    daten, schreibe = DB(), []
+    echt = daten.schreibe_haltestellen
+    daten.schreibe_haltestellen = lambda rows: schreibe.append(1) or echt(rows)
+    feed, grenzen = _feed_mit_orten(tmp_path), _grenzen_zip(tmp_path)
+    p.rechne_alle(daten, feed, HEUTE, grenzen_zip=grenzen)
+    p.rechne_alle(daten, feed, HEUTE, grenzen_zip=grenzen)
+    assert len(schreibe) == 1  # gleicher Feed, gleiche Grenzen, gleiche Version
+    monkeypatch.setattr(p, 'ORT_VERSION', 'vg250-neu')
+    p.rechne_alle(daten, feed, HEUTE, grenzen_zip=grenzen)
+    assert len(schreibe) == 2
+    p.rechne_alle(daten, feed, HEUTE, grenzen_zip=_grenzen_zip(tmp_path, 'neu.zip', extra='neu.txt'))
+    assert len(schreibe) == 3
+
+
+def test_import_ohne_grenzen_rechnet_weiter(tmp_path, capsys):
+    daten, feed = DB(), _feed_mit_orten(tmp_path)
+    assert p.rechne_alle(daten, feed, HEUTE)['gerechnet'] == 1
+    assert _orte(daten)['Buchenau'] is None
+    kaputt = tmp_path / 'kaputt.zip'
+    kaputt.write_bytes(b'kein zip')
+    daten = DB()
+    assert p.rechne_alle(daten, feed, HEUTE, grenzen_zip=kaputt)['gerechnet'] == 1
+    assert 'Gemeindegrenzen nicht lesbar' in capsys.readouterr().out
+    daten = DB()
+    assert p.rechne_alle(daten, feed, HEUTE, grenzen_zip=_grenzen_zip(tmp_path, 'leer.zip', gpkg=False))['gerechnet'] == 1
+    assert 'Gemeindegrenzen nicht lesbar' in capsys.readouterr().out and _orte(daten)['Buchenau'] is None
+    p.rechne_alle(daten, feed, HEUTE, grenzen_zip=_grenzen_zip(tmp_path))  # gültige Grenzen: erneuter Import
+    assert _orte(daten)['Buchenau'] == 'A, Lkr. Testkreis'
+
+
+def test_main_laedt_grenzen_mit_lade_fahrplan(tmp_path):
+    aufrufe, feed = [], _feed_mit_orten(tmp_path)
+    def laden(ziel, url, jetzt):
+        aufrufe.append((ziel, url, jetzt))
+        return feed if url == p.FAHRPLAN_URL else None  # Grenzen fehlen: Lauf geht ohne weiter
+    assert p.main(db=DB(), heute=HEUTE, laden=laden, pfad=feed, grenzen=tmp_path / 'vg250.zip') == 0
+    assert (tmp_path / 'vg250.zip', p.GRENZEN_URL, HEUTE) in aufrufe
 
 
 def test_fehlende_migration_keine_writes(feed):

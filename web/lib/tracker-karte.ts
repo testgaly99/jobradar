@@ -26,7 +26,9 @@ type Zeile = {
 export const spaltenFehlen = (e: { code?: string; message?: string } | null): boolean =>
   !!e && (e.code === "42703" || e.code === "PGRST204");
 
-export function baueKarte(a: Zeile, events: Ereignis[], interviews: Termin[], heute: string): Karte {
+export function baueKarte(a: Zeile, verlauf: Ereignis[], interviews: Termin[], heute: string): Karte {
+  // Direkt als „beworben“ angelegt: der Trigger schreibt nur Statuswechsel, also das Bewerbungsdatum als Ereignis nehmen.
+  const events = verlauf.length || a.status !== "beworben" || !a.beworben_am ? verlauf : [{ datum: a.beworben_am, neuer_status: "beworben" }];
   const letzt = events.reduce<Ereignis | null>((m, e) => (!m || e.datum > m.datum ? e : m), null);
   const label = letzt?.neuer_status && istStatus(letzt.neuer_status) ? STATUS_LABEL[letzt.neuer_status] : "";
   const n = letzt ? tageSeit(events, a.erstellt_am, heute) : 0;

@@ -48,5 +48,7 @@ export default function Pendeln({ start }: { start: PendelStart | null }) {
     </form>
     {start && <form action={pendelnDeaktivieren}><button className="knopf knopf-leise">Pendeln deaktivieren</button></form>}
     <p className="gedaempft klein">Gerechnet für Dienstag, Ankunft bis 9:00; neue Werte ab der nächsten Nacht</p>
+    {/* shortcut: aktuelles Jahr statt „Jahr des letzten Datenbezugs“ (Grenzen kommen alle 30 Tage neu, Abweichung nur Anfang Januar); bei Bedarf Bezugsjahr im Pendellauf speichern */}
+    <p className="gedaempft klein">Orte der Haltestellen: Gemeindegrenzen © <a href="https://www.bkg.bund.de">BKG</a> ({new Date().getFullYear()}), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, Datenquellen: <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf">BKG-Quellenliste</a>; Daten geändert (Zuordnung zu Haltestellen)</p>
   </section>;
 }

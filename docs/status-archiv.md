@@ -1,5 +1,11 @@
 # STATUS-Archiv
 
+## Archiviert 2026-12-14 (Merge main → entwurf-ui): erledigte To-dos 69–71 wortgleich aus STATUS
+
+69. ✅ **Erledigt 08.12.** (Migration 035 live, 95/95; wortgleich im Archiv „Archiviert 2026-12-08“).
+70. ✅ **Erledigt 08.12.** (Migration 040 live, 95/95; wortgleich im Archiv „Archiviert 2026-12-08“).
+71. ✅ **Erledigt 08.12. ~22:10** (Cloudflare Workers AI, Probe 48160316725; wortgleich im Archiv „Archiviert 2026-12-09 18:27“). Offen nur: Qwen-Probe nach Nutzerurteil (P89).
+
 ## Archiviert 2026-12-09 18:27 aus STATUS.md (wortgleich, Claude, Budget Q626)
 
 Zeit per Get-Date; neuer als der Block „~18:30“ darunter (dessen Zeit war geschätzt). In STATUS steht je Zeile eine Kurzfassung mit allen offenen/ungeprüften Teilen.

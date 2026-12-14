@@ -187,6 +187,28 @@ def test_einrichtung_faengt_diagnosefehler_je_firma(monkeypatch):
 def test_quelltext_adressen_board_nur_ats_muster(html, treffer):
     assert bool(e._quelltext_adressen(html)) == treffer
 
+def test_wikidata_fragt_erfolglose_nur_reihum(monkeypatch):
+    # 09.12.: 594 von 606 privaten Firmen ohne Website waren schon „keine Website bekannt“; jede Woche alle neu = 149 min.
+    import time
+    from datetime import date
+    namen = [f'Firma {i}' for i in range(40)]
+    monkeypatch.setattr(db, 'db_firmen', lambda *a: [{'name': 'Neu', 'website': '', 'status_grund': ''}] +
+                        [{'name': n, 'website': '', 'status_grund': 'keine Website bekannt'} for n in namen])
+    monkeypatch.setattr(db, 'herkunft_da', lambda: False)
+    gefragt = []
+    monkeypatch.setattr(e, 'websites_ergaenzen', lambda firmen, finden=None: gefragt.append([f['name'] for f in firmen]) or 0)
+    monkeypatch.setattr(e, 'richte_ein', lambda f: {'name': f['name'], 'status': 'offen'})
+    monkeypatch.setattr(db, 'setze_einrichtung', lambda *a: None)
+    monkeypatch.setattr(e, '_diagnose_speichern', lambda *a: None)
+    wochen = []
+    for heute in (date(2026, 12, 7), date(2026, 12, 14), date(2026, 12, 21), date(2026, 12, 28)):
+        gefragt.clear()
+        e._db_firmen(time.monotonic(), 1000, False, heute=heute)
+        assert 'Neu' in gefragt[0] and 5 <= len(gefragt[0]) - 1 <= 16  # ~ein Viertel der 40
+        wochen.append(set(gefragt[0]) - {'Neu'})
+    assert set().union(*wochen) == set(namen) and sum(map(len, wochen)) == len(namen)  # in 4 Wochen jede genau einmal
+
+
 def test_privater_durchgang_startet_nach_verbrauchtem_budget_nicht(monkeypatch):
     # 06.12.: sonntags lief die Wikidata-Ergänzung aller privaten Firmen nach Minute 284 ohne Zeitprüfung -> 300-min-Abbruch.
     import time

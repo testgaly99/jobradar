@@ -317,6 +317,32 @@ def test_handlisten_firmen_zuerst_nur_neue_werktags(tmp_path, monkeypatch):
     assert (tmp_path / 'companies.csv').read_bytes() == vorher  # öffentliche Liste unberührt
 
 
+def test_frist_mitten_in_firma_beendet_sauber(tmp_path, monkeypatch):
+    # Lauf 48099876705: Budget griff nur zwischen Firmen, Schritt lief 5,5 h bis zum harten Abbruch
+    from scraper import db, http
+    from scraper.ranglisten_holen import schreibe_firmen
+    schreibe_firmen(tmp_path / 'companies.csv', [dict(name='Datei AG', website='https://datei.example', status='offen')])
+    datenbank = [dict(name=n, website=f'https://{n}.example', status='offen', status_grund='x') for n in 'abc']
+    monkeypatch.setattr(db, 'db_firmen', lambda status=None: [dict(f) for f in datenbank])
+    gesetzt = []
+    monkeypatch.setattr(db, 'setze_einrichtung', lambda name, felder: gesetzt.append(name))
+    def richten(f):
+        if f['name'] in ('b', 'Datei AG'):
+            raise http.FristAbgelaufen()
+        return dict(f, status='aktiv', aktiv='ja', status_grund='')
+    monkeypatch.setattr(e, 'richte_ein', richten)
+    e.lauf(tmp_path, finden=lambda n: {}, nur_privat=True)
+    assert gesetzt == ['a']  # b nie als Fehler gespeichert, c nicht mehr begonnen
+    assert (tmp_path / 'einrichtung_privat.md').exists()
+    vorher = (tmp_path / 'companies.csv').read_bytes()
+    erg = e.lauf(tmp_path, finden=lambda n: {}, privat_alle=True)  # öffentlicher Teil: Bericht trotzdem geschrieben
+    assert erg['bearbeitet'] == 0 and (tmp_path / 'companies.csv').read_bytes() == vorher
+    assert (tmp_path / 'karriereseite_nicht_gefunden.md').exists()
+    def haengt(namen):
+        raise http.FristAbgelaufen()
+    assert e.websites_ergaenzen([dict(name='x')], haengt) == 0  # Wikidata-Schritt: Frist kostet nur diesen Schritt
+
+
 
 def test_defekte_quelle_nach_7_tagen_neu_suchen():
     # Q300: Karriereseite geändert -> 7 Tagesläufe Fehler/0 Stellen -> zurück auf „offen“, die Suche findet die neue Seite

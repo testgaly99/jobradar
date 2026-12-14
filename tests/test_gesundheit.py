@@ -60,23 +60,27 @@ def test_wieder_in_ordnung_und_tagesgrenze_gelten_bei_wiederholung():
     assert not posts
 
 
-def test_main_keine_altmeldungen_und_private_nur_an_berechtigten_admin(monkeypatch):
-    from scraper import db,telegram
+@pytest.fixture
+def gesendet(monkeypatch):
+    from scraper import telegram
+    sent=[]
+    monkeypatch.setattr(telegram,'sende',lambda text,**kw:sent.append(text) or True)
+    return sent
+
+
+def test_main_zaehlt_private_probleme_ohne_namen_und_sendet_nichts(monkeypatch,gesendet):
+    from scraper import db
     monkeypatch.setattr(db,'letzte_laeufe',lambda n:[dict(report(0),gesundheit_db_aktuell=True)])
     monkeypatch.setattr(g,'lade_unternehmen',lambda *a:[dict(name='Beispiel AG',aktiv='ja',ats_typ='ashby',careers_url='https://example.org',groesse_klasse='1.000+')])
     monkeypatch.setattr(db,'db_firmen',lambda:[dict(name='Privat A',aktiv='ja',status='aktiv',fuer_alle=False,herkunft='nutzer',careers_url='https://example.org',ats_typ='ashby',groesse_klasse='1.000+')])
     monkeypatch.setattr(db,'lade_firmen_gesundheit',lambda *a:[{'datum':'2026-11-21','bericht':dict(name='Privat A',gefunden=0,fehler='HTTPError HTTP 500')}])
-    monkeypatch.setattr(db,'admin_ids',lambda:[{'user_id':'A','telegram_chat_id':'chat-a'},{'user_id':'B','telegram_chat_id':'chat-b'}])
-    monkeypatch.setattr(db,'sichtbare_firmen',lambda owner:{'Privat A'} if owner=='A' else set())
-    saved=[];sent=[]
+    saved=[]
     monkeypatch.setattr(db,'ergaenze_lauf',lambda datum,felder:saved.append(felder))
-    monkeypatch.setattr(telegram,'sende',lambda text,**kw:sent.append((text,kw)) or True)
     monkeypatch.setattr(g,'melde_issues',lambda *a,**kw:[])
     assert g.main('2026-11-21')==0
-    assert 'Privat A' not in str(saved)
-    assert len(sent)==1 and sent[0][1]['chat']=='chat-a'
-    sent.clear();assert g.main('2026-11-22')==0
-    assert len(sent)==1 and 'Privat A' not in sent[0][0] and not sent[0][1]
+    assert 'Privat A' not in str(saved) and {'gesundheit_db_anzahl':1} in saved
+    assert g.main('2026-11-22')==0
+    assert gesendet==[]  # E1: kein Telegram aus dem Gesundheitscheck
 
 
 def test_nachtlauf_diagnosen_bleiben_nur_im_service_speicher(aufbau,monkeypatch):
@@ -91,15 +95,13 @@ def test_nachtlauf_diagnosen_bleiben_nur_im_service_speicher(aufbau,monkeypatch)
     assert 'Vertraulich' not in str(b) and 'Vertraulich' not in (d/'bericht.md').read_text(encoding='utf-8')
 
 
-def test_abgebrochene_wiederholung_nimmt_keinen_alten_tagesbericht(monkeypatch):
-    from scraper import db,telegram
+def test_abgebrochene_wiederholung_nimmt_keinen_alten_tagesbericht(monkeypatch,gesendet,capsys):
+    from scraper import db
     monkeypatch.setenv('GITHUB_RUN_ID','lauf-2');monkeypatch.setenv('GITHUB_RUN_ATTEMPT','2')
     monkeypatch.setattr(db,'letzte_laeufe',lambda n:[report(0)])
     monkeypatch.setattr(g,'lade_unternehmen',lambda *a:pytest.fail('Alter Bericht ausgewertet'))
-    sent=[]
-    monkeypatch.setattr(telegram,'sende',lambda text,**kw:sent.append(text) or True)
     assert g.main('2026-11-21')==0
-    assert len(sent)==1 and 'Kein aktueller' in sent[0]
+    assert gesendet==[] and 'Kein aktueller' in capsys.readouterr().out
 
 
 def test_fehlgeschlagene_private_diagnose_nimmt_keine_alten_details(monkeypatch):
@@ -112,11 +114,10 @@ def test_fehlgeschlagene_private_diagnose_nimmt_keine_alten_details(monkeypatch)
     assert g.main('2026-11-21')==0
 
 
-def test_systemfehler_meldet_nur_festen_hinweis(monkeypatch):
-    from scraper import db,telegram
+def test_systemfehler_meldet_nur_festen_hinweis(monkeypatch,gesendet,capsys):
+    from scraper import db
     def kaputt(n):raise RuntimeError('Privatname und TOKEN')
     monkeypatch.setattr(db,'letzte_laeufe',kaputt)
-    sent=[]
-    monkeypatch.setattr(telegram,'sende',lambda text,**kw:sent.append(text) or True)
     assert g.main('2026-11-21')==0
-    assert len(sent)==1 and 'Privatname' not in sent[0] and 'TOKEN' not in sent[0]
+    out=capsys.readouterr().out
+    assert gesendet==[] and 'nicht vollständig möglich' in out and 'Privatname' not in out and 'TOKEN' not in out

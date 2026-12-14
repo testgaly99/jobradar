@@ -33,6 +33,18 @@ def fake_get(robots_text="", aufrufe=None):
     return get
 
 
+def test_frist_keine_neue_anfrage(monkeypatch):
+    # Lauf 48099876705: Einrichtungs-Budget griff nur zwischen Firmen; nach der Frist geht keine Anfrage mehr raus
+    import time
+    aufrufe = []
+    monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nAllow: /\n", aufrufe))
+    with http.frist(time.monotonic() - 1):
+        with pytest.raises(http.FristAbgelaufen):
+            http.hole("https://frist.example/x")
+    assert aufrufe == [] and not issubclass(http.FristAbgelaufen, Exception)  # kein `except Exception` schluckt sie
+    assert http.hole("https://frist.example/x").text == "ok"  # nach dem Block wieder ohne Frist
+
+
 def test_robots_verbot_wirft(monkeypatch):
     monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nDisallow: /privat\n"))
     with pytest.raises(http.VerbotenDurchRobots):
@@ -171,6 +183,8 @@ def test_robots_ausnahme_nur_commoncrawl_index(monkeypatch):
     # Q702: Betreiber erlaubt die CDX-API trotz „Disallow: /“; nur dieser Host und nur Index-Pfade
     monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nDisallow: /\n"))
     assert http.hole("https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=x").text == "ok"
+    # Lauf 48129751724: robots.txt erlaubt collinfo.json ausdrücklich, aber robotparser nimmt die erste Regel („Disallow: /“)
+    assert http.hole("https://index.commoncrawl.org/collinfo.json").text == "ok"
     for verboten in ("https://index.commoncrawl.org/anders", "https://example.com/CC-MAIN-2026-47-index"):
         with pytest.raises(http.VerbotenDurchRobots):
             http.hole(verboten)

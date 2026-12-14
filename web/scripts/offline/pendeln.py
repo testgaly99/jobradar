@@ -37,6 +37,9 @@ def pruefe_pendeln(browser, width, context, session, base, log):
             page.get_by_label('Haltestelle oder Ort', exact=True).fill('Beispiel')
             page.get_by_role('button', name='Haltestellen suchen', exact=True).click()
             expect(page.get_by_role('status').filter(has_text='2 Haltestellen gefunden')).to_be_visible()
+            auswahl = page.get_by_label('Start-Haltestelle', exact=True)
+            expect(auswahl.locator('option')).to_have_count(3)  # Platzhalter + 2 Haltestellen statt 25 Steige
+            expect(auswahl.locator('option', has_text='Beispiel Bahnhof')).to_have_count(1)
             page.get_by_label('Start-Haltestelle', exact=True).select_option('pendel-zwei')
             page.get_by_label('Fußweg zur Haltestelle (Minuten)', exact=True).fill('7')
             page.get_by_role('button', name='Pendeln speichern', exact=True).click()

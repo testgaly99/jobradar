@@ -171,6 +171,7 @@ def _lade_firmen(db, korrektur_pfad, identitaeten, index, gruppen=('oeffentlich'
     firmen += [dict(f, gruppe='privat') for f in db.db_firmen() if f['name'] not in db_namen]
     # Erst filtern, dann nachschlagen: Wikidata nur für Namen mit Board eines unterstützten ATS (sonst > 60 Min., 08.12.)
     ohne = [f['name'] for f in firmen if f['gruppe'] in gruppen and not hostname(f.get('website'))
+            and f.get('status_grund') != 'keine Website bekannt'  # Einrichtung fragte Wikidata schon (wie karriere_suche)
             and any(b['ats_id'] for b in index.get(schluessel(f['name']), []))]
     print(f'Mandantenliste: Website nachschlagen für {len(ohne)} Firmen', flush=True)
     identisch = identitaeten(ohne) if ohne else {}

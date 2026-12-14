@@ -11,6 +11,7 @@ import hashlib
 import json
 import contextlib
 import io
+import sys
 from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -35,6 +36,7 @@ PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 SUCHVERSION = 2  # Q679 (08.12.2026, nach Teil-C-Handlauf 11/40): alle nicht aktiven Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
+BUDGET_S = 17100  # 285 min, vor dem 330-min-Schrittlimit; danach keine Anfrage mehr (http.frist)
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
 NICHT_FOLGEN = re.compile(r'linkedin|xing|stepstone|indeed|facebook|instagram|youtube|twitter|tiktok|pinterest'
                           r'|glassdoor|kununu|wikipedia|apps\.apple|play\.google', re.I)
@@ -650,7 +652,7 @@ def websites_ergaenzen(firmen, finden=None):
         return 0
     try:
         gefunden = (finden or _websites.websites_zu_namen)([f['name'] for f in ohne])
-    except Exception as e:
+    except (Exception, http.FristAbgelaufen) as e:
         print(f'Hinweis: Websites über Wikidata nicht ergänzt ({kurzfehler(e)})')
         return 0
     n = 0
@@ -710,7 +712,14 @@ def _db_selbstheilung():
             pass  # private Namen nie in Logs; Selbstheilung darf die Einrichtung nie kippen
 
 
-def _db_firmen(start, budget_s, nur_neue, finden=None):
+def _wikidata_dran(firma, heute):
+    """„keine Website bekannt“ heißt: Wikidata fand schon nichts. Solche Firmen nur reihum (je Woche ein Viertel, jede
+    also etwa alle 4 Wochen), damit ein von QLever verworfenes Paket nachgeholt wird; 09.12. kostete „alle jede Woche“ 149 min."""
+    return (firma.get('status_grund') != 'keine Website bekannt'
+            or int(hashlib.sha256(firma['name'].encode()).hexdigest(), 16) % 4 == heute.isocalendar().week % 4)
+
+
+def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
     """Firmen aus der Datenbank (eigene Firmen, Handlisten des Admins): nie in öffentliche Dateien oder Logs.
     nur_neue: nur noch nie versuchte (leerer Grund) – jede Nacht; sonst alle offenen (sonntags, von Hand)."""
     from scraper import db
@@ -733,16 +742,21 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
                   and (not nur_neue or not f.get('status_grund'))]
         for f in firmen:  # Handlisten liefern nur Namen: Website über Wikidata, nur wenn eindeutig
             f.setdefault('status', 'offen')
-        if websites_ergaenzen([f for f in firmen if not f.get('website')], finden):
+        heute = heute or date.today()
+        if websites_ergaenzen([f for f in firmen if not f.get('website') and _wikidata_dran(f, heute)], finden):
             for f in firmen:
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
+        _zeit(start, 'Websites-Schritt fertig')
         suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
         for f in firmen:
             if time.monotonic() - start >= max(0, budget_s - 60):
                 break
             f['_suchstand'] = suchstand.get(f['name'], {})
-            ergebnis = richte_ein(f)
+            try:
+                ergebnis = richte_ein(f)
+            except http.FristAbgelaufen:
+                break  # Firma bleibt unverändert und kommt im nächsten Lauf dran
             gespeichert = speichern(f['name'], ergebnis)
             if not gespeichert:
                 privat.append((f['name'], 'Speichern fehlgeschlagen'))
@@ -750,7 +764,13 @@ def _db_firmen(start, budget_s, nur_neue, finden=None):
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
             if gespeichert:
                 _diagnose_speichern(ergebnis)
+    _zeit(start, 'private Firmen beendet')
     return privat
+
+
+def _zeit(start, was):
+    # Nur Minuten, nie Namen oder Anzahlen (öffentliches Log); __stdout__, weil stdout im privaten Teil umgeleitet ist
+    print(f'Einrichtung privat: {was} nach {int((time.monotonic() - start) // 60)} min', file=sys.__stdout__, flush=True)
 
 
 def _diagnose_speichern(firma, oeffentlich=None):
@@ -778,7 +798,7 @@ def _privat_bericht(d, privat):
     _schreibe_text(d / 'einrichtung_privat.md', '# Private Einrichtung\n\n' + '\n'.join(text(n) + ': ' + text(g) for n, g in privat) + '\n')
 
 
-def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_alle=False, nur_privat=False):  # 285 min, vor dem 300-min-Limit
+def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat_alle=False, nur_privat=False):
     """Eine Nacht der Einrichtung. Reihenfolge: neue eigene Firmen und Handlisten (wenige, vom Nutzer gewollt) zuerst,
     dann die öffentliche Firmenliste nach Rang, sonntags/von Hand zuletzt alle offenen Datenbank-Firmen erneut."""
     start, d = time.monotonic(), Path(datenordner)
@@ -829,7 +849,10 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
         ats_korrektur = {feld: korrektur[feld] for feld in ('ats_typ', 'ats_id') if feld in korrektur}
         if f['name'] in db_namen:
             f = dict(f, _suchstand={**suchstand.get(f['name'], {}), **f.get('_suchstand', {})})
-        firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
+        try:
+            firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
+        except http.FristAbgelaufen:
+            break  # Firma bleibt fällig; Berichte unten werden trotzdem geschrieben
         if mit_db:
             _diagnose_speichern(firmen[i], oeffentlich=db_namen)
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')
@@ -863,7 +886,8 @@ def lauf(datenordner='data', budget_s=17100, mit_db=True, finden=None, privat_al
 
 if __name__ == '__main__':
     import os
-    ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
-                    nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
+    with http.frist(time.monotonic() + BUDGET_S):
+        ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
+                        nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
     if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
         Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))

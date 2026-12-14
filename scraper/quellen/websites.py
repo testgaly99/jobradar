@@ -54,14 +54,16 @@ def _abfrage(text, holen, schlafen):
             schlafen(60 * (versuch + 1))
 
 
-def _bezeichnungen(werte, eigenschaft, groesse, holen, schlafen):
+def _bezeichnungen(werte, eigenschaft, groesse, holen, schlafen, statistik):
     zeilen = []
     for i in range(0, len(werte), groesse):
         schlafen(PAUSE_S)
         liste = ', '.join(json.dumps(v, ensure_ascii=False) for v in werte[i:i + groesse])
+        statistik['abfragen'] += 1
         try:
             zeilen += _paket(liste, eigenschaft, holen, schlafen)
         except Exception:  # ein schlechtes Paket kostet nur seine Namen, nicht alle Treffer
+            statistik['fehler'] += 1
             continue
     return zeilen
 
@@ -93,18 +95,35 @@ def _treffer(namen, zeilen):
     return {n: {q: _bevorzugt(u) for q, u in t.items()} for n, t in alle.items()}
 
 
-def websites_zu_namen(namen, holen=None, schlafen=time.sleep):
-    """name -> {'website', 'wikidata_id'} wenn eindeutig, sonst {'grund': 'mehrdeutig' | 'kein Treffer'}."""
+def websites_zu_namen(namen, holen=None, schlafen=time.sleep, statistik=None):
+    """name -> {'website', 'wikidata_id'} wenn eindeutig, sonst {'grund': 'mehrdeutig' | 'kein Treffer'}.
+
+    `statistik` (dict) bekommt abfragen, fehler (verworfene Pakete), gewartet und sekunden: ohne sie war 09.12. nicht
+    zu sehen, ob 12,6 min Vorlauf an QLever-Drosselung oder an der Menge lagen. Namen stehen nie darin."""
+    statistik = {} if statistik is None else statistik
+    statistik.update(abfragen=0, fehler=0, gewartet=0)
+    beginn = time.monotonic()
+    def warte(s):
+        statistik['gewartet'] += s
+        schlafen(s)
+    try:
+        return _websites_zu_namen(namen, holen, warte, statistik)
+    finally:
+        statistik['sekunden'] = round(time.monotonic() - beginn)
+
+
+def _websites_zu_namen(namen, holen, schlafen, statistik):
     namen = list(dict.fromkeys(n for n in namen if isinstance(n, str) and n.strip()))
-    treffer = _treffer(namen, _bezeichnungen(sorted({v for n in namen for v in varianten(n)}), 'rdfs:label', PAKET, holen, schlafen))
+    treffer = _treffer(namen, _bezeichnungen(sorted({v for n in namen for v in varianten(n)}), 'rdfs:label', PAKET, holen, schlafen, statistik))
     rest = [n for n in namen if n not in treffer]
     if rest:
         treffer |= _treffer(rest, _bezeichnungen(sorted({v for n in rest for v in varianten(n)}), 'skos:altLabel',
-                                                 PAKET_ALIAS, holen, schlafen))
+                                                 PAKET_ALIAS, holen, schlafen, statistik))
     ids = sorted({q for t in treffer.values() for q in t})
     bekannt, aufgeloest = {}, set()
     for i in range(0, len(ids), 150):
         werte = ' '.join('wd:' + q for q in ids[i:i + 150])
+        statistik['abfragen'] += 2
         schlafen(PAUSE_S)
         for z in _abfrage('SELECT ?firma (COUNT(?sl) AS ?n) WHERE { VALUES ?firma { ' + werte
                           + ' } ?sl <http://schema.org/about> ?firma } GROUP BY ?firma', holen, schlafen):

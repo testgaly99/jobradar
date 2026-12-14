@@ -29,6 +29,13 @@ test("baueKarte: Verlauf, Termin, Gehalt", () => {
   assert.match(k.letzterSchritt, /^Beworben · vor 3 Tagen$/);
 });
 
+test("baueKarte: direkt als beworben angelegt (ohne Ereignis) zeigt das Bewerbungsdatum", () => {
+  const zeile = { id: "a", firma: "X", titel: "Y", status: "beworben" as const, erstellt_am: "2026-11-11T20:00:00Z" };
+  assert.equal(baueKarte({ ...zeile, beworben_am: "2026-11-11" }, [], [], "2026-11-11").letzterSchritt, "Beworben · heute");
+  assert.equal(baueKarte({ ...zeile, beworben_am: "2026-11-08" }, [], [], "2026-11-11").letzterSchritt, "Beworben · vor 3 Tagen");
+  assert.equal(baueKarte({ ...zeile, beworben_am: null }, [], [], "2026-11-11").letzterSchritt, "");
+});
+
 test("baueKarte: offlineSeit nur bei geschlossener Stelle, Tag nach zuletzt_gesehen", () => {
   const a = { id: "a", firma: "X", titel: "Y", status: "gemerkt" as const, erstellt_am: "2026-11-01T10:00:00Z" };
   assert.equal(baueKarte({ ...a, jobs: { status: "geschlossen", zuletzt_gesehen: "2026-11-24" } }, [], [], "2026-11-25").offlineSeit, "2026-11-25");

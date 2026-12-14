@@ -25,7 +25,9 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   // Die Import-API antwortet bei fehlender Sitzung selbst mit 401-JSON statt
   // einer Login-Seite; andere private Pfade behalten die Weiterleitung.
-  if (!data?.claims && request.nextUrl.pathname !== "/api/stellen-import" && !["/api/google/start", "/api/google/zurueck"].includes(request.nextUrl.pathname) && !istOeffentlich(request.nextUrl.pathname)) {
+  // Der Wecker prüft CRON_SECRET selbst; Vercel-Cron folgt keiner Weiterleitung.
+  const pfad = request.nextUrl.pathname;
+  if (!data?.claims && pfad !== "/api/stellen-import" && !pfad.startsWith("/api/wecker/") && !["/api/google/start", "/api/google/zurueck"].includes(pfad) && !istOeffentlich(pfad)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

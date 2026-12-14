@@ -24,7 +24,9 @@ def ohne_jahr(titel):
 
 def pruefe_antwort(antwort, links, katalog, heute):
     if not isinstance(antwort, list) or len(antwort) > MAX_EINTRAEGE:
-        raise Ungueltig('Ungültige Einträge')
+        # Nur Typ und Anzahl ins Log, nie Inhalte (privat).
+        zahl = len(antwort) if isinstance(antwort, (list, dict)) else '-'
+        raise Ungueltig(f'Ungültige Einträge ({type(antwort).__name__}, {zahl})')
     bekannt = {z['id'] for z in links}
     gesehen = set()
     for z in antwort:

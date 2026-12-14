@@ -17,11 +17,11 @@ def test_workflows_nur_vorschlagszweige_einrichtung_naechtlich():
             assert 'einrichtung_privat.md' not in text
             assert 'upload-artifact' not in text  # Artefakte öffentlicher Repos sind nicht privat.
         assert 'git push origin main' not in text
-    assert '0 3 1 * *' in (root / 'ranglisten.yml').read_text()
+    assert '19 3 1 * *' in (root / 'ranglisten.yml').read_text()
     einrichtung = (root / 'einrichtung.yml').read_text(encoding='utf-8')
     # Q299: jede Nacht automatisch, nur über den Vorschlagszweig; nie direkt nach main, nie Verlauf überschreiben.
     # Q411: Übernahme nur nach grünen Offline-Tests und der Übernahmeprüfung, jeweils mit Ausstieg ohne Merge.
-    assert '0 21 * * 1-6' in einrichtung and '0 21 * * 0' in einrichtung
+    assert '13 21 * * 1-6' in einrichtung and '13 21 * * 0' in einrichtung
     assert 'einrichtung-laufend' in einrichtung and '--force' not in einrichtung
     assert einrichtung.count('gh pr merge') == 1
     assert einrichtung.index('python -B -m pruefe_offline') < einrichtung.index('python -m scraper.uebernahme') \
@@ -41,7 +41,7 @@ def test_einrichtung_nutzt_nur_reine_datenzweige_und_mergt_nur_den_geprueften_st
     # Q543 (Sicherheitsprüfung 05.12.): Code auf dem Vorschlagszweig liefe sonst nachts mit dem Service-Schlüssel und
     # prüfte sich bei der Übernahme selbst. Die Pfadprüfung steht im Workflow (kommt nachts immer aus main).
     from scraper.uebernahme import ERLAUBT
-    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8').split('\n  einrichtung:\n', 1)[1]
     start = text[text.index('Laufenden Vorschlag fortsetzen'):text.index('python -m scraper.einrichtung')]
     pruefung = start[start.index('git diff --name-only --no-renames -z'):]
     assert all(pfad in pruefung for pfad in ERLAUBT)

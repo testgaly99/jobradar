@@ -132,13 +132,15 @@ def _suche(a, holen, adapter, frage, pruefe):
     return patch
 
 
-def lauf(holen=http.hole, adapter=None, frage=_STANDARD, pruefe=None):
+def lauf(holen=http.hole, adapter=None, frage=_STANDARD, pruefe=None, stopp=lambda: False):
     adapter = ADAPTER if adapter is None else adapter
     pruefe = pruefe or nachruesten.pruefe_ziel
     if frage is _STANDARD:
         frage = ki.frage_groq if os.environ.get('GROQ_API_KEY') else None
     zaehler = dict(gesucht=0, gefunden=0, auswahl=0, nicht_gefunden=0)
     for alt in db.bewerbungen_original_offen(limit=20)[:20]:
+        if stopp():  # Zeitfrist des Täglichen Laufs: Markierung bleibt offen
+            break
         # Vor einem Abruf nochmals lesen: inzwischen gelöscht/verknüpft/abgewählt?
         a = db.bewerbung_original(alt['id'], alt['owner_id'])
         if (not a or a.get('job_id') or a.get('original_suche') != 'offen'
