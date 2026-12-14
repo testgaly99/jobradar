@@ -85,6 +85,11 @@ test("Suche nur im Titel, mit volltext auch im Text", () => {
   assert.equal(leseFilter({}).volltext, false);
 });
 
+test("Ganzer Begriff: Regex-Zeichen und PostgREST-Quoting werden doppelt geschützt", () => {
+  assert.equal(suchBedingung("C++", false, true), 'titel.imatch."(^|[^[:alnum:]_])C\\\\+\\\\+($|[^[:alnum:]_])"');
+  assert.equal(suchBedingung('a\\b"c', false, true), 'titel.imatch."(^|[^[:alnum:]_])a\\\\\\\\b\\"c($|[^[:alnum:]_])"');
+});
+
 test("Land-Filter wird ohne Facette ignoriert", () => {
   const f = leseFilter({ land: "Österreich" });
   assert.deepEqual(landNurMitFacette(f, false).land, []);

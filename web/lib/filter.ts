@@ -177,7 +177,8 @@ export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: str
 export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false): string {
   let muster = escapeIlike(q);
   if (ganzerBegriff) {
-    const literal = q.replace(/[.*+?^{}$()|[\]\\]/g, "\\$&").replace(/[\\"]/g, "\\$&");
+    // Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
+    const literal = q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
     muster = `"(^|[^[:alnum:]_])${literal}($|[^[:alnum:]_])"`;
   }
   const op = ganzerBegriff ? "imatch" : "ilike";
