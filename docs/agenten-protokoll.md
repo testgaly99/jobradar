@@ -1,6 +1,8 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
-## 2026-12-14 ~18:50–19:10 Europe/Berlin – Claude – Nach Clear: Wächter, To-do 69, ChatGPT Teil 2/3, Plan ChatGPT-Import, Codex-Commit
+## 2026-12-14 ~18:50–19:25 Europe/Berlin – Claude – Nach Clear: Wächter, To-do 69, ChatGPT Teil 2/3, Plan ChatGPT-Import, Codex-Commit, Merge main → entwurf-ui, Clear vorbereitet
+
+- Q820 „Freigeben“, Q821 „Helfer je Task, sonnet“ (19:15); danach „Clear vorbereiten“: Bau nicht begonnen, keine Worktrees, keine Helfer. HANDOFF-Kopf neu (alter Block wortgleich im Archiv „~19:15“), Budget-Test grün.
 
 - Wächter 14.12. (öffentlich 49194602626, privat 49196726501): keine neuen Läufe seit der Lektüre ~10:50. Privater Nachstart der Karriere-Suche 49196852534 (`workflow_dispatch` 02:12 UTC, Wächter Q754) rot nach 2 s: „Karriere-Suche fehlgeschlagen; aktuelles Bündel nicht abgeschlossen“ (gleiche Ursache wie 49117749435, Abo-Limit; kein neuer Befund).
 - To-do 69 nicht erledigt: `gh secret list` beider Repos ohne `GITHUB_DISPATCH_TOKEN` (Vercel nicht prüfbar) → Wecker-Abnahme wartet.
