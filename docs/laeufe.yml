@@ -110,6 +110,17 @@ waechter:
   mindestergebnis: "auth.users und companies > 0 (sonst wird nichts gesichert); Tabelle < 50 % des Vortags wird sofort gemeldet, gesichert wird trotzdem"
   fortsetzung: "nicht nötig, jeder Lauf sichert alles"
   speichern_schritte: []  # absichtlich: committet wird nur nach bestandenem Dump und erfolgreichem Teilen, ein halber Dump darf nie ins Repo (Git behält die alte Fassung)
+"privat/chatgpt-import":
+  repo: privat
+  umgebaut: true
+  nachstart: melden  # nur Handstart (Q809); Wiederholung überspringt eingetragene und aktive Firmen
+  dienste:
+    supabase: {5xx: handlungsbedarf}
+    firmenseite: {robots: teilweise, "403": teilweise, timeout: teilweise}
+  grenzen: {budget_min: 100}
+  mindestergebnis: "Logzeile 'ChatGPT-Import: geprüft N, …' und Block '--- chatgpt-korrekturen.csv ---'"
+  fortsetzung: "Lauf erneut starten; eingetragene, aktive und vergebene Firmen werden übersprungen"
+  speichern_schritte: ["Korrekturzeilen ausgeben"]
 "privat/cv-abgleich":
   repo: privat
   umgebaut: false
