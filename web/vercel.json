@@ -1,0 +1,14 @@
+{
+  "crons": [
+    { "path": "/api/wecker/taeglich", "schedule": "23 4 * * *" },
+    { "path": "/api/wecker/einrichtung", "schedule": "13 21 * * 1-6" },
+    { "path": "/api/wecker/einrichtung", "schedule": "13 21 * * 0" },
+    { "path": "/api/wecker/backup", "schedule": "11 5 * * *" },
+    { "path": "/api/wecker/cv-abgleich", "schedule": "37 6 * * *" },
+    { "path": "/api/wecker/cv-abgleich", "schedule": "37 7 * * *" },
+    { "path": "/api/wecker/karriere-suche", "schedule": "41 0 * * 0,2-6" },
+    { "path": "/api/wecker/karriere-suche", "schedule": "41 1 * * 0,2-6" },
+    { "path": "/api/wecker/karriere-suche", "schedule": "41 2 * * 0,2-6" },
+    { "path": "/api/wecker/karriere-suche", "schedule": "41 3 * * 0,2-6" }
+  ]
+}

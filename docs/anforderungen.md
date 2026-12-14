@@ -231,6 +231,7 @@ Eine Bewerbung entsteht auf einem dieser Wege:
 
 **Heute in Betrieb (nach Phase 1):**
 - Ein Python-Scraper läuft täglich per GitHub Actions und schreibt in Supabase.
+- Weil GitHub-Zeitpläne oft verspätet starten, wird ein Wecker eingeführt (Abnahme offen, Nutzer-To-do 69): Vercel Cron (`web/vercel.json`) startet fünf Läufe per `workflow_dispatch`, der GitHub-Zeitplan bleibt als Rückfall und eine Sperre lässt je Soll-Zeitpunkt nur einen Lauf zu.
 - Die Website ist mit Next.js in `web/` gebaut. Der Umzug zu Vercel ist ein offenes To-do in Phase 2.
 - Abgedeckt sind 4 Firmen.
 

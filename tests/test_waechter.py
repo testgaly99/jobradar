@@ -317,6 +317,22 @@ def test_umgebaut_teilweise_serie_ueber_jobs_api(tmp_path, monkeypatch):
     assert "3x Teilergebnis in Folge" in api.log
 
 
+def test_serie_ueberspringt_von_der_sperre_uebersprungene_laeufe(tmp_path, monkeypatch):
+    from scraper.lauf import TEILERGEBNIS_SCHRITT
+    teil = [{**_lauf("schedule", "04:01", "success", tag=10 - i), "id": 10 + i} for i in range(3)]
+    gesperrt = [{**_lauf("workflow_dispatch", "04:30", "success", tag=10 - i), "id": 20 + i} for i in range(3)]
+    routes = {RUNS: (200, {"workflow_runs": teil + gesperrt})}
+    for i in range(3):
+        routes[f"/repos/o/r/actions/runs/{10 + i}/jobs"] = (200, {"jobs": [{"conclusion": "success", "steps": [
+            {"name": TEILERGEBNIS_SCHRITT, "conclusion": "success"}]}]})
+        routes[f"/repos/o/r/actions/runs/{20 + i}/jobs"] = (200, {"jobs": [
+            {"conclusion": "success", "steps": [{"name": "sperre", "conclusion": "success"}]},
+            {"conclusion": "skipped", "steps": []}]})
+    _, api = _lauf_api(tmp_path, monkeypatch, routes,
+                       sb={"taeglich": {"repo": "oeffentlich", "umgebaut": True, "nachstart": "ja"}})
+    assert "3x Teilergebnis in Folge" in api.log
+
+
 # ---- Fix Runde 1: falsche Antwortform, Teilausfälle, abgeschnittener Baum ----
 def _lese_fehler(code, api):
     # rot (Q759 prüft sonst nicht nach), aber ohne Telegram: kein Schlüsselproblem
@@ -395,6 +411,23 @@ def test_alte_laeufe_im_groesseren_abruf_aendern_ausgeblieben_nicht():
 def test_zu_spaeter_geplanter_lauf_ohne_nachstart():
     b = waechter.befunde(J, PLAN, {"taeglich": [_lauf("schedule", "07:30", "success")]}, SB, {})
     assert b == [{"art": "ausgeblieben", "lauf": "taeglich", "text": "geplant 04:00 UTC, kam erst 07:30 UTC", "nachstarten": False}]
+
+
+def test_slot_vorkommen_in_der_startstunde_sonst_davor():
+    def t(tag, h, m):
+        return datetime(2026, 12, tag, h, m, tzinfo=UTC)
+    assert waechter.slot("23 4 * * *", t(10, 4, 5)) == t(10, 4, 23)  # Vercel feuert vor der Cron-Minute
+    assert waechter.slot("23 4 * * *", t(10, 3, 59)) == t(9, 4, 23)
+    assert waechter.slot("23 4 * * *", t(10, 19, 16)) == t(10, 4, 23)
+    assert [waechter.slot("0,30 4 * * *", t(10, 4, m)) for m in (10, 45)] == [t(10, 4, 0), t(10, 4, 30)]
+
+
+def test_puenktlicher_wecker_erfuellt_soll_trotz_spaetem_zeitplan():
+    laeufe = [_lauf("workflow_dispatch", "04:30", "success"), _lauf("schedule", "07:30", "success")]
+    assert waechter.befunde(J, PLAN, {"taeglich": laeufe}, SB, {}) == []
+    # Vercel feuert irgendwo in der Stunde, auch vor der Cron-Minute
+    frueh = [_lauf("workflow_dispatch", "04:05", "success")]
+    assert waechter.befunde(J, {"taeglich": ["23 4 * * *"]}, {"taeglich": frueh}, SB, {}) == []
 
 
 def test_handstart_nach_luecke_ohne_nachstart():
