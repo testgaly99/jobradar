@@ -1,5 +1,12 @@
 # STATUS-Archiv
 
+## Archiviert 2026-12-15 (Clear vorbereiten): erledigte/überholte Zeilen wortgleich aus STATUS (To-do 66, P83, P1, P3)
+
+66. ✅ **Erledigt 08.12.** (Migration 039 live, Prüfabfrage 95/95; wortgleich im Archiv „Archiviert 2026-12-08“).
+| P83 | **„Meine Suchen“ (Codex Q591/Q595, Q636 veröffentlicht 07.12.) – 2 Minor aus Übernahmeprüfung** (`.pruefung/meine-suchen-uebernahmepruefung.md`): (1) `web/app/stellen/page.tsx:342` eingeklappte Box auch ohne gespeicherte Suche und ohne Filter sichtbar; (2) `page.tsx:130/355` `aktiv` zählt die gespeicherte Deutsch-Voreinstellung → „Suche speichern“ ohne weiteren Filter **08.12.:** (1) lokal e2feb7c Zweig `meine-suchen-p83` (nicht gepusht); wirkt erst mit (2), weil gespeichertes Deutsch-Niveau `aktiv` ≥ 1 macht. **10.12. (Claude): erledigt** – (1) e2feb7c und (2) 2396e3c (Q658) beide in `main` über PR #69 (per `git merge-base` belegt). | – (Zeile beim nächsten STATUS-Kürzen ins Archiv) |
+| P1 | Einrichtungslauf 2026-11-25 (GitHub): wie viele Firmen in 5 Std., Trefferquote der neuen Suche (Ziel ≥ 90 % der erlaubten) | nach Lauf-Ende: Vorschlag prüfen (zweite Prüfung, CLAUDE.md 4.3) |
+| P3 | Täglicher Lauf bleibt unter 180 Min. trotz bis zu 300 neuen Seiten je Firma | Laufzeit der ersten 3 Täglichen Läufe nach Übernahme; sonst parallele Jobs (Plan Task 4) |
+
 ## Archiviert 2026-12-14 (Merge main → entwurf-ui): erledigte To-dos 69–71 wortgleich aus STATUS
 
 69. ✅ **Erledigt 08.12.** (Migration 035 live, 95/95; wortgleich im Archiv „Archiviert 2026-12-08“).

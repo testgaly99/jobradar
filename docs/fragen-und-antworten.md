@@ -1,5 +1,43 @@
 # Projektweite Fragen und Antworten
 
+## Q836–Q859 – 2026-12-15 ~06:15 Berlin (Claude; Rundenende nach Paket 6: Freigaben, HANDOFF-Vorgaben, Abruf-Bericht, Pendeln, Clear vorbereiten; alles Vorsorge, kein Vorfall; Wortlaut mit Listennamen privat `jobradar-privat/docs-privat/fragenrunde-2026-12-15.md`; Q831–Q834 aus der Ranglisten-Runde werden mitgestellt)
+
+**A. Freigaben**
+- **Q836** Robots-Zweig `robots-rfc9309` (P93: längste passende Regel, BOM, Q702-Kommentar; dbfa349, Suite 2.421 grün) hochladen? „Hochladen + PR + mergen (Empfohlen)“ / „Nur hochladen, PR ohne Merge“ / „Noch nicht“. **Antwort:** offen.
+- **Q837** Bayern-Plan F1 (`docs/superpowers/plans/2026-12-15-bayern-liste.md`: Bayern-Liste aus Wikidata CC0 wie „Top 200“, Kategorie „Bayern“, Migration 041 spielt der Nutzer vor dem Merge ein, erster Lauf Handstart) freigeben? „Ja, so bauen (Empfohlen)“ / „Erst ändern (Freitext)“ / „Später“. **Antwort:** offen.
+- **Q838** Paket 6 Einrichtung (Zweig `einrichtung-regelwerk`, 13 Commits bis d53ff91; Gesamtreview opus 0 Critical/0 Important/8 Minor, Fix-Welle 6/6, Suite 2510 grün, Sperrprüfung 0/0; Steckbrief geprüft: Dienste supabase/wikidata/github, Ausfälle verbindung/5xx/zugang, 5xx/zeitueberschreitung, push; Grenzen budget_min 285 (Schritt 330, Job 350); test_lauf_steckbrief grün; Verhaltensänderungen: abgelehnte Übernahme rot (Q826 A), Supabase-Ausfall vor erstem Versuch rot (R6), rot sonst nur ohne jeden Versuch (R7), eigene Fehler in Wikidata-Paketen rot (R4), sonntags Listen-Priorität + 4-Wochen-Block-Rotation (R9/R10), 401/403 beim Speichern brechen ab) hochladen und mergen? „Hochladen + PR + mergen (Empfohlen)“ / „Nur hochladen + PR, Merge später“ / „Noch nicht“. **Antwort:** offen.
+- **Q839** Q628-Korrektur Mitsubishi Heavy Industries (Nachtlauf 09.12. setzte wieder `mhicareers.com`, überschrieb PR #56): „Korrekturzeile `status offen` per PR (Empfohlen)“ / „So lassen, Portal ist ok“ / „Später“. **Antwort:** offen.
+- **Q840** kpluss: Sitemap-Adapter überspringt 19 von 73 Stellen mit AttributeError, Ursache ohne Quelltext nicht belegbar. „Diagnosezeile (URL + Fehlerort je Ausnahmetyp, ~5 Zeilen + Test) bauen (Empfohlen)“ / „Nutzer legt Quelltext einer Stelle als Fixture ab“ / „Ignorieren“. **Antwort:** offen.
+- **Q841** 11a Workday (Site Terms 13.08.2026 verbieten Automaten ohne schriftliche Zustimmung; `docs/bewerben-formularpruefung-2026-12-15.md`): „Sperre bestätigen (Empfohlen)“ / „Workday um Zustimmung bitten“ / „Ungeklärt lassen“. **Antwort:** offen.
+- **Q842** 11a SmartRecruiters (Candidate Terms verbieten nur Zugriff auf fremde Daten; Formular-URL 403): „Gesperrt lassen, bis der Nutzer selbst ein Formular im Browser ansieht (Empfohlen)“ / „Freigeben, Adapter bauen“ / „Dauerhaft sperren“. **Antwort:** offen.
+
+**B. HANDOFF-Vorgaben** (`docs/plans/2026-12-15-handoff-vorgaben-pruefung.md`; Anlass: Nutzerauftrag 15.12. „Prüfe nach dem clear, inwiefern die Vorgaben für den Handoff relevant sind“; Nr. 1, 3, 7, 10 ohne Frage)
+- **Q843** Nr. 2 „Stand prüfen“: „Nur für den nächsten Schritt abgleichen (Empfohlen)“ / „So lassen“. **Antwort:** offen.
+- **Q844** Nr. 4 „Sofort aktualisieren“: „Pflege je Schritt behalten, Vollprüfung nur bei Clear vorbereiten und am Rundenende (Empfohlen)“ / „So lassen“. **Antwort:** offen.
+- **Q845** Nr. 5 Sechs Pflichtabschnitte: „Ersetzen durch Gilt · Läuft · Nächste Schritte · Offene Fragen · Nicht geprüft · Regeln (Empfohlen)“ / „Sechs Abschnitte behalten“. **Antwort:** offen.
+- **Q846** Nr. 6 Zusatz: „Satz ‚keine Kontextstände, Token-Zahlen, Uhrzeit-Herleitungen, Begleitumstände‘ aufnehmen (Empfohlen)“ / „Nicht nötig“. **Antwort:** offen.
+- **Q847** Nr. 8 Agentenprotokoll: „Nur noch für fremde Agenten und Testzahlen (Empfohlen)“ / „So lassen“. **Antwort:** offen.
+- **Q848** Nr. 9 Wegweiser-Block „Vertrauliche Folgearbeit 06.12.“: „Streichen, nur Verweis behalten (Empfohlen)“ / „So lassen“. **Antwort:** offen.
+- **Q849** Nr. 11 Kopfzeile: „Nach der neuen Gliederung aufteilen (Empfohlen)“ / „So lassen“. **Antwort:** offen.
+
+**C. Abruf-Bericht** (privat `analyse-abruf-2026-12-14.md` Abschnitt 5)
+- **Q850** Verworfene Seiten länger merken (88.000 gemerkte Seiten laufen ab 08.01. auf einmal ab, ~15 Nächte Zusatzlast): „90 Tage für alle (Empfohlen, 1 Zeile)“ / „Ausland 90, Rest 30 (Migration)“ / „So lassen“. **Antwort:** offen.
+- **Q851** Karriere-Suche privat pausieren (seit 12.12. jeder Lauf am Abo-Limit, ChatGPT bearbeitet dieselben Firmen): „Pausieren bis nach dem ChatGPT-Import (Empfohlen)“ / „1 Lauf je Nacht mit 20 Firmen“ / „So lassen“. **Antwort:** offen.
+- **Q852** Anbieter-Diagnose der 285 „nicht gefunden“ (158× `kein_karriere_link`): „Diagnose-Lauf bauen (Empfohlen)“ / „Direkt nur Phenom (E11)“ / „Später“. **Antwort:** offen.
+- **Q853** Wikidata-Schritt sonntags (88 min am 14.12.): „Je Woche ein Achtel (Empfohlen)“ / „Eigene Grenze 30 min“ / „So lassen“ (Q826 Frage 2 sagte „keine eigene Grenze“; ein Achtel ist eine andere Stellschraube). **Antwort:** offen.
+- **Q854** Neuversuch nach robots-Upload (43 Firmen, sonst erst ~07.01.): „Nur robots-Firmen sofort (Empfohlen)“ / „SUCHVERSION 3 für alle“ / „Bis Januar warten“. **Antwort:** offen.
+- **Q855** KI-Stau Region (Warteschlange 1.526, Groq und Cloudflare jede Nacht erschöpft): „Ursache Cloudflare prüfen, dann entscheiden (Empfohlen)“ / „Nur Region auswerten, Rest nie“ / „So lassen“. **Antwort:** offen.
+
+**D. Ranglisten:** Q831–Q834 (oben, 14.12.) werden in dieser Runde gestellt.
+
+**E. Pendeln** (Rechtsprüfung 14.12., privat `pendeln-rechtspruefung-2026-12-14.md`)
+- **Q856** Offline-Weg E7 (Geofabrik Oberbayern, neue Abhängigkeit `pyosmium`, ~1 GB je Aktualisierung) oder vorerst Ortszentrum als Fahrziel (Nominatim für Automaten gesperrt, Hauskoordinaten Bayern kostenpflichtig)? „Vorerst Ortszentrum (Empfohlen, 0 neue Abhängigkeiten)“ / „Offline-Weg bauen“ / „Später“. **Antwort:** offen.
+- **Q857** Nur Oberbayern? „Nur Oberbayern (Empfohlen)“ / „Alle Regionen mit Freunden“. **Antwort:** offen.
+- **Q858** Attribution „© OpenStreetMap-Mitwirkende (ODbL)“ auf `/quellen` und Pendel-Seite? „Ja (Empfohlen)“ / „Anderer Wortlaut (Freitext)“. **Antwort:** offen.
+
+**G. Clear vorbereiten**
+- **Q859** STATUS-Abschnitt „P72 – Prüfliste Nachtlauf“ (≈ 9.500 Zeichen, 06.12., vor Wächter und Regelwerk-Abnahmen) wortgleich ins Archiv, P72-Zeile bleibt? STATUS liegt bei 89.969 Zeichen, erledigte Blöcke sind aufgebraucht. „Ins Archiv (Empfohlen)“ / „Behalten“ / „Grenze auf 100.000 anheben“. **Antwort:** offen.
+
 ## Q827–Q834 – 2026-12-14 ~22:05 Berlin (Claude; Anlass: Nutzer-Ziel „besseren Ansatz für Rankings prüfen, alle Ranglisten und Annahmen prüfen“; Bericht und Wortlaut der Fragen privat `jobradar-privat/docs-privat/analyse-ranglisten-2026-12-14.md` Abschnitt 5, weil Listennamen vorkommen)
 
 - **Q827** Regionale offene Quelle (Wikidata, CC0, Sitz Oberbayern, ≥ 250 Mitarbeitende, 92 neue Firmen) als weitere Rangliste bauen? Optionen „Ja, bauen (Empfohlen)“ / „Nein, Listen reichen“ / „Erst die Namen prüfen“. **Antwort (Freitext):** „Wenn sie in irgendeiner weise in einem Top Raning vorkommen“ → Rückfrage **Q827b** (15.12.): Zählt eine Wikidata-Größenliste „Top 100 Arbeitgeber Oberbayern“ (wie Top 200 Arbeitgeber, Q80) als Top-Ranking? „Ja, als eigene Top-100-Liste (Empfohlen)“ / „Nein, keine neue Liste“. **Antwort (Freitext):** „Mach daraus 100 aus Bayern statt Oberbayern“ → Liste „Top 100 Arbeitgeber Bayern“ (Wikidata, Rang nach Mitarbeitenden); Bau nach Teilplan, erster Lauf per Klick.
