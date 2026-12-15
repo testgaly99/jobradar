@@ -1,5 +1,37 @@
 # Projektweite Fragen und Antworten
 
+## Q865 – 2026-12-15 20:04 Berlin (Claude; Import 1.5 Schritt (d), Handstart des Import-Laufs; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (d) von 4: Der private Workflow und der Datenordner sind auf main (PRs #12 und #13 gemergt); der öffentliche Import-Code (PR #126) wartet noch auf die 9 Checks, ich merge ihn danach. Der Handstart liest dann die 855 bereinigten Korrekturen, prüft jede wie die Websuche (Regeln plus Beleg durch Abruf der Karriereseite, von GitHub aus, nicht von deinem PC), trägt private Firmen direkt in die Datenbank ein und gibt öffentliche Firmen als Korrekturzeilen aus, für die ich anschließend einen Korrektur-PR öffne. Aktive und vergebene Firmen werden übersprungen, das Zeitbudget sind 100 Minuten, der Rest wird vertagt und bei einem zweiten Start nachgeholt. Soll ich den Lauf nach dem Merge von #126 starten?
+- Optionen: „Ja, nach Merge von #126 starten (Empfohlen)“ / „Nur #126 mergen, Lauf später“ / „Stopp, erst Fragen klären“.
+- **Antwort (Nutzer, Klick): „Ja, nach Merge von #126 starten (Empfohlen)“.** Lauf-ID und Ergebnis im HANDOFF/Agentenprotokoll 15.12.
+
+## Q864 – 2026-12-15 20:01 Berlin (Claude; Import 1.5 Schritt (c), zwei Code-PRs; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (c) von 4: Zwei Code-Änderungen müssen live, damit der Import laufen kann. Erstens der Import-Code im öffentlichen Repo (Zweig `chatgpt-import`, gebaut am 14.12., Q809): Ich habe `origin/main` hineingemergt (keine Konflikte), 72 Tests der betroffenen Dateien sind grün, Sperrprüfung 0 Treffer, 0 Sperrmuster. Zweitens der private Workflow `chatgpt-import.yml` (Zweig `chatgpt-import` im privaten Repo, nur Handstart, gleiche Sperre wie die Karriere-Suche). Für beide würde ich hochladen, PR öffnen, CI abwarten und mergen. Soll ich beide PRs so durchziehen?
+- Optionen: „Beide PRs hochladen + mergen (Empfohlen)“ / „Nur PRs öffnen, Merge nach Klick“ / „Später, nächste Sitzung“.
+- **Antwort (Nutzer, Klick): „Beide PRs hochladen + mergen (Empfohlen)“.** PR-Nummern und Merge-Commits im HANDOFF/Agentenprotokoll 15.12.
+
+## Q863 – 2026-12-15 20:00 Berlin (Claude; Import 1.5 Schritt (b), Recherche-Ordner ins private Repo; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (b) von 4: Der ganze Recherche-Ordner (ChatGPT-Teile 1–3, Fable-Teile 4–6, Prüfberichte, Skripte, Sicherungskopien) liegt bisher nur auf deiner Platte und ist im privaten Repo nicht erfasst. Der Import-Workflow liest ihn aus dem privaten Repo (Zweig main), darum muss er dorthin. Ich würde einen neuen Zweig `chatgpt-daten` ab `origin/main` anlegen, den Ordner committen, hochladen, einen PR im privaten Repo öffnen und ihn mergen. Nichts davon ist öffentlich; das private Repo enthält schon die Firmenlisten. Soll ich das so machen?
+- Optionen: „Committen + hochladen + PR + mergen (Empfohlen)“ / „Nur committen + hochladen, PR offen lassen“ / „Später, nächste Sitzung“.
+- **Antwort (Nutzer, Klick): „Committen + hochladen + PR + mergen (Empfohlen)“.** Umsetzung: privater Zweig `chatgpt-daten`, 155 Dateien (1,1 MB), PR-Nummer im HANDOFF/Agentenprotokoll 15.12.
+
+## Q862 – 2026-12-15 19:08 Berlin (Claude; Import 1.5 Schritt (a), Bereinigung der ChatGPT-/Fable-CSVs; Umsetzung von Q305/Q365, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (a) von 4: Vor dem Einspielen müssen die Korrektur-Dateien aller sechs Teile bereinigt werden, nach den früheren Entscheidungen Q305 (keine russischen Adressen) und Q365 (gleiche Karriere-URL nur einmal). Vorschau des Skripts: 4 russische Firmen (Gazprom, Sberbank, X5 Group, Magnit) verlieren ihre Adressen; 21 Gruppen teilen sich ein Portal, dort bleibt je eine Firma (Regel: kürzester Name, Ausnahme Kontron statt S&T), 24 Firmen wandern mit Grund „Dublette“ nach „nicht gefunden“, zum Beispiel bleibt Zeiss und Carl Zeiss, CARL ZEISS AG, Carl Zeiss Meditec gehen raus; Deutsche Telekom bleibt, T-Mobile Deutschland geht raus. Vorher werden Sicherungskopien angelegt. Soll ich die Bereinigung so anwenden?
+- Optionen: „Ja, so bereinigen (Empfohlen)“ / „Nur russische Adressen entfernen“ / „Erst die 21 Gruppen vollständig zeigen“ / „Später, nächste Sitzung“.
+- **Antwort (Nutzer, Freitext): „Passt so, solange die Firmen, die auf ein Portal zeigen dennoch separat aufgeführt werden bei der Stellensuche“.**
+- Rückfrage (Klick): Die Bereinigung löscht keine Firma; alle 24 Dubletten-Firmen bleiben eigene Einträge in der Firmenliste ohne Portal-Adresse (Status offen, Grund „Dublette“), die Stellen aus dem gemeinsamen Portal erscheinen einmal unter der behaltenen Firma. Alternativ alle Firmen der Gruppe mit derselben Portal-Adresse (Portal mehrfach gelesen, Stellen mehrfach). Zuordnung nach dem im Portal genannten Firmennamen gibt es im Code nicht (wäre neue Funktion). Optionen: „Firmen einzeln, Stellen einmal (Empfohlen)“ / „Alle Firmen bekommen das Portal“ / „Neue Funktion: Zuordnung nach Firmenname“.
+- **Antwort (Nutzer, Klick): „Firmen einzeln, Stellen einmal (Empfohlen)“.** Umsetzung: `fable-2026-12-15/bereinigen.py <Ordner> schreiben` (Sicherungen `*.vor-bereinigung`), danach `pruefen_offline.py` je Teil; Zahlen im HANDOFF/Agentenprotokoll 15.12.
+
+## Q861 – 2026-12-15 15:23 Berlin (Claude; Fable-Recherche Karriereseiten nach `/goal` „Führe mit Fable 5.1 nochmal eine Recherche der Karriereseiten durch“; Vorsorge wegen 5-Stunden-Limit und Suchkontingent, kein Vorfall)
+
+- Frage (Klick): Teil 6 ist fertig: 186 Firmen, 136 Karriereseiten gefunden (73 %), 50 offen, Prüfung ohne Formfehler. Teil 5 (200 Firmen, 9 Scheiben) und Teil 4 (155 Firmen, 7 Scheiben) liegen bereit. Zwei Grenzen zeigten sich heute: das 5-Stunden-Limit deines Abos (8 Helfer + Sitzung → Abbruch um 12:50, Helfer waren per Nachricht fortsetzbar) und ein geteiltes Kontingent von 200 Websuchen je Runde für alle Helfer zusammen. Für Teil 5 ändere ich den Auftrag: erst die bekannte Website abrufen, suchen nur bei Bedarf, höchstens 20 Suchen je Scheibe. Wie soll es mit Teil 5 weitergehen?
+- Optionen: „Teil 5 jetzt, alle 9 Helfer (Empfohlen)“ (schnellster Weg; Risiko 5-Stunden-Limit, Helfer dann per Nachricht fortsetzen) / „Teil 5 jetzt, nur 5 Helfer“ / „Erst Import Teil 6 (Plan 1.5)“ / „Teil 5/4 in der nächsten Sitzung“.
+- **Antwort (Nutzer, Klick): „Teil 5 jetzt, alle 9 Helfer (Empfohlen)“.** Umsetzung: Auftrag Fassung 2 (`auftrag-helfer-v2.md`, privat), 9 Helfer `fable` gestartet; Ergebnis Teil 6 in HANDOFF/Agentenprotokoll 15.12.
+
 ## Q860 – 2026-12-15 10:10 Berlin (Claude; Gesamtplan 15.12. Frage N3, als achte der „9 Fragen vor Beginn“ gestellt; Vorsorge, kein Vorfall)
 
 - **Q860** Codex-Änderung „benachbarte gleichnamige Haltepunkte bündeln“ (Zweig `pendel-auswahl` ec17b63, Q716) kollidiert in 6 Dateien mit `origin/main` (Basis 5d46870, vor Pendel-Ort #87; Probe per `merge-tree`, nichts geändert). Jetzt als Port übernehmen (neuer Zweig ab `origin/main`, nur `web/lib/pendel-daten.ts` + Test; `tsc --noEmit`, Web-Tests, Sperrprüfung, Review sonnet, dann PR-Klickfrage und Live-Klick Konto → Pendeln) oder später? „Jetzt portieren (Empfohlen)“ / „Später“ / „Verwerfen“. **Antwort:** „Jetzt portieren (Empfohlen)“. **Erledigt ohne Port (15.12.):** Inhalt bereits auf `main` (110720f „Übernommen aus ec17b63 (Agent: Codex), von Claude geprüft“, vor 3a3005e); Helfer (sonnet) prüfte im Worktree `wt-pendel-port`: tsc 0 Fehler, `pendel-anbindung.test.ts` 13/13; Plan 1.3 entfällt.
