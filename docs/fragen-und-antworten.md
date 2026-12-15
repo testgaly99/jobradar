@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q861 – 2026-12-15 15:23 Berlin (Claude; Fable-Recherche Karriereseiten nach `/goal` „Führe mit Fable 5.1 nochmal eine Recherche der Karriereseiten durch“; Vorsorge wegen 5-Stunden-Limit und Suchkontingent, kein Vorfall)
+
+- Frage (Klick): Teil 6 ist fertig: 186 Firmen, 136 Karriereseiten gefunden (73 %), 50 offen, Prüfung ohne Formfehler. Teil 5 (200 Firmen, 9 Scheiben) und Teil 4 (155 Firmen, 7 Scheiben) liegen bereit. Zwei Grenzen zeigten sich heute: das 5-Stunden-Limit deines Abos (8 Helfer + Sitzung → Abbruch um 12:50, Helfer waren per Nachricht fortsetzbar) und ein geteiltes Kontingent von 200 Websuchen je Runde für alle Helfer zusammen. Für Teil 5 ändere ich den Auftrag: erst die bekannte Website abrufen, suchen nur bei Bedarf, höchstens 20 Suchen je Scheibe. Wie soll es mit Teil 5 weitergehen?
+- Optionen: „Teil 5 jetzt, alle 9 Helfer (Empfohlen)“ (schnellster Weg; Risiko 5-Stunden-Limit, Helfer dann per Nachricht fortsetzen) / „Teil 5 jetzt, nur 5 Helfer“ / „Erst Import Teil 6 (Plan 1.5)“ / „Teil 5/4 in der nächsten Sitzung“.
+- **Antwort (Nutzer, Klick): „Teil 5 jetzt, alle 9 Helfer (Empfohlen)“.** Umsetzung: Auftrag Fassung 2 (`auftrag-helfer-v2.md`, privat), 9 Helfer `fable` gestartet; Ergebnis Teil 6 in HANDOFF/Agentenprotokoll 15.12.
+
 ## Q860 – 2026-12-15 10:10 Berlin (Claude; Gesamtplan 15.12. Frage N3, als achte der „9 Fragen vor Beginn“ gestellt; Vorsorge, kein Vorfall)
 
 - **Q860** Codex-Änderung „benachbarte gleichnamige Haltepunkte bündeln“ (Zweig `pendel-auswahl` ec17b63, Q716) kollidiert in 6 Dateien mit `origin/main` (Basis 5d46870, vor Pendel-Ort #87; Probe per `merge-tree`, nichts geändert). Jetzt als Port übernehmen (neuer Zweig ab `origin/main`, nur `web/lib/pendel-daten.ts` + Test; `tsc --noEmit`, Web-Tests, Sperrprüfung, Review sonnet, dann PR-Klickfrage und Live-Klick Konto → Pendeln) oder später? „Jetzt portieren (Empfohlen)“ / „Später“ / „Verwerfen“. **Antwort:** „Jetzt portieren (Empfohlen)“. **Erledigt ohne Port (15.12.):** Inhalt bereits auf `main` (110720f „Übernommen aus ec17b63 (Agent: Codex), von Claude geprüft“, vor 3a3005e); Helfer (sonnet) prüfte im Worktree `wt-pendel-port`: tsc 0 Fehler, `pendel-anbindung.test.ts` 13/13; Plan 1.3 entfällt.
