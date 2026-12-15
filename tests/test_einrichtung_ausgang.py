@@ -203,6 +203,22 @@ def test_db_5xx_mitten_im_lauf_ist_teilweise(tmp_path, monkeypatch, capsys):
 
 
 # ausfall("supabase", "verbindung")
+def test_db_verbindung_mitten_im_lauf_ist_teilweise(tmp_path, monkeypatch, capsys):
+    _mit_db(monkeypatch)
+    fehler = _db_fehler(monkeypatch, wirft=requests.ConnectionError())
+    def kaputt(*a, **k):
+        raise fehler
+    monkeypatch.setattr(einrichtung, 'richte_ein', lambda f, **k: dict(f, status='aktiv'))
+    monkeypatch.setattr(einrichtung, '_diagnose_speichern', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('Geheim AG', 'offen')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 0
+    assert _ausgang(tmp_path) == 'ausgang=teilweise'
+    assert 'ConnectionError' in _notiz(tmp_path) and 'Geheim' not in _notiz(tmp_path) + capsys.readouterr().out
+    assert gesendet == []
+
+
+# ausfall("supabase", "verbindung")
 def test_db_weg_am_start_ist_rot(tmp_path, monkeypatch):
     fehler = _db_fehler(monkeypatch, wirft=requests.ConnectionError())
     assert fehler.ursache == 'ConnectionError'
@@ -226,6 +242,21 @@ def test_db_401_ist_rot_mit_telegram(tmp_path, monkeypatch):
     monkeypatch.setattr(db, 'herkunft_da', lambda: True)
     monkeypatch.setattr(db, 'oeffentliche_firmennamen', kaputt)
     schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'offen')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 1
+    assert len(gesendet) == 1 and 'Geheim' not in gesendet[0]
+
+
+# ausfall("supabase", "zugang")
+def test_db_401_beim_speichern_ist_rot_mit_telegram(tmp_path, monkeypatch):
+    _mit_db(monkeypatch)
+    fehler = _db_fehler(monkeypatch, status=401, code='PGRST301')
+    def kaputt(*a, **k):
+        raise fehler
+    monkeypatch.setattr(db, 'db_firmen', lambda *a, **k: [dict(name='Geheim AG', website='https://beispiel.example')])
+    monkeypatch.setattr(einrichtung, 'richte_ein', lambda f, **k: dict(f, status='aktiv'))
+    monkeypatch.setattr(db, 'setze_einrichtung', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'aktiv')])
     gesendet = []
     assert einrichtung.main(senden=gesendet.append) == 1
     assert len(gesendet) == 1 and 'Geheim' not in gesendet[0]
@@ -309,10 +340,11 @@ def _reihenfolge(monkeypatch, namen, nur_neue, heute, listen=None):
     monkeypatch.setattr(db, 'listen_je_firma', listen_je_firma)
     monkeypatch.setattr(einrichtung, 'richte_ein', lambda f: gesehen.append(f['name']) or dict(name=f['name'], status='aktiv'))
     einrichtung._db_firmen(einrichtung.time.monotonic(), 10 ** 6, nur_neue, finden=lambda n: {}, heute=heute)
+    assert einrichtung.LAUFSTAND['privat'] == len(namen)
     return gesehen, abgefragt
 
 
-WOCHEN = [date(2026, 2, 16) + timedelta(weeks=k) for k in range(4)]
+WOCHEN = [date(2026, 2, 2) + timedelta(weeks=k) for k in range(4)]
 
 
 def test_sonntag_reihenfolge_wechselt_je_woche(monkeypatch):
@@ -331,6 +363,19 @@ def test_sonntag_listen_prioritaet_zuerst(monkeypatch):
     for r in reihen:
         assert set(r[:2]) == {'Firma 2', 'Firma 5'}
     assert reihen[0][:2] != reihen[1][:2] and reihen[0][2:] != reihen[1][2:]
+
+
+def test_sonntag_ohne_firmen_keine_listenabfrage(monkeypatch):
+    gesehen, abgefragt = _reihenfolge(monkeypatch, [], False, WOCHEN[0])
+    assert gesehen == [] and abgefragt == []
+    assert einrichtung.LAUFSTAND['fremd'] == []
+
+
+def test_sonntag_reihenfolge_wiederholt_sich_nicht_jaehrlich(monkeypatch):
+    namen = [f'Firma {i}' for i in range(8)]
+    a = _reihenfolge(monkeypatch, namen, False, date(2026, 2, 8))[0]
+    b = _reihenfolge(monkeypatch, namen, False, date(2027, 2, 7))[0]
+    assert a != b
 
 
 # ausfall("supabase", "5xx")

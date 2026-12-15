@@ -752,7 +752,7 @@ PRIORITAET_LISTEN = frozenset({'hand-link-3', 'hand-link-4', 'hand-link-6', 'han
 
 
 def _sonntags_reihenfolge(firmen, listen, woche):
-    """Priorität zuerst; je Gruppe einmal je 4-Wochen-Block gemischt, darin um (woche % 4) * ceil(n/4) rotiert: in jedem Block steht jede Firma einmal vorn, über Blöcke wechseln die Fenster (Q830, R9)."""
+    """woche = fortlaufender Wochenzähler, wechselt montags. Priorität zuerst; je Gruppe einmal je 4-Wochen-Block gemischt, darin um (woche % 4) * ceil(n/4) rotiert: in jedem Block steht jede Firma einmal vorn, über Blöcke wechseln die Fenster (Q830, R9)."""
     ergebnis = []
     for prio in (True, False):
         gruppe = [f for f in firmen if bool(listen.get(f['name'], set()) & PRIORITAET_LISTEN) == prio]
@@ -778,12 +778,12 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
         return privat  # Budget verbraucht: auch die Wikidata-Ergänzung nicht mehr starten (06.12. 300-min-Abbruch)
 
     def speichern(name, felder):
-        # Fehler nur dieser Firma (4xx, z. B. 409 am 03.12.) überspringen; Datenbank- oder Netzausfall bricht weiter ab
+        # 4xx dieser Firma (z. B. 409 am 03.12.) überspringen, außer 401/403; Datenbank- oder Netzausfall bricht weiter ab
         try:
             db.setze_einrichtung(name, felder)
             return True
         except DatenbankFehler as e:
-            if not (e.status and 400 <= e.status < 500):
+            if ist_zugang(e) or not (e.status and 400 <= e.status < 500):
                 raise
             return False
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -798,13 +798,13 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
         _zeit(start, 'privat: Websites-Schritt fertig')
-        if not nur_neue:  # sonntags: Listen-Priorität, dann reihum; ohne Listen (Abfragefehler) nur die Rotation
+        if firmen and not nur_neue:  # sonntags: Listen-Priorität, dann reihum; ohne Listen (Abfragefehler) nur die Rotation
             try:
                 listen = db.listen_je_firma()
             except Exception as e:
                 _fange('Listen', e)
                 listen = {}
-            firmen = _sonntags_reihenfolge(firmen, listen, heute.isocalendar().week)
+            firmen = _sonntags_reihenfolge(firmen, listen, (heute.toordinal() - 1) // 7)
         suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
         LAUFSTAND["arbeit_privat"] |= bool(firmen)
         for f in firmen:
@@ -843,8 +843,8 @@ def _diagnose_speichern(firma, oeffentlich=None):
             db.loesche_diagnose(firma['name'])
         elif firma.get('diagnose'):
             db.setze_diagnose(firma['name'], firma['diagnose'])
-    except DatenbankFehler as e:  # wie bei speichern: ein 4xx dieser Firma (z. B. gelöscht) überspringen, Ausfälle weiter abbrechen
-        if not (e.status and 400 <= e.status < 500):
+    except DatenbankFehler as e:  # wie bei speichern: ein 4xx dieser Firma (z. B. gelöscht) überspringen, außer 401/403; Ausfälle weiter abbrechen
+        if ist_zugang(e) or not (e.status and 400 <= e.status < 500):
             raise
 
 
