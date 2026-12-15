@@ -327,3 +327,142 @@ def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
 ])
 def test_name_auf_seite_gross_klein_und_kurze_namen(name, text, erwartet):
     assert k._name_auf_seite(name, text) is erwartet
+
+
+def test_lies_chatgpt_eine_antwort_je_firma(tmp_path):
+    kopf = 'name,feld,wert,quelle\r\n'
+    (tmp_path / 'korrekturen-teil-2.csv').write_bytes(('﻿' + kopf
+        + 'Zwei,careers_url,https://jobs.zwei.example,https://zwei.example/karriere\r\n').encode('utf-8'))
+    (tmp_path / 'korrekturen-teil-1.csv').write_bytes((kopf
+        + '"Eins, AG",website,https://eins.example,https://eins.example/impressum\r\n'
+        + '"Eins, AG",careers_url,https://eins.example/jobs,https://eins.example/karriere\r\n'
+        + 'NurWebsite,website,https://nur.example,https://nur.example\r\n').encode('utf-8'))
+    assert k.lies_chatgpt(tmp_path) == [
+        {'name': 'Eins, AG', 'website': 'https://eins.example', 'careers_url': 'https://eins.example/jobs', 'quelle': 'https://eins.example/karriere'},
+        {'name': 'Zwei', 'website': None, 'careers_url': 'https://jobs.zwei.example', 'quelle': 'https://zwei.example/karriere'}]
+
+
+def chatgpt_ordner(tmp_path, zeilen):
+    ordner = tmp_path / 'chatgpt'
+    ordner.mkdir()
+    with open(ordner / 'korrekturen-teil-1.csv', 'w', encoding='utf-8-sig', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['name', 'feld', 'wert', 'quelle'])
+        w.writerows(zeilen)
+    return ordner
+
+
+def chatgpt_zeile(name, website=None):
+    host = f'https://{name.lower()}.example'
+    zeilen = [[name, 'website', website, host]] if website else []
+    return zeilen + [[name, 'careers_url', host + '/jobs', host + '/karriere']]
+
+
+def chatgpt_seite(url):
+    return SimpleNamespace(text='<a href="' + url.replace('/karriere', '/jobs') + '">Stellen</a>', url=url)
+
+
+def test_chatgpt_privat_in_db_oeffentlich_als_korrekturzeilen(tmp_path, capsys):
+    private = {**FIRMA, 'name': 'Privat'}
+    ohne = {**FIRMA, 'name': 'OhneWebsite', 'website': ''}
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [private, ohne])
+    ordner = chatgpt_ordner(tmp_path, [
+        ['Beispiel', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']],
+        ['Privat', 'careers_url', ANTWORT['careers_url'], ANTWORT['quelle']],
+        ['OhneWebsite', 'website', 'https://ohne.example', 'https://ohne.example'],
+        ['OhneWebsite', 'careers_url', 'https://ohne.example/jobs', 'https://ohne.example/karriere']])
+    def holen(url):
+        if 'ohne.example' in url:
+            return SimpleNamespace(text='<p>OhneWebsite</p><a href="/jobs">Stellen</a>', url=url)
+        return belege(url)
+    assert k.chatgpt(ordner, db=db, holen=holen, heute=date(2026, 12, 20), korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
+    assert patches == [('Privat', {'website': ANTWORT['website'], 'careers_url': ANTWORT['careers_url'], 'status_grund': '', 'status': 'offen'}),
+                       ('OhneWebsite', {'website': 'https://ohne.example', 'careers_url': 'https://ohne.example/jobs', 'status_grund': '', 'status': 'offen'})]
+    assert db.staende['Privat']['hash'] == k.such_hash({**private, 'careers_url': ANTWORT['careers_url']})
+    assert (tmp_path / 'aus.csv').read_text(encoding='utf-8-sig') == 'name,feld,wert,quelle\nBeispiel,website,https://beispiel.example,ChatGPT 2026-12-20: https://beispiel.example/karriere\nBeispiel,careers_url,https://jobs.beispiel.example,ChatGPT 2026-12-20: https://beispiel.example/karriere\n'
+    assert not pfad.exists()  # data/firmen_korrekturen.csv bleibt unberührt
+    assert 'ChatGPT-Import: geprüft 3, privat 2, öffentlich 1, abgelehnt 0, übersprungen 0, vertagt 0' in capsys.readouterr().out
+
+
+def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
+    def f(name, **felder):
+        return {**FIRMA, 'name': name, 'website': f'https://{name.lower()}.example', **felder}
+    privat = [f('Fremd'), f('Unbelegt'), f('Aktiv', status='aktiv'), f('Fertig', careers_url='https://fertig.example/jobs'), f('Workday')]
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
+    db.firmen_diagnosen = lambda: {'Workday': 'anbieter_workday'}
+    zeilen = [['Fremd', 'careers_url', 'https://fremde.example/jobs', 'https://fremd.example/karriere']]
+    for name in ('Unbelegt', 'Aktiv', 'Fertig', 'Workday', 'Unbekannt'):
+        zeilen += chatgpt_zeile(name)
+    aufrufe = []
+    def holen(url):
+        aufrufe.append(url)
+        return SimpleNamespace(text='<p>nichts</p>', url=url)
+    assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
+    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == ['https://unbelegt.example/karriere']
+    out = capsys.readouterr().out
+    for zeile in ('abgelehnt (Regel): Fremd', 'abgelehnt (Beleg): Unbelegt', 'übersprungen (aktiv): Aktiv', 'übersprungen (eingetragen): Fertig',
+                  'übersprungen (unbekannt): Unbekannt', 'übersprungen (vergeben): Workday'):
+        assert 'ChatGPT-Import ' + zeile in out
+    assert 'geprüft 6, privat 0, öffentlich 0, abgelehnt 2, übersprungen 4, vertagt 0' in out
+
+
+def test_chatgpt_budget_vertagt(tmp_path, capsys):
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat', 'website': 'https://privat.example'}])
+    def holen(url):
+        raise AssertionError('nach Fristende darf nichts abgerufen werden')
+    assert k.chatgpt(chatgpt_ordner(tmp_path, chatgpt_zeile('Privat')), db=db, holen=holen, korrektur_pfad=pfad, budget_min=0) == 0
+    assert patches == [] and 'vertagt 1' in capsys.readouterr().out
+
+
+# ausfall("firmenseite", "robots")
+# ausfall("firmenseite", "403")
+# ausfall("firmenseite", "timeout")
+def test_chatgpt_firmenseite_ausfall_nur_diese_firma(tmp_path, capsys):
+    privat = [{**FIRMA, 'name': n, 'website': f'https://{n.lower()}.example'} for n in 'ABC']
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
+    zeilen = [z for n in 'ABC' for z in chatgpt_zeile(n)]
+    def holen(url):
+        if 'a.example' in url:
+            raise k.http.VerbotenDurchRobots(url)
+        if 'b.example' in url:
+            raise OSError('403')
+        return chatgpt_seite(url)
+    assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad) == 0
+    assert [p[0] for p in patches] == ['C']
+    out = capsys.readouterr().out
+    assert 'abgelehnt (Beleg): A' in out and 'abgelehnt (Beleg): B' in out
+
+
+# ausfall("supabase", "5xx")
+def test_chatgpt_supabase_ausfall_bricht_ab(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat', 'website': 'https://privat.example'}])
+    def kaputt(*a):
+        raise OSError('502')
+    db.setze_einrichtung = kaputt
+    assert k.chatgpt(chatgpt_ordner(tmp_path, chatgpt_zeile('Privat')), db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
+    assert 'ChatGPT-Import fehlgeschlagen' in capsys.readouterr().out
+
+
+def test_chatgpt_gespeicherter_sperrhost_wird_beachtet_und_bleibt(tmp_path, capsys):
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat'}])
+    db.staende['Privat'] = {'gesperrte_hosts': ['jobs.beispiel.example']}
+    def holen(url):
+        raise AssertionError('auf gesperrtem Host darf nichts abgerufen werden')
+    ordner = chatgpt_ordner(tmp_path, [['Privat', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']]])
+    assert k.chatgpt(ordner, db=db, holen=holen, korrektur_pfad=pfad) == 0
+    assert patches == [] and 'ChatGPT-Import abgelehnt (Regel): Privat' in capsys.readouterr().out
+    # anderer gültiger Host wird übernommen, der alte Sperrhost bleibt gespeichert
+    neu = 'https://karriere.beispiel.example'
+    (tmp_path / 'zwei').mkdir()
+    ordner = chatgpt_ordner(tmp_path / 'zwei', [['Privat', 'careers_url', neu, ANTWORT['quelle']]])
+    assert k.chatgpt(ordner, db=db, holen=lambda u: SimpleNamespace(text=f'<a href="{neu}">Stellen</a>', url=u), korrektur_pfad=pfad) == 0
+    assert patches and patches[0][1]['careers_url'] == neu
+    assert 'jobs.beispiel.example' in db.staende['Privat']['gesperrte_hosts']
+
+
+def test_chatgpt_leerer_ordner_schlaegt_fehl(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
+    leer = tmp_path / 'leer'
+    leer.mkdir()
+    assert k.chatgpt(leer, db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
+    assert 'ChatGPT-Import fehlgeschlagen; keine Korrekturzeilen in' in capsys.readouterr().out

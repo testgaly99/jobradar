@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
 from urllib.parse import urlsplit
 
 from scraper import claude_cli, db as datenbank, http
@@ -28,15 +29,19 @@ def such_hash(firma):
     return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [SUCHVERSION], ensure_ascii=False).encode()).hexdigest()
 
 
+def _vergeben(f, diagnosen):
+    # Nur offene Firmen: Workday/SuccessFactors/keine_stellen_de haben schon eine Zuordnung, die kein Treffer verdrängen darf.
+    code = diagnosen.get(f['name']) or f.get('diagnose') or ''
+    return f.get('status') not in ('offen', '', None) or code == 'keine_stellen_de' or code.startswith('anbieter_')
+
+
 def kandidaten(firmen, diagnosen):
     result = []
     for f in firmen:
         grund = f.get('status_grund') or ''
         if f.get('status') == 'aktiv' or f.get('aktiv') in (True, 'ja'):
             continue
-        # Nur offene Firmen: Workday/SuccessFactors/keine_stellen_de haben schon eine Zuordnung, die kein Treffer verdrängen darf.
-        code = diagnosen.get(f['name']) or f.get('diagnose') or ''
-        if f.get('status') not in ('offen', '', None) or code == 'keine_stellen_de' or code.startswith('anbieter_'):
+        if _vergeben(f, diagnosen):
             continue
         # Jobportal-Website: pruefe_antwort verwirft jeden Treffer (Domain der bekannten Website); ohne Website bleibt möglich (I4).
         if f.get('website') and http.ist_portal(hostname(f['website'])):
@@ -172,6 +177,77 @@ def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
         _schreibe_text(pfad, s.getvalue())
 
 
+def lies_chatgpt(ordner):
+    """Liest korrekturen-teil-*.csv (name, feld, wert, quelle): je Firma website (optional) und careers_url samt Quelle; Firmen ohne careers_url entfallen."""
+    firmen = {}
+    for datei in sorted(Path(ordner).glob('korrekturen-teil-*.csv')):
+        with open(datei, encoding='utf-8-sig', newline='') as f:
+            for z in csv.DictReader(f):
+                name, feld = z['name'].strip(), z['feld'].strip()
+                eintrag = firmen.setdefault(name, {'name': name, 'website': None, 'careers_url': None, 'quelle': None})
+                if feld == 'website':
+                    eintrag['website'] = z['wert'].strip()
+                elif feld == 'careers_url':
+                    eintrag['careers_url'], eintrag['quelle'] = z['wert'].strip(), z['quelle'].strip()
+    return [e for e in firmen.values() if e['careers_url']]
+
+
+def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='data/firmen_korrekturen.csv', ausgabe=None, budget_min=100):
+    """Prüft ChatGPT-Antworten wie die Websuche (Regeln + Beleg) und übernimmt sie: private in die DB, öffentliche als Korrekturzeilen."""
+    heute = heute or date.today()
+    pfad = Path(korrektur_pfad)
+    frist = time.monotonic() + budget_min * 60
+    zaehler = dict(privat=0, oeffentlich=0, abgelehnt=0, uebersprungen=0, vertagt=0)
+    try:
+        antworten = lies_chatgpt(ordner)
+        if not antworten:
+            raise ValueError(f'keine Korrekturzeilen in {ordner}')
+        oeffentlich = wende_korrekturen_an(lade_unternehmen(pfad.parent / 'companies.csv'), pfad)
+        db_namen = db.oeffentliche_firmennamen()
+        firmen = {f['name']: ('oeffentlich', f) for f in oeffentlich if f['name'] in db_namen}
+        firmen |= {f['name']: ('privat', f) for f in db.db_firmen() if f['name'] not in db_namen}
+        staende = db.suchstaende()
+        if staende is None:
+            raise ValueError('Migration 040 erforderlich')
+        firmen = {n: (m, dict(f, _suchstand=staende.get(n, {}))) for n, (m, f) in firmen.items()}
+        diagnosen = db.firmen_diagnosen()
+        for a in antworten:
+            name = a['name']
+            modus, firma = firmen.get(name, (None, None))
+            grund = ('unbekannt' if not firma else 'aktiv' if firma.get('status') == 'aktiv' or firma.get('aktiv') in (True, 'ja')
+                     else 'vergeben' if _vergeben(firma, diagnosen) else 'eingetragen' if firma.get('careers_url') == a['careers_url'] else None)
+            if grund:
+                zaehler['uebersprungen'] += 1
+                print(f'ChatGPT-Import übersprungen ({grund}): {name}', flush=True)
+                continue
+            if time.monotonic() >= frist:
+                zaehler['vertagt'] += 1
+                continue
+            a = dict(a, website=a['website'] or firma.get('website'))
+            if not pruefe_antwort([a], [firma]):
+                zaehler['abgelehnt'] += 1
+                print(f'ChatGPT-Import abgelehnt (Regel): {name}', flush=True)
+                continue
+            if not belegt(a, firma, holen):
+                zaehler['abgelehnt'] += 1
+                print(f'ChatGPT-Import abgelehnt (Beleg): {name}', flush=True)
+                continue
+            gesperrt = sorted(sperrhosts(firma))
+            uebernehmen(modus, [dict(name=name, felder={'website': a['website'], 'careers_url': a['careers_url']},
+                                     quelle=f"ChatGPT {heute.isoformat()}: {a['quelle']}", gesperrt=gesperrt,
+                                     suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
+            if modus == 'privat':
+                db.speichere_suchstand(name, 'websuche_treffer', {'hash': such_hash(dict(firma, website=a['website'], careers_url=a['careers_url'])),
+                                                                  'am': heute.isoformat(), 'gesperrte_hosts': gesperrt})
+            zaehler[modus] += 1
+        print('ChatGPT-Import: geprüft {}, privat {privat}, öffentlich {oeffentlich}, abgelehnt {abgelehnt}, '
+              'übersprungen {uebersprungen}, vertagt {vertagt}'.format(len(antworten), **zaehler), flush=True)
+        return 0
+    except (OSError, RuntimeError, ValueError) as fehler:
+        print(f'ChatGPT-Import fehlgeschlagen; {fehler}', flush=True)
+        return 1
+
+
 def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firmen_korrekturen.csv', heute=None, holen=http.hole, identitaeten=websites_zu_namen):
     if modus not in ('privat', 'oeffentlich'):
         raise ValueError('Modus muss privat oder oeffentlich sein')
@@ -245,4 +321,6 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
 
 
 if __name__ == '__main__':
+    if len(sys.argv) >= 3 and sys.argv[1] == 'chatgpt':
+        raise SystemExit(chatgpt(sys.argv[2], ausgabe=sys.argv[3] if len(sys.argv) > 3 else None))
     raise SystemExit(main(sys.argv[1] if len(sys.argv) == 2 else ''))
