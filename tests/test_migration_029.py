@@ -9,7 +9,8 @@ def test_link_kategorien_passen_zur_website_ohne_rechteaenderung():
     sql = (ROOT / 'supabase/migrations/029_link_kategorie.sql').read_text(encoding='utf-8')
     kategorien = re.findall(r"'([^']+)'", (ROOT / 'web/lib/listen-kategorien.ts').read_text(encoding='utf-8'))
     check = sql.split('check (kategorie in (', 1)[1].split('));', 1)[0]
-    assert re.findall(r"'([^']+)'", check) == kategorien
+    liste_029 = re.findall(r"'([^']+)'", check)
+    assert kategorien[:len(liste_029)] == liste_029  # 041 (Bayern) haengt an, aendert die Reihenfolge von 029 nicht
     code = re.sub(r'--[^\n]*', '', sql).lower()
     assert not re.search(r'\b(grant|revoke|policy|insert|update|delete|function)\b', code)
     assert 'add column if not exists kategorie text' in code
