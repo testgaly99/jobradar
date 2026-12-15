@@ -1,9 +1,10 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
-## 2026-12-15 12:06–12:10 Europe/Berlin – Claude – Fable-Recherche Karriereseiten gestartet (`/goal`), Clear erneut vorbereitet
+## 2026-12-15 12:06–12:16 Europe/Berlin – Claude – Fable-Recherche Karriereseiten gestartet (`/goal`), Clear erneut vorbereitet
 
 - 8 Helfer (Agent-Tool general-purpose, `model: fable` = Nutzerwunsch im `/goal`, Hintergrund; Netz nur über WebSearch/WebFetch) für Teil 6, Scheiben s01–s08 (24 Firmen je Scheibe, 186 gesamt) um 12:06 gestartet. Auftragstext privat `jobradar-privat/docs-privat/karriereseiten-chatgpt-2026-12-11/fable-2026-12-15/auftrag-helfer.md`; Scheiben für Teil 5 (9) und Teil 4 (7) mit `scheiben.py` vorbereitet. Stand 12:10: 0/8 Berichte, keine Qualitätsaussage vor `zusammenfuehren.py` + `pruefen_offline.py`.
 - #123 (`VERWORFEN_TAGE` 90) und #124 (Clear-Doku) gemergt (cf94ed5, 1fed034), je 9 Checks grün.
+- Nachgestartete Läufe gelesen: öffentlich 49489742006 `ERGEBNIS taeglich teilweise 321` (fremder Ausfall: Wikidata HTTP 502 beim Eigentümer-Abruf; nächster Lauf macht weiter); privat 49492814711 „Geprüft: 40 Gefunden: 10“.
 
 ## 2026-12-15 ~09:00–11:57 Europe/Berlin – Claude – 9 Fragen vor Beginn, Schritt 0/1 des Gesamtplans, Clear vorbereitet
 
