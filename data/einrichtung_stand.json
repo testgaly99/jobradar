@@ -247,10 +247,6 @@
     "suche": 2,
     "korrektur_hash": "a88ca245e8c25adef98a26cd06f4b81a5f93c55a21e45d485da0014415f18dea"
   },
-  "Siemens Energy": {
-    "datum": "2026-11-25",
-    "suche": 1
-  },
   "METRO Group": {
     "datum": "2026-11-25",
     "suche": 1
@@ -360,10 +356,6 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "02f3bab457aca73d96fa77158376f6bc57d6516ef5d6653e5a359c742c1e832e"
-  },
-  "Heidelberg Materials": {
-    "datum": "2026-11-25",
-    "suche": 1
   },
   "NIPPON TELEGRAPH AND TELEPHONE CORPORATION": {
     "datum": "2026-12-09",
@@ -676,10 +668,6 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "12c400ae74ea72ffaac24943315edc2d50bec9a2d6d314df0686d7a1a8e7ba63"
-  },
-  "Siemens Gamesa": {
-    "datum": "2026-11-25",
-    "suche": 1
   },
   "ZF FRIEDRICHSHAFEN AG": {
     "datum": "2026-11-25",
@@ -2690,5 +2678,17 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "347f4949483360abc2b39dc1b36b0144794da1284723b1bf32f626198c91f2a0"
+  },
+  "Siemens Energy": {
+    "datum": "2026-12-15",
+    "suche": 2
+  },
+  "Heidelberg Materials": {
+    "datum": "2026-12-15",
+    "suche": 2
+  },
+  "Siemens Gamesa": {
+    "datum": "2026-12-15",
+    "suche": 2
   }
 }
