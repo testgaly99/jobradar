@@ -25,7 +25,8 @@ create policy jobs_select on public.jobs for select to authenticated using (
   and unternehmen in (select public.sichtbare_firmen())
 );
 
--- Listenseite 1 (neueste zuerst) ohne Sortierlauf über alle offenen Stellen: lokal 40 ms → 2 ms.
+-- Listenseite 1 (neueste zuerst) ohne Sortierlauf über alle offenen Stellen: lokal 40 ms → 2 ms. Greift nur für Angemeldete
+-- (nur ihr Pfad filtert dublette_von is null, web/lib/stellen.ts) und nur beim Sortieren, nicht bei count: "exact".
 create index if not exists jobs_offen_neueste_idx on public.jobs (erstmals_gesehen desc, id)
   where status = 'offen' and sichtbar and dublette_von is null;
 
