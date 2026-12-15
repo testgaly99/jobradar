@@ -299,6 +299,7 @@ def test_handlisten_firmen_zuerst_nur_neue_werktags(tmp_path, monkeypatch):
     monkeypatch.setattr(db, 'db_firmen', lambda status=None: [dict(f) for f in datenbank])
     gesetzt, reihenfolge = [], []
     monkeypatch.setattr(db, 'setze_einrichtung', lambda name, felder: gesetzt.append((name, dict(felder))))
+    monkeypatch.setattr(db, 'listen_je_firma', lambda: {})
     monkeypatch.setattr(e, 'richte_ein', lambda f: reihenfolge.append(f['name']) or dict(f, status='aktiv', aktiv='ja', status_grund=''))
     finden = lambda namen: {n: {'website': 'https://neu.example', 'wikidata_id': 'Q1'} for n in namen if n == 'Neu GmbH'}
     erg = e.lauf(tmp_path, finden=finden)
@@ -308,12 +309,12 @@ def test_handlisten_firmen_zuerst_nur_neue_werktags(tmp_path, monkeypatch):
     reihenfolge.clear()
     datenbank[0]['status_grund'] = 'Karriereseite nicht gefunden'
     e.lauf(tmp_path, finden=finden, privat_alle=True)
-    assert reihenfolge == ['Neu GmbH', 'Alt GmbH']  # sonntags alle offenen erneut; Datei AG ist heute schon versucht
+    assert sorted(reihenfolge) == ['Alt GmbH', 'Neu GmbH']  # sonntags alle offenen erneut (Reihenfolge: Rotation, Task 5); Datei AG ist heute schon versucht
     assert 'Neu GmbH' not in (tmp_path / 'companies.csv').read_text(encoding='utf-8')  # nie in die öffentliche Liste
     vorher = (tmp_path / 'companies.csv').read_bytes()
     reihenfolge.clear()
     e.lauf(tmp_path, finden=finden, nur_privat=True)  # Q680: Handstart nur für die Datenbank-Firmen
-    assert reihenfolge == ['Neu GmbH', 'Alt GmbH']
+    assert sorted(reihenfolge) == ['Alt GmbH', 'Neu GmbH']  # alle offenen; Reihenfolge: Rotation (Task 5)
     assert (tmp_path / 'companies.csv').read_bytes() == vorher  # öffentliche Liste unberührt
 
 
@@ -326,13 +327,16 @@ def test_frist_mitten_in_firma_beendet_sauber(tmp_path, monkeypatch):
     monkeypatch.setattr(db, 'db_firmen', lambda status=None: [dict(f) for f in datenbank])
     gesetzt = []
     monkeypatch.setattr(db, 'setze_einrichtung', lambda name, felder: gesetzt.append(name))
+    monkeypatch.setattr(db, 'listen_je_firma', lambda: {})
+    versucht = []
     def richten(f):
+        versucht.append(f['name'])
         if f['name'] in ('b', 'Datei AG'):
             raise http.FristAbgelaufen()
         return dict(f, status='aktiv', aktiv='ja', status_grund='')
     monkeypatch.setattr(e, 'richte_ein', richten)
     e.lauf(tmp_path, finden=lambda n: {}, nur_privat=True)
-    assert gesetzt == ['a']  # b nie als Fehler gespeichert, c nicht mehr begonnen
+    assert gesetzt == versucht[:versucht.index('b')] and 'b' not in gesetzt and len(versucht) == versucht.index('b') + 1  # b nie als Fehler gespeichert, danach nichts mehr begonnen (Reihenfolge: Rotation)
     assert (tmp_path / 'einrichtung_privat.md').exists()
     vorher = (tmp_path / 'companies.csv').read_bytes()
     erg = e.lauf(tmp_path, finden=lambda n: {}, privat_alle=True)  # öffentlicher Teil: Bericht trotzdem geschrieben

@@ -657,6 +657,13 @@ def firmen_raenge():
     return result
 
 
+def listen_je_firma():
+    result = {}
+    for r in _alle_zeilen('ranking_firmen', {'select': 'unternehmen,ranking_ausgaben(liste_id)', 'order': 'ausgabe_id,unternehmen'}):
+        result.setdefault(r['unternehmen'], set()).add(r['ranking_ausgaben']['liste_id'])
+    return result
+
+
 def setze_einrichtung(name, felder):
     erlaubt={'careers_url','ats_typ','ats_id','status','status_grund','aktiv','website','wikidata_id'}
     patch={k:v for k,v in felder.items() if k in erlaubt}
