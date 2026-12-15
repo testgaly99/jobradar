@@ -22,6 +22,7 @@ einrichtung:
   repo: oeffentlich
   umgebaut: false
   nachstart: melden
+  grenzen: {budget_min: 285}
 firmendaten:
   repo: oeffentlich
   umgebaut: false

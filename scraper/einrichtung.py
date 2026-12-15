@@ -36,7 +36,8 @@ PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 SUCHVERSION = 2  # Q679 (08.12.2026, nach Teil-C-Handlauf 11/40): alle nicht aktiven Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
-BUDGET_S = 17100  # 285 min, vor dem 330-min-Schrittlimit; danach keine Anfrage mehr (http.frist)
+BUDGET_MIN = 285  # einzige Zeitzahl; Schritt 330, Job 350
+BUDGET_S = BUDGET_MIN * 60  # danach keine Anfrage mehr (http.frist)
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
 NICHT_FOLGEN = re.compile(r'linkedin|xing|stepstone|indeed|facebook|instagram|youtube|twitter|tiktok|pinterest'
                           r'|glassdoor|kununu|wikipedia|apps\.apple|play\.google', re.I)
@@ -747,7 +748,7 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
             for f in firmen:
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
-        _zeit(start, 'Websites-Schritt fertig')
+        _zeit(start, 'privat: Websites-Schritt fertig')
         suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
         for f in firmen:
             if time.monotonic() - start >= max(0, budget_s - 60):
@@ -764,13 +765,13 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
             if gespeichert:
                 _diagnose_speichern(ergebnis)
-    _zeit(start, 'private Firmen beendet')
+    _zeit(start, 'privat: Firmen beendet')
     return privat
 
 
-def _zeit(start, was):
+def _zeit(start, was, datei=None):
     # Nur Minuten, nie Namen oder Anzahlen (öffentliches Log); __stdout__, weil stdout im privaten Teil umgeleitet ist
-    print(f'Einrichtung privat: {was} nach {int((time.monotonic() - start) // 60)} min', file=sys.__stdout__, flush=True)
+    print(f'Einrichtung {was} nach {int((time.monotonic() - start) // 60)} min', file=datei or sys.__stdout__, flush=True)
 
 
 def _diagnose_speichern(firma, oeffentlich=None):
@@ -827,6 +828,7 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
     if websites_ergaenzen([f for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))], finden):
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')  # Korrekturen haben immer Vorrang
         schreibe_firmen(d / 'companies.csv', firmen)
+    _zeit(start, 'öffentlich: Websites-Schritt fertig', sys.stdout)
     raenge = _raenge(d)
     reihenfolge = sorted(range(len(firmen)), key=lambda i: (raenge.get(firmen[i]['name'], 10**9), firmen[i]['name']))
     bearbeitet = 0
@@ -864,6 +866,7 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
                 stand[f['name']]['korrektur_hash'] = neuer_hash
         schreibe_json(d / 'einrichtung_stand.json', stand)
         bearbeitet += 1
+    _zeit(start, 'öffentlich: Firmen beendet', sys.stdout)
     noch_offen = sum(1 for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))
                      and f.get('status_grund') not in ('keine Website bekannt',))
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))

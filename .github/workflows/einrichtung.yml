@@ -113,6 +113,7 @@ jobs:
         timeout-minutes: 330 # Puffer über dem Programmbudget von 285 min; Job-Grenze 350
         run: python -m scraper.einrichtung
         env:
+          PYTHONUNBUFFERED: "1"  # Logzeilen sofort statt erst am Ende (P94)
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           EINRICHTUNG_PRIVAT: ${{ (github.event_name == 'workflow_dispatch' && inputs.zeitplan == '') || github.event.schedule == '13 21 * * 0' || inputs.zeitplan == '13 21 * * 0' }}
