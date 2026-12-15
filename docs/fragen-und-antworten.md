@@ -1,5 +1,16 @@
 # Projektweite Fragen und Antworten
 
+## Q827–Q834 – 2026-12-14 ~22:05 Berlin (Claude; Anlass: Nutzer-Ziel „besseren Ansatz für Rankings prüfen, alle Ranglisten und Annahmen prüfen“; Bericht und Wortlaut der Fragen privat `jobradar-privat/docs-privat/analyse-ranglisten-2026-12-14.md` Abschnitt 5, weil Listennamen vorkommen)
+
+- **Q827** Regionale offene Quelle (Wikidata, CC0, Sitz Oberbayern, ≥ 250 Mitarbeitende, 92 neue Firmen) als weitere Rangliste bauen? Optionen „Ja, bauen (Empfohlen)“ / „Nein, Listen reichen“ / „Erst die Namen prüfen“. **Antwort (Freitext):** „Wenn sie in irgendeiner weise in einem Top Raning vorkommen“ → Rückfrage **Q827b** (15.12.): Zählt eine Wikidata-Größenliste „Top 100 Arbeitgeber Oberbayern“ (wie Top 200 Arbeitgeber, Q80) als Top-Ranking? „Ja, als eigene Top-100-Liste (Empfohlen)“ / „Nein, keine neue Liste“. **Antwort (Freitext):** „Mach daraus 100 aus Bayern statt Oberbayern“ → Liste „Top 100 Arbeitgeber Bayern“ (Wikidata, Rang nach Mitarbeitenden); Bau nach Teilplan, erster Lauf per Klick.
+- **Q828** (nur bei Ja) Kategorie dafür: neue Kategorie „Bayern“ (Empfohlen; nach Q827b statt „Region München“) / unter „Große Unternehmen“. **Antwort:** „Neue Kategorie „Bayern“ (Empfohlen)“.
+- **Q829** ChatGPT-Teile in der Reihenfolge 6 → 5 → 4 und Firmen, die nur auf zwei Auslandslisten stehen, in Teil 4 weglassen? „Ja, 6 → 5 → 4 und streichen (Empfohlen)“ / „6 → 5 → 4, nichts streichen“ / „Wie geplant“. **Antwort:** „Ja, 6 → 5 → 4 und streichen (Empfohlen)“ (45 Firmen bleiben in der DB, nur ohne ChatGPT-Suche).
+- **Q830** Private Einrichtung und Karriere-Suche: Firmen deutscher/bayerischer Listen zuerst (Teilplan Paket 6)? „Ja, deutsche Listen zuerst (Empfohlen)“ / „Nein“. **Antwort:** „Ja, deutsche Listen zuerst (Empfohlen)“ → Sortierschlüssel Listen-Priorität vor „am längsten nicht versucht“. Q831–Q834 noch nicht gestellt (Nutzer 15.12. ~00:25: „Bereite ein clear vor …“); erster Schritt nach dem Clear.
+- **Q831** Vier gewählte, nie eingefügte Hand-Listen nachholen (Mehrfachauswahl)? **Antwort:** offen.
+- **Q832** Eine weitere staatliche bayerische Liste von Hand einfügen? „Ja (Empfohlen)“ / „Nein“. **Antwort:** offen.
+- **Q833** Monatslauf warnt 60 Tage vor Ablauf einer Ausgabe (Bericht + Telegram)? „Ja (Empfohlen)“ / „Nein“. **Antwort:** offen.
+- **Q834** Prozessregel: aus Auslandslisten nur Firmen mit Deutschland-Bezug übernehmen? „Ja (Empfohlen)“ / „Nein“. **Antwort:** offen.
+
 ## Q825-Q826 - 2026-12-14 ~21:50 Berlin (Claude; Anlass: PR #116 nach CodeQL-Fix 17a1d07 komplett gruen; Helfer-Teilplan Einrichtung `docs/superpowers/plans/2026-12-14-paket6-einrichtung.md` fertig)
 
 - **Q825** PR #116 (`entwurf-ui` -> `main`, 40 Commits, 95 Dateien) mergen (Merge-Commit)? Optionen "Mergen (Empfohlen)" / "Noch nicht". **Antwort: "Mergen (Empfohlen)".** Gemergt 0ebba1b.

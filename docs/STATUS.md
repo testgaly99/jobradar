@@ -123,6 +123,7 @@ Regel (Nutzer 2026-11-25: „Do I have to remind you to check these things? I fe
 
 | Nr. | Offener Punkt | Wann / wie prüfen |
 |---|---|---|
+| P105 | **Ranglisten-Prüfung 14.12., nicht geprüft:** Dubletten (A5), Rechtslage (A12), Bayern-Probe nur Sitz-Kette; privat `analyse-ranglisten-2026-12-14.md` Abschn. 6 | beim Bau der Bayern-Liste |
 | P1 | Einrichtungslauf 2026-11-25 (GitHub): wie viele Firmen in 5 Std., Trefferquote der neuen Suche (Ziel ≥ 90 % der erlaubten) | nach Lauf-Ende: Vorschlag prüfen (zweite Prüfung, CLAUDE.md 4.3) |
 | P2 | Qualität der neuen Stellenquellen (Ort, Text, Abschnitte) bei Sitemap-JSON-LD, Microdata und Liste | nach dem ersten Täglichen Lauf mit neuen Firmen: je Weg 1 Firma, 3 Beispielstellen |
 | P3 | Täglicher Lauf bleibt unter 180 Min. trotz bis zu 300 neuen Seiten je Firma | Laufzeit der ersten 3 Täglichen Läufe nach Übernahme; sonst parallele Jobs (Plan Task 4) |
