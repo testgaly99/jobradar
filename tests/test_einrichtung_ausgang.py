@@ -1,5 +1,6 @@
 """Ausgang der Einrichtung: eine Zeitzahl, Logzeilen je Phase, ungepuffertes Log (Paket 6)."""
 import functools
+from datetime import date, timedelta
 import types
 from pathlib import Path
 
@@ -111,6 +112,7 @@ def _mit_db(monkeypatch, namen=('Beispiel AG',)):
     monkeypatch.setattr(db, 'letzte_laeufe', lambda *a, **k: [])
     monkeypatch.setattr(db, 'lade_firmen_gesundheit', lambda: [])
     monkeypatch.setattr(db, 'firmen_diagnosen', lambda: {})
+    monkeypatch.setattr(db, 'listen_je_firma', lambda: {})
 
 
 def test_selbstheilung_privat_eigener_fehler_wird_nicht_verschluckt(tmp_path, monkeypatch, capsys):
@@ -290,3 +292,59 @@ def test_budget_vor_privat_ist_nicht_verfehlt(tmp_path, monkeypatch):
     gesendet = []
     assert einrichtung.main(senden=gesendet.append) == 0
     assert _ausgang(tmp_path) == 'ausgang=vollstaendig' and gesendet == []
+
+
+def _reihenfolge(monkeypatch, namen, nur_neue, heute, listen=None):
+    """Reihenfolge, in der _db_firmen die Firmen einrichtet (Attrappen, kein Netz)."""
+    einrichtung.LAUFSTAND.update(einrichtung._neuer_stand())
+    gesehen, abgefragt = [], []
+    monkeypatch.setattr(db, 'db_firmen', lambda *a, **k: [dict(name=n, website='https://beispiel.example') for n in namen])
+    monkeypatch.setattr(db, 'herkunft_da', lambda: False)
+    monkeypatch.setattr(db, 'setze_einrichtung', lambda n, f: None)
+    def listen_je_firma():
+        abgefragt.append(1)
+        if isinstance(listen, Exception):
+            raise listen
+        return listen or {}
+    monkeypatch.setattr(db, 'listen_je_firma', listen_je_firma)
+    monkeypatch.setattr(einrichtung, 'richte_ein', lambda f: gesehen.append(f['name']) or dict(name=f['name'], status='aktiv'))
+    einrichtung._db_firmen(einrichtung.time.monotonic(), 10 ** 6, nur_neue, finden=lambda n: {}, heute=heute)
+    return gesehen, abgefragt
+
+
+WOCHEN = [date(2026, 3, 2) + timedelta(weeks=k) for k in range(4)]
+
+
+def test_sonntag_reihenfolge_wechselt_je_woche(monkeypatch):
+    namen = [f'Firma {i}' for i in range(8)]
+    erste = [_reihenfolge(monkeypatch, namen, False, w)[0] for w in WOCHEN]
+    assert erste[0][0] != erste[1][0]
+    assert sorted(n for r in erste for n in r[:2]) == sorted(namen)  # jede Firma einmal im ersten Viertel
+    gesehen, abgefragt = _reihenfolge(monkeypatch, namen, True, WOCHEN[1])
+    assert gesehen == namen and abgefragt == []
+
+
+def test_sonntag_listen_prioritaet_zuerst(monkeypatch):
+    namen = [f'Firma {i}' for i in range(6)]
+    listen = {n: ({'hand-link-6'} if n in ('Firma 2', 'Firma 5') else {'hand-link-17'}) for n in namen}
+    reihen = [_reihenfolge(monkeypatch, namen, False, w, listen)[0] for w in WOCHEN[:2]]
+    for r in reihen:
+        assert set(r[:2]) == {'Firma 2', 'Firma 5'}
+    assert reihen[0][:2] != reihen[1][:2] and reihen[0][2:] != reihen[1][2:]
+
+
+# ausfall("supabase", "5xx")
+def test_listen_abfrage_fehler_ist_fremd(monkeypatch):
+    namen = [f'Firma {i}' for i in range(4)]
+    gesehen, _ = _reihenfolge(monkeypatch, namen, False, WOCHEN[0], _db_fehler(monkeypatch, status=503, code="PGRST000"))
+    assert sorted(gesehen) == namen
+    assert len(einrichtung.LAUFSTAND['fremd']) == 1 and einrichtung.LAUFSTAND['fremd'][0].startswith('Listen: DatenbankFehler')
+    assert '503' in einrichtung.LAUFSTAND['fremd'][0] and einrichtung.LAUFSTAND['eigene'] == []
+
+
+def test_listen_je_firma_sammelt_kennungen(monkeypatch):
+    zeilen = [dict(unternehmen='A AG', ranking_ausgaben=dict(liste_id='dax')),
+              dict(unternehmen='A AG', ranking_ausgaben=dict(liste_id='hand-link-17')),
+              dict(unternehmen='B AG', ranking_ausgaben=dict(liste_id='mdax'))]
+    monkeypatch.setattr(db, '_alle_zeilen', lambda t, p: zeilen if t == 'ranking_firmen' else [])
+    assert db.listen_je_firma() == {'A AG': {'dax', 'hand-link-17'}, 'B AG': {'mdax'}}

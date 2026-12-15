@@ -746,6 +746,21 @@ def _db_selbstheilung():
             _fange('Selbstheilung privat', e)
 
 
+# Listen mit Deutschland-/Bayern-Bezug zuerst (Q830); nur Kennungen, nie Namen
+PRIORITAET_LISTEN = frozenset({'hand-link-3', 'hand-link-4', 'hand-link-6', 'hand-link-7', 'hand-link-8', 'hand-link-9', 'hand-link-16',
+                               'hand-link-18', 'top200-arbeitgeber', 'dax', 'mdax', 'sdax', 'tecdax', 'bayern-arbeitgeber'})
+
+
+def _sonntags_reihenfolge(firmen, listen, woche):
+    """Priorität zuerst, je Gruppe die DB-Reihenfolge um woche * ceil(n/4) rotiert: in 4 Wochen steht jede Firma einmal vorn (Q830, R8)."""
+    ergebnis = []
+    for prio in (True, False):
+        gruppe = [f for f in firmen if bool(listen.get(f['name'], set()) & PRIORITAET_LISTEN) == prio]
+        k = (woche * -(-len(gruppe) // 4)) % len(gruppe) if gruppe else 0
+        ergebnis += gruppe[k:] + gruppe[:k]
+    return ergebnis
+
+
 def _wikidata_dran(firma, heute):
     """„keine Website bekannt“ heißt: Wikidata fand schon nichts. Solche Firmen nur reihum (je Woche ein Viertel, jede
     also etwa alle 4 Wochen), damit ein von QLever verworfenes Paket nachgeholt wird; 09.12. kostete „alle jede Woche“ 149 min."""
@@ -782,6 +797,13 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
         _zeit(start, 'privat: Websites-Schritt fertig')
+        if not nur_neue:  # sonntags: Listen-Priorität, dann reihum; ohne Listen (Abfragefehler) nur die Rotation
+            try:
+                listen = db.listen_je_firma()
+            except Exception as e:
+                _fange('Listen', e)
+                listen = {}
+            firmen = _sonntags_reihenfolge(firmen, listen, heute.isocalendar().week)
         suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
         LAUFSTAND["arbeit_privat"] |= bool(firmen)
         for f in firmen:
