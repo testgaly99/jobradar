@@ -752,11 +752,12 @@ PRIORITAET_LISTEN = frozenset({'hand-link-3', 'hand-link-4', 'hand-link-6', 'han
 
 
 def _sonntags_reihenfolge(firmen, listen, woche):
-    """Priorität zuerst, je Gruppe die DB-Reihenfolge um woche * ceil(n/4) rotiert: in 4 Wochen steht jede Firma einmal vorn (Q830, R8)."""
+    """Priorität zuerst; je Gruppe einmal je 4-Wochen-Block gemischt, darin um (woche % 4) * ceil(n/4) rotiert: in jedem Block steht jede Firma einmal vorn, über Blöcke wechseln die Fenster (Q830, R9)."""
     ergebnis = []
     for prio in (True, False):
         gruppe = [f for f in firmen if bool(listen.get(f['name'], set()) & PRIORITAET_LISTEN) == prio]
-        k = (woche * -(-len(gruppe) // 4)) % len(gruppe) if gruppe else 0
+        gruppe.sort(key=lambda f: hashlib.sha256(f"{woche // 4}:{f['name']}".encode()).digest())  # Name nur im Hash, nie im Log
+        k = ((woche % 4) * -(-len(gruppe) // 4)) % len(gruppe) if gruppe else 0
         ergebnis += gruppe[k:] + gruppe[:k]
     return ergebnis
 

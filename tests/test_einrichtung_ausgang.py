@@ -312,7 +312,7 @@ def _reihenfolge(monkeypatch, namen, nur_neue, heute, listen=None):
     return gesehen, abgefragt
 
 
-WOCHEN = [date(2026, 3, 2) + timedelta(weeks=k) for k in range(4)]
+WOCHEN = [date(2026, 2, 16) + timedelta(weeks=k) for k in range(4)]
 
 
 def test_sonntag_reihenfolge_wechselt_je_woche(monkeypatch):
