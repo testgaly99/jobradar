@@ -29,3 +29,13 @@ def test_schritt_ungepuffert():
     sb = yaml.safe_load((ROOT / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8'))
     schritt = next(s for s in sb['jobs']['einrichtung']['steps'] if s.get('name') == 'Firmen einrichten')
     assert schritt['env']['PYTHONUNBUFFERED'] == '1'
+
+
+def test_private_logzeilen_wortgleich():
+    import io
+    import time
+    aus = io.StringIO()
+    for was in ('privat: Websites-Schritt fertig', 'privat: private Firmen beendet'):
+        einrichtung._zeit(time.monotonic(), was, aus)
+    assert aus.getvalue() == ('Einrichtung privat: Websites-Schritt fertig nach 0 min\n'
+                              'Einrichtung privat: private Firmen beendet nach 0 min\n')

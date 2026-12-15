@@ -765,7 +765,7 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
             if gespeichert:
                 _diagnose_speichern(ergebnis)
-    _zeit(start, 'privat: Firmen beendet')
+    _zeit(start, 'privat: private Firmen beendet')
     return privat
 
 
