@@ -1,0 +1,15 @@
+# Größte Arbeitgeber mit Hauptsitz (P159) in Bayern (P131*, Q980) für "Top 100 Arbeitgeber Bayern" (Q827b).
+# Auswahl wie arbeitgeber.rq (Wikidata, CC0); das Programm nimmt nach dem Ausschluss die ersten 100.
+SELECT ?firma ?name (MAX(?ma) AS ?mitarbeitende)
+       (GROUP_CONCAT(DISTINCT STRAFTER(STR(?typ), "entity/"); separator=" ") AS ?typen)
+       (GROUP_CONCAT(DISTINCT STRAFTER(STR(?branche), "entity/"); separator=" ") AS ?branchen)
+       (SAMPLE(?web) AS ?website) (SAMPLE(?sitzname) AS ?hauptsitz) WHERE {
+  ?firma wdt:P17 wd:Q183 ; wdt:P1128 ?ma . FILTER(?ma >= 250)
+  ?firma wdt:P159 ?sitz . ?sitz wdt:P131* wd:Q980 .
+  FILTER NOT EXISTS { ?firma wdt:P576 ?aufgeloest }
+  OPTIONAL { ?firma wdt:P31 ?typ }
+  OPTIONAL { ?firma wdt:P452 ?branche }
+  OPTIONAL { ?firma wdt:P856 ?web }
+  OPTIONAL { ?sitz rdfs:label ?sitzname FILTER(lang(?sitzname) = "de") }
+  ?firma rdfs:label ?name FILTER(lang(?name) = "de")
+} GROUP BY ?firma ?name

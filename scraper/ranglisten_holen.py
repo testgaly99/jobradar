@@ -41,13 +41,14 @@ def _url(abfrage):
     return wikidata.url(abfrage)
 
 
-def _arbeitgeber(daten):
+def _arbeitgeber(daten, liste='top200-arbeitgeber', anzahl=200):
     with open(Path(__file__).parents[1] / 'data/arbeitgeber_ausschluss.csv', encoding='utf-8-sig', newline='') as f:
-        return wikidata.top_arbeitgeber(json.loads(daten), list(csv.DictReader(f)))
+        return wikidata.top_arbeitgeber(json.loads(daten), list(csv.DictReader(f)), anzahl, liste)
 
 
 QUELLEN = {'scoreboard-world': (SCOREBOARD_URL, _scoreboard), 'epa-patente': (EPA_URL, epa.lies),
-           'top200-arbeitgeber': (_url(wikidata.vorlage('arbeitgeber')), _arbeitgeber)}
+           'top200-arbeitgeber': (_url(wikidata.vorlage('arbeitgeber')), _arbeitgeber),
+           'bayern-arbeitgeber': (_url(wikidata.vorlage('bayern')), lambda b: _arbeitgeber(b, 'bayern-arbeitgeber', 100))}
 for _liste, _q in [('dax', 'Q155718'), ('mdax', 'Q595622'), ('sdax', 'Q448445'), ('tecdax', 'Q378967')]:
     QUELLEN[_liste] = (_url(wikidata.vorlage('index').replace('{INDEX}', 'wd:' + _q)),
                        lambda b, liste=_liste: wikidata.index_mit_rang(json.loads(b), liste))
