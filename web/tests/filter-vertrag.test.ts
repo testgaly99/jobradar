@@ -101,8 +101,8 @@ test("Alle Sortierungen und Rang-Fallbacks behalten stabile Reihenfolge und Pagi
   }
 });
 
-test("Stadtgruppe behält reine Orte und ausschließlich Remote als eigene ODER-Blöcke", async () => {
-  for (const [stadt, erwartet] of [[['Berlin', 'Hamburg'], '(staedte.ov.{"Berlin","Hamburg"})'], [['Remote'], '(remote.eq.true)']] as const) {
+test("Stadtgruppe: Orte immer zusammen mit Remote als ein ODER-Block (Q872)", async () => {
+  for (const [stadt, erwartet] of [[['Berlin', 'Hamburg'], '(staedte.ov.{"Berlin","Hamburg"},remote.eq.true)'], [['Remote'], '(remote.eq.true)']] as const) {
     const { url } = await abfrage(leseFilter({ stadt: [...stadt] }));
     assert.deepEqual(url.searchParams.getAll("or"), [erwartet]);
   }
