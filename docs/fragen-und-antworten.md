@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q865 – 2026-12-15 20:04 Berlin (Claude; Import 1.5 Schritt (d), Handstart des Import-Laufs; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (d) von 4: Der private Workflow und der Datenordner sind auf main (PRs #12 und #13 gemergt); der öffentliche Import-Code (PR #126) wartet noch auf die 9 Checks, ich merge ihn danach. Der Handstart liest dann die 855 bereinigten Korrekturen, prüft jede wie die Websuche (Regeln plus Beleg durch Abruf der Karriereseite, von GitHub aus, nicht von deinem PC), trägt private Firmen direkt in die Datenbank ein und gibt öffentliche Firmen als Korrekturzeilen aus, für die ich anschließend einen Korrektur-PR öffne. Aktive und vergebene Firmen werden übersprungen, das Zeitbudget sind 100 Minuten, der Rest wird vertagt und bei einem zweiten Start nachgeholt. Soll ich den Lauf nach dem Merge von #126 starten?
+- Optionen: „Ja, nach Merge von #126 starten (Empfohlen)“ / „Nur #126 mergen, Lauf später“ / „Stopp, erst Fragen klären“.
+- **Antwort (Nutzer, Klick): „Ja, nach Merge von #126 starten (Empfohlen)“.** Lauf-ID und Ergebnis im HANDOFF/Agentenprotokoll 15.12.
+
 ## Q864 – 2026-12-15 20:01 Berlin (Claude; Import 1.5 Schritt (c), zwei Code-PRs; Vorsorge, kein Vorfall)
 
 - Frage (Klick): Import 1.5, Schritt (c) von 4: Zwei Code-Änderungen müssen live, damit der Import laufen kann. Erstens der Import-Code im öffentlichen Repo (Zweig `chatgpt-import`, gebaut am 14.12., Q809): Ich habe `origin/main` hineingemergt (keine Konflikte), 72 Tests der betroffenen Dateien sind grün, Sperrprüfung 0 Treffer, 0 Sperrmuster. Zweitens der private Workflow `chatgpt-import.yml` (Zweig `chatgpt-import` im privaten Repo, nur Handstart, gleiche Sperre wie die Karriere-Suche). Für beide würde ich hochladen, PR öffnen, CI abwarten und mergen. Soll ich beide PRs so durchziehen?
