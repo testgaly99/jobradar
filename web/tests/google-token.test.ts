@@ -26,6 +26,7 @@ test("Google-Tokenformat v1 ist mit privatem Gegenstück entschlüsselbar und je
   const kurz = await verschliesse("x", pem);
   assert.equal(kurz.split(".")[3].length, 23);
   assert.equal(await oeffne(kurz), "x");
+  assert.equal(await oeffne(await verschliesse('x',pem.replaceAll('\n','\\n'))),'x');
 });
 
 test("Manipulierte Chiffrate und IVs bestehen die Authentifizierung nicht", async () => {

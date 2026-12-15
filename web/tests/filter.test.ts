@@ -65,10 +65,12 @@ test("istNeu an der Grenze von 3 Tagen", () => {
 });
 
 test("stadtAnzeige mit und ohne Filter", () => {
-  assert.equal(stadtAnzeige(["Berlin", "Hamburg", "Köln"], []), "Berlin +2 weitere");
+  assert.equal(stadtAnzeige(["Berlin", "Hamburg", "Köln"], []), "Berlin +2 weitere Orte");
   assert.equal(stadtAnzeige(["Berlin"], []), "Berlin");
-  assert.equal(stadtAnzeige(["Berlin", "Hamburg"], ["Hamburg"]), "Hamburg");
-  assert.equal(stadtAnzeige(["Berlin", "Hamburg"], ["München"]), "Berlin +1 weitere");
+  assert.equal(stadtAnzeige(["Berlin", "Hamburg"], ["Hamburg"]), "Hamburg +1 weiterer Ort");
+  assert.equal(stadtAnzeige(["Berlin", "Hamburg"], ["München"]), "Berlin +1 weiterer Ort");
+  assert.equal(stadtAnzeige(["Kleinstadt, DE"], [], ["Berlin"]), "Kleinstadt, DE +1 weiterer Ort");
+  assert.equal(stadtAnzeige(["Berlin"], ["Hamburg"], ["Berlin", "Hamburg"]), "Hamburg +1 weiterer Ort");
   assert.equal(stadtAnzeige([], []), "");
 });
 
@@ -81,6 +83,11 @@ test("Suche nur im Titel, mit volltext auch im Text", () => {
   assert.equal(suchBedingung("x", true), 'titel.ilike."%x%",text.ilike."%x%"');
   assert.equal(leseFilter({ volltext: "1" }).volltext, true);
   assert.equal(leseFilter({}).volltext, false);
+});
+
+test("Ganzer Begriff: Regex-Zeichen und PostgREST-Quoting werden doppelt geschützt", () => {
+  assert.equal(suchBedingung("C++", false, true), 'titel.imatch."(^|[^[:alnum:]_])C\\\\+\\\\+($|[^[:alnum:]_])"');
+  assert.equal(suchBedingung('a\\b"c', false, true), 'titel.imatch."(^|[^[:alnum:]_])a\\\\\\\\b\\"c($|[^[:alnum:]_])"');
 });
 
 test("Land-Filter wird ohne Facette ignoriert", () => {
@@ -175,7 +182,7 @@ test("Erster bereinigter Mehrfachwert und übrige Filter bleiben bei Seitenfehle
   const f = leseFilter({ seite: [" ", "2", "3"], stadt: [" Berlin ", "Remote", "Berlin"], q: " Data ", sort: "groesse" });
   assert.equal(f.seite, 2);
   assert.deepEqual(f.stadt, ["Berlin", "Remote"]);
-  assert.equal(f.q, "Data");
+  assert.equal(f.q, "Data ");
   assert.equal(f.sort, "groesse");
   assert.equal(leseFilter({ seite: ["Infinity", "2"] }).seite, 1);
 });

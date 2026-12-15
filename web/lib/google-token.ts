@@ -4,6 +4,7 @@ const base64url = (daten: ArrayBuffer | Uint8Array) =>
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 
 export async function verschliesse(token: string, publicKeyPem: string): Promise<string> {
+  if(typeof publicKeyPem==='string')publicKeyPem=publicKeyPem.replaceAll('\\n','\n');
   if (typeof token !== "string" || !token.length || token.length > 16384) throw new Error("Ungültige Tokenlänge.");
   const text = new TextEncoder().encode(token);
   if (!text.length || text.length > 16384) throw new Error("Ungültige Tokenlänge.");

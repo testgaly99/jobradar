@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
   // einer Login-Seite; andere private Pfade behalten die Weiterleitung.
   // Der Wecker prüft CRON_SECRET selbst; Vercel-Cron folgt keiner Weiterleitung.
   const pfad = request.nextUrl.pathname;
-  if (!data?.claims && pfad !== "/api/stellen-import" && !pfad.startsWith("/api/wecker/") && !istOeffentlich(pfad)) {
+  if (!data?.claims && pfad !== "/api/stellen-import" && !pfad.startsWith("/api/wecker/") && !["/api/google/start", "/api/google/zurueck"].includes(pfad) && !istOeffentlich(pfad)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
