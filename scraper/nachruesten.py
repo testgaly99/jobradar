@@ -1,6 +1,7 @@
 """Link-Schnellstart: Bewerbungen aus Firmen-Karriereseiten nachts nachrüsten (Gliederung, Steckbrief, Groq).
 Die Adresse kommt vom Nutzer, deshalb wird jedes Ziel (auch robots.txt und Weiterleitungen) vor dem Abruf geprüft.
 Meldungen nennen nie die Adresse: die Protokolle des Nachtlaufs sind öffentlich."""
+import contextlib
 import ipaddress
 import os
 import socket
@@ -101,38 +102,41 @@ def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDAR
     if browser is _STANDARD:
         browser = browser_seite.lies
     erg = {"nachgeruestet": 0, "uebersprungen": 0}
-    for a in db.bewerbungen_zum_nachruesten():
-        if stopp():  # Zeitfrist des Täglichen Laufs: Rest bleibt markiert
-            print("Hinweis: Nachrüsten beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
-            break
-        def pruefe(url):
-            pruefe_ziel(url, aufloesen)
-        try:
-            pruefe(a["link"] or "")
-            with http.zielschutz(pruefe, gepinnt=True):
-                d = _lies(a["link"], hole, browser, pruefe)
-            gliederung, text = d["gliederung"], d["text"]
-            firma, titel = d["firma"], d["titel"]
-            if frage_ft and not (a.get("firma") or firma):
-                try:
-                    f2, t2 = frage_ft(text[:ki.MAX_ZEICHEN])
-                    firma, titel = firma or f2, titel or t2
-                except ki.Ungueltig:
-                    pass
-            patch = snapshot_felder(gliederung, text, frage)
-            leer = {"firma": firma, "titel": titel, "standort": d["ort"], "snapshot_text": text}
-        except (ki.Erschoepft, ki.GroqWeg) as e:
-            print(f"Hinweis: Nachrüsten beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
-            ki.AUSFAELLE.append(e)
-            break
-        except Exception as e:  # nur diese Bewerbung: Markierung weg, damit sie nicht jede Nacht wieder abgerufen wird
-            print(f"Hinweis: Bewerbung nicht nachgerüstet: {kurzfehler(e)}")
-            db.setze_nachgeruestet(a["id"], {})
-            erg["uebersprungen"] += 1
-            continue
-        db.fuelle_leere(a["id"], leer)
-        db.setze_nachgeruestet(a["id"], patch)
-        erg["nachgeruestet"] += 1
+    # stderr ins Leere: logging/warnings und der Playwright-Treiber (Unterprozess erbt sys.stderr.fileno()) könnten
+    # Adressen privater Firmen ins öffentliche Actions-Log schreiben; Hinweise über stdout nutzen nur kurzfehler().
+    with open(os.devnull, "w", encoding="utf-8") as senke, contextlib.redirect_stderr(senke):
+        for a in db.bewerbungen_zum_nachruesten():
+            if stopp():  # Zeitfrist des Täglichen Laufs: Rest bleibt markiert
+                print("Hinweis: Nachrüsten beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
+                break
+            def pruefe(url):
+                pruefe_ziel(url, aufloesen)
+            try:
+                pruefe(a["link"] or "")
+                with http.zielschutz(pruefe, gepinnt=True):
+                    d = _lies(a["link"], hole, browser, pruefe)
+                gliederung, text = d["gliederung"], d["text"]
+                firma, titel = d["firma"], d["titel"]
+                if frage_ft and not (a.get("firma") or firma):
+                    try:
+                        f2, t2 = frage_ft(text[:ki.MAX_ZEICHEN])
+                        firma, titel = firma or f2, titel or t2
+                    except ki.Ungueltig:
+                        pass
+                patch = snapshot_felder(gliederung, text, frage)
+                leer = {"firma": firma, "titel": titel, "standort": d["ort"], "snapshot_text": text}
+            except (ki.Erschoepft, ki.GroqWeg) as e:
+                print(f"Hinweis: Nachrüsten beendet ({kurzfehler(e)}), Rest folgt beim nächsten Lauf.")
+                ki.AUSFAELLE.append(e)
+                break
+            except Exception as e:  # nur diese Bewerbung: Markierung weg, damit sie nicht jede Nacht wieder abgerufen wird
+                print(f"Hinweis: Bewerbung nicht nachgerüstet: {kurzfehler(e)}")
+                db.setze_nachgeruestet(a["id"], {})
+                erg["uebersprungen"] += 1
+                continue
+            db.fuelle_leere(a["id"], leer)
+            db.setze_nachgeruestet(a["id"], patch)
+            erg["nachgeruestet"] += 1
     return erg
 
 
