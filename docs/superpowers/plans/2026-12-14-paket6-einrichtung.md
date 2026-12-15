@@ -157,8 +157,8 @@ einrichtung:
     wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
     github: {push: wiederholen}
   grenzen: {budget_min: 285}
-  mindestergebnis: "Waren öffentliche oder private Firmen fällig, wurde je Teil mindestens eine versucht; nichts fällig = vollständig mit 0. Ganz ausgefallenes Supabase am Start ist rot (nichts versucht), nicht teilweise. ERGEBNIS zählt nur öffentliche Firmen"
-  fortsetzung: "öffentlich: data/einrichtung_stand.json je Firma auf Zweig einrichtung-laufend (Schritt Vorschlag aktualisieren, always()); privat: Ergebnis je Firma sofort in der DB (setze_einrichtung), nachts nur neue (leerer Grund), sonntags alle offenen, Firmen deutscher/bayerischer Listen zuerst (PRIORITAET_LISTEN), darin reihum je Woche; Zeitbudget-Rest kommt im nächsten Lauf dran"
+  mindestergebnis: "Waren öffentliche oder private Firmen fällig (oder fiel Supabase vor dem ersten Versuch aus), wurde mindestens eine Firma versucht; nichts fällig = vollständig mit 0; Budget-Ende nach mindestens einem Versuch ist nie rot, nur Notiz „Zeitbudget“. Eigene Fehler, auch in Fangstellen gefangene (z. B. in Wikidata-Paketen), sind rot. ERGEBNIS zählt nur öffentliche Firmen"
+  fortsetzung: "öffentlich: data/einrichtung_stand.json je Firma auf Zweig einrichtung-laufend (Schritt Vorschlag aktualisieren, always(), bis zu 3 Upload-Versuche); privat: Ergebnis je Firma sofort in der DB (setze_einrichtung), nachts nur neue (leerer Grund), sonntags alle offenen, Firmen deutscher/bayerischer Listen zuerst (PRIORITAET_LISTEN), darin je 4-Wochen-Block gemischt und wöchentlich um ein Viertel rotiert; Zeitbudget-Rest kommt im nächsten Lauf dran"
   speichern_schritte: ["Vorschlag aktualisieren"]
 ```
 
