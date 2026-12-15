@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q864 – 2026-12-15 20:01 Berlin (Claude; Import 1.5 Schritt (c), zwei Code-PRs; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (c) von 4: Zwei Code-Änderungen müssen live, damit der Import laufen kann. Erstens der Import-Code im öffentlichen Repo (Zweig `chatgpt-import`, gebaut am 14.12., Q809): Ich habe `origin/main` hineingemergt (keine Konflikte), 72 Tests der betroffenen Dateien sind grün, Sperrprüfung 0 Treffer, 0 Sperrmuster. Zweitens der private Workflow `chatgpt-import.yml` (Zweig `chatgpt-import` im privaten Repo, nur Handstart, gleiche Sperre wie die Karriere-Suche). Für beide würde ich hochladen, PR öffnen, CI abwarten und mergen. Soll ich beide PRs so durchziehen?
+- Optionen: „Beide PRs hochladen + mergen (Empfohlen)“ / „Nur PRs öffnen, Merge nach Klick“ / „Später, nächste Sitzung“.
+- **Antwort (Nutzer, Klick): „Beide PRs hochladen + mergen (Empfohlen)“.** PR-Nummern und Merge-Commits im HANDOFF/Agentenprotokoll 15.12.
+
 ## Q863 – 2026-12-15 20:00 Berlin (Claude; Import 1.5 Schritt (b), Recherche-Ordner ins private Repo; Vorsorge, kein Vorfall)
 
 - Frage (Klick): Import 1.5, Schritt (b) von 4: Der ganze Recherche-Ordner (ChatGPT-Teile 1–3, Fable-Teile 4–6, Prüfberichte, Skripte, Sicherungskopien) liegt bisher nur auf deiner Platte und ist im privaten Repo nicht erfasst. Der Import-Workflow liest ihn aus dem privaten Repo (Zweig main), darum muss er dorthin. Ich würde einen neuen Zweig `chatgpt-daten` ab `origin/main` anlegen, den Ordner committen, hochladen, einen PR im privaten Repo öffnen und ihn mergen. Nichts davon ist öffentlich; das private Repo enthält schon die Firmenlisten. Soll ich das so machen?
