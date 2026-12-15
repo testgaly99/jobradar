@@ -12,6 +12,7 @@
 - 18:50 Nachlese eingearbeitet (`nachlese_einarbeiten.py`): Teil 6 9/14 geklärt → 145/186 (78 %), Teil 4 10/16 → 121/155 (78 %); Prüfungen erneut ohne Formfehler. Endstand Teile 4–6: 541 Firmen, 423 geklärt (78 %), 118 offen (Gründe v. a. gesperrte Hosts, Identität unklar, keine Stellenliste, Konzern-/Holdingseiten). Verbrauch gesamt ~27 Helfer à 100–170 k Token; zwei 5-Stunden-Limits (12:50, 17:50).
 - 19:09 Import 1.5 (a) Bereinigung (Q862): 4 Q305-Firmen und 24 Q365-Dubletten aus 21 Portal-Gruppen entfernt; Teile 1–6 jetzt 855/1.141 geklärt (75 %), 286 offen, 0 Dubletten, 0 `.ru`.
 - 20:02 Import 1.5 (b) Q863: privater PR #12 (155 Dateien, 1,1 MB) gemergt 65b0efe. (c) Q864: öffentlich PR #126 (`chatgpt-import` a032bfd nach Merge origin/main; 72 Tests grün; Sperrprüfung 0/0) eröffnet, privat PR #13 (Workflow `chatgpt-import.yml`).
+- 20:05 Import 1.5 (c) ✓: #126 gemergt 71860fe (9 Checks grün), privat #13 gemergt a5ee22a. (d) Q865: Handstart `chatgpt-import.yml` → Lauf 49622535443 (19:03 UTC), Ergebnis offen.
 - Nachgestartete Läufe gelesen: öffentlich 49489742006 `ERGEBNIS taeglich teilweise 321` (fremder Ausfall: Wikidata HTTP 502 beim Eigentümer-Abruf; nächster Lauf macht weiter); privat 49492814711 „Geprüft: 40 Gefunden: 10“.
 
 ## 2026-12-15 ~09:00–11:57 Europe/Berlin – Claude – 9 Fragen vor Beginn, Schritt 0/1 des Gesamtplans, Clear vorbereitet
