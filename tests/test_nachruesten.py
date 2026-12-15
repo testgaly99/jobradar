@@ -325,6 +325,8 @@ def test_fehlerausgabe_samt_browser_unterprozess_bleibt_aus_dem_log(fake, capfd)
         sys.stderr.flush()
         os.write(sys.stderr.fileno(), b"GEHEIM-unterprozess")  # so schreibt der geerbte Treiber-Prozess
         return {"jobposting": JP, "titel": "", "text": ""}
+    stderr_vorher = sys.stderr
     erg, _ = lauf(fake, seite="<html>Gerüst</html>", browser=browser)
     aus = capfd.readouterr()
     assert erg["nachgeruestet"] == 1 and "GEHEIM" not in aus.out + aus.err
+    assert sys.stderr is stderr_vorher  # Umleitung endet mit dem Lauf

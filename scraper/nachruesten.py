@@ -104,7 +104,7 @@ def lauf(frage=_STANDARD, hole=http.hole, aufloesen=_aufloesen, browser=_STANDAR
     erg = {"nachgeruestet": 0, "uebersprungen": 0}
     # stderr ins Leere: logging/warnings und der Playwright-Treiber (Unterprozess erbt sys.stderr.fileno()) könnten
     # Adressen privater Firmen ins öffentliche Actions-Log schreiben; Hinweise über stdout nutzen nur kurzfehler().
-    with open(os.devnull, "w") as leer, contextlib.redirect_stderr(leer):
+    with open(os.devnull, "w", encoding="utf-8") as senke, contextlib.redirect_stderr(senke):
         for a in db.bewerbungen_zum_nachruesten():
             if stopp():  # Zeitfrist des Täglichen Laufs: Rest bleibt markiert
                 print("Hinweis: Nachrüsten beendet (Zeitfrist), Rest folgt beim nächsten Lauf.")
