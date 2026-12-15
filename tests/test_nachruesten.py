@@ -1,6 +1,8 @@
 """Nachtlauf rüstet Bewerbungen aus Firmenseiten nach; nur Ersatz für Netz, DNS, Groq und Datenbank."""
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -311,3 +313,18 @@ def test_browser_status_der_hauptseite_wird_als_http_fehler_gemeldet(monkeypatch
     with pytest.raises(ValueError, match='HTTP 404'):
         b.lies('https://firma.example.invalid/job', lambda url: nachruesten.pruefe_ziel(url, lambda h: ['93.184.216.34']))
     assert erfuellt == [404]
+
+
+def test_fehlerausgabe_samt_browser_unterprozess_bleibt_aus_dem_log(fake, capfd):
+    """2.9: Der Playwright-Treiber erbt als Unterprozess sys.stderr.fileno(); weder er noch Python-Ausgaben auf stderr
+    (logging, warnings) dürfen Firmennamen oder Adressen ins öffentliche Actions-Log bringen."""
+    leere_app(fake)
+
+    def browser(url, pruefe):
+        print("GEHEIM-python", file=sys.stderr)
+        sys.stderr.flush()
+        os.write(sys.stderr.fileno(), b"GEHEIM-unterprozess")  # so schreibt der geerbte Treiber-Prozess
+        return {"jobposting": JP, "titel": "", "text": ""}
+    erg, _ = lauf(fake, seite="<html>Gerüst</html>", browser=browser)
+    aus = capfd.readouterr()
+    assert erg["nachgeruestet"] == 1 and "GEHEIM" not in aus.out + aus.err
