@@ -266,12 +266,13 @@ test("Review Focus 3: Stadt-Filter prüft staedte oder gruppe_staedte; Remote-St
   }
 });
 
-test("Review Focus 4: Gast bekommt keine neuen Filter, keine neuen Spalten und kein dublette_von", async () => {
+test("Review Focus 4: Gast bekommt keine neuen Filter und keine neuen Spalten, aber den Dubletten-Filter (Q869)", async () => {
   for (const mitListe of [false, true]) {
     const gast = { angemeldet: false, sperrliste: ["X"], synonyme: [["Data Analyst", "BI Analyst"]] };
     const u = await hole({ ...Object.assign({}, ...FAELLE.map((f) => f[1])), ohne_firma: "Acme", stadt: ["München"], q: "BI Analyst" }, mitListe, gast);
     const roh = decodeURIComponent(u.search);
-    assert.ok(!/f_|dublette_von|gruppe_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh), roh);
+    assert.ok(!/f_|gruppe_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh), roh);
+    assert.equal(u.searchParams.get("dublette_von"), "is.null");
     assert.ok(oders(u).includes('(staedte.ov.{"München"},remote.eq.true)'));
     assert.ok(oders(u).includes('(titel.ilike."%BI Analyst%")'));
   }

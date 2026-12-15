@@ -50,6 +50,7 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
     : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'exact' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "exact" })
       .eq("status", "offen").eq("sichtbar", true).eq("companies.aktiv", true);
+  q = q.is("dublette_von", null); // auch Gäste: nur Haupteinträge (Q869, Migration 042 gibt anon die Spalte frei)
   if (f.groesse.length) q = q.in(mitListe ? "groesse_klasse" : "companies.groesse_klasse", f.groesse);
   if (f.kategorie.length) q = q.overlaps(mitListe ? "kategorie" : "companies.kategorie", arr(f.kategorie));
   if (f.level.length) q = q.in("erfahrungslevel", f.level);
@@ -81,7 +82,6 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
 // Phase 5, nur Angemeldete. Ohne Angabe sichtbar: Bedingung als or(<spalte>.is.null, <bedingung>); nur_angabe lässt is.null weg.
 // Firmenspalten: im Tabellenpfad or() mit referencedTable "companies" (Spalten ohne Präfix; companies!inner entfernt die Stelle), in ranking_stellen top-level.
 function neueFilter<T extends { or: (s: string, o?: { referencedTable: string }) => T; is: (c: string, v: null) => T; not: (c: string, o: string, v: string) => T }>(q: T, f: Filter, opt: AbfrageOpt, mitListe: boolean): T {
-  q = q.is("dublette_von", null);
   const gesperrt = [...new Set([...opt.sperrliste, ...f.ohne_firma])];
   if (gesperrt.length) q = q.not("unternehmen", "in", liste(gesperrt));
   const bed = (spalte: string, b: string, firma = false) => { q = q.or(f.nur_angabe ? b : `${spalte}.is.null,${b}`, firma && !mitListe ? { referencedTable: "companies" } : undefined); };
