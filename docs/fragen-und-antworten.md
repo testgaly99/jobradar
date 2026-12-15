@@ -1,5 +1,11 @@
 # Projektweite Fragen und Antworten
 
+## Q863 – 2026-12-15 20:00 Berlin (Claude; Import 1.5 Schritt (b), Recherche-Ordner ins private Repo; Vorsorge, kein Vorfall)
+
+- Frage (Klick): Import 1.5, Schritt (b) von 4: Der ganze Recherche-Ordner (ChatGPT-Teile 1–3, Fable-Teile 4–6, Prüfberichte, Skripte, Sicherungskopien) liegt bisher nur auf deiner Platte und ist im privaten Repo nicht erfasst. Der Import-Workflow liest ihn aus dem privaten Repo (Zweig main), darum muss er dorthin. Ich würde einen neuen Zweig `chatgpt-daten` ab `origin/main` anlegen, den Ordner committen, hochladen, einen PR im privaten Repo öffnen und ihn mergen. Nichts davon ist öffentlich; das private Repo enthält schon die Firmenlisten. Soll ich das so machen?
+- Optionen: „Committen + hochladen + PR + mergen (Empfohlen)“ / „Nur committen + hochladen, PR offen lassen“ / „Später, nächste Sitzung“.
+- **Antwort (Nutzer, Klick): „Committen + hochladen + PR + mergen (Empfohlen)“.** Umsetzung: privater Zweig `chatgpt-daten`, 155 Dateien (1,1 MB), PR-Nummer im HANDOFF/Agentenprotokoll 15.12.
+
 ## Q862 – 2026-12-15 19:08 Berlin (Claude; Import 1.5 Schritt (a), Bereinigung der ChatGPT-/Fable-CSVs; Umsetzung von Q305/Q365, kein Vorfall)
 
 - Frage (Klick): Import 1.5, Schritt (a) von 4: Vor dem Einspielen müssen die Korrektur-Dateien aller sechs Teile bereinigt werden, nach den früheren Entscheidungen Q305 (keine russischen Adressen) und Q365 (gleiche Karriere-URL nur einmal). Vorschau des Skripts: 4 russische Firmen (Gazprom, Sberbank, X5 Group, Magnit) verlieren ihre Adressen; 21 Gruppen teilen sich ein Portal, dort bleibt je eine Firma (Regel: kürzester Name, Ausnahme Kontron statt S&T), 24 Firmen wandern mit Grund „Dublette“ nach „nicht gefunden“, zum Beispiel bleibt Zeiss und Carl Zeiss, CARL ZEISS AG, Carl Zeiss Meditec gehen raus; Deutsche Telekom bleibt, T-Mobile Deutschland geht raus. Vorher werden Sicherungskopien angelegt. Soll ich die Bereinigung so anwenden?
