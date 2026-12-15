@@ -568,7 +568,7 @@ def _spion(ergebnis):
 
 def _alt_uralt(t):
     t["verworfene_stellen"][("Firma", "alt")] = {"firma": "Firma", "ext_id": "alt", "verworfen_am": "2026-11-27"}
-    t["verworfene_stellen"][("Firma", "uralt")] = {"firma": "Firma", "ext_id": "uralt", "verworfen_am": "2026-11-06"}
+    t["verworfene_stellen"][("Firma", "uralt")] = {"firma": "Firma", "ext_id": "uralt", "verworfen_am": "2026-08-01"}  # älter als VERWORFEN_TAGE (90, Q850)
 
 
 def test_firma_sitemap_reicht_verworfene_durch(aufbau):
@@ -700,3 +700,7 @@ def test_firmen_laufen_parallel(aufbau):
     d, t = aufbau([firma("A", "x"), firma("B", "x")], {"x": lambda i, **k: schranke.wait() and [] or []})
     bericht = run.lauf("2026-11-07", d)
     assert [f["fehler"] for f in bericht["firmen"]] == ["", ""]
+
+def test_verworfene_seiten_90_tage():
+    # Q850 (15.12.2026): 90 statt 30 Tage, damit gemerkte Seiten nicht in einer Welle neu geladen werden (Abruf-Bericht 14.12.)
+    assert run.VERWORFEN_TAGE == 90
