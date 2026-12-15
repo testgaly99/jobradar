@@ -109,15 +109,23 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
       - name: Firmen einrichten
+        id: einrichtung
         # Endet vor dem Jobabbruch (350 min); der Fortschritt steht nach jeder Firma in den Dateien
         timeout-minutes: 330 # Puffer über dem Programmbudget von 285 min; Job-Grenze 350
         run: python -m scraper.einrichtung
         env:
+          PYTHONUNBUFFERED: "1"  # Logzeilen sofort statt erst am Ende (P94)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}  # nur für die Meldung bei 401/403 (E1b)
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           EINRICHTUNG_PRIVAT: ${{ (github.event_name == 'workflow_dispatch' && inputs.zeitplan == '') || github.event.schedule == '13 21 * * 0' || inputs.zeitplan == '13 21 * * 0' }}
           EINRICHTUNG_NUR_PRIVAT: ${{ inputs.nur_privat == true }}
           EINRICHTUNG_BERICHT: ${{ runner.temp }}/einrichtung-stand.json
+      # Der Wächter (scraper/waechter.py) zählt diesen Schritt; 3 Läufe in Folge werden Handlungsbedarf (nur Protokoll).
+      - name: Teilergebnis (fremder Ausfall)
+        if: ${{ !cancelled() && steps.einrichtung.outputs.ausgang == 'teilweise' }}
+        run: echo "Teilergebnis, Grund in der Job-Zusammenfassung; der nächste Lauf macht weiter."
       - name: Vorschlag aktualisieren
         if: always() && steps.zweig.outcome == 'success'
         env:
@@ -134,17 +142,26 @@ jobs:
               GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
               git push origin "$ZWEIG"
           }
+          # Kurzer GitHub-Ausfall: bis zu 3 Versuche (10 s Pause), danach rot. Kein Zusammenführen vor dem Wiederholen: den Zweig schreibt nur dieser Lauf (Concurrency firmen-dateien).
+          hochladen_mit_versuchen() {
+            for versuch in 1 2 3; do
+              if hochladen; then return 0; fi
+              echo "Hochladen fehlgeschlagen (Versuch $versuch von 3)."
+              if [ "$versuch" -lt 3 ]; then sleep 10; fi
+            done
+            exit 1
+          }
           if git diff --cached --quiet; then
             echo "Keine neuen Ergebnisse (alle Firmen versucht oder nichts fällig)."
             # P71: Zusammenführung mit main trotzdem hochladen, sonst prüft die Übernahme einen Stand, den es auf GitHub nicht gibt.
             if git rev-parse -q --verify "refs/remotes/origin/$ZWEIG" > /dev/null \
               && [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$ZWEIG")" ]; then
-              hochladen
+              hochladen_mit_versuchen
             fi
             exit 0
           fi
           git commit -m 'Firmeneinrichtung: Fortschritt der Nacht'
-          hochladen
+          hochladen_mit_versuchen
           stand="Stand unbekannt"
           if test -f "$BERICHT"; then
             stand=$(python -c "import json,sys; d=json.load(open(sys.argv[1])); print(f\"Diese Nacht {d['bearbeitet']} Firmen versucht, noch {d['offen']} offen.\" + (' Alle Firmen sind versucht: bitte prüfen und übernehmen.' if d['offen'] == 0 else ''))" "$BERICHT")
@@ -181,12 +198,12 @@ jobs:
           if ! (cd "$vertrauen" && python -B -m pruefe_offline) > "$RUNNER_TEMP/tests.log" 2>&1; then
             tail -30 "$RUNNER_TEMP/tests.log"
             gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Offline-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
-            exit 0
+            exit 1  # rot = Handlungsbedarf (Q826 A)
           fi
           if ! grund=$(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf"); then
             gh pr comment "$ZWEIG" --body "$grund Bitte mit Claude prüfen."
-            exit 0
+            exit 1  # rot = Handlungsbedarf (Q826 A)
           fi
           # Q543: genau den geprüften Stand übernehmen; kam inzwischen etwas auf den Zweig, scheitert der Merge.
           gh pr merge "$ZWEIG" --merge --match-head-commit "$kopf" --subject 'Firmeneinrichtung automatisch übernommen (Q411)' \
-            || gh pr comment "$ZWEIG" --body 'Automatische Übernahme fehlgeschlagen; bitte von Hand übernehmen.'
+            || { gh pr comment "$ZWEIG" --body 'Automatische Übernahme fehlgeschlagen; bitte von Hand übernehmen.'; exit 1; }  # rot = Handlungsbedarf (Q826 A)
