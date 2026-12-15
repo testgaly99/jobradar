@@ -3,10 +3,11 @@ import functools
 import types
 from pathlib import Path
 
+import pytest
 import requests
 import yaml
 
-from scraper import db, einrichtung, http
+from scraper import db, einrichtung, http, lauf as lauf_regel
 from scraper.ranglisten_holen import schreibe_firmen
 from tests.test_lauf_ausgang import _db_fehler
 
@@ -115,7 +116,7 @@ def _mit_db(monkeypatch, namen=('Beispiel AG',)):
 def test_selbstheilung_privat_eigener_fehler_wird_nicht_verschluckt(tmp_path, monkeypatch, capsys):
     _mit_db(monkeypatch)
     def kaputt():
-        raise KeyError('Geheim AG')
+        raise KeyError(name)  # Wert, nicht Quelltext: traceback zeigt Codezeilen
     monkeypatch.setattr(db, 'lade_firmen_gesundheit', kaputt)
     schreibe_firmen(tmp_path / 'companies.csv', [_firma('Beispiel AG', 'aktiv')])
     einrichtung.lauf(tmp_path, finden=lambda n: {})
@@ -149,3 +150,131 @@ def test_laufstand_zaehlt_und_wird_zurueckgesetzt(tmp_path, monkeypatch):
     assert einrichtung.LAUFSTAND['oeffentlich'] == 0
     assert einrichtung.LAUFSTAND['arbeit_oeffentlich'] is False and einrichtung.LAUFSTAND['arbeit_privat'] is False
     assert einrichtung.LAUFSTAND['privat'] == 0
+
+
+# --- Ergebnisregel main() (Task 3) ---
+
+@pytest.fixture(autouse=True)
+def _umgebung(tmp_path, monkeypatch):
+    monkeypatch.setenv('GITHUB_OUTPUT', str(tmp_path / 'out'))
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(tmp_path / 'summary'))
+    monkeypatch.delenv('EINRICHTUNG_BERICHT', raising=False)
+    monkeypatch.setattr(db, 'herkunft_da', lambda: False)
+    (tmp_path / 'data').mkdir()
+    monkeypatch.chdir(tmp_path)  # main() liest und schreibt 'data' relativ: nie ins echte data/
+
+
+def _notiz(tmp_path):
+    p = tmp_path / 'summary'
+    return p.read_text(encoding='utf-8') if p.exists() else ''
+
+
+def _ausgang(tmp_path):
+    return (tmp_path / 'out').read_text(encoding='utf-8').strip()
+
+
+def test_nichts_faellig_ist_vollstaendig(tmp_path, monkeypatch, capsys):
+    _mit_db(monkeypatch)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'aktiv')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 0
+    assert _ausgang(tmp_path) == 'ausgang=vollstaendig'
+    assert 'ERGEBNIS einrichtung vollstaendig 0' in capsys.readouterr().out
+    assert gesendet == []
+
+
+# ausfall("supabase", "5xx")
+def test_db_5xx_mitten_im_lauf_ist_teilweise(tmp_path, monkeypatch, capsys):
+    _mit_db(monkeypatch)
+    fehler = _db_fehler(monkeypatch, status=503, code='PGRST000')
+    def kaputt(*a, **k):
+        raise fehler
+    monkeypatch.setattr(einrichtung, 'richte_ein', lambda f, **k: dict(f, status='aktiv'))
+    monkeypatch.setattr(einrichtung, '_diagnose_speichern', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('Geheim AG', 'offen')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 0
+    assert _ausgang(tmp_path) == 'ausgang=teilweise'
+    assert 'DatenbankFehler' in _notiz(tmp_path) and 'Geheim' not in _notiz(tmp_path) + capsys.readouterr().out
+    assert gesendet == []
+
+
+# ausfall("supabase", "verbindung")
+def test_db_weg_am_start_ist_rot(tmp_path, monkeypatch):
+    fehler = _db_fehler(monkeypatch, wirft=requests.ConnectionError())
+    assert fehler.ursache == 'ConnectionError'
+    def kaputt():
+        raise fehler
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'oeffentliche_firmennamen', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'offen')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 1
+    assert _ausgang(tmp_path) == 'ausgang=handlungsbedarf'
+    assert 'Mindestergebnis verfehlt' in _notiz(tmp_path)
+    assert gesendet == []
+
+
+# ausfall("supabase", "zugang")
+def test_db_401_ist_rot_mit_telegram(tmp_path, monkeypatch):
+    fehler = _db_fehler(monkeypatch, status=401, code='PGRST301')
+    def kaputt():
+        raise fehler
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'oeffentliche_firmennamen', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'offen')])
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 1
+    assert len(gesendet) == 1 and 'Geheim' not in gesendet[0]
+
+
+def test_eigener_fehler_privat_ohne_text_im_log(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(db, 'herkunft_da', lambda: True)
+    monkeypatch.setattr(db, 'oeffentliche_firmennamen', lambda: set())
+    monkeypatch.setattr(db, 'suchstaende', lambda: {})
+    monkeypatch.setattr(einrichtung, '_db_selbstheilung', lambda: None)
+    def kaputt(*a, **k):
+        raise KeyError(name)  # Wert, nicht Quelltext: traceback zeigt Codezeilen
+    name = 'Geheim AG'
+    monkeypatch.setattr(einrichtung, '_db_firmen', kaputt)
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'aktiv')])
+    assert einrichtung.main(senden=lambda t: None) == 1
+    aus = capsys.readouterr()
+    assert 'Geheim' not in aus.out + aus.err + _notiz(tmp_path)
+    assert 'KeyError' in _notiz(tmp_path)
+
+
+def test_privat_faellig_aber_nichts_versucht_ist_rot(tmp_path, monkeypatch, capsys):
+    _mit_db(monkeypatch)
+    monkeypatch.setattr(db, 'db_firmen', lambda *a, **k: [dict(name='Geheim AG', website='https://beispiel.example')])
+    uhr = [0]
+    monkeypatch.setattr(einrichtung.time, 'monotonic', lambda: uhr[0])
+    monkeypatch.setattr(einrichtung, 'websites_ergaenzen', lambda *a, **k: uhr.__setitem__(0, 1000) or 0)  # Budget ist danach verbraucht
+    echt = einrichtung.lauf
+    monkeypatch.setattr(einrichtung, 'lauf', lambda **k: echt(budget_s=61, **k))
+    schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'aktiv')])
+    assert einrichtung.main(senden=lambda t: None) == 1
+    assert einrichtung.LAUFSTAND['arbeit_privat'] is True and einrichtung.LAUFSTAND['privat'] == 0
+    aus = capsys.readouterr().out
+    assert 'ERGEBNIS einrichtung handlungsbedarf 0' in aus and 'Geheim' not in aus + _notiz(tmp_path)
+    assert 'privat' not in aus.replace('Einrichtung privat:', '')  # keine private Anzahl
+
+
+def test_budget_80_prozent_nur_notiz(tmp_path, monkeypatch):
+    monkeypatch.setattr(einrichtung, 'lauf', lambda **k: einrichtung.LAUFSTAND.update(einrichtung._neuer_stand()) or dict(bearbeitet=0, offen=0, portale={}))
+    zeiten = iter([0, 228 * 60])
+    monkeypatch.setattr(einrichtung.time, 'monotonic', lambda: next(zeiten))
+    assert einrichtung.main(senden=lambda t: None) == 0
+    assert _ausgang(tmp_path) == 'ausgang=vollstaendig'
+    assert 'Zeitbudget' in _notiz(tmp_path)
+
+
+def test_teilergebnis_schritt_im_workflow():
+    sb = yaml.safe_load((ROOT / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8'))
+    schritte = sb['jobs']['einrichtung']['steps']
+    namen = [s.get('name') for s in schritte]
+    i = namen.index('Firmen einrichten')
+    assert schritte[i]['id'] == 'einrichtung'
+    assert {'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'} <= set(schritte[i]['env'])
+    assert schritte[i + 1]['name'] == lauf_regel.TEILERGEBNIS_SCHRITT
+    assert schritte[i + 1]['if'] == "${{ !cancelled() && steps.einrichtung.outputs.ausgang == 'teilweise' }}"

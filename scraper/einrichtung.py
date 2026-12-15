@@ -11,7 +11,9 @@ import hashlib
 import json
 import contextlib
 import io
+import os
 import sys
+import traceback
 from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -23,8 +25,9 @@ from scraper.ats import ADAPTER, liste, sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.fehler import DatenbankFehler, kurzfehler
+from scraper import telegram
 from scraper.filter import ist_relevant
-from scraper.lauf import ist_fremd
+from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.nachruesten import pruefe_ziel
 from scraper.portal_probe import plattform, phenom_basis
@@ -36,7 +39,7 @@ def _neuer_stand():
     return {"fremd": [], "eigene": [], "oeffentlich": 0, "privat": 0, "arbeit_oeffentlich": False, "arbeit_privat": False}
 
 
-# Was der Lauf für sein Ergebnis merkt; lauf() setzt es zurück. Nur Zahlen und Phasentexte, nie Namen (öffentliches Log).
+# Was der Lauf für sein Ergebnis merkt; lauf() setzt es zurück. Zahlen und Phasentexte, nie Namen (öffentliches Log); `eigene` hält Ausnahmen, die nur über kurzfehler ausgegeben werden.
 LAUFSTAND = _neuer_stand()
 
 
@@ -927,10 +930,38 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
     return dict(bearbeitet=bearbeitet, offen=noch_offen, portale=statistik)
 
 
+def main(senden=telegram.sende):
+    """Exit-Code nach der gemeinsamen Ergebnisregel (lauf.abschliessen): rot bei unserem Fehler, Zugangsfehler (401/403)
+    oder wenn fällige Firmen da waren und keine versucht wurde (auch bei Ausfall am Start); fremder Ausfall bleibt grün
+    mit Notiz „teilweise“. Das Zeitbudget ist nur eine Notiz (sonntags der Normalfall)."""
+    start, ausnahme = time.monotonic(), None
+    try:
+        with http.frist(start + BUDGET_S):
+            ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
+                            nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
+        if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
+            Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))
+    except Exception as e:  # nur zum Einstufen; nie str(e) (kann private Namen enthalten), nur Typ/Status/Code und Codezeilen
+        ausnahme = e
+        print(f'Einrichtung: {kurzfehler(e)}')
+        traceback.print_tb(e.__traceback__)
+    minuten = (time.monotonic() - start) / 60
+    s = LAUFSTAND
+    eigene, fremd = list(s['eigene']), list(dict.fromkeys(s['fremd']))
+    if ausnahme is not None:
+        if ist_fremd(ausnahme):
+            fremd.append(f'Lauf: {kurzfehler(ausnahme)}')
+        else:
+            eigene.insert(0, ausnahme)
+    verfehlt = (s['arbeit_oeffentlich'] and s['oeffentlich'] == 0) or (s['arbeit_privat'] and s['privat'] == 0) \
+        or (ausnahme is not None and s['oeffentlich'] == 0 and s['privat'] == 0)  # Ausfall am Start: nichts versucht
+    if minuten >= 0.8 * BUDGET_MIN:
+        _anhaengen('GITHUB_STEP_SUMMARY', 'ℹ️ einrichtung: Zeitbudget zu ≥ 80 % genutzt, Rest nächster Lauf.')
+    fehler = next((e for e in eigene if ist_zugang(e)), eigene[0] if eigene else None)
+    nur_zugang = senden if fehler is not None and ist_zugang(fehler) else (lambda _: None)  # Telegram nur bei 401/403 (E1b)
+    return abschliessen('einrichtung', 0 if verfehlt else s['oeffentlich'], 1 if verfehlt else 0, fehler=fehler,
+                        teilweise='; '.join(fremd), senden=nur_zugang)
+
+
 if __name__ == '__main__':
-    import os
-    with http.frist(time.monotonic() + BUDGET_S):
-        ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
-                        nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
-    if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
-        Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))
+    sys.exit(main())
