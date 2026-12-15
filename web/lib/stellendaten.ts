@@ -66,8 +66,6 @@ export function schaetzText(min: number, max: number, quelle: string, n: number)
   const wer = quelle === "firma" ? "derselben Firma" : quelle === "aehnlich" ? "ähnlicher Stellen" : null;
   return wer ? `≈ ${gehaltSpanneText(min, max)} (geschätzt aus ${n} Anzeigen ${wer})` : null;
 }
-export const weitereOrte = (staedte: string[] | null, gruppe: string[] | null): number =>
-  Math.max(0, (gruppe?.length ?? 0) - (staedte?.length ?? 0));
 
 // „<Feld>: nicht angegeben“ für jeden aktiven Filter, dessen Angabe an der Stelle fehlt (Q121; Kundenbranche null = Q491).
 // abschlussGespeichert = „Mein Abschluss“ aus dem Konto; gilt nur ohne abschluss in der Adresse.

@@ -196,7 +196,7 @@ def test_wikidata_fragt_erfolglose_nur_reihum(monkeypatch):
                         [{'name': n, 'website': '', 'status_grund': 'keine Website bekannt'} for n in namen])
     monkeypatch.setattr(db, 'herkunft_da', lambda: False)
     gefragt = []
-    monkeypatch.setattr(e, 'websites_ergaenzen', lambda firmen, finden=None: gefragt.append([f['name'] for f in firmen]) or 0)
+    monkeypatch.setattr(e, 'websites_ergaenzen', lambda firmen, finden=None, phase=None: gefragt.append([f['name'] for f in firmen]) or 0)
     monkeypatch.setattr(e, 'richte_ein', lambda f: {'name': f['name'], 'status': 'offen'})
     monkeypatch.setattr(db, 'setze_einrichtung', lambda *a: None)
     monkeypatch.setattr(e, '_diagnose_speichern', lambda *a: None)

@@ -3,7 +3,7 @@
 ## Modern Web Guidance gezielt nutzen (Nutzerauftrag 2026-11-30)
 
 Claude und Codex konsultieren vor relevanten HTML-/CSS-/Browser-JS-Änderungen die
-passende technische Browser-Anleitung; HANDOFF, Projektkontext, Graphify und
+passende technische Browser-Anleitung; HANDOFF, Projektkontext, ggf. Graphify und
 Next.js-Dokumentation gehen der Umsetzung voraus. Einstieg/Abgrenzung:
 `docs/modern-web-guidance.md`, Projektskill unter `.agents/skills/modern-web-guidance/`
 mit Claude-Einstieg unter `.claude/skills/modern-web-guidance/`.
@@ -13,12 +13,12 @@ Kanban-Animationen und Browserverträglichkeit bleiben maßgeblich; Guide-Beispi
 geben keine neuen Pakete/Polyfills, Typ-`any`, experimentellen APIs oder
 KI-/Modellwechsel frei. Kein pauschaler Modernisierungsauftrag durch Installation.
 
-## Graphify verbindlich nutzen (Nutzerauftrag 2026-11-30)
+## Graphify nur bei Bedarf (Nutzerauftrag 2026-11-30, geändert 2026-12-07 Q630)
 
-Claude und Codex nutzen dieselbe lokale Codekarte für Architekturfragen,
-Dateibeziehungen und Änderungsfolgen über mehrere Dateien. Vor größeren
-Codeänderungen den Graph gezielt abfragen, betroffene Quellen lesen und nach
-relevanten Änderungen sicher aktualisieren. Anleitung: `docs/graphify.md`;
+Die lokale Codekarte ist ein optionales Werkzeug für echte Architekturfragen über
+mehrere Dateien (Q630: keine Pflicht zum Abfragen oder Aktualisieren; Recherche
+`.pruefung/graphify-recherche.md`). Wer sie nutzt, baut sie direkt davor mit dem
+dokumentierten Befehl neu (~96 s), damit sie nie veraltet ist; sonst Textsuche. Anleitung: `docs/graphify.md`;
 Claude-Skill: `.claude/skills/graphify/SKILL.md` (verweist nur auf `docs/graphify.md`;
 die Upstream-Anleitung `.agents/skills/graphify/` gilt für Claude nicht, Nutzer 2026-12-01).
 Einfache Textsuchen bleiben direkt möglich.
@@ -150,7 +150,7 @@ Steht in `docs/anforderungen.md` Abschnitt 6 (Reihenfolge, Phasen 0–6, Backlog
 | **grill-me / grilling** | Anforderungen klären, bevor geplant wird. Die übrigen Matt-Pocock-Skills nicht verwenden. |
 | **Karpathy** | nachfragen statt annehmen, einfache Lösungen, nur Nötiges ändern |
 | **Ponytail** | Code klein halten; nach größeren Änderungen `/ponytail-review` |
-| **Graphify** | Gemeinsame lokale Codekarte für Architektur und Änderungsfolgen; sichere Aktualisierung gemäß `docs/graphify.md`. |
+| **Graphify** | Optionale lokale Codekarte, nur bei Bedarf und dann direkt vorher neu bauen (Q630); Befehl in `docs/graphify.md`. |
 | **Modern Web Guidance** | Technische Browser-/Kompatibilitätsreferenz vor relevanten UI-Änderungen, sicher lokal und nach Projektvorrang (`docs/modern-web-guidance.md`). |
 | **I have ADHD** | kurzer, handlungsorientierter Antwortstil |
 | **webapp-testing** (Anthropic) | **Standard zum Testen der Website** (Entscheidung 2026-11-12): wiederholbare Klicktest-Skripte in Python mit Prüfungen, Wegwerf-Konto `…@example.com` und Abgleich in der Datenbank. Läuft mit dem installierten Chrome (`channel="chrome"`). |
@@ -179,6 +179,8 @@ Steht in `docs/anforderungen.md` Abschnitt 6 (Reihenfolge, Phasen 0–6, Backlog
 - **Fragen gesammelt (Q528):** Entscheidungsfragen während der Arbeit nicht sofort stellen; an allem Unabhängigen weiterarbeiten und die Fragen gebündelt am Ende einer Runde stellen, jede einzeln als Klickfrage. Ausnahme: ohne Antwort ist gar nichts mehr sinnvoll zu tun.
 
 **Läufe-Regelwerk (Nutzer 2026-12-09, Q760; Entwurf `docs/superpowers/specs/2026-12-09-laeufe-regelwerk-design.md` 6.6):** Vor jeder Klickfrage, die einen echten Lauf startet oder einen geänderten Lauf veröffentlicht: Steckbrief in `docs/laeufe.yml` vollständig, Ausfalltests vorhanden, `tests/test_lauf_steckbrief.py` grün; die Frage nennt „Steckbrief geprüft: Dienste …, Ausfälle …, Grenzen …“. Nach jedem unerwarteten Lauf-Ausgang erst Steckbrief und Test ergänzen, dann den Code ändern.
+
+**Wächter-Ergebnis zu Sitzungsbeginn (Gesamtplan 2026-12-09 Abschnitt 1.3, Q772):** Zu Beginn jeder Sitzung die letzten Läufe von `waechter.yml` im öffentlichen und im privaten Repo lesen (`gh run list` / `gh run view --log`) und die Befunde bearbeiten; das ersetzt die technischen Telegram-Meldungen (Q765, E1).
 
 **Codex-Warteschlange (Nutzerwunsch 2026-11-18):** Freigegebene Pläne trägst du in `docs/codex-warteschlange.md` ein (Reihenfolge, Plan, Halte-Punkt) und hältst den Status aktuell. Codex schlägt zu Sitzungsbeginn den obersten offenen Eintrag vor; ein „okay“ des Nutzers gibt genau diesen Eintrag bis zum nächsten 🛑 frei (`AGENTS.md` Abschnitt 0).
 

@@ -21,6 +21,21 @@ async function abfrage(f: Filter) {
   return aufrufe[0];
 }
 
+test("Stellensuche mit Schlussleerzeichen behält die Wortgrenzen vom Formular bis zur Datenbank", async () => {
+  const basis = "http://test.invalid";
+  const form = new URLSearchParams({ q: " HR  ", volltext: "1" });
+  const suchen = new URL(formZuUrl("/stellen", form, new URLSearchParams(), true), basis);
+  assert.equal(suchen.searchParams.get("q"), "HR ");
+  form.set("level", "Senior");
+  const filtern = new URL(formZuUrl("/stellen", form, suchen.searchParams, false), basis);
+  const f = leseFilter(Object.fromEntries(filtern.searchParams));
+  assert.equal(f.q, "HR ");
+  assert.equal(new URL(filterZuUrl({ ...f, seite: 2 }), basis).searchParams.get("q"), "HR ");
+  const { url } = await abfrage(f);
+  const muster = '"(^|[^[:alnum:]_])HR($|[^[:alnum:]_])"';
+  assert.equal(url.searchParams.get("or"), `(titel.imatch.${muster},text.imatch.${muster})`);
+});
+
 const gruppen: { gruppe: Gruppe; werte: string[]; spalte: string; ranking?: string; wert: string }[] = [
   { gruppe: "groesse", werte: ["<50", "250–999"], spalte: "companies.groesse_klasse", ranking: "groesse_klasse", wert: "in.(<50,250–999)" },
   { gruppe: "kategorie", werte: ["Finanzen", "Luft- & Raumfahrt, Verteidigung"], spalte: "companies.kategorie", ranking: "kategorie", wert: 'ov.{"Finanzen","Luft- & Raumfahrt, Verteidigung"}' },

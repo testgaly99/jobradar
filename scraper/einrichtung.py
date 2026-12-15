@@ -11,9 +11,10 @@ import hashlib
 import json
 import contextlib
 import io
+import os
 import sys
+import traceback
 from urllib.parse import urldefrag, urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
 
 import requests
 
@@ -23,7 +24,9 @@ from scraper.ats import ADAPTER, liste, sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.fehler import DatenbankFehler, kurzfehler
+from scraper import telegram
 from scraper.filter import ist_relevant
+from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.nachruesten import pruefe_ziel
 from scraper.portal_probe import plattform, phenom_basis
@@ -31,12 +34,29 @@ from scraper.quellen import websites as _websites
 from scraper.ranglisten_holen import lies_json, schreibe_json, schreibe_firmen
 from scraper.run import _schreibe_text
 
+def _neuer_stand():
+    return {"fremd": [], "eigene": [], "oeffentlich": 0, "privat": 0, "arbeit_oeffentlich": False, "arbeit_privat": False}
+
+
+# Was der Lauf für sein Ergebnis merkt; lauf() setzt es zurück. Zahlen und Phasentexte, nie Namen (öffentliches Log); `eigene` hält Ausnahmen, die nur über kurzfehler ausgegeben werden.
+LAUFSTAND = _neuer_stand()
+
+
+def _fange(phase, e):
+    """Fremder Ausfall = Teilergebnis (nur Typ/Status/Code), alles andere ist unser Fehler und wird nie verschluckt."""
+    if ist_fremd(e):
+        LAUFSTAND["fremd"].append(f"{phase}: {kurzfehler(e)}")
+    else:
+        LAUFSTAND["eigene"].append(e)
+
+
 PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 # Suche (Plan 2026-11-24): Karriere-Links auch auf andere Adressen, Unteradressen, Sitemap/Stellenliste mit JobPosting
 SUCHVERSION = 2  # Q679 (08.12.2026, nach Teil-C-Handlauf 11/40): alle nicht aktiven Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
-BUDGET_S = 17100  # 285 min, vor dem 330-min-Schrittlimit; danach keine Anfrage mehr (http.frist)
+BUDGET_MIN = 285  # einzige Zeitzahl; Schritt 330, Job 350
+BUDGET_S = BUDGET_MIN * 60  # danach keine Anfrage mehr (http.frist)
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
 NICHT_FOLGEN = re.compile(r'linkedin|xing|stepstone|indeed|facebook|instagram|youtube|twitter|tiktok|pinterest'
                           r'|glassdoor|kununu|wikipedia|apps\.apple|play\.google', re.I)
@@ -382,7 +402,7 @@ def _sitemap_portal(url, holen, stellenpfad='/job/', robots=None):
     text = (robots or _Robots(holen)).text(basis)
     if text is None:
         return None  # ohne robots.txt bietet die Seite keine Sitemap an
-    robots = RobotFileParser(); robots.parse(text.splitlines())
+    robots = http.Robots(text)
     if not robots.can_fetch(http.USER_AGENT, basis + stellenpfad):
         return None
     sitemaps = robots.site_maps() or []
@@ -644,17 +664,29 @@ def portal_statistik(firmen, raenge):
     return result
 
 
-def websites_ergaenzen(firmen, finden=None):
+def websites_ergaenzen(firmen, finden=None, phase='Websites öffentlich'):
     """Firmen ohne Website (Scoreboard/EPA) bekommen sie über Wikidata, nur wenn eindeutig; Fehler kosten nur diesen Schritt."""
     ohne = [f for f in firmen if f.get('status') != 'aktiv' and not f.get('website') and not f.get('careers_url')
             and not f.get('wikidata_id')]  # eigener Eintrag ohne Website: sonst träfe der Name einen fremden Eintrag
     if not ohne:
         return 0
+    statistik = {}
     try:
-        gefunden = (finden or _websites.websites_zu_namen)([f['name'] for f in ohne])
-    except (Exception, http.FristAbgelaufen) as e:
+        namen = [f['name'] for f in ohne]
+        gefunden = finden(namen) if finden else _websites.websites_zu_namen(namen, statistik=statistik)
+    except http.FristAbgelaufen as e:  # Budgetsignal, kein Ausfall
         print(f'Hinweis: Websites über Wikidata nicht ergänzt ({kurzfehler(e)})')
         return 0
+    except Exception as e:
+        print(f'Hinweis: Websites über Wikidata nicht ergänzt ({kurzfehler(e)})')
+        _fange(phase, e)
+        return 0
+    for e in statistik.get('ausnahmen', []):
+        if not ist_fremd(e):  # fremde Pakete deckt die Notiz unten ab; eigene Fehler nie verschlucken
+            _fange(phase, e)
+            break  # ein eigener Fehler macht den Lauf rot; weitere Pakete mit demselben Fehler wären nur Wiederholung
+    if statistik.get('fehler'):  # websites_zu_namen verwirft schlechte Pakete still; hier wird es sichtbar
+        LAUFSTAND["fremd"].append(f'{phase}: Wikidata-Pakete verworfen')
     n = 0
     for f in ohne:
         g = gefunden.get(f['name'], {})
@@ -686,6 +718,7 @@ def _selbstheilung(firmen, stand):
         kaputt = defekte_quellen(db.letzte_laeufe(TAGE_DEFEKT))
     except Exception as e:
         print(f'Hinweis: Selbstheilung übersprungen ({kurzfehler(e)})')
+        _fange('Selbstheilung öffentlich', e)
         return 0
     n = 0
     for f in firmen:
@@ -708,8 +741,24 @@ def _db_selbstheilung():
             for f in db.db_firmen('aktiv'):
                 if f['name'] in kaputt:
                     db.setze_einrichtung(f['name'], dict(_ZURUECK, status_grund=''))
-        except Exception:
-            pass  # private Namen nie in Logs; Selbstheilung darf die Einrichtung nie kippen
+        except Exception as e:  # private Namen nie in Logs (kurzfehler hat keine); der Lauf geht weiter, das Ergebnis nicht
+            _fange('Selbstheilung privat', e)
+
+
+# Listen mit Deutschland-/Bayern-Bezug zuerst (Q830); nur Kennungen, nie Namen
+PRIORITAET_LISTEN = frozenset({'hand-link-3', 'hand-link-4', 'hand-link-6', 'hand-link-7', 'hand-link-8', 'hand-link-9', 'hand-link-16',
+                               'hand-link-18', 'top200-arbeitgeber', 'dax', 'mdax', 'sdax', 'tecdax', 'bayern-arbeitgeber'})
+
+
+def _sonntags_reihenfolge(firmen, listen, woche):
+    """woche = fortlaufender Wochenzähler, wechselt montags. Priorität zuerst; je Gruppe einmal je 4-Wochen-Block gemischt, darin um (woche % 4) * ceil(n/4) rotiert: in jedem Block steht jede Firma einmal vorn, über Blöcke wechseln die Fenster (Q830, R9)."""
+    ergebnis = []
+    for prio in (True, False):
+        gruppe = [f for f in firmen if bool(listen.get(f['name'], set()) & PRIORITAET_LISTEN) == prio]
+        gruppe.sort(key=lambda f: hashlib.sha256(f"{woche // 4}:{f['name']}".encode()).digest())  # Name nur im Hash, nie im Log
+        k = ((woche % 4) * -(-len(gruppe) // 4)) % len(gruppe) if gruppe else 0
+        ergebnis += gruppe[k:] + gruppe[:k]
+    return ergebnis
 
 
 def _wikidata_dran(firma, heute):
@@ -728,12 +777,12 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
         return privat  # Budget verbraucht: auch die Wikidata-Ergänzung nicht mehr starten (06.12. 300-min-Abbruch)
 
     def speichern(name, felder):
-        # Fehler nur dieser Firma (4xx, z. B. 409 am 03.12.) überspringen; Datenbank- oder Netzausfall bricht weiter ab
+        # 4xx dieser Firma (z. B. 409 am 03.12.) überspringen, außer 401/403; Datenbank- oder Netzausfall bricht weiter ab
         try:
             db.setze_einrichtung(name, felder)
             return True
         except DatenbankFehler as e:
-            if not (e.status and 400 <= e.status < 500):
+            if ist_zugang(e) or not (e.status and 400 <= e.status < 500):
                 raise
             return False
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -743,12 +792,20 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
         for f in firmen:  # Handlisten liefern nur Namen: Website über Wikidata, nur wenn eindeutig
             f.setdefault('status', 'offen')
         heute = heute or date.today()
-        if websites_ergaenzen([f for f in firmen if not f.get('website') and _wikidata_dran(f, heute)], finden):
+        if websites_ergaenzen([f for f in firmen if not f.get('website') and _wikidata_dran(f, heute)], finden, 'Websites privat'):
             for f in firmen:
                 if f.get('website'):
                     speichern(f['name'], {'website': f['website'], 'wikidata_id': f.get('wikidata_id') or None})
-        _zeit(start, 'Websites-Schritt fertig')
+        _zeit(start, 'privat: Websites-Schritt fertig')
+        if firmen and not nur_neue:  # sonntags: Listen-Priorität, dann reihum; ohne Listen (Abfragefehler) nur die Rotation
+            try:
+                listen = db.listen_je_firma()
+            except Exception as e:
+                _fange('Listen', e)
+                listen = {}
+            firmen = _sonntags_reihenfolge(firmen, listen, (heute.toordinal() - 1) // 7)
         suchstand = (db.suchstaende() or {}) if firmen and db.herkunft_da() else {}
+        LAUFSTAND["arbeit_privat"] |= bool(firmen)
         for f in firmen:
             if time.monotonic() - start >= max(0, budget_s - 60):
                 break
@@ -757,6 +814,7 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 ergebnis = richte_ein(f)
             except http.FristAbgelaufen:
                 break  # Firma bleibt unverändert und kommt im nächsten Lauf dran
+            LAUFSTAND["privat"] += 1
             gespeichert = speichern(f['name'], ergebnis)
             if not gespeichert:
                 privat.append((f['name'], 'Speichern fehlgeschlagen'))
@@ -764,13 +822,13 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
                 privat.append((f['name'], ergebnis.get('status_grund', '')))
             if gespeichert:
                 _diagnose_speichern(ergebnis)
-    _zeit(start, 'private Firmen beendet')
+    _zeit(start, 'privat: private Firmen beendet')
     return privat
 
 
-def _zeit(start, was):
+def _zeit(start, was, datei=None):
     # Nur Minuten, nie Namen oder Anzahlen (öffentliches Log); __stdout__, weil stdout im privaten Teil umgeleitet ist
-    print(f'Einrichtung privat: {was} nach {int((time.monotonic() - start) // 60)} min', file=sys.__stdout__, flush=True)
+    print(f'Einrichtung {was} nach {int((time.monotonic() - start) // 60)} min', file=datei or sys.__stdout__, flush=True)
 
 
 def _diagnose_speichern(firma, oeffentlich=None):
@@ -784,8 +842,8 @@ def _diagnose_speichern(firma, oeffentlich=None):
             db.loesche_diagnose(firma['name'])
         elif firma.get('diagnose'):
             db.setze_diagnose(firma['name'], firma['diagnose'])
-    except DatenbankFehler as e:  # wie bei speichern: ein 4xx dieser Firma (z. B. gelöscht) überspringen, Ausfälle weiter abbrechen
-        if not (e.status and 400 <= e.status < 500):
+    except DatenbankFehler as e:  # wie bei speichern: ein 4xx dieser Firma (z. B. gelöscht) überspringen, außer 401/403; Ausfälle weiter abbrechen
+        if ist_zugang(e) or not (e.status and 400 <= e.status < 500):
             raise
 
 
@@ -802,6 +860,8 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
     """Eine Nacht der Einrichtung. Reihenfolge: neue eigene Firmen und Handlisten (wenige, vom Nutzer gewollt) zuerst,
     dann die öffentliche Firmenliste nach Rang, sonntags/von Hand zuletzt alle offenen Datenbank-Firmen erneut."""
     start, d = time.monotonic(), Path(datenordner)
+    LAUFSTAND.clear()
+    LAUFSTAND.update(_neuer_stand())
     from scraper import db
     db_namen = db.oeffentliche_firmennamen() if mit_db and db.herkunft_da() else set()
     suchstand = (db.suchstaende() or {}) if mit_db and db.herkunft_da() else {}
@@ -827,6 +887,7 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
     if websites_ergaenzen([f for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))], finden):
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')  # Korrekturen haben immer Vorrang
         schreibe_firmen(d / 'companies.csv', firmen)
+    _zeit(start, 'öffentlich: Websites-Schritt fertig', sys.stdout)
     raenge = _raenge(d)
     reihenfolge = sorted(range(len(firmen)), key=lambda i: (raenge.get(firmen[i]['name'], 10**9), firmen[i]['name']))
     bearbeitet = 0
@@ -834,6 +895,7 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
         f = firmen[i]
         if not faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name'])):
             continue
+        LAUFSTAND["arbeit_oeffentlich"] = True
         if time.monotonic() - start >= max(0, budget_s - 60):
             break
         korrektur = quellenkorrekturen.get(f['name'], {})
@@ -853,6 +915,7 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
             firmen[i] = richte_ein(f, ats_korrektur=ats_korrektur) if ats_korrektur else richte_ein(f)
         except http.FristAbgelaufen:
             break  # Firma bleibt fällig; Berichte unten werden trotzdem geschrieben
+        LAUFSTAND["oeffentlich"] += 1
         if mit_db:
             _diagnose_speichern(firmen[i], oeffentlich=db_namen)
         firmen = wende_korrekturen_an(firmen, d / 'firmen_korrekturen.csv')
@@ -864,11 +927,16 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
                 stand[f['name']]['korrektur_hash'] = neuer_hash
         schreibe_json(d / 'einrichtung_stand.json', stand)
         bearbeitet += 1
+    _zeit(start, 'öffentlich: Firmen beendet', sys.stdout)
     noch_offen = sum(1 for f in firmen if faellig(f, stand.get(f['name']), heute, korrektur_hashes.get(f['name']))
                      and f.get('status_grund') not in ('keine Website bekannt',))
     offen = sorted((f for f in firmen if f.get('status') != 'aktiv'), key=lambda f: raenge.get(f['name'], 10**9))
     from scraper import db
-    diagnosen = {n:code for n,code in db.firmen_diagnosen().items() if n in db_namen} if db_namen else {}
+    try:
+        diagnosen = {n:code for n,code in db.firmen_diagnosen().items() if n in db_namen} if db_namen else {}
+    except Exception as e:  # Diagnosen sind nur Zusatzspalte: Bericht trotzdem schreiben
+        _fange('Diagnosen', e)
+        diagnosen = {}
     zeilen = ['# Karriereseite nicht gefunden', '', '| Firma | Website | Bester Rang | Grund | Diagnose |', '|---|---|---|---|---|']
     for f in offen:
         zeilen.append('| ' + ' | '.join(text(s) for s in (f['name'], f.get('website'), raenge.get(f['name']), f.get('status_grund'), f.get('diagnose') or diagnosen.get(f['name']))) + ' |')
@@ -884,10 +952,37 @@ def lauf(datenordner='data', budget_s=BUDGET_S, mit_db=True, finden=None, privat
     return dict(bearbeitet=bearbeitet, offen=noch_offen, portale=statistik)
 
 
+def main(senden=telegram.sende):
+    """Exit-Code nach der gemeinsamen Ergebnisregel (lauf.abschliessen): rot bei unserem Fehler, Zugangsfehler (401/403)
+    oder wenn fällige Firmen da waren und keine versucht wurde (auch bei Ausfall am Start); fremder Ausfall bleibt grün
+    mit Notiz „teilweise“. Das Zeitbudget ist nur eine Notiz (sonntags der Normalfall)."""
+    start, ausnahme = time.monotonic(), None
+    try:
+        with http.frist(start + BUDGET_S):
+            ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
+                            nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
+        if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
+            Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))
+    except Exception as e:  # nur zum Einstufen; nie str(e) (kann private Namen enthalten), nur Typ/Status/Code und Codezeilen
+        ausnahme = e
+        print(f'Einrichtung: {kurzfehler(e)}')
+        traceback.print_tb(e.__traceback__)
+    minuten = (time.monotonic() - start) / 60
+    s = LAUFSTAND
+    eigene, fremd = list(s['eigene']), list(dict.fromkeys(s['fremd']))
+    if ausnahme is not None:
+        if ist_fremd(ausnahme):
+            fremd.append(f'Lauf: {kurzfehler(ausnahme)}')
+        else:
+            eigene.insert(0, ausnahme)
+    verfehlt = (s['arbeit_oeffentlich'] or s['arbeit_privat'] or ausnahme is not None) and s['oeffentlich'] == 0 and s['privat'] == 0  # rot nur: Arbeit da (oder Start ausgefallen) und gar nichts versucht (R7)
+    if minuten >= 0.8 * BUDGET_MIN:
+        _anhaengen('GITHUB_STEP_SUMMARY', 'ℹ️ einrichtung: Zeitbudget zu ≥ 80 % genutzt, Rest nächster Lauf.')
+    fehler = next((e for e in eigene if ist_zugang(e)), eigene[0] if eigene else None)
+    nur_zugang = senden if fehler is not None and ist_zugang(fehler) else (lambda _: None)  # Telegram nur bei 401/403 (E1b)
+    return abschliessen('einrichtung', 0 if verfehlt else s['oeffentlich'], 1 if verfehlt else 0, fehler=fehler,
+                        teilweise='; '.join(fremd), senden=nur_zugang)
+
+
 if __name__ == '__main__':
-    import os
-    with http.frist(time.monotonic() + BUDGET_S):
-        ergebnis = lauf(privat_alle=os.environ.get('EINRICHTUNG_PRIVAT', 'true') == 'true',
-                        nur_privat=os.environ.get('EINRICHTUNG_NUR_PRIVAT') == 'true')
-    if os.environ.get('EINRICHTUNG_BERICHT'):  # nur Zahlen, für den Kommentar im Vorschlag
-        Path(os.environ['EINRICHTUNG_BERICHT']).write_text(json.dumps({'bearbeitet': ergebnis['bearbeitet'], 'offen': ergebnis['offen']}))
+    sys.exit(main())

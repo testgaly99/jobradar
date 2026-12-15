@@ -5,7 +5,7 @@ import { AUSGEBLENDET_BRANCHE, istNeu, stadtAnzeige, type Filter } from "@/lib/f
 import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbrief, waehleFelder } from "@/lib/steckbrief";
 import { ladeListenKategorien, ladeRankingKategorien, ladeRankingZuordnungen } from "@/lib/rankings";
 import { deutschText, leseDeutsch } from "@/lib/sprachniveau";
-import { fehlendeAngaben, gehaltSpanneText, ghostText, schaetzText, weitereOrte, type NeueJobFelder } from "@/lib/stellendaten";
+import { fehlendeAngaben, gehaltSpanneText, ghostText, schaetzText, type NeueJobFelder } from "@/lib/stellendaten";
 import { merken, entmerken, bewerbungAnlegen, firmaSperren } from "./actions";
 import AnzeigeAufklappen from "./anzeige-aufklappen";
 import { MerkenForm } from "../cv-abgleich-start";
@@ -66,7 +66,8 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
       {rankingKategorien.fehler && <p className="meldung hinweis" role="status">{rankingKategorien.fehler}</p>}
       <ul className="stellenliste" id={listenId}>
         {jobs.map((j) => {
-          const ort = j.staedte?.length ? stadtAnzeige(j.staedte, f.stadt) : j.ort;
+          const orte = j.staedte?.length ? j.staedte : j.ort ? [j.ort] : [];
+          const ort = stadtAnzeige(orte, f.stadt, mitNeuen ? j.gruppe_staedte ?? [] : []);
           const neu = !!(j.erstmals_gesehen && istNeu(j.erstmals_gesehen, jetzt, ersterLauf));
           const kurz = kurzzeile({
             groesse: j.companies?.groesse_klasse ?? null, level: j.erfahrungslevel,
@@ -75,7 +76,6 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
             branchen: (j.companies?.kategorie ?? []).filter((k) => k !== AUSGEBLENDET_BRANCHE),
           }, felder);
           const fehlt = mitNeuen ? fehlendeAngaben(f, j, abschluss) : [];
-          const weitere = mitNeuen ? weitereOrte(j.staedte, j.gruppe_staedte ?? null) : 0;
           const schaetz = mitNeuen && j.f_gehalt_max == null && j.f_schaetz_min != null && j.f_schaetz_max != null
             ? schaetzText(j.f_schaetz_min, j.f_schaetz_max, j.f_schaetz_quelle ?? "", j.f_schaetz_anzahl ?? 0) : null;
           const app = status.get(j.id);
@@ -97,7 +97,6 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
                   {neu && <span className="chip chip-neu" title="Seit höchstens 3 Tagen online">Neu</span>}
                   {mitNeuen && j.f_vermittler === true && <span className="chip chip-vermittler" title="Anzeige eines Vermittlers („für unseren Kunden“)">Vermittler</span>}
                   {mitNeuen && (j.f_ghost ?? []).map((g) => { const t = ghostText(g, j.erstmals_gesehen, jetzt); return t && <span key={g} className="chip chip-ghost" title="Ghost-Job-Verdacht, aus gespeicherten Daten berechnet">Verdächtig: {t}</span>; })}
-                  {weitere > 0 && <span className="gedaempft klein">+{weitere} weitere Orte</span>}
                 </p>
                 <Ranglisten admin={!!nutzer?.admin} kategorien={listenKategorien} bereich={f.rangkategorie} einzelliste={f.liste.length===1?f.liste[0]:undefined} zuordnungen={ranglisten.zuordnungen.filter((z) => z.unternehmen === j.unternehmen)} />
                 {(!nutzer?.admin||!listenKategorien.size)&&rankingKategorien.kategorien.filter((z) => z.unternehmen === j.unternehmen).map((z) =>

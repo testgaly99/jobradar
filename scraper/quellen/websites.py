@@ -62,8 +62,9 @@ def _bezeichnungen(werte, eigenschaft, groesse, holen, schlafen, statistik):
         statistik['abfragen'] += 1
         try:
             zeilen += _paket(liste, eigenschaft, holen, schlafen)
-        except Exception:  # ein schlechtes Paket kostet nur seine Namen, nicht alle Treffer
+        except Exception as e:  # ein schlechtes Paket kostet nur seine Namen, nicht alle Treffer
             statistik['fehler'] += 1
+            statistik['ausnahmen'].append(e)
             continue
     return zeilen
 
@@ -98,10 +99,10 @@ def _treffer(namen, zeilen):
 def websites_zu_namen(namen, holen=None, schlafen=time.sleep, statistik=None):
     """name -> {'website', 'wikidata_id'} wenn eindeutig, sonst {'grund': 'mehrdeutig' | 'kein Treffer'}.
 
-    `statistik` (dict) bekommt abfragen, fehler (verworfene Pakete), gewartet und sekunden: ohne sie war 09.12. nicht
+    `statistik` (dict) bekommt abfragen, fehler (verworfene Pakete), ausnahmen (deren Ausnahmen), gewartet und sekunden: ohne sie war 09.12. nicht
     zu sehen, ob 12,6 min Vorlauf an QLever-Drosselung oder an der Menge lagen. Namen stehen nie darin."""
     statistik = {} if statistik is None else statistik
-    statistik.update(abfragen=0, fehler=0, gewartet=0)
+    statistik.update(abfragen=0, fehler=0, gewartet=0, ausnahmen=[])
     beginn = time.monotonic()
     def warte(s):
         statistik['gewartet'] += s

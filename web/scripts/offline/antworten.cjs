@@ -14,6 +14,7 @@ const f033 = new Map();
 const NEU_TABELLEN = ['/rest/v1/sperrliste', '/rest/v1/synonymgruppen', '/rest/v1/suchen', '/rest/v1/such_einstellung'];
 const persoenlich = require('./persoenlich.cjs');
 const pendeln = require('./pendeln.cjs');
+const google = require('./google.cjs');
 const heute = new Date().toISOString().slice(0, 10);
 const jobs = [
   ['Testfirma A:1', 'Testfirma A', 'Datenanalyse'],
@@ -43,6 +44,7 @@ globalThis.fetch = async (input, init = {}) => {
   // Keine echte Loopback-Verbindung und keine gelockerte Socket-/Domainsperre.
   if (['http://localhost:3002', 'http://127.0.0.1:3002'].includes(url.origin)
       && (url.pathname === '/stellen' || url.pathname.startsWith('/stellen/')
+        || url.pathname.startsWith('/bewerbung/') || url.pathname === '/bewerbungen'
         || ['/konto', '/unterlagen', '/login'].includes(url.pathname))
       && init.method === 'GET' && init.next?.internal === 1 && headers.get('rsc') === '1') {
     return new Response(null, { status: 204 });
@@ -54,6 +56,9 @@ globalThis.fetch = async (input, init = {}) => {
   try { claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url')); mode = claims.mode ?? 'normal'; } catch {}
   const body = typeof init.body === 'string' && init.body ? JSON.parse(init.body) : {};
   const methode = init.method ?? 'GET';
+  const googleAntwort=google.bearbeiten({url,headers,claims,mode,body,methode});
+  if(googleAntwort)return googleAntwort;
+  if(url.pathname==='/rest/v1/rpc/google_status')return antwort([]);
   const pendel = pendeln.bearbeiten({ url, mode, claims, body, methode, jobs, loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
   if (pendel) return pendel;
   if(claims.mode) {handlisteAktiv=mode.startsWith('handliste-');if(handlisteAktiv)handlisteModus=mode;}
@@ -194,7 +199,10 @@ globalThis.fetch = async (input, init = {}) => {
   if(url.pathname==='/rest/v1/ranking_listen') return antwort([{id:'test-a',kategorie:'Innovation'},{id:'test-b',kategorie:'Innovation'}]);
   if (url.pathname === '/rest/v1/rpc/ranking_stellen' || url.pathname === '/rest/v1/jobs') {
     let daten = jobs;
-    if (hat033) daten = daten.filter(j => !f033.get(mode).sperr.includes(j.unternehmen)); // gesperrte Firmen fehlen wie live
+    if (hat033) {
+      daten = daten.filter(j => !f033.get(mode).sperr.includes(j.unternehmen));
+      daten = daten.map(j => j.id === 'Testfirma A:1' ? { ...j, gruppe_staedte: ['Berlin', 'Hamburg'], f_ghost: ['wieder_neu'] } : j);
+    }
     if (url.searchParams.get('order')?.startsWith('companies')) daten = groessenJobs;
     if (body.p_listen?.length === 1 && body.p_listen[0] === 'test-a') daten = daten.filter(j => j.unternehmen === 'Testfirma A');
     if (url.searchParams.get('id')?.startsWith('eq.')) daten = daten.filter(j => j.id === url.searchParams.get('id').slice(3));

@@ -4,11 +4,11 @@ from contextvars import ContextVar
 from http.client import HTTPException, HTTPSConnection
 import ipaddress
 import json
+import re
 import socket
 import ssl
 import threading
 import time
-import urllib.robotparser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
@@ -20,7 +20,7 @@ MAX_REDIRECTS = 5  # RFC 9309: mindestens fünf Robots-Weiterleitungen auch übe
 MAX_ANTWORT_BYTES = 20 * 1024 * 1024
 _REDIRECTS = {301, 302, 303, 307, 308}
 
-_robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+_robots: "dict[str, Robots | None]" = {}
 _zuletzt: dict[str, float] = {}
 _sperren: dict[str, threading.Lock] = {}  # setdefault ist unter dem GIL atomar
 _zielpruefungen = ContextVar('jobradar_zielpruefungen', default=())
@@ -273,9 +273,51 @@ def _mit_weiterleitungen(url, robots_pruefen, pruefe=None, daten=None):
             antwort.close()
 
 
+class Robots:
+    """robots.txt nach RFC 9309 (P93): Gruppen unseres Produkt-Tokens, sonst `*`; die längste passende Regel gilt, bei
+    Gleichstand Allow; `*` und `$` wie im Standard. urllib.robotparser nahm die erste Regel – je nach Reihenfolge zu
+    streng (Allow nach Disallow: /) oder zu locker (Allow: / vor Disallow: /intern). Gleiche Methoden wie RobotFileParser.
+    shortcut: Pfade werden nicht prozent-normalisiert verglichen; erst nötig, falls eine Firma kodierte Regeln nutzt."""
+
+    def __init__(self, text):
+        gruppen, aktuell, self._sitemaps = [], None, []
+        for zeile in text.lstrip('﻿').splitlines():  # BOM (z. B. IIS) würde die erste Agentenzeile verstecken
+            feld, _, wert = zeile.split('#', 1)[0].partition(':')
+            feld, wert = feld.strip().lower(), wert.strip()
+            if feld == 'sitemap' and wert:
+                self._sitemaps.append(wert)
+            elif feld == 'user-agent':
+                if aktuell is None or aktuell[1]:  # Agentenzeile nach Regeln beginnt eine neue Gruppe
+                    aktuell = ([], [])
+                    gruppen.append(aktuell)
+                aktuell[0].append(wert.lower())
+            elif feld in ('allow', 'disallow') and wert and aktuell is not None:
+                aktuell[1].append((feld == 'allow', wert))
+        token = USER_AGENT.split('/')[0].lower()
+        eigene = [r for agenten, regeln in gruppen if token in agenten for r in regeln]
+        self._regeln = eigene if any(token in a for a, _ in gruppen) else [r for a, regeln in gruppen if '*' in a for r in regeln]
+
+    @staticmethod
+    def _passt(muster, pfad):
+        ende = muster.endswith('$')
+        rx = '.*'.join(re.escape(teil) for teil in (muster[:-1] if ende else muster).split('*'))
+        return re.match(rx + ('$' if ende else ''), pfad) is not None
+
+    def can_fetch(self, _agent, url):
+        t = urlsplit(url)
+        pfad = (t.path or '/') + ('?' + t.query if t.query else '')
+        if t.path == '/robots.txt':
+            return True
+        treffer = [(len(m), erlaubt) for erlaubt, m in self._regeln if self._passt(m, pfad)]
+        return max(treffer)[1] if treffer else True  # max: längste Regel, bei Gleichstand True (Allow)
+
+    def site_maps(self):
+        return self._sitemaps or None
+
+
 def _darf(basis: str, url: str, pruefe=None) -> bool:
     # Q702: Common Crawl sperrt per robots.txt alles, schreibt dort aber, die CDX-API sei davon nicht gemeint. Nur Index-Pfade.
-    # collinfo.json erlaubt die Datei selbst; robotparser wertet aber die erste passende Regel statt der längsten (RFC 9309).
+    # collinfo.json erlaubt die Datei selbst; die Ausnahme bleibt für die Indexpfade /CC-MAIN- (Parser seit P93 nach RFC 9309).
     pfad = urlsplit(url).path
     if basis == "https://index.commoncrawl.org" and (pfad.startswith("/CC-MAIN-") or pfad == "/collinfo.json"):
         return True
@@ -291,8 +333,7 @@ def _darf(basis: str, url: str, pruefe=None) -> bool:
         if antwort.status_code >= 500:
             raise RobotsNichtErreichbar(f"{basis}: HTTP {antwort.status_code}", antwort.status_code)
         if antwort.status_code < 400:  # 4xx: alles erlaubt
-            parser = urllib.robotparser.RobotFileParser()
-            parser.parse(antwort.text.splitlines())
+            parser = Robots(antwort.text)
         _robots[basis] = parser
     parser = _robots[basis]
     return parser is None or parser.can_fetch(USER_AGENT, url)

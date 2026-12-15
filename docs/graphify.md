@@ -23,9 +23,9 @@ API-Schlüssel, Server oder Internetverbindung zum Betrachten erforderlich.
 
 ## Nutzung durch beide Agenten
 
-Bei Architekturfragen und Änderungen über mehrere Dateien zuerst den vorhandenen
-Graph abfragen, danach die betreffenden Quelldateien lesen. Nach relevanten
-Codeänderungen aktualisieren. Kleine Textsuchen benötigen keinen Graphlauf.
+Nur bei Bedarf (Q630, 2026-12-07): bei echten Architekturfragen über mehrere
+Dateien die Karte direkt davor neu bauen, dann abfragen, danach die betreffenden
+Quelldateien lesen. Keine Pflicht zum Abfragen oder regelmäßigen Aktualisieren. Kleine Textsuchen benötigen keinen Graphlauf.
 `HANDOFF.md` bleibt das maßgebliche Übergabegedächtnis; Graph ist keine Freigabe,
 kein Sicherheitsnachweis und kein Ersatz für Tests. Neu installierte Skills
 stehen im nächsten Turn zur Verfügung; falls ein laufender Client sie noch
