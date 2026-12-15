@@ -56,8 +56,22 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   let roh = leseFilter(sp);
   const sb = await createClient();
   const nutzer = await aktuellerNutzer();
-  let pendel = nutzer ? await ladePendelStand(sb) : null;
-  const passung = await passungVerfuegbar(sb, nutzer);
+  // Alle voneinander unabhängigen Ladevorgänge gleichzeitig: jede Supabase-Anfrage kostet eine Netzrunde (Ladezeit 15.12.).
+  const [pendel0, passung, fac, katalog, [opt0, suchen], sprach, stoebern] = await Promise.all([
+    nutzer ? ladePendelStand(sb) : null,
+    passungVerfuegbar(sb, nutzer),
+    // Facetten: ohne Migration 005 fehlt "land", dann wird ein ?land= ignoriert statt die Abfrage zu sprengen;
+    // fehlt die Funktion noch (002_facetten.sql), gibt es Filter ohne Zahlen.
+    sb.rpc("facetten"),
+    // Besucher ohne Konto dürfen den Anzeigentext nicht lesen (Migration 007): Suche und Ausschluss nur im Titel.
+    ladeRankingKatalog(sb, !!nutzer),
+    // Phase 5 (nur Angemeldete): Nutzerdaten laden. Ohne Migration 033 ist opt undefined und Liste und Filter laufen wie früher.
+    nutzer ? Promise.all([ladeAbfrageOpt(sb, true), sb.from("suchen").select("id,name,adresse").order("name")]) : [undefined, null] as const,
+    // Gespeicherte Spracheinstellung (Konto); fehlt die Tabelle (Migration 013), gilt nur die Adresse.
+    nutzer ? sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle() : { data: null, error: null },
+    ladeStoebernLinks(sb, !!nutzer),
+  ]);
+  let pendel = pendel0;
   // Gemerkte Sortierung (Cookie) gilt ohne gültiges sort in der Adresse (auch alte Adressen mit sort=firma/titel).
   const s0 = [sp.sort].flat()[0];
   if (!s0 || (s0 !== "rang" && !(SORTIERUNG as readonly string[]).includes(s0))) {
@@ -65,13 +79,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     roh = { ...roh, sort: standardSortierung(passung, c.sort), richtung: sp.dir ? roh.richtung : c.dir ?? "ab", rangliste: sp.rl ? roh.rangliste : c.rl ?? "alle" };
   }
   const fehler = typeof sp.fehler === "string" ? sp.fehler : null;
-  // Facetten zuerst: ohne Migration 005 fehlt "land", dann wird ein ?land= ignoriert statt die Abfrage zu sprengen.
-  const fac = await sb.rpc("facetten"); // fehlt die Funktion noch (002_facetten.sql), gibt es Filter ohne Zahlen
   const fa: Facetten = fac.error ? {} : (fac.data ?? {});
-  // Besucher ohne Konto dürfen den Anzeigentext nicht lesen (Migration 007): Suche und Ausschluss nur im Titel.
-  const katalog = await ladeRankingKatalog(sb, !!nutzer);
-  // Phase 5 (nur Angemeldete): Nutzerdaten laden. Ohne Migration 033 ist opt undefined und Liste und Filter laufen wie früher.
-  const [opt0, suchen] = nutzer ? await Promise.all([ladeAbfrageOpt(sb, true), sb.from("suchen").select("id,name,adresse").order("name")]) : [undefined, null];
   let opt = opt0;
   let neu = !!opt;
   const neueAngefragt = zaehleNeueFilter(roh) > 0;
@@ -84,8 +92,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   if (f.rangliste !== "alle" && !katalog.listen.some((l) => l.id === f.rangliste)) f.rangliste = "alle";
   const listenHinweis = rankingHinweis(f, katalog);
   const listeGesperrt = !!listenHinweis && f.liste.length > 0;
-  // Gespeicherte Spracheinstellung (Konto); fehlt die Tabelle (Migration 013), gilt nur die Adresse.
-  const sprach = nutzer ? await sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle() : { data: null, error: null };
   let deutsch = deutschWirksam(f.deutsch, sprach.error ? null : sprach.data?.niveau, !!nutzer);
   // Listenansicht nur für Angemeldete (sortOptionen lässt "rangliste" für Gäste nie zu).
   const listenAnsicht = !!nutzer && katalog.verfuegbar && f.sort === "rangliste";
@@ -129,7 +135,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
   const aktiv = GRUPPEN.reduce((n, g) => n + f[g].length, 0) + (f.q ? 1 : 0) + (f.ohne ? 1 : 0) + (f.seit ? 1 : 0) + (deutsch && deutsch !== sprach.data?.niveau ? 1 : 0) + (neu ? zaehleNeueFilter(f) : 0) + Number(f.pendel_max !== null) + Number(f.pendel_bekannt);
   const adresseSpeichern = filterZuUrl({ ...f, seite: 1 });
-  const stoebern = await ladeStoebernLinks(sb, !!nutzer);
 
   return (
     <>
