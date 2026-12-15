@@ -1,6 +1,6 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
-## 2026-12-15 12:06–18:42 Europe/Berlin – Claude – Fable-Recherche Karriereseiten Teil 6, 5, 4 (`/goal`), Clear erneut vorbereitet
+## 2026-12-15 12:06–18:50 Europe/Berlin – Claude – Fable-Recherche Karriereseiten Teile 6, 5, 4 + Nachlese (`/goal`), Clear erneut vorbereitet
 
 - 8 Helfer (Agent-Tool general-purpose, `model: fable` = Nutzerwunsch im `/goal`, Hintergrund; Netz nur über WebSearch/WebFetch) für Teil 6, Scheiben s01–s08 (24 Firmen je Scheibe, 186 gesamt) um 12:06 gestartet. Auftragstext privat `jobradar-privat/docs-privat/karriereseiten-chatgpt-2026-12-11/fable-2026-12-15/auftrag-helfer.md`; Scheiben für Teil 5 (9) und Teil 4 (7) mit `scheiben.py` vorbereitet. Stand 12:10: 0/8 Berichte, keine Qualitätsaussage vor `zusammenfuehren.py` + `pruefen_offline.py`.
 - #123 (`VERWORFEN_TAGE` 90) und #124 (Clear-Doku) gemergt (cf94ed5, 1fed034), je 9 Checks grün.
@@ -9,6 +9,7 @@
 - 15:40 Teil 5 fertig (Q861, Auftrag Fassung 2 `auftrag-helfer-v2.md`: Website zuerst, ≤ 20 Suchen je Scheibe): 9/9 Scheiben, 200 Firmen, 157 geklärt (79 %), 43 offen, 254 Korrekturzeilen, 0 Formfehler, 35 auffällige Zeilen gesichtet; WebSearch gesamt 146 (10–20 je Scheibe), kein Helfer am Suchkontingent gescheitert; neu: WebFetch-Ratenbegrenzung der Sicherheitsprüfung in der ersten Abrufrunde (Wiederholung half). Helfer je ~104–170 k Token, 35–92 Werkzeugaufrufe, 8–16 min. 15:41 Teil 4 mit 7 Helfern gestartet (Auftrag v2, nur 5 Suchen je Scheibe, Nachlese geplant).
 - Teil 4: 5-Stunden-Limit griff um ~16:00 erneut (Reset 17:50); s02–s05/s07 hatten ihre Dateien geschrieben (107 Firmen, 75 geklärt, 32 offen), s01/s06 brachen vor der Recherche ab und wurden 18:35 per SendMessage fortgesetzt. Nachlese vorbereitet (`nachlese_vorbereiten.py`, `nachlese_einarbeiten.py` im privaten Ordner): Teil 6 14 Firmen, Teil 4 16 Firmen (Atomenergoprom wegen Q305 gestrichen).
 - 18:45 Teil 4 fertig: 7/7 Scheiben, 155 Firmen, 111 geklärt (72 %), 44 offen, 160 Korrekturzeilen, 0 Formfehler, 31 auffällige Zeilen gesichtet (3 vor Import prüfen: Kao, Dalli Group, KBC Group). Damit alle offenen ChatGPT-Teile 4–6 durch Fable recherchiert: 541 Firmen, 404 geklärt (75 %), 137 offen vor der Nachlese. 18:40 Nachlese (14 + 16 Firmen) mit zwei Helfern gestartet.
+- 18:50 Nachlese eingearbeitet (`nachlese_einarbeiten.py`): Teil 6 9/14 geklärt → 145/186 (78 %), Teil 4 10/16 → 121/155 (78 %); Prüfungen erneut ohne Formfehler. Endstand Teile 4–6: 541 Firmen, 423 geklärt (78 %), 118 offen (Gründe v. a. gesperrte Hosts, Identität unklar, keine Stellenliste, Konzern-/Holdingseiten). Verbrauch gesamt ~27 Helfer à 100–170 k Token; zwei 5-Stunden-Limits (12:50, 17:50).
 - Nachgestartete Läufe gelesen: öffentlich 49489742006 `ERGEBNIS taeglich teilweise 321` (fremder Ausfall: Wikidata HTTP 502 beim Eigentümer-Abruf; nächster Lauf macht weiter); privat 49492814711 „Geprüft: 40 Gefunden: 10“.
 
 ## 2026-12-15 ~09:00–11:57 Europe/Berlin – Claude – 9 Fragen vor Beginn, Schritt 0/1 des Gesamtplans, Clear vorbereitet
