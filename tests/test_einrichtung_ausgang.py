@@ -1,5 +1,6 @@
 """Ausgang der Einrichtung: eine Zeitzahl, Logzeilen je Phase, ungepuffertes Log (Paket 6)."""
 import functools
+import types
 from pathlib import Path
 
 import requests
@@ -76,6 +77,15 @@ def test_wikidata_timeout_ist_fremd(monkeypatch):
     assert einrichtung.websites_ergaenzen([dict(name='Geheim AG', status='offen')]) == 0
     assert einrichtung.LAUFSTAND['fremd'] == ['Websites öffentlich: Wikidata-Pakete verworfen']
     assert einrichtung.LAUFSTAND['eigene'] == []
+
+
+def test_wikidata_eigener_fehler_im_paket_ist_eigene(monkeypatch):
+    einrichtung.LAUFSTAND.update(einrichtung._neuer_stand())
+    echt = einrichtung._websites.websites_zu_namen
+    antwort = lambda u: types.SimpleNamespace(content=b'{}')  # 200, aber Form geändert: results fehlt
+    monkeypatch.setattr(einrichtung._websites, 'websites_zu_namen', functools.partial(echt, holen=antwort, schlafen=lambda s: None))
+    assert einrichtung.websites_ergaenzen([dict(name='Geheim AG', status='offen')]) == 0
+    assert len(einrichtung.LAUFSTAND['eigene']) == 1 and isinstance(einrichtung.LAUFSTAND['eigene'][0], KeyError)
 
 
 def test_frist_im_websites_schritt_ist_kein_ausfall():

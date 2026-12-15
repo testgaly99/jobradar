@@ -679,6 +679,10 @@ def websites_ergaenzen(firmen, finden=None, phase='Websites öffentlich'):
         print(f'Hinweis: Websites über Wikidata nicht ergänzt ({kurzfehler(e)})')
         _fange(phase, e)
         return 0
+    for e in statistik.get('ausnahmen', []):
+        if not ist_fremd(e):  # fremde Pakete deckt die Notiz unten ab; eigene Fehler nie verschlucken
+            _fange(phase, e)
+            break  # ein eigener Fehler macht den Lauf rot; weitere Pakete mit demselben Fehler wären nur Wiederholung
     if statistik.get('fehler'):  # websites_zu_namen verwirft schlechte Pakete still; hier wird es sichtbar
         LAUFSTAND["fremd"].append(f'{phase}: Wikidata-Pakete verworfen')
     n = 0
