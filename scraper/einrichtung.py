@@ -953,8 +953,7 @@ def main(senden=telegram.sende):
             fremd.append(f'Lauf: {kurzfehler(ausnahme)}')
         else:
             eigene.insert(0, ausnahme)
-    verfehlt = (s['arbeit_oeffentlich'] and s['oeffentlich'] == 0) or (s['arbeit_privat'] and s['privat'] == 0) \
-        or (ausnahme is not None and s['oeffentlich'] == 0 and s['privat'] == 0)  # Ausfall am Start: nichts versucht
+    verfehlt = (s['arbeit_oeffentlich'] or s['arbeit_privat'] or ausnahme is not None) and s['oeffentlich'] == 0 and s['privat'] == 0  # rot nur: Arbeit da (oder Start ausgefallen) und gar nichts versucht (R7)
     if minuten >= 0.8 * BUDGET_MIN:
         _anhaengen('GITHUB_STEP_SUMMARY', 'ℹ️ einrichtung: Zeitbudget zu ≥ 80 % genutzt, Rest nächster Lauf.')
     fehler = next((e for e in eigene if ist_zugang(e)), eigene[0] if eigene else None)

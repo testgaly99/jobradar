@@ -115,12 +115,13 @@ def _mit_db(monkeypatch, namen=('Beispiel AG',)):
 
 def test_selbstheilung_privat_eigener_fehler_wird_nicht_verschluckt(tmp_path, monkeypatch, capsys):
     _mit_db(monkeypatch)
+    name = 'Geheim AG'
     def kaputt():
-        raise KeyError(name)  # Wert, nicht Quelltext: traceback zeigt Codezeilen
+        raise KeyError(name)
     monkeypatch.setattr(db, 'lade_firmen_gesundheit', kaputt)
     schreibe_firmen(tmp_path / 'companies.csv', [_firma('Beispiel AG', 'aktiv')])
     einrichtung.lauf(tmp_path, finden=lambda n: {})
-    assert len(einrichtung.LAUFSTAND['eigene']) == 1
+    assert len(einrichtung.LAUFSTAND['eigene']) == 1 and isinstance(einrichtung.LAUFSTAND['eigene'][0], KeyError)
     assert 'Geheim' not in capsys.readouterr().out
     assert (tmp_path / 'karriereseite_nicht_gefunden.md').exists()  # der Lauf ging weiter
 
@@ -234,7 +235,7 @@ def test_eigener_fehler_privat_ohne_text_im_log(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(db, 'suchstaende', lambda: {})
     monkeypatch.setattr(einrichtung, '_db_selbstheilung', lambda: None)
     def kaputt(*a, **k):
-        raise KeyError(name)  # Wert, nicht Quelltext: traceback zeigt Codezeilen
+        raise KeyError(name)
     name = 'Geheim AG'
     monkeypatch.setattr(einrichtung, '_db_firmen', kaputt)
     schreibe_firmen(tmp_path / 'data' / 'companies.csv', [_firma('A AG', 'aktiv')])
@@ -278,3 +279,14 @@ def test_teilergebnis_schritt_im_workflow():
     assert {'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'} <= set(schritte[i]['env'])
     assert schritte[i + 1]['name'] == lauf_regel.TEILERGEBNIS_SCHRITT
     assert schritte[i + 1]['if'] == "${{ !cancelled() && steps.einrichtung.outputs.ausgang == 'teilweise' }}"
+
+
+def test_budget_vor_privat_ist_nicht_verfehlt(tmp_path, monkeypatch):
+    def lauf_attrappe(**k):
+        einrichtung.LAUFSTAND.update(einrichtung._neuer_stand())
+        einrichtung.LAUFSTAND.update(oeffentlich=5, arbeit_oeffentlich=True, arbeit_privat=True, privat=0)  # Budget vor erster privater Firma
+        return dict(bearbeitet=5, offen=0, portale={})
+    monkeypatch.setattr(einrichtung, 'lauf', lauf_attrappe)
+    gesendet = []
+    assert einrichtung.main(senden=gesendet.append) == 0
+    assert _ausgang(tmp_path) == 'ausgang=vollstaendig' and gesendet == []
