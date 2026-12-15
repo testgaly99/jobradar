@@ -256,12 +256,11 @@ test("Review Focus 2: mit Rangliste gelten dieselben Bedingungen wie ohne (gesch
   assert.equal(mit.pathname, "/rest/v1/rpc/ranking_stellen");
 });
 
-test("Review Focus 3: Stadt-Filter prüft staedte oder gruppe_staedte (und Remote auch gruppe_remote)", async () => {
+test("Review Focus 3: Stadt-Filter prüft staedte oder gruppe_staedte; Remote-Stellen bleiben immer sichtbar (Q872)", async () => {
   for (const mitListe of [false, true]) {
-    const o = oders(await hole({ stadt: ["München"] }, mitListe));
-    assert.ok(o.includes('(staedte.ov.{"München"},gruppe_staedte.ov.{"München"})'));
-    const r = oders(await hole({ stadt: ["München", "Remote"] }, mitListe));
-    assert.ok(r.includes('(staedte.ov.{"München"},gruppe_staedte.ov.{"München"},remote.eq.true,gruppe_remote.eq.true)'));
+    const erwartet = '(staedte.ov.{"München"},gruppe_staedte.ov.{"München"},remote.eq.true,gruppe_remote.eq.true)';
+    assert.ok(oders(await hole({ stadt: ["München"] }, mitListe)).includes(erwartet));
+    assert.ok(oders(await hole({ stadt: ["München", "Remote"] }, mitListe)).includes(erwartet));
     const nur = oders(await hole({ stadt: ["Remote"] }, mitListe));
     assert.ok(nur.includes("(remote.eq.true,gruppe_remote.eq.true)"));
   }
@@ -273,7 +272,7 @@ test("Review Focus 4: Gast bekommt keine neuen Filter, keine neuen Spalten und k
     const u = await hole({ ...Object.assign({}, ...FAELLE.map((f) => f[1])), ohne_firma: "Acme", stadt: ["München"], q: "BI Analyst" }, mitListe, gast);
     const roh = decodeURIComponent(u.search);
     assert.ok(!/f_|dublette_von|gruppe_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh), roh);
-    assert.ok(oders(u).includes('(staedte.ov.{"München"})'));
+    assert.ok(oders(u).includes('(staedte.ov.{"München"},remote.eq.true)'));
     assert.ok(oders(u).includes('(titel.ilike."%BI Analyst%")'));
   }
   const ohneOpt: URL[] = [];

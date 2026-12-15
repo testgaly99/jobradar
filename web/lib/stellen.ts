@@ -59,11 +59,10 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
   if (f.firma.length) q = q.in("unternehmen", f.firma);
   if (f.stadt.length) {
     const orte = f.stadt.filter((s) => s !== "Remote");
-    const rem = f.stadt.includes("Remote");
     const teile = orte.length ? [`staedte.ov.${arr(orte)}`] : [];
     if (opt.angemeldet && orte.length) teile.push(`gruppe_staedte.ov.${arr(orte)}`); // Dublettengruppe: auch Orte der zusammengeführten Einträge
-    if (rem) teile.push("remote.eq.true");
-    if (opt.angemeldet && rem) teile.push("gruppe_remote.eq.true");
+    teile.push("remote.eq.true"); // Remote-Stellen bleiben bei jedem Stadt-Filter sichtbar, wie beim Pendelfilter (Q872)
+    if (opt.angemeldet) teile.push("gruppe_remote.eq.true");
     q = q.or(teile.join(","));
   }
   if (f.land.length) q = q.in("land", f.land); // Spalte erst nach Migration 005; ohne sie gibt es in der Oberfläche keinen Land-Filter
