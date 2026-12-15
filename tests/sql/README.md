@@ -1,3 +1,13 @@
+# Migration 041 – Kategorie Bayern (15.12.2026): lokal ausgeführt
+
+`tests/sql/bayern_kategorie.sql` (Kennung `bayern`, alles in `begin; … rollback;`) prüft: `ranking_listen` nimmt Kategorie `Bayern` an, `Unbekannt` scheitert mit `check_violation`; `stoebern_links.kategorie='Bayern'` gelingt; `ranking_stellen('{}', array['Bayern'])` und mit allen acht Kategorien laufen ohne Fehler; neun Einträge und `array['Unbekannt']` scheitern jeweils mit SQLSTATE `22023`.
+
+Gerüst: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55444` (`postgres.exe` direkt gestartet, `pg_ctl.exe` fehlt im Verzeichnis), Datenbank `jobradar_ranking_test` mit Testkennung, Rollen `anon`, `authenticated`, `service_role`, `supabase_auth_admin`, Schema `auth` mit `auth.uid()`, Schema `storage` und Standard-Grants; Migrationen 001–040 (019/021/022/035-Lücken wie im Repository). Rot ohne 041: `ranking_kategorie_check` verletzt (`Bayern`-Insert). Danach 041 zweimal angewendet, Probe grün. Lokaler Hilfseinstieg `.pruefung/bayern_pg_review.py`, Protokoll `.pruefung/bayern-pg-review.log` (nicht im Repository); Server danach gestoppt.
+
+Gegenprobe: 041 ohne `'Bayern'` nur im `ranking_stellen`-Rumpf (Constraints unverändert) → Probe scheitert mit „Unbekannte Ranglisten-Kategorie.“; mit echter 041 wieder grün.
+
+Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 041 steht aus; vor dem Merge des Bayern-PR einspielen).
+
 # Migration 039 – Erlaubte Adressen (06.12.2026): lokal ausgeführt
 
 `tests/sql/erlaubte_adressen.sql` (Kennung `adressen`, alles in `begin; … rollback;`) prüft: Besitzer-Einfügen, Formprüfung der Adresse (Großschreibung scheitert mit `check_violation`), genau eine Zeile in `registrierung` (startet geschlossen); den Hook `hook_vor_neuem_konto` als `supabase_auth_admin` (Google + gelistet, auch mit Leerzeichen/Großschreibung = `{}`; Google + ungelistet, E-Mail-Anbieter, fehlende E-Mail, fehlender Anbieter = 403 „Diese Adresse ist nicht freigeschaltet.“; bei `offen = true` wird alles durchgelassen); sowie, dass `anon` und `authenticated` weder Tabellen lesen noch den Hook aufrufen dürfen (`insufficient_privilege`), `registrierung_offen()` aber für beide `true` liefert.

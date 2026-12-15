@@ -19,6 +19,7 @@ LISTEN = {
     'tecdax': ('TecDAX', 'Wikidata', 'Börsennotiert', 'https://www.wikidata.org/wiki/Q378967', 'CC0'),
     'top200-arbeitgeber': ('Top 200 Arbeitgeber nach Mitarbeitenden', 'Wikidata', 'Große Unternehmen',
                          'https://www.wikidata.org/', 'CC0'),
+    'bayern-arbeitgeber': ('Top 100 Arbeitgeber Bayern', 'Wikidata', 'Bayern', 'https://www.wikidata.org/', 'CC0'),
     'epa-patente': ('Top 100 Patentanmelder', 'EPA', 'Innovation',
                     'https://www.epo.org/en/about-us/statistics', 'Ränge nicht freigegeben; Prüfung ausstehend'),
 }

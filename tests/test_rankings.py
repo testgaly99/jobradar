@@ -1,5 +1,7 @@
 """Künstliche Ranglisten; keine Dateien, Zugangsdaten oder Netzaufrufe."""
+import re
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -200,3 +202,23 @@ def test_quelladresse_bleibt_auch_nach_idn_normalisierung_in_der_datenbankgrenze
     daten["ausgabe"]["quelle_url"] = prefix + "x" * (2000 - len(prefix))
     with pytest.raises(ValueError, match="quelle_url"):
         pruefe_ausgabe(daten, FIRMEN)
+
+
+def test_kategorie_bayern_wird_angenommen():
+    d = beispiel(); d["liste"]["kategorie"] = "Bayern"
+    assert pruefe_ausgabe(d, FIRMEN)["ranking_listen"][0]["kategorie"] == "Bayern"
+
+
+def test_kategorien_ueberall_gleich():
+    # Sechs Stellen zählen die Kategorien fest auf; weicht eine ab, scheitert Import oder Filter erst live.
+    from scraper.rankings import KATEGORIEN
+    root = Path(__file__).parents[1]
+    soll = list(KATEGORIEN)
+    assert soll[-1] == "Bayern" and len(soll) == 8
+    ts = (root / "web/lib/filter.ts").read_text(encoding="utf-8")
+    assert re.findall(r'"([^"]+)"', re.search(r"RANKING_KATEGORIEN = \[(.*?)\]", ts).group(1)) == soll
+    assert re.findall(r"'([^']+)'", (root / "web/lib/listen-kategorien.ts").read_text(encoding="utf-8")) == soll
+    sql = (root / "supabase/migrations/041_bayern_kategorie.sql").read_text(encoding="utf-8")
+    listen = [re.findall(r"'([^']+)'", t) for t in re.findall(r"\(([^()]*'Top-Arbeitgeber'[^()]*)\)", sql)]
+    assert len(listen) == 3 and all(l == soll for l in listen)
+    assert "cardinality(p_kategorien)>8" in sql

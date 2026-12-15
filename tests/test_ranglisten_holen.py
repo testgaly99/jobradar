@@ -231,3 +231,31 @@ def test_korrektur_haelt_firma_ohne_rangliste_aktiv(tmp_path, monkeypatch):
     firmen = {f['name']: f for f in lade_unternehmen(tmp_path / 'companies.csv')}
     assert [firmen['Forschung'][s] for s in ('aktiv', 'quellen', 'status_grund')] == ['ja', [], '']
     assert [firmen['Ohne Ausnahme'][s] for s in ('aktiv', 'status_grund')] == ['nein', 'keine aktuelle Rangliste']
+
+
+def test_bayern_ausgabe_angemeldet_kategorie_bayern(tmp_path, monkeypatch):
+    k = kandidat('Beispiel Bayern', 'bayern-arbeitgeber'); k.update(wikidata_id='Q1', website='https://bayern.example', rang=1)
+    monkeypatch.setattr(rh, 'QUELLEN', {'bayern-arbeitgeber': ('https://example.invalid/b', lambda _: [k])})
+    assert rh.lauf('2026-12-15', tmp_path, lambda _: SimpleNamespace(content=b''))['geholt'] == ['bayern-arbeitgeber']
+    a = json.loads((tmp_path / 'ranglisten/bayern-arbeitgeber.json').read_text(encoding='utf-8'))
+    assert a['liste'] == {'id': 'bayern-arbeitgeber', 'name': 'Top 100 Arbeitgeber Bayern', 'herausgeber': 'Wikidata',
+                          'aktiv': True, 'kategorie': 'Bayern'}
+    assert (a['ausgabe']['sichtbarkeit'], a['ausgabe']['lizenz']) == ('angemeldet', 'CC0')
+    assert a['firmen'] == [{'unternehmen': 'Beispiel Bayern', 'rang': 1}]
+
+
+def test_firma_in_top200_und_bayern_bleibt_eine_zeile(tmp_path, monkeypatch):
+    from scraper.companies import lade_unternehmen
+    def k(liste):
+        x = kandidat('Beispiel', liste); x.update(wikidata_id='Q1', website='https://beispiel.example', rang=1); return x
+    monkeypatch.setattr(rh, 'QUELLEN', {l: ('https://example.invalid/' + l, lambda _, l=l: [k(l)])
+                                        for l in ('top200-arbeitgeber', 'bayern-arbeitgeber')})
+    rh.lauf('2026-12-15', tmp_path, lambda _: SimpleNamespace(content=b''))
+    firmen = lade_unternehmen(tmp_path / 'companies.csv')
+    assert len(firmen) == 1 and set(firmen[0]['quellen']) == {'top200-arbeitgeber', 'bayern-arbeitgeber'}
+
+
+def test_bayern_quelle_fragt_qlever_mit_bayern_vorlage():
+    from urllib.parse import parse_qs, urlsplit
+    url = rh.QUELLEN['bayern-arbeitgeber'][0]
+    assert urlsplit(url).hostname == 'qlever.dev' and 'wd:Q980' in parse_qs(urlsplit(url).query)['query'][0]

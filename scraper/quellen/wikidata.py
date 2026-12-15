@@ -84,11 +84,11 @@ def index_mit_rang(antwort, liste_id):
     return firmen
 
 
-def top_arbeitgeber(antwort, ausschluss, anzahl=200):
+def top_arbeitgeber(antwort, ausschluss, anzahl=200, liste_id='top200-arbeitgeber'):
     behalten = {z['wert'] for z in ausschluss if z['art'] == 'behalten'}
     typen = {z['wert'] for z in ausschluss if z['art'] == 'typ'}
     namen = [z['wert'].casefold() for z in ausschluss if z['art'] == 'name']
-    result = [k for k in lies(antwort, 'top200-arbeitgeber') if k['wikidata_id'] in behalten or
+    result = [k for k in lies(antwort, liste_id) if k['wikidata_id'] in behalten or
               (not set(k['typen']) & typen and not any(n in k['name'].casefold() for n in namen))]
     result.sort(key=lambda k: (-(k['mitarbeitende'] or 0), k['name']))
     result = result[:min(anzahl, 200)]

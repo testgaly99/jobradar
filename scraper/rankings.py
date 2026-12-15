@@ -10,6 +10,8 @@ import unicodedata
 from urllib.parse import unquote, urlsplit
 
 
+# Feste Reihenfolge; muss mit Web-Listen und Migration übereinstimmen (tests/test_rankings.py).
+KATEGORIEN = ("Top-Arbeitgeber", "Beliebt bei Studierenden", "Große Unternehmen", "Börsennotiert", "Innovation", "Wachstum & Startups", "Top-Gehalt Tech", "Bayern")
 _ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}\Z")
 _DATUM = re.compile(r"\d{4}-\d{2}-\d{2}\Z", re.ASCII)
 
@@ -110,9 +112,8 @@ def pruefe_ausgabe(daten, bekannte_firmen):
     listen_zeile = {"id": liste_id, "name": _text(liste.get("name"), "name", 200),
                     "herausgeber": _text(liste.get("herausgeber"), "herausgeber", 200),
                     "aktiv": _flag(liste.get("aktiv", False), "aktiv")}
-    kategorien={'Top-Arbeitgeber','Beliebt bei Studierenden','Große Unternehmen','Börsennotiert','Innovation','Wachstum & Startups','Top-Gehalt Tech'}
     if 'kategorie' in liste:
-        if liste['kategorie'] not in kategorien:
+        if liste['kategorie'] not in KATEGORIEN:
             raise ValueError('Unbekannte Ranglisten-Kategorie')
         listen_zeile['kategorie']=liste['kategorie']
     sichtbarkeit=ausgabe.get('sichtbarkeit','angemeldet')
