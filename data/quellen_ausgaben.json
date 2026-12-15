@@ -33,5 +33,10 @@
     "fingerabdruck": "ccfd499fbbebd9455e40458916a3e1bbe726cd388bf7ec2a4c744cdbfc8d6e60",
     "veroeffentlicht_am": "2026-12-06",
     "gueltig_bis": "2027-12-06"
+  },
+  "bayern-arbeitgeber": {
+    "fingerabdruck": "82b27dc4e630c652cd59ab59291611a944d1a69f96c0c522ac442bf8cfd1afe0",
+    "veroeffentlicht_am": "2026-12-15",
+    "gueltig_bis": "2027-12-15"
   }
 }

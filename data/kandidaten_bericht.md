@@ -1,50 +1,42 @@
-# Ranglisten-Abruf 2026-12-06
+# Ranglisten-Abruf 2026-12-15
 
-- scoreboard-world: HTTPError: HTTP 429
-- top200-arbeitgeber: HTTPError: HTTP 429
-- dax: HTTPError: HTTP 429
-- mdax: HTTPError: HTTP 429
-- sdax: HTTPError: HTTP 429
-- tecdax: HTTPError: HTTP 429
-- Wikidata nicht eindeutig: RTX
-- Wikidata nicht eindeutig: SONY
-- Wikidata nicht eindeutig: INTERDIGITAL
-- Wikidata nicht eindeutig: PANASONIC
-- Wikidata nicht eindeutig: APPLE
-- Wikidata nicht eindeutig: TOYOTA MOTOR
-- Wikidata nicht eindeutig: VALEO
-- Wikidata nicht eindeutig: OPPO MOBILE
-- Wikidata nicht eindeutig: FRAUNHOFER GES.
-- Wikidata nicht eindeutig: BECTON, DICKINSON
-- Wikidata nicht eindeutig: MEDTRONIC
-- Wikidata nicht eindeutig: SIEMENS ENERGY
-- Wikidata nicht eindeutig: CEA
-- Wikidata nicht eindeutig: HYUNDAI MOTOR
-- Wikidata nicht eindeutig: ARAMCO
-- Wikidata nicht eindeutig: DOW
-- Wikidata nicht eindeutig: HONOR DEVICE
-- Wikidata nicht eindeutig: JFE
-- Wikidata nicht eindeutig: NTT, INC.
-- Wikidata nicht eindeutig: JT INTERNATIONAL
-- Wikidata nicht eindeutig: DAIKIN
-- Wikidata nicht eindeutig: GE AEROSPACE
-- Wikidata nicht eindeutig: ZITIAO NETWORK
-- Wikidata nicht eindeutig: STMICROELECTRONICS
-- Wikidata nicht eindeutig: NIPPON STEEL
-- Wikidata nicht eindeutig: DSM-FIRMENICH
-- Wikidata nicht eindeutig: GE VERNOVA
-- Wikidata nicht eindeutig: SCHNEIDER
-- Wikidata nicht eindeutig: VOLKSWAGEN
-- Wikidata nicht eindeutig: CISCO
-- Wikidata nicht eindeutig: RENAULT GROUP
-- Wikidata nicht eindeutig: EVE ENERGY
-- Wikidata nicht eindeutig: SHIN-ETSU
-- Wikidata nicht eindeutig: VIVO MOBILE
-- Wikidata nicht eindeutig: ABBOTT
-- Wikidata nicht eindeutig: CHINA NATIONAL CHEMICAL
-- Wikidata nicht eindeutig: SLB LIMITED
-- Wikidata nicht eindeutig: DATANG MOBILE
-- Wikidata nicht eindeutig: AUMOVIO SE
-- Websites über Wikidata nicht ergänzt (HTTPError: HTTP 429)
-- Name mehrfach: VALEO; getrennte Prüfung erforderlich
-- Branche ohne Zuordnung: unbekannt (VALEO (Zuordnung offen) 2)
+- Branche ohne Zuordnung: Q811930 (Lindner Group)
+- Branche ohne Zuordnung: unbekannt (BMW-Werk München)
+- Branche ohne Zuordnung: unbekannt (Versicherungskammer Bayern)
+- Branche ohne Zuordnung: unbekannt (Hochland SE)
+- Branche ohne Zuordnung: unbekannt (Süddeutscher Verlag)
+- Branche ohne Zuordnung: unbekannt (Schörghuber Unternehmensgruppe)
+- Branche ohne Zuordnung: unbekannt (Brunata-Metrona)
+- Branche ohne Zuordnung: unbekannt (Framatome GmbH)
+- Branche ohne Zuordnung: unbekannt (Güntner)
+- Branche ohne Zuordnung: unbekannt (Semikron)
+- Branche ohne Zuordnung: unbekannt (Knaus Tabbert)
+- Branche ohne Zuordnung: unbekannt (Freudenberg Chemical Specialities)
+- Branche ohne Zuordnung: Q720362 (Bayerische Staatsforsten)
+- Branche ohne Zuordnung: unbekannt (Medi)
+- Branche ohne Zuordnung: Q637776 (Meggle AG)
+- Branche ohne Zuordnung: unbekannt (MEKRA Lang Gruppe)
+- Branche ohne Zuordnung: unbekannt (Flyeralarm)
+- Branche ohne Zuordnung: unbekannt (Magnet-Schultz)
+- Branche ohne Zuordnung: unbekannt (Paulaner Brauerei Gruppe)
+- Branche ohne Zuordnung: unbekannt (Ehrmann SE)
+- Branche ohne Zuordnung: unbekannt (Rudolf Wöhrl AG)
+- Branche ohne Zuordnung: unbekannt (Lufthansa CityLine)
+- Branche ohne Zuordnung: Q875696 (Staedtler)
+- Branche ohne Zuordnung: unbekannt (ASMPT SMT Solutions)
+- Branche ohne Zuordnung: Q907703 (Philip Morris GmbH)
+- Branche ohne Zuordnung: unbekannt (Bayerisches Landeskriminalamt)
+- Branche ohne Zuordnung: unbekannt (Fritzmeier Gruppe)
+- Branche ohne Zuordnung: unbekannt (Johannesbad Gruppe)
+- Branche ohne Zuordnung: Q331814 (Mann Mobilia)
+- Branche ohne Zuordnung: unbekannt (Regierung von Oberbayern)
+- Branche ohne Zuordnung: unbekannt (Scherer und Trier)
+- Branche ohne Zuordnung: Q14745 (Habermaass)
+- Branche ohne Zuordnung: unbekannt (Dr. Loew Soziale Dienstleistungen)
+- Branche ohne Zuordnung: unbekannt (Meiller)
+- Branche ohne Zuordnung: Q56560668 (Hugendubel)
+- Branche ohne Zuordnung: unbekannt (VG Nicolaus)
+- Branche ohne Zuordnung: unbekannt (Interhyp Gruppe)
+- Branche ohne Zuordnung: unbekannt (Grenzebach Group)
+- Branche ohne Zuordnung: unbekannt (Kreissparkasse München Starnberg Ebersberg)
+- Branche ohne Zuordnung: unbekannt (Berufsverband der Deutschen Radiologen)

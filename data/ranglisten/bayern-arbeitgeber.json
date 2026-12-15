@@ -1,0 +1,422 @@
+{
+  "liste": {
+    "id": "bayern-arbeitgeber",
+    "name": "Top 100 Arbeitgeber Bayern",
+    "herausgeber": "Wikidata",
+    "aktiv": true,
+    "kategorie": "Bayern"
+  },
+  "ausgabe": {
+    "id": "bayern-arbeitgeber-2026-12-15",
+    "jahr": 2026,
+    "veroeffentlicht_am": "2026-12-15",
+    "geprueft_am": "2026-12-15",
+    "quelle_url": "https://www.wikidata.org/",
+    "lizenz": "CC0",
+    "gueltig_bis": "2027-12-15",
+    "freigegeben": true,
+    "sichtbarkeit": "angemeldet"
+  },
+  "firmen": [
+    {
+      "unternehmen": "Siemens",
+      "rang": 1
+    },
+    {
+      "unternehmen": "Allianz SE",
+      "rang": 2
+    },
+    {
+      "unternehmen": "Bayerische Motoren Werke Aktiengesellschaft",
+      "rang": 3
+    },
+    {
+      "unternehmen": "Fresenius Medical Care",
+      "rang": 4
+    },
+    {
+      "unternehmen": "Traton",
+      "rang": 5
+    },
+    {
+      "unternehmen": "Siemens Energy",
+      "rang": 6
+    },
+    {
+      "unternehmen": "Audi",
+      "rang": 7
+    },
+    {
+      "unternehmen": "MediaMarktSaturn Retail Group",
+      "rang": 8
+    },
+    {
+      "unternehmen": "Linde AG",
+      "rang": 9
+    },
+    {
+      "unternehmen": "Adidas",
+      "rang": 10
+    },
+    {
+      "unternehmen": "Infineon",
+      "rang": 11
+    },
+    {
+      "unternehmen": "Munich Re",
+      "rang": 12
+    },
+    {
+      "unternehmen": "Siemens Mobility",
+      "rang": 13
+    },
+    {
+      "unternehmen": "Knorr-Bremse",
+      "rang": 14
+    },
+    {
+      "unternehmen": "Bosch Rexroth",
+      "rang": 15
+    },
+    {
+      "unternehmen": "Synlab",
+      "rang": 16
+    },
+    {
+      "unternehmen": "TÜV Süd",
+      "rang": 17
+    },
+    {
+      "unternehmen": "Brose Fahrzeugteile",
+      "rang": 18
+    },
+    {
+      "unternehmen": "Knauf Gips",
+      "rang": 19
+    },
+    {
+      "unternehmen": "Puma SE",
+      "rang": 20
+    },
+    {
+      "unternehmen": "Epcos",
+      "rang": 21
+    },
+    {
+      "unternehmen": "Norma",
+      "rang": 22
+    },
+    {
+      "unternehmen": "Webasto SE",
+      "rang": 23
+    },
+    {
+      "unternehmen": "Unicredit Bank",
+      "rang": 24
+    },
+    {
+      "unternehmen": "Fujitsu Technology Solutions",
+      "rang": 25
+    },
+    {
+      "unternehmen": "Linde Material Handling",
+      "rang": 26
+    },
+    {
+      "unternehmen": "REHAU",
+      "rang": 27
+    },
+    {
+      "unternehmen": "Stadtwerke München",
+      "rang": 28
+    },
+    {
+      "unternehmen": "Giesecke+Devrient",
+      "rang": 29
+    },
+    {
+      "unternehmen": "MTU Aero Engines",
+      "rang": 30
+    },
+    {
+      "unternehmen": "HUK-Coburg",
+      "rang": 31
+    },
+    {
+      "unternehmen": "msg systems ag",
+      "rang": 32
+    },
+    {
+      "unternehmen": "Generali Deutschland",
+      "rang": 33
+    },
+    {
+      "unternehmen": "NKD",
+      "rang": 34
+    },
+    {
+      "unternehmen": "Flughafen München GmbH",
+      "rang": 35
+    },
+    {
+      "unternehmen": "Kathrein-Werke",
+      "rang": 36
+    },
+    {
+      "unternehmen": "Zeppelin (Konzern)",
+      "rang": 37
+    },
+    {
+      "unternehmen": "GfK",
+      "rang": 38
+    },
+    {
+      "unternehmen": "DATEV",
+      "rang": 39
+    },
+    {
+      "unternehmen": "Lindner Group",
+      "rang": 40
+    },
+    {
+      "unternehmen": "Premium Aerotec",
+      "rang": 41
+    },
+    {
+      "unternehmen": "ProSiebenSat.1 Media SE",
+      "rang": 42
+    },
+    {
+      "unternehmen": "BMW-Werk München",
+      "rang": 43
+    },
+    {
+      "unternehmen": "Bayerische Landesbank",
+      "rang": 44
+    },
+    {
+      "unternehmen": "Versicherungskammer Bayern",
+      "rang": 45
+    },
+    {
+      "unternehmen": "Allgeier SE",
+      "rang": 46
+    },
+    {
+      "unternehmen": "Sandoz",
+      "rang": 47
+    },
+    {
+      "unternehmen": "Hochland SE",
+      "rang": 48
+    },
+    {
+      "unternehmen": "Süddeutscher Verlag",
+      "rang": 49
+    },
+    {
+      "unternehmen": "Renk",
+      "rang": 50
+    },
+    {
+      "unternehmen": "CTS Eventim",
+      "rang": 51
+    },
+    {
+      "unternehmen": "Motel One",
+      "rang": 52
+    },
+    {
+      "unternehmen": "Feneberg Lebensmittel",
+      "rang": 53
+    },
+    {
+      "unternehmen": "Geiger Gruppe",
+      "rang": 54
+    },
+    {
+      "unternehmen": "L’Osteria",
+      "rang": 55
+    },
+    {
+      "unternehmen": "Dermapharm",
+      "rang": 56
+    },
+    {
+      "unternehmen": "Bayerischer Rundfunk",
+      "rang": 57
+    },
+    {
+      "unternehmen": "Simba-Dickie-Group",
+      "rang": 58
+    },
+    {
+      "unternehmen": "Schörghuber Unternehmensgruppe",
+      "rang": 59
+    },
+    {
+      "unternehmen": "Brunata-Metrona",
+      "rang": 60
+    },
+    {
+      "unternehmen": "Framatome GmbH",
+      "rang": 61
+    },
+    {
+      "unternehmen": "Güntner",
+      "rang": 62
+    },
+    {
+      "unternehmen": "Semikron",
+      "rang": 63
+    },
+    {
+      "unternehmen": "Knaus Tabbert",
+      "rang": 64
+    },
+    {
+      "unternehmen": "Freudenberg Chemical Specialities",
+      "rang": 65
+    },
+    {
+      "unternehmen": "Josef Witt GmbH",
+      "rang": 66
+    },
+    {
+      "unternehmen": "Bayerische Staatsforsten",
+      "rang": 67
+    },
+    {
+      "unternehmen": "Medi",
+      "rang": 68
+    },
+    {
+      "unternehmen": "Meggle AG",
+      "rang": 69
+    },
+    {
+      "unternehmen": "Stadtsparkasse München",
+      "rang": 70
+    },
+    {
+      "unternehmen": "MEKRA Lang Gruppe",
+      "rang": 71
+    },
+    {
+      "unternehmen": "Flyeralarm",
+      "rang": 72
+    },
+    {
+      "unternehmen": "Magnet-Schultz",
+      "rang": 73
+    },
+    {
+      "unternehmen": "Paulaner Brauerei Gruppe",
+      "rang": 74
+    },
+    {
+      "unternehmen": "Ehrmann SE",
+      "rang": 75
+    },
+    {
+      "unternehmen": "Rudolf Wöhrl AG",
+      "rang": 76
+    },
+    {
+      "unternehmen": "Conrad Electronic SE",
+      "rang": 77
+    },
+    {
+      "unternehmen": "Lufthansa CityLine",
+      "rang": 78
+    },
+    {
+      "unternehmen": "Staedtler",
+      "rang": 79
+    },
+    {
+      "unternehmen": "ASMPT SMT Solutions",
+      "rang": 80
+    },
+    {
+      "unternehmen": "Philip Morris GmbH",
+      "rang": 81
+    },
+    {
+      "unternehmen": "Bayerisches Landeskriminalamt",
+      "rang": 82
+    },
+    {
+      "unternehmen": "Fritzmeier Gruppe",
+      "rang": 83
+    },
+    {
+      "unternehmen": "Johannesbad Gruppe",
+      "rang": 84
+    },
+    {
+      "unternehmen": "Mann Mobilia",
+      "rang": 85
+    },
+    {
+      "unternehmen": "Regierung von Oberbayern",
+      "rang": 86
+    },
+    {
+      "unternehmen": "SUSE",
+      "rang": 87
+    },
+    {
+      "unternehmen": "Scherer und Trier",
+      "rang": 88
+    },
+    {
+      "unternehmen": "Lechwerke",
+      "rang": 89
+    },
+    {
+      "unternehmen": "Habermaass",
+      "rang": 90
+    },
+    {
+      "unternehmen": "Dr. Loew Soziale Dienstleistungen",
+      "rang": 91
+    },
+    {
+      "unternehmen": "mister*lady",
+      "rang": 92
+    },
+    {
+      "unternehmen": "Meiller",
+      "rang": 93
+    },
+    {
+      "unternehmen": "VAG Verkehrs-Aktiengesellschaft Nürnberg",
+      "rang": 94
+    },
+    {
+      "unternehmen": "Hugendubel",
+      "rang": 95
+    },
+    {
+      "unternehmen": "VG Nicolaus",
+      "rang": 96
+    },
+    {
+      "unternehmen": "Interhyp Gruppe",
+      "rang": 97
+    },
+    {
+      "unternehmen": "Grenzebach Group",
+      "rang": 98
+    },
+    {
+      "unternehmen": "Kreissparkasse München Starnberg Ebersberg",
+      "rang": 99
+    },
+    {
+      "unternehmen": "Berufsverband der Deutschen Radiologen",
+      "rang": 100
+    }
+  ]
+}
