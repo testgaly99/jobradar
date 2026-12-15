@@ -27,7 +27,31 @@ def test_workflows_nur_vorschlagszweige_einrichtung_naechtlich():
     assert einrichtung.index('python -B -m pruefe_offline') < einrichtung.index('python -m scraper.uebernahme') \
         < einrichtung.index('gh pr merge')
     automatisch = einrichtung[einrichtung.index('Geprüfte Daten automatisch übernehmen'):]
-    assert 'if: success()' in automatisch and automatisch.count('exit 0') >= 3 and 'ranglisten' not in automatisch
+    assert 'if: success()' in automatisch and automatisch.count('exit 0') == 1 and 'ranglisten' not in automatisch  # nur "Kein offener Vorschlag."; Rest rot (Q826 A)
+
+
+def test_vorschlag_laedt_mit_drei_versuchen_hoch():
+    # ausfall("github", "push"): kurzer GitHub-Ausfall darf den Fortschritt der Nacht nicht verlieren
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    kopf = text[text.index('- name: Vorschlag aktualisieren'):text.index('- name: Geprüfte Daten automatisch übernehmen')]
+    assert "if: always() && steps.zweig.outcome == 'success'" in kopf
+    schleife = kopf[kopf.index('for versuch in 1 2 3'):]
+    assert 'if hochladen' in schleife and 'sleep 10' in schleife
+    assert schleife.index('hochladen') < schleife.index('done') < schleife.index('exit 1')
+    # beide Aufrufstellen (ohne und mit neue Ergebnisse) laufen über die Schleife
+    assert kopf.count('hochladen_mit_versuchen\n') == 2 and 'pull --rebase' not in kopf
+
+
+def test_nicht_uebernommen_ist_rot():
+    # Q826 Antwort A: rot = Handlungsbedarf; der Kommentar steht vorher, "Kein offener Vorschlag." bleibt grün
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    automatisch = text[text.index('- name: Geprüfte Daten automatisch übernehmen'):]
+    assert 'echo "Kein offener Vorschlag."; exit 0' in automatisch
+    for satz in ('Nicht automatisch übernommen: Offline-Tests', '$grund Bitte mit Claude prüfen.', 'Automatische Übernahme fehlgeschlagen'):
+        rest = automatisch[automatisch.index(satz):]
+        assert 'exit 1' in rest
+        assert rest.index('exit 1') < 150 and 'exit 0' not in rest[:rest.index('exit 1')]
+    assert automatisch.count('exit 1') == 3
 
 
 def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
