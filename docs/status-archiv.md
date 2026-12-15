@@ -1,5 +1,13 @@
 # STATUS-Archiv
 
+## Archiviert 2026-12-15 11:57 (Clear vorbereiten, Q626): P93 alte Zeile (Robots, erledigt mit PR #118), Backlog Q784 (steht im Gesamtplan 4.8) wortgleich aus STATUS
+
+| P93 | **robotparser nimmt erste statt längster Regel (09.12., Claude, CC-Probe 48129751724):** `urllib.robotparser` wertet Allow/Disallow in Dateireihenfolge, RFC 9309 verlangt die längste passende Regel. Folge: `Allow:` nach `Disallow: /` wird ignoriert → Firmen evtl. fälschlich als „robots.txt verbietet Abruf“ (nur strenger, nie rechtswidrig lockerer). Für Common Crawl per Ausnahme behoben (`cc-collinfo` 1bf700f). Nicht geprüft: wie viele Firmen betroffen; allgemeine Lösung (RFC-Auswertung in `http._darf`) nur per Klickfrage. |
+
+## Backlog: Claude-Suchfeld nur für Admin (Q784, 10.12., nur Idee)
+
+Nutzeridee: auf der Seite einen Suchauftrag an Claude schreiben („ideale Positionen nach meinen Suchaufträgen in München“) und sich direkt auf die Treffer bewerben. Machbar nur als Auftrag → privater `workflow_dispatch`-Lauf mit `CLAUDE_CODE_OAUTH_TOKEN` (kein API-Schlüssel, CLAUDE.md 3.2) → Rangliste aus den gespeicherten Stellen (keine Internetsuche) → Bewerben über den vorhandenen Tracker; 1–3 min Wartezeit. Abhängig von P95 (Actions-Minuten privat). Entwurf erst nach Paket 3 Task 2, mit Fragerunde.
+
 ## Archiviert 2026-12-15 (Q859): „P72 – Prüfliste Nachtlauf“ wortgleich aus STATUS (die P72-Zeile selbst bleibt in STATUS)
 
 ## P72 – Prüfliste Nachtlauf (für Claude; nach /clear ohne Vorwissen abarbeitbar; Nutzerauftrag 06.12.)
