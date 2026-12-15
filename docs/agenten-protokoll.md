@@ -1,5 +1,12 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
+## 2026-12-15 ~09:00–11:57 Europe/Berlin – Claude – 9 Fragen vor Beginn, Schritt 0/1 des Gesamtplans, Clear vorbereitet
+
+- Helfer Port (sonnet, ~80 s): kein Port nötig, ec17b63 bereits auf main (110720f); Worktree `wt-pendel-port`: tsc 0 Fehler, `node --test web/tests/pendel-anbindung.test.ts` 13 bestanden/0 fehlgeschlagen; Playwright-Offline-Check nicht ausgeführt.
+- Testzahlen: `wt-robots` nach Merge origin/main (96c9925): 2501 bestanden, 1 übersprungen, 27 Subtests, 117 Dateien, 45 s (PYTHONTZPATH, ohne test_google_token/Live). `tests/test_doku_budget.py` 2/2 (vor #122 und vor Clear). `tests/test_run.py` auf `verworfen-90`: erst 3 rot (`test_firma_sitemap_reicht_verworfene_durch`, `test_lauf_bereinigt_einmal`, `test_firma_liste_reicht_verworfene_durch_und_merkt_sie` setzten 30 Tage voraus) → angepasst („uralt“ auf 2026-08-01), danach 76 bestanden, 0 fehlgeschlagen; Zweig `verworfen-90` = PR #123.
+- CI: #117, #118, #122 je 9 Checks grün (Analyze ×3, CodeQL, Python offline ×2, Website offline ×2, Vercel). Sperrprüfung `scan_pr.py`: entwurf-ui 0 Treffer/0 Sperrmuster (63 bzw. 43 Andeutungen gesichtet: private Dateipfade, `hand-link-N`, „Hand-Listen“), wt-robots 0/0/0.
+- Wächter 15.12.: öffentlich 49489685247 (07:37 UTC) 4 Befunde (Einrichtung So 21:13 UTC kein Lauf; Täglich 04:23 → 21:13 UTC; heute kein Lauf → nachgestartet 49489742006 grün; Wächter 07:37 statt 10:17); privat 49492666428 (07:57 UTC): Backup 22:23 statt 05:11, CV-Abgleich verschoben, Karriere-Suche 4× kein Lauf + 49196852534 rot (Abo-Limit, Q851) → nachgestartet 49492814711 grün 07:58 UTC. Ergebnisse der Nachstarts nicht gelesen.
+
 ## 2026-12-15 08:18–~09:05 Europe/Berlin – Claude – Plan-Fortsetzung nach Clear: Stand-Prüfung (a)–(e), Nachlese, Gesamtplan Fassung 2 freigegeben
 
 - Nur Lesen, kein Code, keine Läufe. Belege: privat `merge-base --is-ancestor 7f74675 origin/main` = ja, Checkout `aktivierung-google-pendeln` 0 vor / 41 hinter `origin/main`; öffentlich `merge-tree --write-tree origin/main ec17b63` → 6 Konfliktdateien; `gh`: 0 offene PRs, 21 offene Issues, GitHub `main` d88db39 = lokales `origin/main`; Crons geprüft (Wächter 10:17/10:47 UTC; privat Linksammlung/Pendelzeiten/Google-Abgleich ohne Zeitplan).

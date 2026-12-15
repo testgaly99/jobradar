@@ -150,28 +150,28 @@ Nicht parallel: 2.4 mit Paket 6 (gleiche Datei, erst nach Merge 1.1); 2.5/16 mit
 
 | # | Aktion | Nachweis |
 |---|---|---|
-| 0.1a | **9 Fragen vor Beginn** (Abschnitt 8), einzeln, Antworten wortgleich ins Fragenprotokoll (Q836 ff.) + ENTSCHEIDUNGEN; unbeantwortete bleiben „offen“ | Protokolleinträge |
-| 0.2 | **Wächter 15.12.** beider Repos ab 11:17/11:47 Berlin (`gh run list --workflow waechter.yml`, `gh run view --log`); Befunde bearbeiten; privat Karriere-Suche rot = Q851 | Befunde im HANDOFF |
-| 0.3 | **G28 umsetzen** (falls ja: P72-Prüfliste wortgleich nach `docs/status-archiv.md`, P36 + Google-Nr.-13-Block korrigieren), dann **Doku-PR `entwurf-ui`** (HANDOFF, STATUS, Agentenprotokoll, Fragen, 2 Archive, dieser Plan): Sperrprüfung `scan_pr.py` (vorher stagen), Budget-Test, Push + PR + Merge (Klick) | PR grün, `main` |
-| 0.4 | `git fetch` beide Repos; lokale `main` nur Fast-Forward; privater Checkout bleibt auf `aktivierung-google-pendeln` (untracked Analysen behalten), private Arbeit in Worktrees ab privat `origin/main` | `git log -1 main` = origin |
+| 0.1a ✓ | **9 Fragen vor Beginn** (Abschnitt 8), einzeln, Antworten wortgleich ins Fragenprotokoll (Q836 ff.) + ENTSCHEIDUNGEN; unbeantwortete bleiben „offen“ | Protokolleinträge |
+| 0.2 ✓ | **Wächter 15.12.** beider Repos ab 11:17/11:47 Berlin (`gh run list --workflow waechter.yml`, `gh run view --log`); Befunde bearbeiten; privat Karriere-Suche rot = Q851 | Befunde im HANDOFF |
+| 0.3 ✓ #122 | **G28 umsetzen** (falls ja: P72-Prüfliste wortgleich nach `docs/status-archiv.md`, P36 + Google-Nr.-13-Block korrigieren), dann **Doku-PR `entwurf-ui`** (HANDOFF, STATUS, Agentenprotokoll, Fragen, 2 Archive, dieser Plan): Sperrprüfung `scan_pr.py` (vorher stagen), Budget-Test, Push + PR + Merge (Klick) | PR grün, `main` |
+| 0.4 ✓ | `git fetch` beide Repos; lokale `main` nur Fast-Forward; privater Checkout bleibt auf `aktivierung-google-pendeln` (untracked Analysen behalten), private Arbeit in Worktrees ab privat `origin/main` | `git log -1 main` = origin |
 | 0.5 | Rundenende: übrige Fragen (Abschnitt 8) einzeln | Protokoll |
 
 ## Schritt 1: Fertig gebaut → veröffentlichen (je Klickfrage, dann Claude mergt mit `gh`)
 
 | # | Paket | Zweig / Stand | Vor dem Merge | Danach |
 |---|---|---|---|---|
-| 1.1 | **Paket 6 Einrichtung** (A3) | `einrichtung-regelwerk` d53ff91, 13 Commits ab 0ebba1b, 1 hinter `origin/main` (nur `bericht.md`); Suite 2510 grün (15.12. 08:05), Sperrprüfung 0/0, Steckbrief geprüft | Push → PR → CI/Vercel grün; Fragetext nennt Änderungen (1)–(6) und R1–R12 | Abnahme **So 20.12.** (P106); Kleinpunkte Ledger; dann 2.4 |
-| 1.2 | **Robots RFC 9309** (A1, P93/E15) | `robots-rfc9309` dbfa349, 4 Commits, 44 hinter → vorher `origin/main` einmergen, Suite erneut | PR-Text: „nicht geprüft: Q702-Ausnahme Common Crawl, `shortcut` Prozent-Normalisierung“ | C19 Korrektur-PR `status offen` nur für die 43 robots-Firmen |
-| 1.3 | **Pendel-Mehrfachtreffer** (N3, Codex ec17b63, Q716) | Konflikte in 6 Dateien → **Port** in Worktree `wt-pendel-auswahl` (Zweig neu ab `origin/main`, nur `pendel-daten.ts` + Test übernehmen) | `tsc --noEmit`, Web-Tests, Sperrprüfung, Review sonnet → Klickfrage | Live-Klick Nutzer (Konto → Pendeln) |
+| 1.1 ✓ #117 | **Paket 6 Einrichtung** (A3) | `einrichtung-regelwerk` d53ff91, 13 Commits ab 0ebba1b, 1 hinter `origin/main` (nur `bericht.md`); Suite 2510 grün (15.12. 08:05), Sperrprüfung 0/0, Steckbrief geprüft | Push → PR → CI/Vercel grün; Fragetext nennt Änderungen (1)–(6) und R1–R12 | Abnahme **So 20.12.** (P106); Kleinpunkte Ledger; dann 2.4 |
+| 1.2 ✓ #118 | **Robots RFC 9309** (A1, P93/E15) | `robots-rfc9309` dbfa349, 4 Commits, 44 hinter → vorher `origin/main` einmergen, Suite erneut | PR-Text: „nicht geprüft: Q702-Ausnahme Common Crawl, `shortcut` Prozent-Normalisierung“ | C19 Korrektur-PR `status offen` nur für die 43 robots-Firmen |
+| 1.3 ✓ entfällt | **Pendel-Mehrfachtreffer** (N3, Codex ec17b63, Q716): bereits auf main (110720f, Q860) | Konflikte in 6 Dateien → **Port** in Worktree `wt-pendel-auswahl` (Zweig neu ab `origin/main`, nur `pendel-daten.ts` + Test übernehmen) | `tsc --noEmit`, Web-Tests, Sperrprüfung, Review sonnet → Klickfrage | Live-Klick Nutzer (Konto → Pendeln) |
 | 1.4 | **MHI-Korrektur** (A4/Q628) | Zeile `status offen` in `data/firmen_korrekturen.csv` (Format wie 565a108) | Daten-PR (Routine) | Stichprobe KW 52 |
 | 1.5 | **ChatGPT-Import** (Q820/Q821) | öffentlich `chatgpt-import` eb451ab (4 vor, 44 hinter → `origin/main` einmergen), privat ffc5bce (1 vor, 1 hinter) | **wartet auf To-do 72** → je Klickfrage: CSVs bereinigen (Q305 `.ru`, Q365 Dubletten, `pruefen_offline.py` je Teil), privat committen + hochladen, beide PRs + Merge, Handstart `chatgpt-import.yml` mit Steckbrief-Satz, Log lesen (M3: nur letzter Block), Korrektur-PR | vertagte Minors (6) später; nicht geprüft: echter Lauf, CSV-Inhalte |
-| 1.6 | **Doku-PR** (0.3) | `entwurf-ui` | — | danach `entwurf-ui` nur kurzlebig (Finding 10) |
+| 1.6 ✓ #122 | **Doku-PR** (0.3) | `entwurf-ui` | — | danach `entwurf-ui` nur kurzlebig (Finding 10) |
 
 ## Schritt 2: Kleine Fixes ohne Plan (je ≤ 20 Zeilen + Test, ein PR je Thema, Klick vor Merge)
 
 | # | Fix | Quelle | Datei / Bedingung |
 |---|---|---|---|
-| 2.1 | Verworfene Seiten 90 statt 30 Tage (`VERWORFEN_TAGE`) | C15 | `scraper/ats/sitemap.py`/`db.py`; vor 08.01. |
+| 2.1 PR #123 (Klick erteilt) | Verworfene Seiten 90 statt 30 Tage (`VERWORFEN_TAGE`) | C15 | `scraper/ats/sitemap.py`/`db.py`; vor 08.01. |
 | 2.2 | kpluss-Diagnosezeile je Ausnahmetyp (URL + Datei:Zeile, ohne Text) | A5 | `scraper/ats/sitemap.py:364`; mit 2.1 ein PR |
 | 2.3 | Ablauf-Vorwarnung 60 Tage im Monatslauf (Bericht + Telegram) | D23 | `scraper/ranglisten_holen.py` + Steckbrief `ranglisten` |
 | 2.4 | Wikidata sonntags „je Woche ein Achtel“ | C18 (nur wenn so entschieden) | `scraper/einrichtung.py` `_wikidata_dran`; **nach 1.1** |
