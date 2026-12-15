@@ -1,10 +1,11 @@
 # Protokoll anderer KI-Agenten (z. B. Codex)
 
-## 2026-12-15 12:06–13:12 Europe/Berlin – Claude – Fable-Recherche Karriereseiten gestartet (`/goal`), Clear erneut vorbereitet
+## 2026-12-15 12:06–13:20 Europe/Berlin – Claude – Fable-Recherche Karriereseiten Teil 6 (`/goal`), Clear erneut vorbereitet
 
 - 8 Helfer (Agent-Tool general-purpose, `model: fable` = Nutzerwunsch im `/goal`, Hintergrund; Netz nur über WebSearch/WebFetch) für Teil 6, Scheiben s01–s08 (24 Firmen je Scheibe, 186 gesamt) um 12:06 gestartet. Auftragstext privat `jobradar-privat/docs-privat/karriereseiten-chatgpt-2026-12-11/fable-2026-12-15/auftrag-helfer.md`; Scheiben für Teil 5 (9) und Teil 4 (7) mit `scheiben.py` vorbereitet. Stand 12:10: 0/8 Berichte, keine Qualitätsaussage vor `zusammenfuehren.py` + `pruefen_offline.py`.
 - #123 (`VERWORFEN_TAGE` 90) und #124 (Clear-Doku) gemergt (cf94ed5, 1fed034), je 9 Checks grün.
 - 13:12: 7/8 Scheiben fertig (s04/s05/s06 regulär, s01/s02/s03/s08 schrieben ihre Dateien, bevor das 5-Stunden-Limit des Abos um 12:50 die Helfer abbrach; s07 mitten in der Recherche abgebrochen, 13:10 per SendMessage fortgesetzt). Probelauf `zusammenfuehren.py`: 162 Firmen, 119 geklärt, 43 offen, 189 Korrekturzeilen, 0 doppelt/0 ungültig. Helfer-Berichte: geteiltes Websuche-Budget der Sitzung mitten in der Runde erschöpft (je Scheibe 2–6 Suchen entfielen), mehrere Hosts sperren Abrufe (403), Namensvettern und übernommene/insolvente Firmen als offen gemeldet.
+- 13:20 Teil 6 fertig: 8/8 Scheiben, `zusammenfuehren.py … 6 schreiben` → 186 Firmen, 136 geklärt (73 %), 50 offen, 216 Korrekturzeilen; `pruefen_offline.py` 24 auffällige Zeilen (alle gesichtet, plausibel), 0 `.ru`, Q365-Dubletten K&S ×2 und Kontron/S&T. Helfer-Verbrauch je Scheibe ~140–155 k Token, 11–73 Werkzeugaufrufe; s02-Bericht nennt das Websuche-Kontingent: 200 je Runde, geteilt.
 - Nachgestartete Läufe gelesen: öffentlich 49489742006 `ERGEBNIS taeglich teilweise 321` (fremder Ausfall: Wikidata HTTP 502 beim Eigentümer-Abruf; nächster Lauf macht weiter); privat 49492814711 „Geprüft: 40 Gefunden: 10“.
 
 ## 2026-12-15 ~09:00–11:57 Europe/Berlin – Claude – 9 Fragen vor Beginn, Schritt 0/1 des Gesamtplans, Clear vorbereitet
