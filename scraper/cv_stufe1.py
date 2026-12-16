@@ -17,7 +17,9 @@ REGELN = json.loads((ROOT / 'web/lib/cv-regeln.json').read_text(encoding='utf-8'
 def _modell():
     import onnxruntime
     from tokenizers import Tokenizer
-    return Tokenizer.from_file(str(MODELL / 'tokenizer.json')), onnxruntime.InferenceSession(str(MODELL / 'model.onnx'))
+    tok = Tokenizer.from_file(str(MODELL / 'tokenizer.json'))
+    tok.enable_truncation(512)  # Modellgrenze (tokenizer_config model_max_length); die Browser-Pipeline kürzt genauso
+    return tok, onnxruntime.InferenceSession(str(MODELL / 'model.onnx'))
 
 
 def einbetten(texte, art):
