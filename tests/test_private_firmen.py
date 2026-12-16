@@ -87,6 +87,7 @@ def test_source_promotion_nur_bei_exaktem_portal(monkeypatch):
     monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
     monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
     monkeypatch.setattr(db,'db_firmen',lambda status=None:[dict(firma('A'),herkunft='nutzer',fuer_alle=False,nutzer=1)])
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[])
     calls=[]
     monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append((a,kw)))
     assert db.sync_companies([firma('A')]) == []
@@ -106,6 +107,7 @@ def test_wikidata_wechsel_zwischen_dateizeilen_gibt_kennung_zuerst_frei(monkeypa
     monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
     monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
     monkeypatch.setattr(db,'db_firmen',lambda status=None:[])
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[])
     calls=[]
     monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append(kw))
     db.sync_companies([dict(firma('MICROSOFT CORPORATION'),wikidata_id='Q2283'), dict(firma('MICROSOFT'),ats_id='M',wikidata_id='')])
@@ -118,6 +120,7 @@ def test_uebersprungene_portaldublette_gibt_kennung_frei_private_behaelt_sie(mon
     monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
     monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
     monkeypatch.setattr(db,'db_firmen',lambda status=None:[dict(firma('Privat'),herkunft='nutzer',fuer_alle=False,nutzer=1,wikidata_id='Q9')])
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[])
     calls=[]
     monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append((a,kw)))
     assert db.sync_companies([dict(firma('ROCHE'),wikidata_id='Q1'), dict(firma('Hoffmann-La Roche'),ats_id='ROCHE'),
@@ -127,6 +130,24 @@ def test_uebersprungene_portaldublette_gibt_kennung_frei_private_behaelt_sie(mon
     assert frei['params'] == {'name':'eq.Hoffmann-La Roche','herkunft':'eq.datei','wikidata_id':'not.is.null'}
     assert rpc == ('POST','rpc/sync_dateifirmen')
     assert {z['name']: z['wikidata_id'] for z in daten['json']['p_firmen']} == {'ROCHE':'Q1','Y':None}
+
+
+def test_portal_einer_anderen_dateifirma_wird_erst_im_naechsten_lauf_uebernommen(monkeypatch):
+    # 16.12.: „Siemens Energy“ zieht auf ein neues Portal um, „SIEMENS ENERGY AG“ steht noch auf dem alten, das in der DB
+    # bis zum Umzug „Siemens Energy“ gehört. sync_dateifirmen prüft je Zeile und kippte so den ganzen Lauf (400 P0001).
+    monkeypatch.setattr(db,'herkunft_da',lambda:True)
+    monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
+    monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
+    monkeypatch.setattr(db,'db_firmen',lambda status=None:[])
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[dict(name='Siemens Energy',ats_typ='fake',ats_id='alt')])
+    calls=[]
+    monkeypatch.setattr(db,'_req',lambda *a,**kw:calls.append((a,kw)))
+    datei=[dict(firma('SIEMENS ENERGY AG'),ats_id='alt',wikidata_id=''), dict(firma('Siemens Energy'),ats_id='neu',wikidata_id='Q1')]
+    assert db.sync_companies(datei) == ['SIEMENS ENERGY AG']
+    assert [z['name'] for z in calls[-1][1]['json']['p_firmen']] == ['Siemens Energy']
+    # Nächster Lauf: das alte Portal ist frei, die Zeile wird übernommen.
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[dict(name='Siemens Energy',ats_typ='fake',ats_id='neu')])
+    assert db.sync_companies(datei) == []
 
 
 def test_namensgleichheit_mit_privatfirma_stoppt_den_nachtlauf_nicht(aufbau, monkeypatch):

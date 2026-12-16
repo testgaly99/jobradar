@@ -552,6 +552,12 @@ def privatisiere_bestand(namen):
     return _req('POST', 'rpc/bestand_privatisieren', json={'p_firmen': namen}) is True
 
 
+def dateifirmen_portale():
+    """Name und Portal jeder Dateifirma in der DB (für die Portal-Vorprüfung in sync_companies)."""
+    return [f for f in _alle_zeilen('companies', {'select': 'name,ats_typ,ats_id', 'herkunft': 'eq.datei', 'order': 'name'})
+            if f.get('ats_typ') and f.get('ats_id')]
+
+
 def db_firmen(status=None):
     if not herkunft_da():
         return []
@@ -706,6 +712,10 @@ def sync_companies(firmen):
         # die Datenbank erlaubt ein Portal nur unter einem Namen und bräche sonst den ganzen Lauf ab.
         # shortcut: der erste Name in companies.csv gewinnt; Ranglisten der übrigen Namen fehlen an seinen Stellen, Upgrade: Namens-Aliasse.
         belegt = {(f.get('ats_typ'), f.get('ats_id')): n for n, f in privat.items() if f.get('ats_typ') and f.get('ats_id')}
+        # Auch Portale der Dateifirmen in der DB: zieht Zeile A auf ein neues Portal um, darf Zeile B ihr altes erst im
+        # nächsten Lauf übernehmen, denn sync_dateifirmen prüft je Zeile und A zieht womöglich erst danach um (16.12., Lauf rot).
+        for f in dateifirmen_portale():
+            belegt.setdefault((f['ats_typ'], f['ats_id']), f['name'])
         for firma in firmen:
             if firma['name'] not in konflikt and firma.get('ats_typ') and firma.get('ats_id') and \
                     belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
