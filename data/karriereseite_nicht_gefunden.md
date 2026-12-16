@@ -25,7 +25,6 @@
 | Bayerische Motoren Werke Aktiengesellschaft | https://www.bmwgroup.com/ | 21 | successfactors |  |
 | BROADCOM INC. | https://www.broadcom.com/ | 22 | Karriereseite nicht gefunden | kein_karriere_link |
 | Lufthansa Group | https://www.lufthansagroup.com/ | 24 | Karriereseite nicht gefunden | kein_karriere_link |
-| Qualcomm | https://www.qualcomm.com/ | 25 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | TOYOTA MOTOR CORPORATION | https://global.toyota/ | 26 | Karriereseite nicht gefunden | kein_karriere_link |
 | ROBERT BOSCH GESELLSCHAFT MIT BESCHRAENKTER HAFTUNG | https://www.bosch.com | 28 | smartrecruiters |  |
 | Traton | https://traton.com | 29 | keine passenden Stellen in DE/remote |  |
@@ -48,6 +47,7 @@
 | Salesforce | https://www.salesforce.com | 47 | Karriereseite nicht gefunden | kein_karriere_link |
 | Adidas | https://www.adidas.com/ | 48 | Karriereseite nicht gefunden | anbieter_successfactors |
 | Novo | https://www.novonordisk.com | 48 | mehrere Portale: successfactors | mehrere_portale |
+| Heidelberg Materials | https://www.heidelbergmaterials.com | 49 | Quelle defekt, neue Suche |  |
 | NIPPON TELEGRAPH AND TELEPHONE CORPORATION | https://group.ntt | 49 | Karriereseite nicht gefunden | kein_karriere_link |
 | Regeneron Pharmaceuticals | https://www.regeneron.com/ | 50 | workday | anbieter_workday |
 | SONY GROUP CORPORATION | https://www.sony.com/ | 51 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
@@ -96,6 +96,7 @@
 | Brose Fahrzeugteile | http://www.brose.com | 86 | mehrere Portale: successfactors | mehrere_portale |
 | RTX CORP | https://www.rtx.com | 86 | lehnt Abruf ab (403) |  |
 | NETFLIX, INC. | https://www.netflix.com/ | 87 | robots.txt verbietet Abruf |  |
+| Siemens Gamesa | https://www.siemensgamesa.com/ | 88 | Quelle defekt, neue Suche |  |
 | Fielmann | https://www.fielmann-group.com/ | 89 | workday | anbieter_workday |
 | BLOCK INC | https://block.xyz | 89 | Karriereseite nicht gefunden | kein_karriere_link |
 | Airbus Helicopters | https://www.airbus.com/en/products-services/helicopters | 91 | mehrere Portale: workday | mehrere_portale |

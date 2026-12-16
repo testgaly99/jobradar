@@ -35,9 +35,9 @@
     "suche": 1
   },
   "APPLE INC.": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "5e7785e7abea0b78c205aad0b083bc6d2c91a0bb7047961bfdd4f77b078130a5"
+    "korrektur_hash": "4d761c1a877ce58be02d0bf1c423f02068f888eca39274c4898b066626fc61b3"
   },
   "EDEKA": {
     "datum": "2026-11-25",
@@ -96,9 +96,9 @@
     "suche": 1
   },
   "NVIDIA CORP": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "86e43c983b96c53dd06e8cbb043a9c45ea8182d2740587dd6131ba48222e512b"
+    "korrektur_hash": "75c2736ee10c5e1f831b8b7089d34ebdb789b0c29361aa72b9fdf583099421d5"
   },
   "ASTRAZENECA PLC": {
     "datum": "2026-11-25",
@@ -157,9 +157,9 @@
     "korrektur_hash": "307b99456758d5e20903e5cc3feb485e77ae39c0a8ea77ca3ddb913318e14a31"
   },
   "Tencent": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "6bb7fbc5b87e158f9c6ce8fbee78ec834a01b1e5b6297eabd5c87ac17912a617"
+    "korrektur_hash": "5212e363719e18ccd3506da786a559582ecfc3a99ebdd993e88a2a884e3a1578"
   },
   "Bayerische Motoren Werke Aktiengesellschaft": {
     "datum": "2026-12-09",
@@ -193,9 +193,9 @@
     "suche": 1
   },
   "Qualcomm": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "301fcd857540ee7fe10692465bcb67344a2a5e90f770df37397d90b8fc06730d"
+    "korrektur_hash": "54249c05c77443b73a4ebcf1afc5ffcbf8a2e2f29a575d3b9a4a56af61f6b720"
   },
   "BASF": {
     "datum": "2026-11-25",
@@ -228,9 +228,9 @@
     "suche": 1
   },
   "Daimler Truck": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "2284f57cdca9bbc210946325926bebb60d31621ce87b5c6a1a38d21f0c19d977"
+    "korrektur_hash": "a9f8b62fa1705853bfe6445c50ec4e2ea90bed89999bfcda5695e8210c7f8914"
   },
   "Alibaba Group": {
     "datum": "2026-12-09",
@@ -264,9 +264,9 @@
     "suche": 1
   },
   "Deutsche Bank": {
-    "datum": "2026-12-09",
+    "datum": "2026-12-16",
     "suche": 2,
-    "korrektur_hash": "a094928eaa3a5866ace128e8b210fc773e3d3e96370711119ace82351bb7f6a2"
+    "korrektur_hash": "986489386e2b49152bfdb322f075df41f23ad152c94a58113fcc07ce8451e39e"
   },
   "STELLANTIS N.V.": {
     "datum": "2026-12-09",
@@ -2680,15 +2680,7 @@
     "korrektur_hash": "347f4949483360abc2b39dc1b36b0144794da1284723b1bf32f626198c91f2a0"
   },
   "Siemens Energy": {
-    "datum": "2026-12-15",
-    "suche": 2
-  },
-  "Heidelberg Materials": {
-    "datum": "2026-12-15",
-    "suche": 2
-  },
-  "Siemens Gamesa": {
-    "datum": "2026-12-15",
+    "datum": "2026-12-16",
     "suche": 2
   }
 }
