@@ -1,6 +1,7 @@
 import pytest
 
 from scraper import db, run
+from scraper.fehler import DatenbankFehler
 from scraper.bestand_umziehen import umziehen
 from scraper.ranglisten_holen import schreibe_firmen
 from scraper.companies import lade_unternehmen
@@ -148,6 +149,31 @@ def test_portal_einer_anderen_dateifirma_wird_erst_im_naechsten_lauf_uebernommen
     # Nächster Lauf: das alte Portal ist frei, die Zeile wird übernommen.
     monkeypatch.setattr(db,'dateifirmen_portale',lambda:[dict(name='Siemens Energy',ats_typ='fake',ats_id='neu')])
     assert db.sync_companies(datei) == []
+
+
+def test_abgelehnte_firmenzeile_stoppt_den_lauf_nicht(monkeypatch):
+    # ausfall("supabase", "firmenzeile_abgelehnt")
+    # Nutzer 16.12.: „Wie kann es sein, dass der gesamte Lauf rot ist, nur weil eine Firma …? Das darf nicht passieren.“
+    monkeypatch.setattr(db,'herkunft_da',lambda:True)
+    monkeypatch.setattr(db,'firmen_quellen_da',lambda:True)
+    monkeypatch.setattr(db,'zusatzfirmen_da',lambda:True)
+    monkeypatch.setattr(db,'db_firmen',lambda status=None:[])
+    monkeypatch.setattr(db,'dateifirmen_portale',lambda:[])
+    geschrieben=[]
+    def req(method,pfad,**kw):
+        namen=[z['name'] for z in kw['json']['p_firmen']]
+        if 'Kollision' in namen:
+            raise DatenbankFehler('POST',pfad,400,'P0001',meldung='Identitaetskollision: Portal mit anderem Firmennamen')
+        geschrieben.extend(namen)
+    monkeypatch.setattr(db,'_req',req)
+    assert db.sync_companies([firma('A'),firma('Kollision'),firma('B')]) == ['Kollision']
+    assert geschrieben == ['A','B']  # erst der ganze Rutsch (abgelehnt), dann einzeln
+    # Andere Datenbankfehler (Verbindung, 5xx) bleiben ein Abbruch: nichts stillschweigend überspringen.
+    def kaputt(method,pfad,**kw):
+        raise DatenbankFehler('POST',pfad,500,'XX000')
+    monkeypatch.setattr(db,'_req',kaputt)
+    with pytest.raises(DatenbankFehler):
+        db.sync_companies([firma('A')])
 
 
 def test_namensgleichheit_mit_privatfirma_stoppt_den_nachtlauf_nicht(aufbau, monkeypatch):

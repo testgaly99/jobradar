@@ -4,7 +4,7 @@ import pytest
 import requests
 
 from scraper import db, run, ki, http
-from scraper.fehler import kurzfehler
+from scraper.fehler import DatenbankFehler, kurzfehler
 
 MARKER = "synthetischer-vertraulicher-testwert"
 
@@ -154,3 +154,24 @@ def test_robots_fehler_behaelt_httpstatus_ohne_urspruengliche_adresse(monkeypatc
     with pytest.raises(http.RobotsNichtErreichbar) as exc:
         http.hole("https://example.invalid/" + MARKER)
     assert kurzfehler(exc.value) == "RobotsNichtErreichbar: HTTP 503"
+
+
+def test_p0001_behaelt_eigenen_pruefungstext_andere_felder_nicht(monkeypatch):
+    # Q877: raise exception in unseren Migrationen darf seinen Text zeigen; details/hint und andere Codes bleiben verborgen.
+    monkeypatch.setattr(db, "_lade_env", lambda: None)
+    monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", MARKER)
+
+    class Antwort:
+        ok = False
+        status_code = 400
+        def json(self):
+            return {"code": "P0001", "message": "Identitaetskollision: Portal mit anderem Firmennamen", "details": MARKER, "hint": MARKER}
+    monkeypatch.setattr(requests, "request", lambda *a, **k: Antwort())
+    with pytest.raises(RuntimeError) as exc:
+        db._req("POST", "rpc/sync_dateifirmen", json={})
+    assert kurzfehler(exc.value).endswith("400 P0001 Identitaetskollision: Portal mit anderem Firmennamen")
+    assert MARKER not in str(exc.value)
+    assert DatenbankFehler("POST", "x", 400, "P0001", meldung="a\nb").meldung == ""
+    assert DatenbankFehler("POST", "x", 400, "P0001", meldung="x" * 121).meldung == ""
+    assert DatenbankFehler("POST", "x", 400, "42703", meldung=MARKER).meldung == "" and MARKER not in str(DatenbankFehler("POST", "x", 400, "42703", meldung=MARKER))

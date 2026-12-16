@@ -39,7 +39,8 @@ def _req(method, pfad, **kw):
         except ValueError:
             daten = None
         code = daten.get("code") if isinstance(daten, dict) else None
-        raise DatenbankFehler(method, pfad, r.status_code, code) from None
+        raise DatenbankFehler(method, pfad, r.status_code, code,
+                              meldung=daten.get("message") if isinstance(daten, dict) else None) from None
     try:
         return r.json() if r.text else None
     except ValueError as e:
@@ -744,7 +745,20 @@ def sync_companies(firmen):
     zeilen.sort(key=lambda z: bool(z.get('wikidata_id')))
     if mit_herkunft:
         if zeilen:
-            _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})
+            try:
+                _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})
+            except DatenbankFehler as e:
+                if e.code != 'P0001':
+                    raise
+                # Eine abgelehnte Zeile darf nie den ganzen Lauf stoppen (Nutzer 16.12.): einzeln schreiben,
+                # nur die abgelehnten überspringen; sie zählen im Bericht als Konflikt.
+                for z in zeilen:
+                    try:
+                        _req('POST','rpc/sync_dateifirmen',json={'p_firmen':[z]})
+                    except DatenbankFehler as einzel:
+                        if einzel.code != 'P0001':
+                            raise
+                        konflikt.append(z['name'])
     else:
         _upsert('companies',zeilen,'name')
     return konflikt
