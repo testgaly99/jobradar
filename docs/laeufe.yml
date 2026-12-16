@@ -86,7 +86,7 @@ taeglich:
   umgebaut: true
   nachstart: ja
   dienste:
-    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf}
+    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf, firmenzeile_abgelehnt: teilweise}
     groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
     cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
     wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
