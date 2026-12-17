@@ -759,6 +759,7 @@ def sync_companies(firmen):
                         if einzel.code != 'P0001':
                             raise
                         konflikt.append(z['name'])
+                        print(f'Hinweis: Firmenzeile abgelehnt, übersprungen: {kurzfehler(einzel)}')  # Grund ohne Namen
     else:
         _upsert('companies',zeilen,'name')
     return konflikt

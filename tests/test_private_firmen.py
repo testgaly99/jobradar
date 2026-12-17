@@ -151,7 +151,7 @@ def test_portal_einer_anderen_dateifirma_wird_erst_im_naechsten_lauf_uebernommen
     assert db.sync_companies(datei) == []
 
 
-def test_abgelehnte_firmenzeile_stoppt_den_lauf_nicht(monkeypatch):
+def test_abgelehnte_firmenzeile_stoppt_den_lauf_nicht(monkeypatch, capsys):
     # ausfall("supabase", "firmenzeile_abgelehnt")
     # Nutzer 16.12.: „Wie kann es sein, dass der gesamte Lauf rot ist, nur weil eine Firma …? Das darf nicht passieren.“
     monkeypatch.setattr(db,'herkunft_da',lambda:True)
@@ -168,6 +168,8 @@ def test_abgelehnte_firmenzeile_stoppt_den_lauf_nicht(monkeypatch):
     monkeypatch.setattr(db,'_req',req)
     assert db.sync_companies([firma('A'),firma('Kollision'),firma('B')]) == ['Kollision']
     assert geschrieben == ['A','B']  # erst der ganze Rutsch (abgelehnt), dann einzeln
+    aus = capsys.readouterr().out  # Grund steht im Log, der Firmenname nicht (Q879)
+    assert 'Firmenzeile abgelehnt, übersprungen: ' in aus and 'Identitaetskollision' in aus and 'Kollision\n' not in aus and 'Kollision ' not in aus
     # Andere Datenbankfehler (Verbindung, 5xx) bleiben ein Abbruch: nichts stillschweigend überspringen.
     def kaputt(method,pfad,**kw):
         raise DatenbankFehler('POST',pfad,500,'XX000')
