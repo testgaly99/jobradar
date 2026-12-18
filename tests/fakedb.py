@@ -19,6 +19,12 @@ def _in(p):
             i += 1
     return werte
 
+def _seite(rows, params):
+    """Wie PostgREST: id=gt.<x> (Keyset) zuerst, dann offset/limit. rows muss nach id sortiert sein."""
+    if "id" in params:
+        rows = [z for z in rows if z["id"] > params["id"][3:]]
+    return rows[params["offset"]:params["offset"] + params["limit"]]
+
 
 class FakeDB:
     def __init__(self):
@@ -90,7 +96,7 @@ class FakeDB:
             assert params["status"] == "eq.offen" and params["text"] == "neq." and params["steckbrief->deutsch"] == "is.null"
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text")
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
-            rows = rows[params["offset"]:params["offset"] + params["limit"]]
+            rows = _seite(rows, params)
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "ki_version":
             self.pruefungen_ki_version += 1
@@ -100,12 +106,12 @@ class FakeDB:
         elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,unternehmen,titel,status,"):
             assert (params["status"], params["sichtbar"]) == ("eq.offen", "eq.true")
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
-            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in _seite(rows, params)]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "unternehmen,titel,geschlossen_am:zuletzt_gesehen":
             ab = params["zuletzt_gesehen"][4:]
             rows = [z for z in self.t["jobs"].values() if z["status"] == "geschlossen" and (z.get("zuletzt_gesehen") or "") >= ab]
             return [{"unternehmen": z["unternehmen"], "titel": z.get("titel"), "geschlossen_am": z["zuletzt_gesehen"]}
-                    for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+                    for z in _seite(rows, params)]
         elif method == "GET" and pfad == "applications" and params.get("select") == "job_id" and "status" in params:
             assert (params["status"], params["job_id"]) == ("eq.gemerkt", "not.is.null")
             rows = [a for a in self.t["applications"] if a.get("status") == "gemerkt" and a.get("job_id")]
@@ -119,7 +125,7 @@ class FakeDB:
             rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text") not in (None, "")
                     and (params.get("sichtbar") != "eq.true" or z["sichtbar"])]
             rows.sort(key=lambda z: z["id"])
-            rows = rows[params["offset"]:params["offset"] + params["limit"]]
+            rows = _seite(rows, params)
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "text,abschnitte":
             return [{"text": z.get("text"), "abschnitte": z.get("abschnitte")} for z in self.t["jobs"].values() if z["id"] == params["id"][3:]]
@@ -172,11 +178,11 @@ class FakeDB:
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"] and z.get("text")
                            and z.get("studium") is None and z.get("ki_modell") is None), key=lambda z: z["id"])
             return [{k: z.get(k) for k in ("id", "titel", "unternehmen")}
-                    for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+                    for z in _seite(rows, params)]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel":
             assert params["status"] == "eq.offen" and params["sichtbar"] == "eq.true"
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
-            return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+            return [{"id": z["id"], "titel": z.get("titel")} for z in _seite(rows, params)]
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])

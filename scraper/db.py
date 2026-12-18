@@ -984,9 +984,14 @@ def ergaenze_lauf(datum, felder):
 
 
 def _alle_zeilen(tabelle, params):
+    # P107: nach id sortiert und id gelesen -> ab der letzten id weiter (Keyset); Offset zählt jede Seite von vorn (57014)
+    keyset=params.get('order')=='id' and 'id' not in params and 'id' in params.get('select','').split(',')
     result=[]
     while True:
-        teil=_objektliste(_req('GET',tabelle,params={**params,'offset':len(result),'limit':SEITE}), 'Datenantwort')
+        seite={**params,'offset':0 if keyset else len(result),'limit':SEITE}
+        if keyset and result:
+            seite['id']=f"gt.{result[-1]['id']}"
+        teil=_objektliste(_req('GET',tabelle,params=seite), 'Datenantwort')
         result.extend(teil)
         if len(teil)<SEITE:
             return result

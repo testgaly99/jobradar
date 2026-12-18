@@ -453,3 +453,28 @@ def test_verworfene_da_ohne_tabelle(fake, monkeypatch):
     monkeypatch.setattr(db, "_verworfene", None)
     fake.ohne_verworfene = True
     assert db.verworfene_da() is False
+
+
+def _seitenfake(monkeypatch, ids):
+    """Kleiner _req-Ersatz: liefert ids seitenweise nach offset bzw. id=gt.; merkt sich die Parameter."""
+    aufrufe = []
+
+    def req(method, pfad, params=None, json=None):
+        aufrufe.append(params)
+        rest = [i for i in ids if i > params["id"][3:]] if "id" in params else ids[params["offset"]:]
+        return [{"id": i, "name": i} for i in rest[:params["limit"]]]
+    monkeypatch.setattr(db, "_req", req)
+    monkeypatch.setattr(db, "SEITE", 1)
+    return aufrufe
+
+
+def test_alle_zeilen_keyset_bei_order_id(monkeypatch):
+    aufrufe = _seitenfake(monkeypatch, ["a", "b", "c"])
+    assert [z["id"] for z in db._alle_zeilen("jobs", {"select": "id,name", "order": "id"})] == ["a", "b", "c"]
+    assert [(p["offset"], p.get("id")) for p in aufrufe] == [(0, None), (0, "gt.a"), (0, "gt.b"), (0, "gt.c")]
+
+
+def test_alle_zeilen_offset_ohne_order_id(monkeypatch):
+    aufrufe = _seitenfake(monkeypatch, ["a", "b"])
+    assert len(db._alle_zeilen("jobs", {"select": "id,name", "order": "name"})) == 2
+    assert [(p["offset"], "id" in p) for p in aufrufe] == [(0, False), (1, False), (2, False)]
