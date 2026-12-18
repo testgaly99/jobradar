@@ -122,6 +122,7 @@ do $$ declare a jsonb; b jsonb; k text; rolle text; sub text; begin
       end loop;
       raise exception 'facetten() weicht ab (%): neu % alt %', rolle, a, b;
     end if;
+    if rolle <> 'anon' and not a ? 'vertrieb' then raise exception 'Angemeldeter Lauf (%) nahm nicht den angemeldeten Zweig', rolle; end if;
     if jsonb_array_length(jsonb_path_query_array(a, '$.keyvalue().key')) < 5 then
       raise exception 'Probe zu dünn (%): %', rolle, a;
     end if;
