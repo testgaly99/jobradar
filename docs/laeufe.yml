@@ -45,6 +45,10 @@ freigabe-anfrage:
   mindestergebnis: "1 Telegram-Nachricht gesendet"
   fortsetzung: "keine; bei rot startet Claude neu oder fragt im Chat"
   speichern_schritte: []
+gm-probe:
+  repo: oeffentlich
+  umgebaut: false
+  nachstart: ja
 groq-probe:
   repo: oeffentlich
   umgebaut: false
