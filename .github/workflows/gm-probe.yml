@@ -1,5 +1,5 @@
 # Probe Google/Microsoft (Plan 2026-12-18 Task 1): wie liefern die Karriereseiten ihre Stellen? Nur per Knopf, liest nur,
-# schreibt nichts, braucht keine Secrets. Microsoft höchstens 2 Abrufe, Google höchstens 3 (plus robots.txt), alles über
+# schreibt nichts, braucht keine Secrets. Microsoft höchstens 2 Abrufe, Google höchstens 3 Seiten (plus robots.txt; der Browser lädt Skripte der Seite einzeln nach), alles über
 # scraper/http.py (robots.txt, 1 Anfrage/s). Bei HTTP 429 endet der Teil ohne Wiederholung. Das Protokoll ist öffentlich.
 name: GM-Probe
 
