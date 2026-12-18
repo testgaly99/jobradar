@@ -11,5 +11,8 @@ SELECT ?firma ?name (MAX(?ma) AS ?mitarbeitende)
   OPTIONAL { ?firma wdt:P452 ?branche }
   OPTIONAL { ?firma wdt:P856 ?web }
   OPTIONAL { ?sitz rdfs:label ?sitzname FILTER(lang(?sitzname) = "de") }
-  ?firma rdfs:label ?name FILTER(lang(?name) = "de")
+  # Wikidata führt gleichlautende Namen zunehmend nur als "mul" (für alle Sprachen): erst de, sonst mul (Q922).
+  OPTIONAL { ?firma rdfs:label ?name_de FILTER(lang(?name_de) = "de") }
+  OPTIONAL { ?firma rdfs:label ?name_mul FILTER(lang(?name_mul) = "mul") }
+  BIND(COALESCE(?name_de, ?name_mul) AS ?name) FILTER(BOUND(?name))
 } GROUP BY ?firma ?name
