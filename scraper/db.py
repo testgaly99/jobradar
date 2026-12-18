@@ -1013,7 +1013,7 @@ def geschlossene_notizen(heute, tage=180):
     """Geschlossene Stellen (auch Mini-Notizen) der letzten `tage` für den Ghost-Grund wieder_neu;
     geschlossen_am = zuletzt gesehen (am Tag danach war die Anzeige weg)."""
     ab = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
-    return _alle_zeilen("jobs", {"select": "unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
+    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
                                  "zuletzt_gesehen": f"gte.{ab}", "order": "id"})
 
 

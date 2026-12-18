@@ -493,3 +493,11 @@ def test_stellen_fuer_schaetzung_neueste_zuerst_bei_gleichem_datum_nach_id(monke
     monkeypatch.setattr(db, '_alle_zeilen', lambda t, p: [] if t == 'cv_ergebnisse' else jobs)  # Datenbank liefert nach id
     monkeypatch.setattr(db, 'sichtbare_firmen', lambda o: {'Sichtbar'})
     assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {})] == ['J2', 'J3', 'J1']
+
+
+def test_geschlossene_notizen_seitenweise_mit_id(fake, monkeypatch):
+    monkeypatch.setattr(db, "SEITE", 1)
+    for i in (1, 2, 3):
+        stelle(fake, f"acme:{i}", status="geschlossen", zuletzt_gesehen="2026-12-01", titel=f"T{i}")
+    erg = db.geschlossene_notizen("2026-12-10")
+    assert [(z["id"], z["titel"]) for z in erg] == [("acme:1", "T1"), ("acme:2", "T2"), ("acme:3", "T3")]
