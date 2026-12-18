@@ -485,3 +485,11 @@ def test_stellen_ohne_deutsch_keyset_ohne_wiederholung(fake, monkeypatch):
     for i in (1, 2, 3):
         stelle(fake, f"acme:{i}")
     assert [z["id"] for z in db.stellen_ohne_deutsch(limit=2)] == ["acme:1", "acme:2"]
+
+
+def test_stellen_fuer_schaetzung_neueste_zuerst_bei_gleichem_datum_nach_id(monkeypatch):
+    jobs = [{'id': f'J{i}', 'unternehmen': 'Sichtbar', 'anforderungsliste': [{'id': 'a'}], 'anforderungs_hash': 'h',
+             'erstmals_gesehen': d} for i, d in ((1, '2026-01-01'), (2, '2026-03-01'), (3, '2026-03-01'))]
+    monkeypatch.setattr(db, '_alle_zeilen', lambda t, p: [] if t == 'cv_ergebnisse' else jobs)  # Datenbank liefert nach id
+    monkeypatch.setattr(db, 'sichtbare_firmen', lambda o: {'Sichtbar'})
+    assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {})] == ['J2', 'J3', 'J1']
