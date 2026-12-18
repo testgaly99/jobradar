@@ -95,7 +95,8 @@ def stellen_ohne_deutsch(limit=2000):
     while len(zeilen) < limit:
         teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", "text": "neq.",
                                            "steckbrief->deutsch": "is.null", "order": "id",
-                                           "limit": min(SEITE, limit - len(zeilen)), "offset": len(zeilen)})
+                                           "limit": min(SEITE, limit - len(zeilen)), "offset": 0,
+                                           **({"id": "gt." + zeilen[-1]["id"]} if zeilen else {})})  # P107: Keyset statt Offset
         zeilen += teil
         if len(teil) < SEITE:
             break
@@ -314,13 +315,8 @@ def ki_version_da():
 def ki_kandidaten():
     """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
-    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
-    while True:
-        teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
-        zeilen += teil
-        if len(teil) < SEITE:
-            return zeilen
+    spalten = "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+    return _alle_zeilen("jobs", {"select": spalten, "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id"})
 
 
 def lade_anzeige(job_id):

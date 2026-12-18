@@ -478,3 +478,10 @@ def test_alle_zeilen_offset_ohne_order_id(monkeypatch):
     aufrufe = _seitenfake(monkeypatch, ["a", "b"])
     assert len(db._alle_zeilen("jobs", {"select": "id,name", "order": "name"})) == 2
     assert [(p["offset"], "id" in p) for p in aufrufe] == [(0, False), (1, False), (2, False)]
+
+
+def test_stellen_ohne_deutsch_keyset_ohne_wiederholung(fake, monkeypatch):
+    monkeypatch.setattr(db, "SEITE", 1)
+    for i in (1, 2, 3):
+        stelle(fake, f"acme:{i}")
+    assert [z["id"] for z in db.stellen_ohne_deutsch(limit=2)] == ["acme:1", "acme:2"]
