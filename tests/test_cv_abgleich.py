@@ -4,6 +4,7 @@ import json
 import pytest
 
 from scraper import claude_cli, cv_abgleich, cv_stufe1, db as datenbank
+from scraper.fehler import DatenbankFehler
 
 GEHEIM_CV = 'Datenbankabfragen regelmäßig erstellt. Führerschein Klasse B nicht vorhanden. Wohnort Geheimstadt'
 GEHEIM_ANZ = 'Erfahrung mit SQL bei der Firma Geheimfirma'
@@ -43,7 +44,7 @@ class FakeDB:
     def stellen_fuer_schaetzung(self, owner, cv_hashes):
         self.schaetz_hashes = cv_hashes
         if self.schaetz_fehler:
-            raise RuntimeError('Geheimfirma kaputt')
+            raise self.schaetz_fehler if isinstance(self.schaetz_fehler, Exception) else RuntimeError('Geheimfirma kaputt')
         return self.schaetz
 
     def speichere_ergebnis(self, owner, ziel, **daten):
@@ -329,6 +330,13 @@ def test_schaetzfehler_bricht_nicht_ab(capsys):
     assert len(db.ergebnisse) == 1
     log = capsys.readouterr().out
     assert 'Schätzung' in log and 'Geheimfirma' not in log
+
+
+def test_schaetzfehler_nennt_abfrage_und_code(capsys):
+    db = FakeDB()
+    db.schaetz_fehler = DatenbankFehler('GET', 'jobs', 500, '57014')  # P113: Log zeigte nur den Typ
+    _lauf(db, Claude())
+    assert 'Schätzung abgebrochen (DatenbankFehler: Supabase GET jobs: 500 57014)' in capsys.readouterr().out
 
 
 def test_abo_limit_beide_admins_bekommen_schaetzung(capsys):
