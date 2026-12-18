@@ -2,7 +2,8 @@
 // Ruft nie die vom Nutzer eingegebene URL ab, nur Allowlist-Hosts mit selbst gebauten Pfaden.
 import { htmlZuText, normTitel, type Ats } from "./link-import.ts";
 
-export const USER_AGENT = "jobradar/1.0 (+https://github.com/testgaly99/jobradar)";
+// Q909: ehrlich als Programm, aber ohne Repo-Link (Commits dort tragen die private Adresse des Nutzers).
+export const USER_AGENT = "jobradar/1.0";
 const TIMEOUT_MS = 5000;
 const PAUSE_MS = 1000;
 

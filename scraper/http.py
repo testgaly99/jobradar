@@ -13,7 +13,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
 
-USER_AGENT = "jobradar/1.0 (+https://github.com/testgaly99/jobradar)"
+# Q909: ehrlich als Programm, aber ohne Repo-Link (Commits dort tragen die private Adresse des Nutzers).
+USER_AGENT = "jobradar/1.0"
 TIMEOUT = 30
 PAUSE = 1.0
 MAX_REDIRECTS = 5  # RFC 9309: mindestens fünf Robots-Weiterleitungen auch über Domains folgen.
