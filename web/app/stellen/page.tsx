@@ -8,6 +8,7 @@ import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facetten
 import { PRO_SEITE, ladeAbfrageOpt, stellenAbfrage } from "@/lib/stellen";
 import { rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
+import { sucheLoeschen } from "../konto/actions";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import CvAbgleichStart from "../cv-abgleich-start";
@@ -341,7 +342,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
             <details className="gruppe meine-suchen">
               <summary>Meine Suchen</summary>
               {(suchen?.data ?? []).length > 0 && (
-                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link></li>)}</ul>
+                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link><form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form></li>)}</ul>
               )}
               {aktiv > 0 && (
                 /* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */
