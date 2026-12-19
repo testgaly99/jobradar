@@ -21,6 +21,7 @@ import { createElement, type ReactNode } from "react";
 import StellenKarten, { type Job } from "./stellen-karten";
 import { adresseGueltig, firmaSperrenMit, sucheSpeichernMit } from "@/lib/nutzerfilter";
 import { ladePendelStand } from '@/lib/pendel-daten';
+import { ohneVolltext, zaehleAbgleich, type Zaehlung } from '@/lib/ohne-volltext';
 
 export async function wunschfirmaUmschalten(form:FormData){
   const n=await aktuellerNutzer();if(!n)redirect('/login');
@@ -127,18 +128,22 @@ export async function entmerken(jobId: string) {
 
 // Lädt die gegliederte Anzeige für das Aufklappen in der Liste (nur Angemeldete; Gäste dürfen text/abschnitte nicht lesen).
 // geschaetzt: das gezeigte Ergebnis ist die Nachtschätzung (weg = schaetzung). abgleich: es gibt einen Abgleich-Block (CvAbgleichStart wird eingebunden; der Server entscheidet, ob gerechnet wird).
-export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean } | { fehler: string }> {
+export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean; ohneVolltext?: { url: string | null; zaehlung: Zaehlung[] } } | { fehler: string }> {
   if (!(await aktuellerNutzer())) return { fehler: "Bitte anmelden." };
   if (typeof jobId !== "string" || !ID_FORM.test(jobId)) return { fehler: "Ungültige Stelle." };
   const sb = await createClient();
+  const u = await sb.from("jobs").select("url").eq("id", jobId).maybeSingle();
+  const ohne = ohneVolltext(u.data?.url); // Kopierklausel: Anzeigentext wird gar nicht erst geladen
   const [j, wp, al] = await Promise.all([
-    sb.from("jobs").select("abschnitte,text").eq("id", jobId).maybeSingle(),
+    ohne ? { data: { abschnitte: null, text: null }, error: null } : sb.from("jobs").select("abschnitte,text").eq("id", jobId).maybeSingle(),
     sb.from("wichtige_punkte").select("begriff"),
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich (wie auf der Detailseite).
     sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", jobId).maybeSingle(),
   ]);
   if (j.error || !j.data) return { fehler: "Anzeige konnte nicht geladen werden." };
   const cv = al.error || !al.data ? null : await ladeAbgleich(sb, { job_id: jobId }, al.data.anforderungsliste, al.data.anforderungs_hash);
+  const abgleich = !!cv && cv.zustand !== "kein_abschnitt";
+  if (ohne) return { abschnitte: null, text: null, begriffe: [], spalten: [], geschaetzt: false, abgleich, ohneVolltext: { url: u.data?.url ?? null, zaehlung: zaehleAbgleich(cv) } };
   return {
     abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null,
     begriffe: wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff),
