@@ -23,3 +23,12 @@ def test_eigentuemer_abfrage_setzt_die_kennungen_ein():
 def test_eigentuemer_vorlage_hat_platzhalter_und_eigenschaften():
     q = wikidata.vorlage("eigentuemer")
     assert "{FIRMEN}" in q and all(p in q for p in ("P414", "P749", "P127", "Q1048835", "Q270791"))
+
+
+def test_listen_vorlagen_nehmen_mul_namen_wenn_de_fehlt():
+    # Wikidata ersetzt gleichlautende de-Namen durch "mul" (für alle Sprachen); ohne Rückfall fielen z. B.
+    # Siemens Healthineers und Schaeffler aus DAX/MDAX/Bayern (Q917/Q922).
+    for name in ("index", "arbeitgeber", "bayern"):
+        q = wikidata.vorlage(name)
+        assert '?firma rdfs:label ?name FILTER(lang(?name) = "de")' not in q, name
+        assert 'lang(?name_mul) = "mul"' in q and "COALESCE(?name_de, ?name_mul) AS ?name" in q, name
