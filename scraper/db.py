@@ -96,7 +96,7 @@ def stellen_ohne_deutsch(limit=2000):
         teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", "text": "neq.",
                                            "steckbrief->deutsch": "is.null", "order": "id",
                                            "limit": min(SEITE, limit - len(zeilen)), "offset": 0,
-                                           **({"id": "gt." + zeilen[-1]["id"]} if zeilen else {})})  # P107: Keyset statt Offset
+                                           **({"id": "gt." + zeilen[-1]["id"]} if zeilen else {})})  # P107: Offset zählt jede Seite von vorn
         zeilen += teil
         if len(teil) < SEITE:
             break
@@ -227,7 +227,7 @@ def stellen_fuer_abgleich(owner, grenze):
         sichtbar = sichtbare_firmen(owner)
         jobs = _alle_zeilen('jobs', {'select': 'id,unternehmen,titel,erstmals_gesehen,anforderungsliste,anforderungs_hash',
                                      'status': 'eq.offen', 'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null', 'order': 'id'})
-        for j in sorted(jobs, key=lambda j: j.get('erstmals_gesehen') or '', reverse=True):  # P107: neueste zuerst in Python
+        for j in sorted(jobs, key=lambda j: j.get('erstmals_gesehen') or '', reverse=True):  # P107: Sortierung nach erstmals_gesehen in der Datenbank nutzt keinen Index
             if j.get('unternehmen') in sichtbar and passt(j, set(), woerter):
                 kandidaten.append({'job_id': j['id'], 'anforderungen': j.get('anforderungsliste') or [],
                                    'anforderungs_hash': j.get('anforderungs_hash')})

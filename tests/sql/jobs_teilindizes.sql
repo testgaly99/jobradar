@@ -15,7 +15,7 @@ do $$ declare n int; begin
 end $$;
 
 insert into public.companies(name,aktiv,fuer_alle) values ('Offline-9-Firma',true,true);
--- Mischung: je 100 Zeilen offen/geschlossen, studium nein/ja/null, mit/ohne deutsch, damit Teilindizes klein sind.
+-- Mischung: g%20=0: 100 offene, 1.900 geschlossene Zeilen, studium nein/ja/null, mit/ohne deutsch, damit Teilindizes klein sind.
 insert into public.jobs(id,unternehmen,titel,status,sichtbar,erstmals_gesehen,studium,ki_modell,steckbrief)
 select 'Offline-9-Firma:'||lpad(g::text,5,'0'), 'Offline-9-Firma', 'Analyst',
        case when g%20=0 then 'offen' else 'geschlossen' end,
