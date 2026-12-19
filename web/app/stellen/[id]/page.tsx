@@ -221,7 +221,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
           </details></>}
         </div>
       ) : (
-        <p className="gedaempft">Melde dich an, um die ganze Anzeige hier zu lesen.</p>
+        ohne ? <OhneVolltextHinweis url={link} zaehlung={[]} /> : <p className="gedaempft">Melde dich an, um die ganze Anzeige hier zu lesen.</p>
       )}
     </>
   );

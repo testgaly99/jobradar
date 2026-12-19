@@ -33,10 +33,13 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
                 raise  # robots-Verbot, 403 usw. gehören in den Bericht der Firma
             begrenzt = True
             break
-        gesamt = daten.get("count")
-        if type(gesamt) is not int or gesamt < 0:
+        treffer = daten.get("count")
+        if type(treffer) is not int or treffer < 0:
             raise ValueError("Eightfold-Antwort ohne data.count")
-        seite = [p for p in daten.get("positions") or [] if isinstance(p, dict) and p.get("positionUrl")]
+        gesamt = max(gesamt, treffer)
+        # nur Pfade auf dem eigenen Host („//host“, „https://…“, „@host“ würden woanders hinführen)
+        seite = [p for p in daten.get("positions") or [] if isinstance(p, dict)
+                 and str(p.get("positionUrl") or "").startswith("/") and not str(p["positionUrl"]).startswith("//")]
         neu = {p["positionUrl"]: p for p in seite if p["positionUrl"] not in positionen}
         positionen.update(neu)
         if not neu or len(positionen) >= gesamt:
@@ -56,7 +59,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         else:
             neue.append((url, ext_id, pos))
 
-    heute, fehlserie, vertagt = date.today().isoformat(), 0, False
+    heute, fehlserie, vertagt = date.today().isoformat(), 0, begrenzt  # nach Listen-429 keine Detailabrufe
     for versuche, (url, ext_id, pos) in enumerate(neue):
         if vertagt or versuche >= sitemap.MAX_NEU:  # Rest morgen; die Liste ist vollständig, Verschwundenes darf schließen
             vertagt = True

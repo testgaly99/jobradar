@@ -434,7 +434,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
       <SteckbriefKarte eintraege={steckSnap} />
       {hatAbgleich(cv) && <CvAbgleichStart ziel={anf.job_id ? { job_id: anf.job_id } : { application_id: id }} />}
       <details id="anzeige" className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
-        <summary><h2>{anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
+        <summary><h2>{ohne || anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
         <div className="kopfzeile"><DruckKnopf /></div>
         {ohne ? <OhneVolltextHinweis url={link} zaehlung={zaehleAbgleich(cv)} /> : <>
         {cv && <AbgleichKopf a={cv} />}

@@ -107,8 +107,8 @@ def test_titelvorfilter_laedt_keine_detailseite(portal):
 def test_429_beim_blaettern_unvollstaendig(portal):
     p = portal([position(i) for i in range(25)], such_status={10: 429})
     stellen = eightfold.hole_stellen(ATS_ID)
-    assert {"uebersprungen": "unvollstaendig"} in stellen
-    assert len([s for s in stellen if "titel" in s]) == 10
+    assert {"uebersprungen": "unvollstaendig"} in stellen and {"uebersprungen": "vertagt"} in stellen
+    assert not p.details and not [s for s in stellen if "titel" in s]  # nach Listen-429 keine Detailabrufe
 
 
 def test_weniger_als_gesamtzahl_ist_unvollstaendig(portal):
@@ -145,3 +145,31 @@ def test_notbremse_max_seiten(portal, monkeypatch):
 def test_ungueltige_kennung(ats_id):
     with pytest.raises(ValueError):
         eightfold.hole_stellen(ats_id)
+
+
+def test_max_neu_begrenzt_detailabrufe(portal, monkeypatch):
+    monkeypatch.setattr(sitemap, "MAX_NEU", 3)
+    p = portal([position(i) for i in range(8)])
+    stellen = eightfold.hole_stellen(ATS_ID)
+    assert len(p.details) == 3 and {"uebersprungen": "vertagt"} in stellen
+    assert {"uebersprungen": "unvollstaendig"} not in stellen
+
+
+@pytest.mark.parametrize("url", ["//fremd.example/careers/job/1", "https://fremd.example/x", "@fremd.example/x", "careers/job/1"])
+def test_position_url_nur_pfad_auf_eigenem_host(portal, url):
+    p = portal([position(1, positionUrl=url)])
+    assert eightfold.hole_stellen(ATS_ID) == [{"uebersprungen": "unvollstaendig"}] and not p.details  # nichts geschlossen
+
+
+def test_gesamtzahl_nimmt_das_maximum(portal, monkeypatch):
+    p = portal([position(i) for i in range(25)])
+    orig = p.hole
+
+    def hole(url, pruefe=None):
+        a = orig(url, pruefe)
+        if "start=10" in url:
+            a._daten["data"]["count"] = 2  # eine spätere Seite meldet eine kleinere Zahl
+        return a
+    monkeypatch.setattr(http, "hole", hole)
+    stellen = eightfold.hole_stellen(ATS_ID)
+    assert p.suchen == [0, 10, 20] and len([s for s in stellen if "titel" in s]) == 25
