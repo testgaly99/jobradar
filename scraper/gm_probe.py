@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from html import unescape
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -17,6 +18,8 @@ G_LISTE = "https://www.google.com/about/careers/applications/jobs/results?locati
 G_PFAD = "https://www.google.com/about/careers/applications/"
 _GESAMT = {"count", "total", "totalcount", "total_count", "numfound", "totalhits", "total_hits"}
 _LD = re.compile(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S | re.I)
+_AF = re.compile(r"AF_initDataCallback\(\{key:\s*'([^']+)'[^\[{]*?data:\s*")
+_ZEILEN = 150
 
 
 class Abbruch(Exception):
@@ -150,13 +153,92 @@ def _ld_schluessel(html):
     return None
 
 
+def af_daten(html):
+    """{"ds:N": data} aller AF_initDataCallback-Aufrufe; data, das kein JSON ist, wird der ValueError (nennt nur die Stelle)."""
+    aus, dec = {}, json.JSONDecoder()
+    for m in _AF.finditer(html or ""):
+        try:
+            aus[m.group(1)] = dec.raw_decode(html, m.end())[0]
+        except json.JSONDecodeError as e:
+            aus[m.group(1)] = ValueError(f"{e.msg}, Zeichen {e.pos - m.end()} im Block")
+    return aus
+
+
+def form(obj, pfad="", tiefe=0):
+    """Indexpfade von Googles Positionsfeldern mit Typ, nie Werte: Text nur als Länge, Zahl als Ziffernzahl.
+    Eine Liste aus mindestens 3 Listen gilt als Reihe gleich gebauter Einträge: nur der erste wird zerlegt."""
+    if isinstance(obj, dict):
+        return geruest(obj, pfad, tiefe)
+    if isinstance(obj, list):
+        kopf = [f"{pfad}: list[{len(obj)}]"]
+        if tiefe >= 10 or not obj:
+            return kopf
+        if len(obj) >= 3 and all(isinstance(x, list) for x in obj):
+            return kopf + form(obj[0], pfad + "[0]", tiefe + 1)
+        return kopf + [z for i, x in enumerate(obj[:40]) for z in form(x, f"{pfad}[{i}]", tiefe + 1)]
+    if isinstance(obj, str):
+        return [f"{pfad}: str({len(obj)})"]
+    if obj is None or isinstance(obj, bool):
+        return [f"{pfad}: {'null' if obj is None else 'bool'}"]
+    if isinstance(obj, int):
+        return [f"{pfad}: int({len(str(abs(obj)))} Ziffern)"]
+    return [f"{pfad}: {type(obj).__name__}"]
+
+
+def _blaetter(obj, pfad):
+    """(Pfad, Wert) aller Blätter; die Werte bleiben im Programm, ins Protokoll kommen nur Pfade."""
+    if isinstance(obj, (list, dict)):
+        for k, v in (enumerate(obj) if isinstance(obj, list) else obj.items()):
+            yield from _blaetter(v, f"{pfad}[{k}]" if isinstance(obj, list) else f"{pfad}.{k}")
+    else:
+        yield pfad, obj
+
+
+def _af_protokoll(art, html, titel, stellen_id, log):
+    """Wo in den Skriptdaten stehen Titel, ID, Datum, Ort, Link, Text? Task 4 liest danach diese Pfade."""
+    bloecke = af_daten(html)
+    log(f"{art} AF-Blöcke: " + (", ".join(f"{k} (nicht lesbar: {v})" if isinstance(v, ValueError) else f"{k} ({type(v).__name__})"
+                                         for k, v in bloecke.items()) or "keine"))
+    zahl = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    tests = {
+        "Titel": lambda v: isinstance(v, str) and unescape(v).strip() in titel,
+        "Stellen-ID": lambda v: (isinstance(v, str) or zahl(v)) and str(v) == stellen_id,
+        "Datum": lambda v: (zahl(v) and 1_500_000_000 <= v <= 2_100_000_000)
+                           or (isinstance(v, str) and re.fullmatch(r"20\d\d-\d\d-\d\d.{0,20}", v) is not None),
+        "Ort": lambda v: isinstance(v, str) and len(v) < 200 and re.search(r"germany|deutschland", v, re.I) is not None,
+        "Link": lambda v: isinstance(v, str) and len(v) < 500 and (v.startswith("http") or "jobs/results/" in v),
+    }
+    for k, daten in bloecke.items():
+        if isinstance(daten, ValueError):
+            continue
+        zeilen = form(daten, k)
+        log(f"{art} Aufbau {k} ({len(zeilen)} Zeilen{', gekürzt' if len(zeilen) > _ZEILEN else ''}): " + "; ".join(zeilen[:_ZEILEN]))
+        blaetter = list(_blaetter(daten, k))
+        funde = []
+        for name, test in tests.items():
+            pfade = [p for p, v in blaetter if test(v)]
+            if pfade:
+                funde.append(f"{name} → {', '.join(pfade[:5])}" + (f" (+{len(pfade) - 5})" if len(pfade) > 5 else ""))
+        texte = sorted(((len(v), p) for p, v in blaetter if isinstance(v, str)), reverse=True)[:3]
+        if texte:
+            funde.append("längste Texte → " + ", ".join(f"{p} ({n})" for n, p in texte))
+        log(f"{art} Fundstellen {k}: " + ("; ".join(funde) or "keine"))
+
+
+def _nummer(links):
+    return re.search(r"\d+", links[0]).group() if links else None
+
+
 def google(hole=http.hole, browser=browser_seite.lies, log=print):
     try:
         html = _holen(hole, G_LISTE, log).text
         links = google_links(html)
         log(f"Roh: {len(html.encode('utf-8'))} Bytes, Stellenlinks: {len(links)}, AF_initDataCallback: "
             f"{'ja' if 'AF_initDataCallback' in html else 'nein'}, JSON-LD: {'ja' if _LD.search(html) else 'nein'}")
-        log("Titel: " + " | ".join(re.sub(r"<[^>]+>|\s+", " ", t).strip()[:100] for t in re.findall(r"<h3[^>]*>(.*?)</h3>", html, re.S)[:3]))
+        titel = [re.sub(r"<[^>]+>|\s+", " ", t).strip()[:100] for t in re.findall(r"<h3[^>]*>(.*?)</h3>", html, re.S)[:3]]
+        log("Titel: " + " | ".join(titel))
+        titel = {unescape(t) for t in titel}
+        _af_protokoll("Liste", html, titel, _nummer(links), log)
         log("sort_by=date, Datumsfolge: " + _datumsfolge(html))
         if not links:
             try:
@@ -172,6 +254,7 @@ def google(hole=http.hole, browser=browser_seite.lies, log=print):
         schluessel = _ld_schluessel(seite)
         laenge = len(re.sub(r"<[^>]+>|\s+", " ", seite))
         log(f"Detail: JSON-LD: {'ja' if schluessel else 'nein'}, Schlüssel: {schluessel}, Textlänge: {laenge}")
+        _af_protokoll("Detail", seite, titel, _nummer(links), log)
     except Abbruch:
         log("Google-Teil beendet")
 
