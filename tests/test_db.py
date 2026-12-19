@@ -480,17 +480,40 @@ def test_alle_zeilen_offset_ohne_order_id(monkeypatch):
     assert [(p["offset"], "id" in p) for p in aufrufe] == [(0, False), (1, False), (2, False)]
 
 
+def test_alle_zeilen_offset_wenn_id_nicht_im_select(monkeypatch):
+    aufrufe = _seitenfake(monkeypatch, ["a", "b"])
+    db._alle_zeilen("jobs", {"select": "name", "order": "id"})
+    assert [(p["offset"], "id" in p) for p in aufrufe] == [(0, False), (1, False), (2, False)]
+
+
+def test_alle_zeilen_eigener_id_filter_bleibt_mit_offset(monkeypatch):
+    aufrufe, seiten = [], iter([[{"id": "b"}], [{"id": "c"}], []])
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None: aufrufe.append(params) or next(seiten))
+    monkeypatch.setattr(db, "SEITE", 1)
+    db._alle_zeilen("jobs", {"select": "id", "order": "id", "id": "gt.a"})
+    assert [(p["offset"], p["id"]) for p in aufrufe] == [(0, "gt.a"), (1, "gt.a"), (2, "gt.a")]
+
+
 def test_stellen_ohne_deutsch_keyset_ohne_wiederholung(fake, monkeypatch):
     monkeypatch.setattr(db, "SEITE", 1)
     for i in (1, 2, 3):
         stelle(fake, f"acme:{i}")
+    aufrufe = []
+    echt = db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None: aufrufe.append(params) or echt(m, p, params=params, json=json))
     assert [z["id"] for z in db.stellen_ohne_deutsch(limit=2)] == ["acme:1", "acme:2"]
+    assert [(p["offset"], p.get("id")) for p in aufrufe] == [(0, None), (0, "gt.acme:1")]
 
 
 def test_stellen_fuer_schaetzung_neueste_zuerst_bei_gleichem_datum_nach_id(monkeypatch):
     jobs = [{'id': f'J{i}', 'unternehmen': 'Sichtbar', 'anforderungsliste': [{'id': 'a'}], 'anforderungs_hash': 'h',
              'erstmals_gesehen': d} for i, d in ((1, '2026-01-01'), (2, '2026-03-01'), (3, '2026-03-01'))]
-    monkeypatch.setattr(db, '_alle_zeilen', lambda t, p: [] if t == 'cv_ergebnisse' else jobs)  # Datenbank liefert nach id
+    def alle(t, p):  # Datenbank liefert nach id
+        if t == 'cv_ergebnisse':
+            return []
+        assert 'erstmals_gesehen' in p['select'] and p['order'] == 'id'
+        return jobs
+    monkeypatch.setattr(db, '_alle_zeilen', alle)
     monkeypatch.setattr(db, 'sichtbare_firmen', lambda o: {'Sichtbar'})
     assert [k['job_id'] for k in db.stellen_fuer_schaetzung('o', {})] == ['J2', 'J3', 'J1']
 

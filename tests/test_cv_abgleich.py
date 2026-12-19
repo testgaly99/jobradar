@@ -247,6 +247,16 @@ def test_stellen_fuer_abgleich_reihenfolge_sichtbarkeit_und_vorhandene(monkeypat
     assert [k.get('job_id') or k.get('application_id') for k in erg] == ['J1', 'B2', 'J2']
 
 
+def test_stellen_fuer_abgleich_offene_neueste_zuerst(monkeypatch):
+    from scraper import db
+    jobs = [{'id': i, 'unternehmen': 'Sichtbar', 'titel': 'Data Engineer', 'anforderungsliste': [{'id': 'a'}], 'anforderungs_hash': i,
+             'erstmals_gesehen': d} for i, d in (('J1', '2026-01-01'), ('J2', None), ('J3', '2026-03-01'))]
+    monkeypatch.setattr(db, '_alle_zeilen', lambda t, p: [] if t in ('applications', 'cv_ergebnisse') else jobs)
+    monkeypatch.setattr(db, 'wunsch_und_stichwoerter', lambda o: (set(), ['Data']))
+    monkeypatch.setattr(db, 'sichtbare_firmen', lambda o: {'Sichtbar'})
+    assert [k['job_id'] for k in db.stellen_fuer_abgleich('o', 50)] == ['J3', 'J1', 'J2']
+
+
 def test_text_lesen_unbekanntes_format_ist_leer(tmp_path):
     datei = tmp_path / 'cv.odt'
     datei.write_bytes(b'x')

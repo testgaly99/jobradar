@@ -22,6 +22,7 @@ def _in(p):
 def _seite(rows, params):
     """Wie PostgREST: id=gt.<x> (Keyset) zuerst, dann offset/limit. rows muss nach id sortiert sein."""
     if "id" in params:
+        assert params["id"].startswith("gt.")
         rows = [z for z in rows if z["id"] > params["id"][3:]]
     return rows[params["offset"]:params["offset"] + params["limit"]]
 
