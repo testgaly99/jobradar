@@ -46,7 +46,7 @@ def _jobposting(roh_bloecke):
 
 
 def lies(url, pruefe):
-    """Gibt {"jobposting": dict|None, "titel": str, "text": str} zurück oder wirft (Adresse verboten, robots.txt, Zeit)."""
+    """Gibt {"jobposting": dict|None, "titel": str, "text": str, "links": [hrefs]} zurück oder wirft (Adresse verboten, robots.txt, Zeit)."""
     from playwright.sync_api import sync_playwright  # nur im Lauf installiert; Tests spritzen lies() ein
 
     pruefe(url)
@@ -99,6 +99,7 @@ def lies(url, pruefe):
             h1 = seite.query_selector("h1")
             og = seite.query_selector('meta[property="og:title"]')
             titel = waehle_titel(og.get_attribute("content") if og else "", h1.inner_text() if h1 else "")
-            return {"jobposting": jp, "titel": titel, "text": text}
+            links = seite.eval_on_selector_all("a[href]", "e => e.map(x => x.href)")
+            return {"jobposting": jp, "titel": titel, "text": text, "links": links}
         finally:
             browser.close()
