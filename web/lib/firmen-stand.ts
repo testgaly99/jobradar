@@ -13,7 +13,7 @@ const DIAGNOSEN:Record<string,string>={
   anbieter_radancy:'Bewerbersystem Radancy erkannt, noch kein Adapter',
   anbieter_workday:'Bewerbersystem Workday erkannt, Abruf bleibt gesperrt',
   anbieter_avature:'Bewerbersystem Avature erkannt, noch kein Adapter',
-  anbieter_eightfold:'Bewerbersystem Eightfold erkannt, noch kein Adapter',
+  anbieter_eightfold:'Bewerbersystem Eightfold erkannt, Einrichtung offen',
   anbieter_successfactors:'Bewerbersystem SuccessFactors erkannt, noch kein Adapter',
   anbieter_greenhouse:'Bewerbersystem Greenhouse erkannt, Kennung fehlt',
   anbieter_personio:'Bewerbersystem Personio erkannt, Kennung fehlt',
