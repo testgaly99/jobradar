@@ -192,6 +192,8 @@ with sync_playwright() as p:
             print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)
+        gast_jobs = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and r.get("methode") == "GET" and "select=id," in r.get("suche", "")]
+        assert gast_jobs and all("dublette_von=is.null" in r["suche"] for r in gast_jobs), gast_jobs  # Q869: auch Gäste sehen nur Haupteinträge
         assert not any(r["mode"].startswith("merken-fehler-") and r.get("methode") == "DELETE" for r in records)
         konflikte = [r for r in records if r.get("ereignis") == "statusupdate"]
         assert len(konflikte) == 2 and all(r["status"] == "im_gespraech" and not r["passend"] for r in konflikte)

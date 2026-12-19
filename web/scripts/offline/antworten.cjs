@@ -121,14 +121,14 @@ globalThis.fetch = async (input, init = {}) => {
       }
     }
   }
-  fs.appendFileSync(log, JSON.stringify({ pfad: url.pathname, mode, methode, listen: body.p_listen }) + '\n');
+  fs.appendFileSync(log, JSON.stringify({ pfad: url.pathname, mode, methode, listen: body.p_listen, suche: decodeURIComponent(url.search) }) + '\n');
   const privat = persoenlich.bearbeiten({ url, init, headers, claims, mode, body, methode,
     loggen: wert => fs.appendFileSync(log, JSON.stringify(wert) + '\n') });
   if (privat) return privat;
   const hat033 = mode.startsWith('filter-mit033-');
   if (!hat033) {
     if (NEU_TABELLEN.includes(url.pathname)) return antwort({ code: 'PGRST205', message: 'synthetisch: Tabelle fehlt (Migration 033)' }, 404);
-    if (['/rest/v1/jobs', '/rest/v1/rpc/ranking_stellen'].includes(url.pathname) && /f_abschluss|dublette_von|f_vermittler/.test(decodeURIComponent(url.search)))
+    if (['/rest/v1/jobs', '/rest/v1/rpc/ranking_stellen'].includes(url.pathname) && /f_abschluss|dublette_von|f_vermittler/.test(url.searchParams.get('select') ?? ''))
       return antwort({ code: '42703', message: 'synthetisch: Spalte fehlt (Migration 033)' }, 400);
   } else {
     if (!f033.has(mode)) f033.set(mode, { sperr: [], syn: [], suchen: [{ id: 1, name: 'Testsuche Alt', adresse: '/stellen?seit=7' }], abschluss: null, naechste: 10 });
