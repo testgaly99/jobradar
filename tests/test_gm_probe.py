@@ -1,4 +1,5 @@
 """Probe Google/Microsoft (Plan 2026-12-18 Task 1): Attrappen mit erfundenen Werten, kein Netz."""
+import json
 from types import SimpleNamespace as S
 
 import requests
@@ -146,3 +147,53 @@ def test_google_browser_429_beendet_teil():
     zeilen, log = log_sammler()
     gm_probe.google(hole, browser, log)
     assert "429" in "\n".join(zeilen) and "keine Wiederholung" in "\n".join(zeilen)
+
+
+def google_af(volltext=GEHEIM):
+    """Synthetische Skriptdaten nach Art von Googles Positionsfeldern: Reihe von Stellen, Feld 1 = Titel."""
+    stellen = [["111", "Titel A", "https://www.google.com/about/careers/applications/jobs/results/111-a",
+                [["Ort Eins, Germany"]], [1765000000, 0], volltext],
+               ["222", "Titel B", None, [["Ort Zwei, Germany"]], [1764000000, 0], "kurz"],
+               ["333", "Titel C", None, [], None, "x"]]
+    return ("<script>AF_initDataCallback({key: 'ds:0', hash: '1', data:" + json.dumps([stellen, 3]) + ", sideChannel: {}});</script>"
+            "<script>AF_initDataCallback({key: 'ds:1', hash: '2', data:function(){return [1]}, sideChannel: {}});</script>")
+
+
+def test_af_daten_liest_bloecke_und_markiert_unlesbare():
+    daten = gm_probe.af_daten(google_af())
+    assert list(daten) == ["ds:0", "ds:1"] and isinstance(daten["ds:1"], ValueError) and daten["ds:0"][1] == 3
+    assert gm_probe.af_daten("<script>AF_initDataCallback({});</script>") == {}
+
+
+def test_form_nennt_typen_und_laengen_nie_werte():
+    zeilen = gm_probe.form([[["111", "Titel A", 1765000000, None, True], ["222", "Titel B", 1, None, False],
+                             ["3", "C", 2, None, True]], 3], "ds:0")
+    assert zeilen[:3] == ["ds:0: list[2]", "ds:0[0]: list[3]", "ds:0[0][0]: list[5]"]
+    assert "ds:0[0][0][1]: str(7)" in zeilen and "ds:0[0][0][2]: int(10 Ziffern)" in zeilen
+    assert "ds:0[0][0][3]: null" in zeilen and "ds:0[0][0][4]: bool" in zeilen and "ds:0[1]: int(1 Ziffern)" in zeilen
+    assert not any(z.startswith("ds:0[0][1]") for z in zeilen)  # Reihe gleich gebauter Einträge: nur der erste
+    assert "Titel" not in "\n".join(zeilen) and "111" not in "\n".join(zeilen)
+
+
+def test_google_protokolliert_aufbau_der_skriptdaten_ohne_text():
+    liste = (google_af() + "<h3>Titel A</h3><h3>Titel B</h3><h3>Titel C</h3>"
+             '<a href="jobs/results/111-a">A</a><a href="jobs/results/222-b">B</a>')
+    detail = ("<script>AF_initDataCallback({key: 'ds:0', hash: '1', data:"
+              + json.dumps([["111", "Titel A", [["Ort Eins, Germany"]], GEHEIM]]) + ", sideChannel: {}});</script>")
+    urls = []
+    def hole(url, **kw):
+        urls.append(url)
+        return antwort(text=liste if len(urls) == 1 else detail)
+    def browser(url, pruefe):
+        raise AssertionError("kein Browser nötig")
+    zeilen, log = log_sammler()
+    gm_probe.google(hole, browser, log)
+    protokoll = "\n".join(zeilen)
+    assert len(urls) == 2  # kein zusätzlicher Abruf
+    assert "Liste AF-Blöcke: ds:0 (list), ds:1 (nicht lesbar: Expecting value, Zeichen 0 im Block)" in protokoll and "Liste Aufbau ds:0" in protokoll
+    assert "Titel → ds:0[0][0][1], ds:0[0][1][1], ds:0[0][2][1]" in protokoll
+    assert "Stellen-ID → ds:0[0][0][0]" in protokoll and "Datum → ds:0[0][0][4][0], ds:0[0][1][4][0]" in protokoll
+    assert "Ort → ds:0[0][0][3][0][0], ds:0[0][1][3][0][0]" in protokoll and "Link → ds:0[0][0][2]" in protokoll
+    assert f"längste Texte → ds:0[0][0][5] ({len(GEHEIM)})" in protokoll
+    assert "Detail AF-Blöcke: ds:0 (list)" in protokoll and f"längste Texte → ds:0[0][3] ({len(GEHEIM)})" in protokoll
+    assert GEHEIM[:20] not in protokoll and "Ort Eins" not in protokoll and "kurz" not in protokoll
