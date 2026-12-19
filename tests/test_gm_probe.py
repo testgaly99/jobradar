@@ -48,6 +48,20 @@ def test_microsoft_zwei_abrufe_drei_titel_kein_text():
     assert GEHEIM not in protokoll and "77" in protokoll and f"{len(GEHEIM)}" in protokoll
 
 
+def test_microsoft_nimmt_positions_statt_laengerer_filterliste():
+    # Probe-Lauf 50509089558: eine Filterliste mit 50 Optionen war länger als die Stellenliste
+    daten = ms_suche()
+    daten["data"]["filterDef"] = {"allFilters": [{"title": "Ort", "options": [{"label": f"Ort {i}"} for i in range(50)]}]}
+    urls = []
+    def hole(url, **kw):
+        urls.append(url)
+        return antwort(daten if len(urls) == 1 else {})
+    zeilen, log = log_sammler()
+    gm_probe.microsoft(hole, log)
+    protokoll = "\n".join(zeilen)
+    assert "Titel 0" in protokoll and "Seitengröße: 4" in protokoll and len(urls) == 2
+
+
 def test_microsoft_429_beendet_ohne_zweiten_abruf():
     urls = []
     def hole(url, **kw):

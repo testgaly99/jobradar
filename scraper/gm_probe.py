@@ -94,7 +94,8 @@ def microsoft(hole=http.hole, log=print):
         daten = r.json()
         log(f"Suche: HTTP {r.status_code}")
         log("Gerüst: " + "; ".join(geruest(daten)[:60]))
-        jobs = _stellenliste(daten)
+        # Probe-Lauf 50509089558: eine Filterliste war länger als die Stellen, daher zuerst das Feld "positions"
+        jobs = next((v for _, v in _felder(daten, lambda k: k == "positions") if isinstance(v, list) and v), None) or _stellenliste(daten)
         gesamt = [(k, v) for k, v in _felder(daten, lambda k: k in _GESAMT) if isinstance(v, int)]
         log(f"Gesamtzahl-Feld: {gesamt[:2]}, Seitengröße: {len(jobs)}")
         if not jobs:
