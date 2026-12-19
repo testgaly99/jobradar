@@ -173,3 +173,33 @@ def test_gesamtzahl_nimmt_das_maximum(portal, monkeypatch):
     monkeypatch.setattr(http, "hole", hole)
     stellen = eightfold.hole_stellen(ATS_ID)
     assert p.suchen == [0, 10, 20] and len([s for s in stellen if "titel" in s]) == 25
+
+
+def bekannte(n):
+    return frozenset(sitemap._ext_id(f"{BASIS}/careers/job/{3000000000 + i}") for i in range(n))
+
+
+def test_schutz_leere_antwort_bei_vielen_bekannten(portal):
+    p = portal([], count=0)
+    with pytest.raises(LookupError):
+        eightfold.hole_stellen(ATS_ID, bekannte=bekannte(8))
+    assert not p.details
+
+
+def test_schutz_andere_adressform_bei_vielen_bekannten(portal):
+    portal([position(i) for i in range(3)])  # positionUrl-Form passt zu keiner bekannten ext_id
+    with pytest.raises(LookupError) as e:
+        eightfold.hole_stellen(ATS_ID, bekannte=bekannte(8))
+    assert "8" in str(e.value) and "Erfundene" not in str(e.value)
+
+
+def test_wenige_bekannte_duerfen_verschwinden(portal):
+    portal([], count=0)
+    assert eightfold.hole_stellen(ATS_ID, bekannte=bekannte(3)) == []
+
+
+def test_ein_wiedererkannter_genuegt(portal):
+    portal([position(i) for i in range(2)])
+    bek = bekannte(7) | {sitemap._ext_id(BASIS + "/careers/job/2000000000")}
+    stellen = eightfold.hole_stellen(ATS_ID, bekannte=bek)
+    assert {"ext_id": sitemap._ext_id(BASIS + "/careers/job/2000000000"), "unveraendert": True} in stellen

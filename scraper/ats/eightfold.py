@@ -11,6 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from scraper import http
 from scraper.ats import sitemap
+from scraper.ats.phenom import SCHUTZ_BEKANNTE
 from scraper.filter import ist_relevant, land
 
 MAX_SEITEN = 200  # Notbremse gegen Endlosschleife bei falscher Gesamtzahl
@@ -59,6 +60,10 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         else:
             neue.append((url, ext_id, pos))
 
+    if len(bekannte) >= SCHUTZ_BEKANNTE and not zaehler["unverändert"] and not begrenzt:
+        # Leere Antwort oder geänderte Adressform: sonst schlösse run.py alle offenen Stellen. Nach 429 schützt „unvollstaendig“.
+        raise LookupError(f"Eightfold: keine der {len(bekannte)} offenen Stellen unter {len(positionen)} Treffern "
+                          f"wiedererkannt (Adressschema?); bekannt z. B. {min(bekannte)[:60]}")
     heute, fehlserie, vertagt = date.today().isoformat(), 0, begrenzt  # nach Listen-429 keine Detailabrufe
     for versuche, (url, ext_id, pos) in enumerate(neue):
         if vertagt or versuche >= sitemap.MAX_NEU:  # Rest morgen; die Liste ist vollständig, Verschwundenes darf schließen
