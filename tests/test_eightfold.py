@@ -203,3 +203,18 @@ def test_ein_wiedererkannter_genuegt(portal):
     bek = bekannte(7) | {sitemap._ext_id(BASIS + "/careers/job/2000000000")}
     stellen = eightfold.hole_stellen(ATS_ID, bekannte=bek)
     assert {"ext_id": sitemap._ext_id(BASIS + "/careers/job/2000000000"), "unveraendert": True} in stellen
+
+
+def test_ungueltige_position_verschiebt_blaettern_nicht(portal):
+    pos = [position(i) for i in range(25)]
+    pos[3] = position(3, positionUrl="https://fremd.example/x")
+    p = portal(pos)
+    stellen = eightfold.hole_stellen(ATS_ID)
+    assert p.suchen == [0, 10, 20, 25]  # Versatz zählt alle gelieferten Einträge, auch übersprungene
+    assert {"uebersprungen": "unvollstaendig"} in stellen and len([s for s in stellen if "titel" in s]) == 24
+
+
+def test_429_bei_vielen_bekannten_kein_schutzfehler(portal):
+    p = portal([position(i) for i in range(25)], such_status={0: 429})
+    stellen = eightfold.hole_stellen(ATS_ID, bekannte=bekannte(8))  # kein LookupError: „unvollstaendig“ schützt schon
+    assert {"uebersprungen": "unvollstaendig"} in stellen and {"uebersprungen": "vertagt"} in stellen and not p.details

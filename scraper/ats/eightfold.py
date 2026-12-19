@@ -45,7 +45,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset()) -> list[di
         positionen.update(neu)
         if not neu or len(positionen) >= gesamt:
             break
-        start += len(seite)
+        start += len(daten.get("positions") or [])  # auch übersprungene Einträge zählen für den Versatz
     vollstaendig = len(positionen) >= gesamt and not begrenzt
 
     stellen, neue = [], []
