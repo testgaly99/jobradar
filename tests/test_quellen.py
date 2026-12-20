@@ -71,7 +71,7 @@ def test_wikidata_ueber_qlever_mit_praefixen_nie_wikidata_selbst():
         assert t.hostname == 'qlever.dev' and t.path == '/api/wikidata'
         q = parse_qs(t.query)['query'][0]
         assert 'PREFIX wdt: <http://www.wikidata.org/prop/direct/>' in q and q.rstrip().endswith('}')
-    for name in ('index', 'arbeitgeber', 'name_zu_id'):
+    for name in ('index', 'arbeitgeber', 'bayern', 'name_zu_id'):
         assert 'wikidata.org/sparql' not in wikidata.vorlage(name) and 'mwapi' not in wikidata.vorlage(name)
 
 
@@ -116,3 +116,22 @@ def test_index_platz_nach_neuestem_boersenwert_in_euro():
 
 def test_index_abfrage_holt_boersenwerte():
     assert 'P2226' in wikidata.vorlage('index') and '?boersenwerte' in wikidata.vorlage('index')
+
+
+def test_bayern_vorlage_wie_arbeitgeber_mit_sitz_in_bayern():
+    q = wikidata.vorlage('bayern')
+    assert 'wdt:P131* wd:Q980' in q and 'FILTER(?ma >= 250)' in q
+    assert 'wdt:P17 wd:Q183' in q and 'wdt:P576' in q and 'GROUP BY ?firma ?name' in q
+
+
+def test_bayern_top_100_mit_eigener_kennung():
+    with open(FIX.parents[2] / 'data/arbeitgeber_ausschluss.csv', encoding='utf-8') as f:
+        ausschluss = list(csv.DictReader(f))
+    kd = wikidata.top_arbeitgeber(daten('wikidata_arbeitgeber.json'), ausschluss, 100, 'bayern-arbeitgeber')
+    assert kd and {k['liste_id'] for k in kd} == {'bayern-arbeitgeber'}
+    assert 'Bundeswehr' not in {k['name'] for k in kd}  # gleicher Ausschluss wie Top 200
+    zeilen = [{'firma': {'value': f'http://www.wikidata.org/entity/Q{i}'}, 'name': {'value': f'Firma {i}'},
+               'mitarbeitende': {'value': str(250 + i)}} for i in range(150)]
+    top = wikidata.top_arbeitgeber({'results': {'bindings': zeilen}}, [], 100, 'bayern-arbeitgeber')
+    assert len(top) == 100 and top[0]['name'] == 'Firma 149' and top[-1]['name'] == 'Firma 50'
+    assert [k['rang'] for k in top] == list(range(1, 101))

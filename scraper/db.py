@@ -39,7 +39,8 @@ def _req(method, pfad, **kw):
         except ValueError:
             daten = None
         code = daten.get("code") if isinstance(daten, dict) else None
-        raise DatenbankFehler(method, pfad, r.status_code, code) from None
+        raise DatenbankFehler(method, pfad, r.status_code, code,
+                              meldung=daten.get("message") if isinstance(daten, dict) else None) from None
     try:
         return r.json() if r.text else None
     except ValueError as e:
@@ -552,6 +553,12 @@ def privatisiere_bestand(namen):
     return _req('POST', 'rpc/bestand_privatisieren', json={'p_firmen': namen}) is True
 
 
+def dateifirmen_portale():
+    """Name und Portal jeder Dateifirma in der DB (für die Portal-Vorprüfung in sync_companies)."""
+    return [f for f in _alle_zeilen('companies', {'select': 'name,ats_typ,ats_id', 'herkunft': 'eq.datei', 'order': 'name'})
+            if f.get('ats_typ') and f.get('ats_id')]
+
+
 def db_firmen(status=None):
     if not herkunft_da():
         return []
@@ -706,6 +713,10 @@ def sync_companies(firmen):
         # die Datenbank erlaubt ein Portal nur unter einem Namen und bräche sonst den ganzen Lauf ab.
         # shortcut: der erste Name in companies.csv gewinnt; Ranglisten der übrigen Namen fehlen an seinen Stellen, Upgrade: Namens-Aliasse.
         belegt = {(f.get('ats_typ'), f.get('ats_id')): n for n, f in privat.items() if f.get('ats_typ') and f.get('ats_id')}
+        # Auch Portale der Dateifirmen in der DB: zieht Zeile A auf ein neues Portal um, darf Zeile B ihr altes erst im
+        # nächsten Lauf übernehmen, denn sync_dateifirmen prüft je Zeile und A zieht womöglich erst danach um (16.12., Lauf rot).
+        for f in dateifirmen_portale():
+            belegt.setdefault((f['ats_typ'], f['ats_id']), f['name'])
         for firma in firmen:
             if firma['name'] not in konflikt and firma.get('ats_typ') and firma.get('ats_id') and \
                     belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
@@ -734,7 +745,21 @@ def sync_companies(firmen):
     zeilen.sort(key=lambda z: bool(z.get('wikidata_id')))
     if mit_herkunft:
         if zeilen:
-            _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})
+            try:
+                _req('POST','rpc/sync_dateifirmen',json={'p_firmen':zeilen})
+            except DatenbankFehler as e:
+                if e.code != 'P0001':
+                    raise
+                # Eine abgelehnte Zeile darf nie den ganzen Lauf stoppen (Nutzer 16.12.): einzeln schreiben,
+                # nur die abgelehnten überspringen; sie zählen im Bericht als Konflikt.
+                for z in zeilen:
+                    try:
+                        _req('POST','rpc/sync_dateifirmen',json={'p_firmen':[z]})
+                    except DatenbankFehler as einzel:
+                        if einzel.code != 'P0001':
+                            raise
+                        konflikt.append(z['name'])
+                        print(f'Hinweis: Firmenzeile abgelehnt, übersprungen: {kurzfehler(einzel)}')  # Grund ohne Namen
     else:
         _upsert('companies',zeilen,'name')
     return konflikt

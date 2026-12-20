@@ -54,6 +54,11 @@ test("Kategorieabruf akzeptiert ausschließlich Kategorie und Firma, keine fremd
   assert.deepEqual(await ladeRankingKategorien(sb, true, ["A"]), { kategorien: [{ unternehmen: "A", kategorie: "Innovation" }], fehler: null });
 });
 
+test("Kategorie Bayern kommt im Kategorieabruf an", async () => {
+  const { sb } = db(() => json([{ unternehmen: "A", kategorie: "Bayern" }]));
+  assert.deepEqual(await ladeRankingKategorien(sb, true, ["A"]), { kategorien: [{ unternehmen: "A", kategorie: "Bayern" }], fehler: null });
+});
+
 test("Stöberlinks filtern Art, unsichere Adressen und leere Titel; fehlende Tabelle entfällt", async () => {
   const { sb } = db((url) => {
     assert.equal(url.pathname, "/rest/v1/stoebern_links");

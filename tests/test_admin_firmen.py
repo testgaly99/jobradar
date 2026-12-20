@@ -10,6 +10,7 @@ def test_sync_schuetzt_private_namenskollision(monkeypatch):
     monkeypatch.setattr(db, 'firmen_quellen_da', lambda: True)
     monkeypatch.setattr(db, 'zusatzfirmen_da', lambda: False)
     monkeypatch.setattr(db, 'db_firmen', lambda status=None: [dict(name='A', herkunft='admin')], raising=False)
+    monkeypatch.setattr(db, 'dateifirmen_portale', lambda: [], raising=False)
     calls=[]
     monkeypatch.setattr(db, '_upsert', lambda *a: calls.append(a))
     monkeypatch.setattr(db, '_req', lambda *a, **kw: calls.append(a))

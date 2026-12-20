@@ -25,7 +25,6 @@
 | Bayerische Motoren Werke Aktiengesellschaft | https://www.bmwgroup.com/ | 21 | successfactors |  |
 | BROADCOM INC. | https://www.broadcom.com/ | 22 | Karriereseite nicht gefunden | kein_karriere_link |
 | Lufthansa Group | https://www.lufthansagroup.com/ | 24 | Karriereseite nicht gefunden | kein_karriere_link |
-| Qualcomm | https://www.qualcomm.com/ | 25 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | TOYOTA MOTOR CORPORATION | https://global.toyota/ | 26 | Karriereseite nicht gefunden | kein_karriere_link |
 | ROBERT BOSCH GESELLSCHAFT MIT BESCHRAENKTER HAFTUNG | https://www.bosch.com | 28 | smartrecruiters |  |
 | Traton | https://traton.com | 29 | keine passenden Stellen in DE/remote |  |
@@ -39,7 +38,7 @@
 | BYD COMPANY LIMITED | https://www.bydglobal.com | 37 | Karriereseite nicht gefunden | kein_karriere_link |
 | Würth | https://www.wuerth.com/ | 38 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | INTERNATIONAL BUSINESS MACHINES CORP | https://www.ibm.com/ | 38 | Karriereseite nicht gefunden | kein_karriere_link |
-| Audi | https://www.audi.com | 39 | Karriereseite nicht gefunden | kein_karriere_link |
+| Audi | https://www.audi.com | 39 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | Arvato | https://www.arvato.com/ | 41 | Karriereseite nicht gefunden | kein_karriere_link |
 | TAIWAN SEMICONDUCTOR MANUFACTURING CO., LTD. | https://www.tsmc.com/english | 41 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | CHINA STATE CONSTRUCTION ENGINEERING CORPORATION LIMITED | https://english.cscec.com/ | 42 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -77,7 +76,7 @@
 | Micron Technology | https://www.micron.com/ | 71 | robots.txt verbietet Abruf |  |
 | Globus Holding | https://globus.de | 72 | Karriereseite nicht gefunden | kein_karriere_link |
 | BAOSHAN IRON & STEEL COMPANY LIMITED | https://www.baosteel.com | 72 | Karriereseite nicht gefunden | kein_karriere_link |
-| Bombardier Transportation | https://www.alstom.com | 73 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
+| Bombardier Transportation | https://www.alstom.com | 73 | successfactors | andere_endung_ohne_stellen |
 | POWER CONSTRUCTION CORPORATION OF CHINA ,LTD | https://www.powerchina.cn/ | 73 | robots.txt verbietet Abruf |  |
 | Müller | https://www.mueller.de/ | 74 | lehnt Abruf ab (403) |  |
 | SK HYNIX INC. | https://www.skhynix.com | 74 | Website nicht erreichbar | nicht_erreichbar |
@@ -188,7 +187,7 @@
 | EBAY INC | https://www.ebay.com | 166 | lehnt Abruf ab (403) |  |
 | LLOYDS BANKING GROUP PLC | https://lloydsbankinggroup.com | 168 | workday | anbieter_workday |
 | DERTOUR Group | https://www.dertour-group.com/ | 169 | keine passenden Stellen in DE/remote |  |
-| HANGZHOU HIKVISION DIGITAL TECHNOLOGY CO., LTD. | https://www.hikvision.com | 169 | Karriereseite nicht gefunden | kein_karriere_link |
+| HANGZHOU HIKVISION DIGITAL TECHNOLOGY CO., LTD. | https://www.hikvision.com | 169 | Karriereseite nicht gefunden | nur_javascript |
 | SNAP INC. | https://snap.com | 170 | Karriereseite nicht gefunden | kein_karriere_link |
 | SAUDI ARABIAN OIL COMPANY SAUDI JOINT STOCK COMPANY | https://www.aramco.com/ | 171 | Karriereseite nicht gefunden | kein_karriere_link |
 | CADENCE DESIGN SYSTEMS INC | https://www.cadence.com | 172 | lehnt Abruf ab (403) |  |
@@ -247,7 +246,7 @@
 | Aroundtown SA | https://www.aroundtown.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Aixtron | http://www.aixtron.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Ionos | https://www.ionos-group.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
-| CEWE | https://www.cewe-group.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| CEWE | https://www.cewe-group.com/ |  | workday | anbieter_workday |
 | Befesa | https://www.befesa.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Friedrich Vorwerk Group | https://www.friedrich-vorwerk-group.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Deutsche Beteiligungs AG | https://www.dbag.de/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
@@ -294,10 +293,10 @@
 | Medios AG | https://medios.group/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | CompuGroup Medical | https://www.cgm.com/ |  | mehrere Portale: workday | mehrere_portale |
 | S&T | https://www.kontron.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
-| SAMSUNG | https://samsung.com |  | Karriereseite nicht gefunden | kein_karriere_link |
+| SAMSUNG | https://samsung.com |  | workday | anbieter_workday |
 | Huawei | https://www.huawei.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
-| NOKIA | https://www.nokia.com/ |  | lehnt Abruf ab (403) |  |
+| NOKIA | https://www.nokia.com/ |  | robots.txt verbietet Abruf |  |
 | Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |  |
 | MICROSOFT | https://www.microsoft.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | CATL | https://www.catl.com/en/ |  | Website nicht erreichbar | nicht_erreichbar |
@@ -341,7 +340,7 @@
 | NIPPON STEEL | https://www.nipponsteel.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | DSM-FIRMENICH | https://www.dsm-firmenich.com |  | robots.txt verbietet Abruf |  |
 | Tetra Laval | http://www.tetralaval.com |  | successfactors |  |
-| RENAULT GROUP | https://www.renaultgroup.com |  | Karriereseite nicht gefunden | kein_karriere_link |
+| RENAULT GROUP | https://www.renaultgroup.com |  | robots.txt verbietet Abruf | kein_karriere_link |
 | EVE ENERGY | https://www.evebattery.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | SHIN-ETSU | https://www.shinetsu.co.jp/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | VIVO MOBILE | https://www.vivo.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
@@ -359,5 +358,5 @@
 
 | Art | Anzahl Firmen | Bester Rang | Beispiele |
 |---|---|---|---|
-| sonstige | 36 | 6 | Robert Bosch, Lidl, Bertelsmann |
-| workday | 3 | 111 | Heidelberger Druckmaschinen, NXP SEMICONDUCTORS N.V, NXP Semiconductors |
+| sonstige | 38 | 6 | Robert Bosch, Lidl, Bertelsmann |
+| workday | 4 | 111 | Heidelberger Druckmaschinen, NXP SEMICONDUCTORS N.V, SAMSUNG |

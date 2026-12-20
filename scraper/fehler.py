@@ -14,14 +14,17 @@ def _code(wert):
 
 
 class DatenbankFehler(RuntimeError):
-    def __init__(self, method, pfad, status=None, code=None, ursache=None):
+    def __init__(self, method, pfad, status=None, code=None, ursache=None, meldung=None):
         self.status, self.code = _status(status), _code(code)
         methode = method if method in {"GET", "POST", "PATCH", "DELETE"} else "HTTP"
         ziel = pfad if pfad in {"jobs", "companies", "applications", "laeufe", "rpc/snapshot_nachruesten"} else "Abfrage"
         klasse = ursache if isinstance(ursache, str) and re.fullmatch(r"[A-Za-z_]{1,64}", ursache) else ""
         self.ursache = klasse  # Klassenname der Netzausnahme (Timeout, ConnectionError …); lauf.ist_fremd wertet ihn aus
         # Das bisherige Statusformat bleibt für die vorhandenen Migrations-Fallbacks erhalten.
-        super().__init__(f"Supabase {methode} {ziel}: {self.status or '-'} {self.code or '-'} {klasse}".rstrip())
+        # Nur P0001 (raise exception in unseren Migrationen) trägt seinen Text; alle anderen Antworten bleiben ohne Rohtext (Q877).
+        self.meldung = meldung if self.code == "P0001" and isinstance(meldung, str) and re.fullmatch(r"[^\r\n\t]{1,120}", meldung) else ""
+        basis = f"Supabase {methode} {ziel}: {self.status or '-'} {self.code or '-'} {klasse}".rstrip()
+        super().__init__(f"{basis} {self.meldung}".rstrip())
 
 
 def kurzfehler(e, _tiefe=0):

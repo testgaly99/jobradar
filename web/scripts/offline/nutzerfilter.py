@@ -84,7 +84,10 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     suchfeld.fill("HR ")
     suchfeld.press("Enter")
     expect(p).to_have_url(re.compile(r"[?&]q=HR(?:\+|%20)(?:&|$)"))
-    expect(p.locator("details.meine-suchen form")).to_have_count(1)
+    expect(p.locator("details.meine-suchen form.suche-speichern")).to_have_count(1)
+    # Q895: jede gespeicherte Suche hat im Aufklapp-Feld einen eigenen Löschen-Knopf
+    gespeichert = p.locator("details.meine-suchen li").count()
+    assert gespeichert > 0 and p.locator("details.meine-suchen li form button", has_text="Löschen").count() == gespeichert
     expect(suchfeld).to_have_value("HR ")
     p.goto(base + "/stellen")
     oeffnen(p)
@@ -98,7 +101,7 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     expect(p.get_by_label("Name für diese Suche", exact=True)).to_have_count(0)
     p.goto(base + "/stellen?q=Analyse")
     suchen = p.locator("details.meine-suchen")
-    expect(suchen.locator("form")).to_have_count(1)
+    expect(suchen.locator("form.suche-speichern")).to_have_count(1)
     expect(p.get_by_label("Name für diese Suche", exact=True)).to_be_hidden()
     suchen.locator("summary").focus()
     p.keyboard.press("Enter")

@@ -3,7 +3,7 @@ import requests
 
 from scraper import http
 
-UA = "jobradar/1.0 (+https://github.com/testgaly99/jobradar)"
+UA = "jobradar/1.0"  # Q909: kein Repo-Link, der über Commits zum Nutzer führt
 
 
 class Antwort:

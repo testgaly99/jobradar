@@ -94,6 +94,13 @@ def test_einbetten_mit_echtem_modell():
     assert sum(a * b for a, b in zip(v[0], w[0])) > sum(a * b for a, b in zip(v[0], w[1]))
 
 
+def test_einbetten_kuerzt_lange_texte_auf_modellgrenze():
+    """P113: 569 Tokens brachen onnxruntime ab ('512 by 569'); die Browser-Pipeline kürzt auf 512, Python muss gleichziehen."""
+    pytest.importorskip('onnxruntime')
+    v = s1.einbetten(['Erfahrung mit SQL, Python und Datenanalyse. ' * 120], 'passage')
+    assert len(v[0]) == 384 and abs(sum(x * x for x in v[0]) - 1) < 1e-3
+
+
 @pytest.mark.parametrize('text,erwartet', [
     ('Reisebereitschaft', True), ('Leidenschaft für Logistik', True), ('Sicheres Auftreten', True),
     ('Hohe Flexibilität', True), ('Bereitschaft zu Schichtarbeit', True),

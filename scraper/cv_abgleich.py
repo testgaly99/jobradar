@@ -16,7 +16,7 @@ from pathlib import Path
 
 from scraper import claude_cli, cv_stufe1
 from scraper.claude_cli import UngueltigeAntwort
-from scraper.fehler import DatenbankFehler
+from scraper.fehler import DatenbankFehler, kurzfehler
 
 MAX_STELLEN = 50   # Stellen je Nacht und Konto (Plan, Q30); am Haltepunkt bestätigen oder senken
 BUENDEL = 5        # Stellen je Claude-Aufruf
@@ -288,10 +288,10 @@ def _konto(owner, db, frage, einbetten, z, nur_schaetzen=False):
         cvs = {d['id']: d['cv_text'] for d in docs}
         profile = {d['id']: profil_pruefen(d['profil']['aussagen'], d['cv_text']['text']) for d in docs}
     if docs:
-        try:  # Schätzung darf den Lauf nie abbrechen; im Log nur der Fehlertyp
+        try:  # Schätzung darf den Lauf nie abbrechen; im Log nur Typ/Status/Code (kurzfehler, ohne Rohtext)
             _schaetzen(owner, db, einbetten, docs, profile, cvs, cache, z)
         except Exception as e:
-            z['hinweise'].append(f'Schätzung abgebrochen ({type(e).__name__})')
+            z['hinweise'].append(f'Schätzung abgebrochen ({kurzfehler(e)})')
     else:
         z['hinweise'].append('Schätzung übersprungen: Profil fehlt')
     if fehler:
