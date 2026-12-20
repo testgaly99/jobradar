@@ -28,6 +28,8 @@ import { leseKi } from "@/lib/zusammenfassung";
 import { firmaBereitsBekannt, originalPortal } from "@/lib/original-daten";
 import OriginalKnopf from "./original-knopf";
 import AnzeigeKnopf from "./anzeige-knopf";
+import { ohneVolltext, zaehleAbgleich } from "@/lib/ohne-volltext";
+import OhneVolltextHinweis from "../../ohne-volltext-hinweis";
 import Vorbereiten from './vorbereiten';
 import KaestenUmschalter from "./kaesten-umschalter";
 import Stellenkopf from "./stellenkopf";
@@ -95,7 +97,7 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
     sb.from("briefkopf").select("*").maybeSingle(),
     sb.from("bewerbung_anlagen").select("document_id").eq("application_id", id),
     // Verknüpfte Stelle: geschlossen = Anzeige offline (ohne Stelle nie offline).
-    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
+    a.job_id ? sb.from("jobs").select("status,zuletzt_gesehen,url,text,abschnitte,anforderungsliste,anforderungs_hash").eq("id", a.job_id as string).maybeSingle() : null,
   ]);
   // Den Mailblock vor dem HTML abwarten: „Anzeige lesen“ braucht sein bereits vorhandenes Ziel.
   const googleInhalt=googleAdmin?await GoogleBewerbung({id,bewerbung:a,interviews:iv.data??[]}):null;
@@ -108,7 +110,8 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
   const cv = anf.job_id
     ? (jobZeile ? await ladeAbgleich(sb, { job_id: anf.job_id }, jobZeile.anforderungsliste, jobZeile.anforderungs_hash) : null)
     : "anforderungsliste" in anf ? await ladeAbgleich(sb, { application_id: id }, anf.anforderungsliste, anf.anforderungs_hash) : null;
-  const anzeige = waehleAnzeige(jobZeile, { text: anf.snapshot_text, abschnitte: anf.snapshot_abschnitte });
+  const ohne = ohneVolltext((jobZeile as { url?: string | null } | null | undefined)?.url) || ohneVolltext(a.link as string | null); // Kopierklausel: weder Stellentext noch Snapshot anzeigen
+  const anzeige = ohne ? { abschnitte: null, text: "", quelle: "leer" as const } : waehleAnzeige(jobZeile, { text: anf.snapshot_text, abschnitte: anf.snapshot_abschnitte });
   const events = (ev.data ?? []) as Ereignis[];
   const personen = (pe.data ?? []) as Person[];
   const interviews = (iv.data ?? []) as Interview[];
@@ -431,12 +434,13 @@ export default async function BewerbungInhalt({ id, fehler, vorbereiten=false }:
       <SteckbriefKarte eintraege={steckSnap} />
       {hatAbgleich(cv) && <CvAbgleichStart ziel={anf.job_id ? { job_id: anf.job_id } : { application_id: id }} />}
       <details id="anzeige" className="karte block cv-abgleich" open={cv?.zustand === "fertig"}>
-        <summary><h2>{anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
+        <summary><h2>{ohne || anzeige.quelle === "stelle" ? "Anzeige" : "Snapshot der Anzeige"}</h2></summary>
         <div className="kopfzeile"><DruckKnopf /></div>
+        {ohne ? <OhneVolltextHinweis url={link} zaehlung={zaehleAbgleich(cv)} /> : <>
         {cv && <AbgleichKopf a={cv} />}
         {anzeige.quelle !== "leer"
           ? <Abschnitte abschnitte={anzeige.abschnitte} text={anzeige.text} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
-          : <p className="gedaempft">Kein Snapshot gespeichert.</p>}
+          : <p className="gedaempft">Kein Snapshot gespeichert.</p>}</>}
       </details>
 
       <section className="block kein-druck">

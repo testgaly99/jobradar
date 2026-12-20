@@ -19,6 +19,9 @@ for(const code of ['nur_javascript','kein_karriere_link','mehrere_portale','ande
     assert.ok(!text.includes(code));
   });
 }
+test('Eightfold: Einrichtung offen, Adapter vorhanden',()=>{
+  assert.equal(standText(offen,'anbieter_eightfold'),'Karriereseite nicht gefunden – Bewerbersystem Eightfold erkannt, Einrichtung offen');
+});
 test('Unbekannter Diagnosecode zeigt weiterhin den bekannten Grund',()=>{
   assert.equal(standText(offen,'fremd'),offen.status_grund);
 });

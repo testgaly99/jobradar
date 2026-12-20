@@ -1,7 +1,7 @@
 -- Migration 045 – Ladezeit Schritt A (Q873/Q896): facetten() zählt alle Einzelwert-Facetten in einem Durchlauf (grouping sets)
 -- statt je Facette einmal über die Zwischenmenge j; Array-Facetten je ein unnest-Zweig. Ergebnis-JSON identisch zu 033.
--- Ersetzt die Fassung aus 033; 042 (Q869, nicht gemergt) muss vor seinem Merge auf diese Fassung umgestellt werden,
--- sonst überschreibt es 045.
+-- Ersetzt die Fassung aus 033. Die Gast-Dubletten (Q869/Q953) bauen als 047 auf dieser Fassung auf:
+-- 047 erst nach 045 einspielen, sonst überschreibt 045 die Gast-Fassung.
 begin;
 
 create or replace function public.facetten() returns jsonb
