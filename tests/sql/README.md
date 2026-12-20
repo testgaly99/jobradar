@@ -1,3 +1,11 @@
+# Migration 045 – facetten() in einem Durchlauf (18.12.2026): lokal ausgeführt
+
+`tests/sql/facetten_gleich.sql` (Kennung `facetten`, alles in `begin; … rollback;`) legt die Fassung aus 033 unverändert als `public.facetten_alt()` an, füllt künstliche Probedaten (sichtbare/unsichtbare/inaktive/private Firmen, offene/geschlossene/unsichtbare Stellen, Dublette mit Gruppen-Städten und -Remote, leere Strings, `unbekannt` in allen Schreibweisen, NULL, mehrere Städte/Kategorien je Stelle, Remote ja/nein, Sperrliste, Werte in jeder Facette) und verlangt `facetten() = facetten_alt()` als Gast (`anon`) und als zwei Angemeldete (`authenticated`, `request.jwt.claim.sub`; einer mit Sperrliste und privater Firma). Bei Abweichung `raise exception` mit dem Namen des abweichenden Schlüssels.
+
+Gerüst: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55447` (`postgres.exe` direkt gestartet, `pg_ctl.exe` fehlt), Datenbank `jobradar_ranking_test` mit Testkennung, Supabase-Gerüst (Rollen, `auth.uid()`, `storage`, Standard-Grants), Migrationen 001–043 (Lücken wie im Repository), 045 zweimal. Rot/Grün: Die Probe ist ein Charakterisierungstest und wird per Konstruktion auch ohne 045 grün (Selbstvergleich); der Beweis, dass sie zubeißt, ist die Gegenprobe: 045 ohne den `w <> ''`-Ausschluss → Probe rot mit Schlüsselnamen; echte 045 wieder grün. Lokaler Hilfseinstieg `.pruefung/facetten_pg_review.py`, Protokoll `.pruefung/facetten-pg-review.log` (nicht im Repository); Server danach gestoppt. Messung mit 30.000 künstlichen Stellen: siehe Bericht.
+
+Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 045 durch den Nutzer steht aus; 042 muss vor seinem Merge auf diese Fassung umgestellt werden).
+
 # Migration 041 – Kategorie Bayern (15.12.2026): lokal ausgeführt
 
 `tests/sql/bayern_kategorie.sql` (Kennung `bayern`, alles in `begin; … rollback;`) prüft: `ranking_listen` nimmt Kategorie `Bayern` an, `Unbekannt` scheitert mit `check_violation`; `stoebern_links.kategorie='Bayern'` gelingt; `ranking_stellen('{}', array['Bayern'])` und mit allen acht Kategorien laufen ohne Fehler; neun Einträge und `array['Unbekannt']` scheitern jeweils mit SQLSTATE `22023`.

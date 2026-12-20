@@ -130,7 +130,7 @@ test("Review Focus 5: Sperrliste wirkt in Liste mit und ohne Rangliste; leere Li
   }
 });
 test("Review Focus 5: facetten() lässt gesperrte Firmen für Angemeldete aus, Gäste-Zweig bleibt ohne Sperrliste", () => {
-  const sql = readFileSync(new URL("../../supabase/migrations/033_filter.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/045_facetten_schnell.sql", import.meta.url), "utf8");
   const fn = sql.slice(sql.indexOf("create or replace function public.facetten"));
   const [gast, angemeldet] = fn.split("  with j as (").slice(1);
   assert.ok(!gast.includes("sperrliste"));
