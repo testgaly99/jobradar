@@ -25,6 +25,8 @@ import { hatAbgleich } from "@/lib/cv-ergebnis";
 import { ladePendelStand, ladePendelzeiten } from '@/lib/pendel-daten';
 import { pendelText } from '@/lib/pendeln';
 import { pendelStandortSpeichern } from '../pendel-actions';
+import { ohneVolltext, zaehleAbgleich } from "@/lib/ohne-volltext";
+import OhneVolltextHinweis from "../../ohne-volltext-hinweis";
 
 const sicher = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
@@ -41,6 +43,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     .select("id,unternehmen,titel,url,ort,staedte,remote,arbeitsmodell,vertragsart,erfahrungslevel,erstmals_gesehen,companies(groesse_klasse,kategorie)")
     .eq("id", id).maybeSingle();
   if (!j) notFound();
+  const ohne = ohneVolltext(j.url); // Kopierklausel: Anzeigentext wird gar nicht erst geladen
   // Alles Folgende toleriert fehlende Migration 005: Fehler ergibt leere Daten statt Absturz.
   // Anzeigentext, wichtige Punkte, Merk-Status und "Über <Firma>" nur für Angemeldete.
   const firma = j.unternehmen ?? "";
@@ -56,8 +59,8 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const listenKategorien=await ladeListenKategorien(sb,!!nutzer);
   const leer = { data: null, error: null };
   const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg] = await Promise.all([
-    nutzer ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,
-    nutzer ? sb.from("jobs").select("abschnitte").eq("id", id).maybeSingle() : leer,
+    nutzer && !ohne ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,
+    nutzer && !ohne ? sb.from("jobs").select("abschnitte").eq("id", id).maybeSingle() : leer,
     sb.from("jobs").select("steckbrief").eq("id", id).maybeSingle(),
     nutzer ? sb.from("wichtige_punkte").select("begriff") : { data: [], error: null },
     nutzer ? sb.from("applications").select("id,status").eq("job_id", id).limit(1).maybeSingle() : leer,
@@ -75,8 +78,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   // Weitere Einträge derselben Stelle (Dubletten, Migration 033): Haupteintrag und seine übrigen Dubletten. Fehlt 033, bleibt die Liste leer.
   type Dublette = { id: string; ort: string | null; staedte: string[] | null; remote: boolean | null };
   let dubletten: Dublette[] = [];
-  const eigen = nutzer ? await sb.from("jobs").select("dublette_von").eq("id", id).maybeSingle() : leer;
-  if (nutzer && !eigen.error) {
+  // Gäste dürfen id, ort, staedte, remote, status (Migration 007) und dublette_von (047) lesen; Fehlt 047, scheitert die Abfrage und die Liste bleibt leer (Q973).
+  const eigen = await sb.from("jobs").select("dublette_von").eq("id", id).maybeSingle();
+  if (!eigen.error) {
     const haupt: string = eigen.data?.dublette_von ?? id;
     const spalten = "id,ort,staedte,remote";
     const [gleiche, kopf] = await Promise.all([
@@ -206,18 +210,19 @@ export default async function Seite({ params, searchParams }: { params: Promise<
           offline ? <TrotzdemForm action={beworben.bind(null, j.id, true)} /> : <form action={beworben.bind(null, j.id, false)}><SendeKnopf text="Ich habe mich beworben" klasse="knopf knopf-schmal" /></form>
         )}
       </div>
-      {begriffe.length > 0 && <WichtigZaehler begriffe={begriffe} abschnitte={abschnitte} text={text} anfang={n} />}
+      {begriffe.length > 0 && !ohne && <WichtigZaehler begriffe={begriffe} abschnitte={abschnitte} text={text} anfang={n} />}
       {nutzer ? (
         <div className="cv-abgleich">
           {hatAbgleich(cv) && <CvAbgleichStart ziel={{ job_id: id }} />}
+          {ohne ? <OhneVolltextHinweis url={link} zaehlung={zaehleAbgleich(cv)} /> : <>
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>
             <AbschnitteMitBedeutung abschnitte={abschnitte} text={text} begriffe={begriffe} ebene={2} spalten={cv?.zustand === "fertig" ? cv.spalten : []} geschaetzt={cv?.zustand === "fertig" && cv.geschaetzt === true} />
-          </details>
+          </details></>}
         </div>
       ) : (
-        <p className="gedaempft">Melde dich an, um die ganze Anzeige hier zu lesen.</p>
+        ohne ? <OhneVolltextHinweis url={link} zaehlung={[]} /> : <p className="gedaempft">Melde dich an, um die ganze Anzeige hier zu lesen.</p>
       )}
     </>
   );

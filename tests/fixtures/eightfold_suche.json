@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "data": {
+    "count": 2,
+    "positions": [
+      {
+        "id": 1000000001,
+        "displayJobId": "TEST-0001",
+        "name": "Softwareingenieur (m/w/d) Testbereich",
+        "locations": ["Beispielstadt, Germany"],
+        "standardizedLocations": ["Beispielstadt, DE, 00000"],
+        "postedTs": 1760000000,
+        "creationTs": 1759000000,
+        "department": "Testabteilung",
+        "workLocationOption": "onsite",
+        "atsJobId": "TEST-0001",
+        "positionUrl": "/careers/job/1000000001"
+      },
+      {
+        "id": 1000000002,
+        "displayJobId": "TEST-0002",
+        "name": "Erfundene Stelle Zwei",
+        "locations": ["Musterort, Germany"],
+        "standardizedLocations": ["Musterort, DE, 11111"],
+        "postedTs": 1760000100,
+        "creationTs": 1759000100,
+        "department": "Testabteilung",
+        "workLocationOption": "hybrid",
+        "atsJobId": "TEST-0002",
+        "positionUrl": "/careers/job/1000000002"
+      }
+    ],
+    "filterDef": {"hinweis": "wird ignoriert"}
+  }
+}

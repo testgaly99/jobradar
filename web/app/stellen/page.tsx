@@ -6,12 +6,14 @@ import type { Filter } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
 import { PRO_SEITE, ladeAbfrageOpt, stellenAbfrage } from "@/lib/stellen";
+import { stellenMitRueckfall } from "@/lib/stellen-rueckfall";
 import { rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
 import { sucheLoeschen } from "../konto/actions";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import CvAbgleichStart from "../cv-abgleich-start";
+import SuchLink from "./such-link";
 import FilterBlock from "./filterblock";
 import FilterClient from "./filter-client";
 import SortierAuswahl from "./sortierung";
@@ -128,6 +130,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     deutsch = "";
     ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
   }
+  // Zeitüberschreitung (57014): einmal günstig nach „Neu“ mit geschätzter Trefferzahl wiederholen, Listenansicht hat ihren eigenen Weg.
+  let zeitRueckfall = false;
+  if (!listenAnsicht) ({ ergebnis, rueckfall: zeitRueckfall } = await stellenMitRueckfall(sb, { ...f, deutsch }, opt, ergebnis));
   const ersterLauf: string | null = erster.data?.datum ?? null;
   const jobs = (ergebnis.data ?? []) as unknown as Job[];
   const gesamt = ergebnis.count ?? 0;
@@ -149,6 +154,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
         </p>
       </div>
       {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
+      {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert, die Trefferzahl ist geschätzt.</p>}
       {pendelRueckfall && <p className="meldung hinweis" role="status">Der Pendelfilter ist erst nach vollständiger Migration 036 verfügbar. Die Auswahl wird ohne Pendelfilter angezeigt.</p>}
       {pendel?.fehler && <p className="meldung hinweis" role="status">Pendeln konnte gerade nicht geladen werden.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
@@ -342,7 +348,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
             <details className="gruppe meine-suchen">
               <summary>Meine Suchen</summary>
               {(suchen?.data ?? []).length > 0 && (
-                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><Link href={x.adresse}>{x.name}</Link><form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form></li>)}</ul>
+                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><SuchLink href={x.adresse} name={x.name} /><form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form></li>)}</ul>
               )}
               {aktiv > 0 && (
                 /* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */

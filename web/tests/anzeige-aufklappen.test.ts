@@ -14,15 +14,16 @@ const jobId = "Prüffirma:7";
 type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean; abgleich: boolean } | { fehler: string };
 
 // Attrappe: jobs liefert eine Zeile, wichtige_punkte zwei Begriffe; zählt die Abfragen.
-function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | null = null) {
+function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | null = null, url = "https://jobs.firma.example/1") {
   const abfragen: string[] = [];
+  const spaltenListen: string[] = [];
   const sb = { from: (t: string) => {
     abfragen.push(t);
     const antwort = t === "jobs"
-      ? { data: { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", anforderungsliste: [], anforderungs_hash: "h" }, error: null }
+      ? { data: { url, abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", anforderungsliste: [], anforderungs_hash: "h" }, error: null }
       : { data: [{ begriff: "SQL" }, { begriff: "Excel" }], error: null };
     let spalten = "";
-    const k: Record<string, unknown> = { select: (c: string) => { spalten = c; return k; }, eq: () => k, maybeSingle: async () => (kaputt && spalten.startsWith(kaputt) ? { data: null, error: { code: "42703" } } : t === "jobs" && spalten.startsWith("anforderungsliste") ? { data: { anforderungsliste: [], anforderungs_hash: "h" }, error: null } : antwort), then: (r: (x: unknown) => unknown) => r(antwort) };
+    const k: Record<string, unknown> = { select: (c: string) => { spalten = c; spaltenListen.push(c); return k; }, eq: () => k, maybeSingle: async () => (kaputt && spalten.includes(kaputt) ? { data: null, error: { code: "42703" } } : t === "jobs" && spalten.startsWith("anforderungsliste") ? { data: { anforderungsliste: [], anforderungs_hash: "h" }, error: null } : antwort), then: (r: (x: unknown) => unknown) => r(antwort) };
     return k;
   } };
   const exports = {} as Record<string, unknown>;
@@ -32,12 +33,13 @@ function modul(nutzer: object | null, abgleich: object | null = { zustand: "fert
     "@/lib/nutzer": { aktuellerNutzer: async () => nutzer },
     "@/lib/filter": { ID_FORM: /^[^:]{1,100}:\S{1,200}$/ },
     "@/lib/anzeige": { leseAbschnitte: (x: unknown) => x },
+    "@/lib/ohne-volltext": { ohneVolltext: (u: string) => /(^|\.)careers\.microsoft\.com$/.test(new URL(u).hostname), zaehleAbgleich: () => [{ name: "CV", gruen: 1, gelb: 0, rot: 0 }] },
     "../cv-abgleich": { ladeAbgleich: async () => abgleich }, "react": {}, "./stellen-karten": {},
   };
   runInNewContext(lade("../app/stellen/actions.ts"), {
     exports, require: (n: string) => imports[n] ?? new Proxy({}, { get: () => () => {} }),
   });
-  return { anzeigeLaden: exports.anzeigeLaden as (id: string) => Promise<Ergebnis>, abfragen };
+  return { anzeigeLaden: exports.anzeigeLaden as (id: string) => Promise<Ergebnis>, abfragen, spaltenListen };
 }
 
 test("anzeigeLaden: Gast bekommt Fehler und keine Abfrage", async () => {
@@ -80,4 +82,18 @@ test("anzeigeLaden: Nachtschätzung (weg = schaetzung) setzt geschaetzt", async 
 test("anzeigeLaden: auch bei fertigem Ergebnis (zweiter Besuch) und ohne Anforderungsabschnitt", async () => {
   assert.equal(((await modul({ id: "u", admin: false }).anzeigeLaden(jobId)) as { abgleich: boolean }).abgleich, true);
   assert.equal(((await modul({ id: "u", admin: false }, { zustand: "kein_abschnitt" }).anzeigeLaden(jobId)) as { abgleich: boolean }).abgleich, false);
+});
+
+test("anzeigeLaden: Microsoft-Stelle liefert weder Text noch Abschnitte, aber Link und Zählung", async () => {
+  const m = modul({ id: "u", admin: false }, undefined, null, "https://apply.careers.microsoft.com/careers/job/1");
+  const r = JSON.parse(JSON.stringify(await m.anzeigeLaden(jobId)));
+  assert.equal(r.text, null); assert.equal(r.abschnitte, null); assert.deepEqual(r.begriffe, []); assert.deepEqual(r.spalten, []);
+  assert.deepEqual(r.ohneVolltext, { url: "https://apply.careers.microsoft.com/careers/job/1", zaehlung: [{ name: "CV", gruen: 1, gelb: 0, rot: 0 }] });
+  assert.ok(!JSON.stringify(r).includes("\"Volltext\"") && !JSON.stringify(r).includes("SQL"));
+});
+
+test("anzeigeLaden: url, abschnitte und text kommen in EINER Abfrage (kein zweiter Rundweg)", async () => {
+  const m = modul({ id: "u", admin: false });
+  await m.anzeigeLaden(jobId);
+  assert.equal(m.spaltenListen.filter((c) => c.includes("abschnitte") || c.includes("url")).length, 1);
 });

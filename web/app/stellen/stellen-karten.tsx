@@ -67,7 +67,7 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
       <ul className="stellenliste" id={listenId}>
         {jobs.map((j) => {
           const orte = j.staedte?.length ? j.staedte : j.ort ? [j.ort] : [];
-          const ort = stadtAnzeige(orte, f.stadt, mitNeuen ? j.gruppe_staedte ?? [] : []);
+          const ort = stadtAnzeige(orte, f.stadt, j.gruppe_staedte ?? []);
           const neu = !!(j.erstmals_gesehen && istNeu(j.erstmals_gesehen, jetzt, ersterLauf));
           const kurz = kurzzeile({
             groesse: j.companies?.groesse_klasse ?? null, level: j.erfahrungslevel,
