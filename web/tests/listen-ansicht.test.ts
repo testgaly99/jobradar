@@ -184,7 +184,7 @@ test("firmenStellen mit Nutzerfiltern: Mindestgehalt, Sperrliste und Dubletten g
   assert.ok(calls.some(([n, a]) => n === "is" && a[0] === "dublette_von"));
   assert.ok(calls.some(([n, a]) => n === "or" && String(a[0]).includes("f_gehalt_max.gte.70000")));
   assert.ok(calls.some(([n, a]) => n === "not" && a[0] === "unternehmen" && String(a[2]).includes("Boese AG")));
-  // Ohne opt (Gast): keine Nutzerfilter, aber der Dubletten-Filter gilt auch hier (Q869, Migration 042)
+  // Ohne opt (Gast): keine Nutzerfilter, aber der Dubletten-Filter gilt auch hier (Q869, Migration 047)
   const alt = attrappe({ data: [], error: null });
   await firmenStellenMit(alt.sb, { admin: false }, "SAP", "gehalt_min=70000");
   assert.ok(alt.calls.some(([n, a]) => n === "is" && a[0] === "dublette_von"));

@@ -44,7 +44,7 @@ const gruppen: { gruppe: Gruppe; werte: string[]; spalte: string; ranking?: stri
   { gruppe: "vertrag", werte: ["Vollzeit", "Teilzeit"], spalte: "vertragsart", wert: "in.(Vollzeit,Teilzeit)" },
   { gruppe: "bereich", werte: ["Technik", "Finanzen"], spalte: "abteilung", wert: "in.(Technik,Finanzen)" },
   { gruppe: "firma", werte: ["Firma A", "Firma B"], spalte: "unternehmen", wert: "in.(Firma A,Firma B)" },
-  { gruppe: "stadt", werte: ["Berlin", "Hamburg", "Remote"], spalte: "or", wert: '(staedte.ov.{"Berlin","Hamburg"},remote.eq.true)' },
+  { gruppe: "stadt", werte: ["Berlin", "Hamburg", "Remote"], spalte: "or", wert: '(staedte.ov.{"Berlin","Hamburg"},gruppe_staedte.ov.{"Berlin","Hamburg"},remote.eq.true,gruppe_remote.eq.true)' },
   { gruppe: "land", werte: ["Deutschland", "Österreich"], spalte: "land", wert: "in.(Deutschland,Österreich)" },
 ];
 
@@ -72,7 +72,7 @@ for (const mitListe of [false, true]) {
     for (const g of gruppen.filter((g) => g.spalte !== "or"))
       assert.equal(url.searchParams.get(mitListe ? g.ranking ?? g.spalte : g.spalte), g.wert);
     assert.deepEqual(url.searchParams.getAll("or"), [
-      '(staedte.ov.{"Berlin","Hamburg"},remote.eq.true)',
+      '(staedte.ov.{"Berlin","Hamburg"},gruppe_staedte.ov.{"Berlin","Hamburg"},remote.eq.true,gruppe_remote.eq.true)',
       '(titel.ilike."%Data%",text.ilike."%Data%")',
       '(titel.is.null,titel.not.ilike."%Sales%")', '(text.is.null,text.not.ilike."%Sales%")',
       '(titel.is.null,titel.not.ilike."%Praktikum%")', '(text.is.null,text.not.ilike."%Praktikum%")',
@@ -102,7 +102,7 @@ test("Alle Sortierungen und Rang-Fallbacks behalten stabile Reihenfolge und Pagi
 });
 
 test("Stadtgruppe: Orte immer zusammen mit Remote als ein ODER-Block (Q872)", async () => {
-  for (const [stadt, erwartet] of [[['Berlin', 'Hamburg'], '(staedte.ov.{"Berlin","Hamburg"},remote.eq.true)'], [['Remote'], '(remote.eq.true)']] as const) {
+  for (const [stadt, erwartet] of [[['Berlin', 'Hamburg'], '(staedte.ov.{"Berlin","Hamburg"},gruppe_staedte.ov.{"Berlin","Hamburg"},remote.eq.true,gruppe_remote.eq.true)'], [['Remote'], '(remote.eq.true,gruppe_remote.eq.true)']] as const) {
     const { url } = await abfrage(leseFilter({ stadt: [...stadt] }));
     assert.deepEqual(url.searchParams.getAll("or"), [erwartet]);
   }

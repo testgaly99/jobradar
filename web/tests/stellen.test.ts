@@ -266,14 +266,14 @@ test("Review Focus 3: Stadt-Filter prüft staedte oder gruppe_staedte; Remote-St
   }
 });
 
-test("Review Focus 4: Gast bekommt keine neuen Filter und keine neuen Spalten, aber den Dubletten-Filter (Q869)", async () => {
+test("Review Focus 4: Gast bekommt keine neuen Spalten im Select, aber Dubletten-Filter und Gruppen-Städte (Q869)", async () => {
   for (const mitListe of [false, true]) {
     const gast = { angemeldet: false, sperrliste: ["X"], synonyme: [["Data Analyst", "BI Analyst"]] };
     const u = await hole({ ...Object.assign({}, ...FAELLE.map((f) => f[1])), ohne_firma: "Acme", stadt: ["München"], q: "BI Analyst" }, mitListe, gast);
     const roh = decodeURIComponent(u.search);
-    assert.ok(!/f_|gruppe_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh), roh);
+    assert.ok(!/f_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh) && !(u.searchParams.get("select") ?? "").includes("gruppe_"), roh); // Gast liest nur die Filter-Spalten, wählt keine aus (Q953)
     assert.equal(u.searchParams.get("dublette_von"), "is.null");
-    assert.ok(oders(u).includes('(staedte.ov.{"München"},remote.eq.true)'));
+    assert.ok(oders(u).includes('(staedte.ov.{"München"},gruppe_staedte.ov.{"München"},remote.eq.true,gruppe_remote.eq.true)')); // Q953: Gast filtert über die Gruppe
     assert.ok(oders(u).includes('(titel.ilike."%BI Analyst%")'));
   }
   const ohneOpt: URL[] = [];

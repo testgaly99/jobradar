@@ -14,7 +14,7 @@ export const SPALTEN =
   "id,unternehmen,titel,ort,staedte,remote,arbeitsmodell,vertragsart,abteilung,erfahrungslevel,url,erstmals_gesehen,companies!inner(groesse_klasse,groesse_rang,kategorie,aktiv)";
 
 // Angemeldete (Phase 5, Migration 033): neue Spalten in jobs bzw. ranking_stellen; Firmenangaben im Embed.
-// Fehlt 033 noch, schlägt eine Abfrage mit diesen Spalten fehl: die Seite muss dann mit angemeldet:false wiederholen. Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; der Filter dublette_von is null gilt für alle, auch Gäste (Q869, Migration 042).
+// Fehlt 033 noch, schlägt eine Abfrage mit diesen Spalten fehl: die Seite muss dann mit angemeldet:false wiederholen. Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; Gäste dürfen per 047 nur dublette_von, gruppe_staedte und gruppe_remote filtern (Q869/Q953): Haupteinträge, Stadt-Filter über die Gruppe.
 const NEUE_SPALTEN = "f_gehalt_min,f_gehalt_max,f_erfahrung,f_abschluss,f_fuehrung,f_vertrieb,f_buerotage,f_remote_gebiet,f_workation,f_befristet,f_urlaubstage,f_variabel,f_vermittler,f_kundenbranche,f_ghost,f_schaetz_min,f_schaetz_max,f_schaetz_quelle,f_schaetz_anzahl,dublette_von,gruppe_staedte,gruppe_remote";
 export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_SPALTEN},companies!inner(mitarbeitende_ca,eigentuemer,geschaeftsmodell,`);
 
@@ -51,7 +51,7 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
     : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'estimated' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "estimated" })
       .eq("status", "offen").eq("sichtbar", true).eq("companies.aktiv", true);
-  q = q.is("dublette_von", null); // auch Gäste: nur Haupteinträge (Q869, Migration 042 gibt anon die Spalte frei)
+  q = q.is("dublette_von", null); // auch Gäste: nur Haupteinträge (Q869, Migration 047 gibt anon die Spalte frei)
   if (f.groesse.length) q = q.in(mitListe ? "groesse_klasse" : "companies.groesse_klasse", f.groesse);
   if (f.kategorie.length) q = q.overlaps(mitListe ? "kategorie" : "companies.kategorie", arr(f.kategorie));
   if (f.level.length) q = q.in("erfahrungslevel", f.level);
@@ -62,9 +62,9 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
   if (f.stadt.length) {
     const orte = f.stadt.filter((s) => s !== "Remote");
     const teile = orte.length ? [`staedte.ov.${arr(orte)}`] : [];
-    if (opt.angemeldet && orte.length) teile.push(`gruppe_staedte.ov.${arr(orte)}`); // Dublettengruppe: auch Orte der zusammengeführten Einträge
+    if (orte.length) teile.push(`gruppe_staedte.ov.${arr(orte)}`); // Dublettengruppe: auch Orte der zusammengeführten Einträge
     teile.push("remote.eq.true"); // Remote-Stellen bleiben bei jedem Stadt-Filter sichtbar, wie beim Pendelfilter (Q872)
-    if (opt.angemeldet) teile.push("gruppe_remote.eq.true");
+    teile.push("gruppe_remote.eq.true");
     q = q.or(teile.join(","));
   }
   if (f.land.length) q = q.in("land", f.land); // Spalte erst nach Migration 005; ohne sie gibt es in der Oberfläche keinen Land-Filter

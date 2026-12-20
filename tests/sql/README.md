@@ -4,7 +4,7 @@
 
 Gerüst: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55447` (`postgres.exe` direkt gestartet, `pg_ctl.exe` fehlt), Datenbank `jobradar_ranking_test` mit Testkennung, Supabase-Gerüst (Rollen, `auth.uid()`, `storage`, Standard-Grants), Migrationen 001–043 (Lücken wie im Repository), 045 zweimal. Rot/Grün: Die Probe ist ein Charakterisierungstest und wird per Konstruktion auch ohne 045 grün (Selbstvergleich); der Beweis, dass sie zubeißt, ist die Gegenprobe: 045 ohne den `w <> ''`-Ausschluss → Probe rot mit Schlüsselnamen; echte 045 wieder grün. Lokaler Hilfseinstieg `.pruefung/facetten_pg_review.py`, Protokoll `.pruefung/facetten-pg-review.log` (nicht im Repository); Server danach gestoppt. Messung mit 30.000 künstlichen Stellen: siehe Bericht.
 
-Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 045 durch den Nutzer steht aus; 042 muss vor seinem Merge auf diese Fassung umgestellt werden).
+Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 045 durch den Nutzer steht aus; 047 baut auf dieser Fassung auf).
 
 # Migration 041 – Kategorie Bayern (15.12.2026): lokal ausgeführt
 
