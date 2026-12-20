@@ -78,8 +78,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   // Weitere Einträge derselben Stelle (Dubletten, Migration 033): Haupteintrag und seine übrigen Dubletten. Fehlt 033, bleibt die Liste leer.
   type Dublette = { id: string; ort: string | null; staedte: string[] | null; remote: boolean | null };
   let dubletten: Dublette[] = [];
-  const eigen = nutzer ? await sb.from("jobs").select("dublette_von").eq("id", id).maybeSingle() : leer;
-  if (nutzer && !eigen.error) {
+  // Gäste dürfen id, ort, staedte, remote, status (Migration 007) und dublette_von (047) lesen; Fehlt 047, scheitert die Abfrage und die Liste bleibt leer (Q973).
+  const eigen = await sb.from("jobs").select("dublette_von").eq("id", id).maybeSingle();
+  if (!eigen.error) {
     const haupt: string = eigen.data?.dublette_von ?? id;
     const spalten = "id,ort,staedte,remote";
     const [gleiche, kopf] = await Promise.all([

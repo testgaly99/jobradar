@@ -250,6 +250,7 @@ test("Review Focus 2: mit Rangliste gelten dieselben Bedingungen wie ohne (gesch
   assert.deepEqual(oders(mit).sort(), oders(ohne).sort());
   for (const u of [ohne, mit]) {
     assert.equal(u.searchParams.get("dublette_von"), "is.null");
+    assert.equal((u.searchParams.get("select") ?? "").split(",").filter((c) => c === "gruppe_staedte").length, 1); // genau einmal im select
     assert.equal(u.searchParams.get("unternehmen"), 'not.in.("Boese AG","Acme")');
     assert.ok(u.searchParams.get("erstmals_gesehen")?.startsWith("gte."));
   }
@@ -266,13 +267,14 @@ test("Review Focus 3: Stadt-Filter prüft staedte oder gruppe_staedte; Remote-St
   }
 });
 
-test("Review Focus 4: Gast bekommt keine neuen Filter, keine neuen Spalten und kein dublette_von", async () => {
+test("Review Focus 4: Gast bekommt keine neuen Spalten im Select, aber Dubletten-Filter und Gruppen-Städte (Q869)", async () => {
   for (const mitListe of [false, true]) {
     const gast = { angemeldet: false, sperrliste: ["X"], synonyme: [["Data Analyst", "BI Analyst"]] };
     const u = await hole({ ...Object.assign({}, ...FAELLE.map((f) => f[1])), ohne_firma: "Acme", stadt: ["München"], q: "BI Analyst" }, mitListe, gast);
     const roh = decodeURIComponent(u.search);
-    assert.ok(!/f_|dublette_von|gruppe_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh), roh);
-    assert.ok(oders(u).includes('(staedte.ov.{"München"},remote.eq.true)'));
+    assert.ok(!/f_|mitarbeitende_ca|eigentuemer|geschaeftsmodell|not\.in/.test(roh) && !/gruppe_remote|dublette_von/.test(u.searchParams.get("select") ?? ""), roh); // Gast wählt nur gruppe_staedte (weitere Orte auf der Karte, Q972), sonst keine Q130-Spalten
+    assert.equal(u.searchParams.get("dublette_von"), "is.null");
+    assert.ok(oders(u).includes('(staedte.ov.{"München"},gruppe_staedte.ov.{"München"},remote.eq.true,gruppe_remote.eq.true)')); // Q953: Gast filtert über die Gruppe
     assert.ok(oders(u).includes('(titel.ilike."%BI Analyst%")'));
   }
   const ohneOpt: URL[] = [];

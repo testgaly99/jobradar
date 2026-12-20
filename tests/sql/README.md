@@ -1,10 +1,24 @@
+# Migration 047 – Dubletten für Gäste (20.12.2026): lokal ausgeführt
+
+`tests/sql/dubletten_gast.sql` (Kennung `dubletten`, alles in `begin; … rollback;`) prüft als `anon`: Haupteintrags-Filter `dublette_von is null` (Firma A = 1), Gast-Facette ohne Dubletten, den Q953-Fall (Haupteintrag München, Dublette Berlin, `gruppe_staedte` beide: Stadtfilter Berlin = 1, Facette Berlin = 1, München = 2), den NULL-Fall der Gruppe (Firma A fällt auf `staedte` zurück), die Remote-Facette über `gruppe_remote`, den Waisenfall (Haupteintrag geschlossen, Dublette zeigt noch auf ihn: Liste und Facette blenden die Stelle beide aus; dokumentiertes Verhalten, kein Wunschzustand) sowie, dass die Spalten `f_gehalt_min` und `text` (Anzeigentext) für anon `insufficient_privilege` liefern.
+
+Gerüst: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1` (eigener freier Port, `postgres.exe` direkt gestartet), Datenbank `jobradar_ranking_test` mit Testkennung, Supabase-Gerüst (Rollen, `auth.uid()`, `storage`, Standard-Grants), Migrationen 001–045, danach 047 zweimal. Lokaler Hilfseinstieg `.pruefung/dubletten_pg_review.py`, Protokoll `.pruefung/dubletten-pg-review.log` (nicht im Repository); Server danach gestoppt.
+
+Rot/Grün: ohne 047 rot (`permission denied` auf `dublette_von`), mit 047 grün. Gegenproben, jeweils rot und mit echter 047 wieder grün: 047 ohne `gruppe_staedte`-Rechte und ohne `coalesce` (Q953); Gast-Zweig ohne `coalesce` auf die Gruppe; Gast-Zweig ohne `and j.dublette_von is null` (Waise: „Gast-Facette zählt Firma C“); Gast-Zweig ohne `gruppe_remote` („Facette Remote zählt NULL statt 1“); Tabellenrecht `grant select on public.jobs to anon` statt Spaltenrechten („anon liest den Anzeigentext“).
+
+Einspielen: 047 enthält 045 vollständig; ist 045 noch nicht eingespielt, genügt 047. 045 danach nie mehr ausführen (es setzt den Gast-Zweig zurück). Nach dem Einspielen die reine Lese-Abfrage `.pruefung/pruefabfrage-047.sql` im SQL Editor ausführen: erste Zeile „7 von 7 Prüfungen in Ordnung“.
+
+Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 047 durch den Nutzer steht aus; die Website braucht 047 vor dem Merge, sonst fällt die Gast-Liste aus), pg_graphql/Realtime, Browserprobe.
+
 # Migration 045 – facetten() in einem Durchlauf (18.12.2026): lokal ausgeführt
 
 `tests/sql/facetten_gleich.sql` (Kennung `facetten`, alles in `begin; … rollback;`) legt die Fassung aus 033 unverändert als `public.facetten_alt()` an, füllt künstliche Probedaten (sichtbare/unsichtbare/inaktive/private Firmen, offene/geschlossene/unsichtbare Stellen, Dublette mit Gruppen-Städten und -Remote, leere Strings, `unbekannt` in allen Schreibweisen, NULL, mehrere Städte/Kategorien je Stelle, Remote ja/nein, Sperrliste, Werte in jeder Facette) und verlangt `facetten() = facetten_alt()` als Gast (`anon`) und als zwei Angemeldete (`authenticated`, `request.jwt.claim.sub`; einer mit Sperrliste und privater Firma). Bei Abweichung `raise exception` mit dem Namen des abweichenden Schlüssels.
 
 Gerüst: neuer Wegwerf-Cluster PostgreSQL 16.2 nur auf `127.0.0.1:55447` (`postgres.exe` direkt gestartet, `pg_ctl.exe` fehlt), Datenbank `jobradar_ranking_test` mit Testkennung, Supabase-Gerüst (Rollen, `auth.uid()`, `storage`, Standard-Grants), Migrationen 001–043 (Lücken wie im Repository), 045 zweimal. Rot/Grün: Die Probe ist ein Charakterisierungstest und wird per Konstruktion auch ohne 045 grün (Selbstvergleich); der Beweis, dass sie zubeißt, ist die Gegenprobe: 045 ohne den `w <> ''`-Ausschluss → Probe rot mit Schlüsselnamen; echte 045 wieder grün. Lokaler Hilfseinstieg `.pruefung/facetten_pg_review.py`, Protokoll `.pruefung/facetten-pg-review.log` (nicht im Repository); Server danach gestoppt. Messung mit 30.000 künstlichen Stellen: siehe Bericht.
 
-Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 045 durch den Nutzer steht aus; 042 muss vor seinem Merge auf diese Fassung umgestellt werden).
+Hinweis: Die Probe gilt für den Stand 045; ab 047 weicht der Gast-Zweig von `facetten()` gewollt von der 033-Fassung ab (Gäste ohne Dubletten, Gruppen-Städte), die Gast-Schleife wäre dort rot.
+
+Nicht geprüft: echte Supabase/PostgREST (Live-Einspielen von 045 durch den Nutzer steht aus; 047 baut auf dieser Fassung auf).
 
 # Migration 041 – Kategorie Bayern (15.12.2026): lokal ausgeführt
 
