@@ -192,7 +192,9 @@ do $$ declare f jsonb; n bigint; begin
   set local role anon;
   select count(*) into n from public.facetten_vorrat where unternehmen in ('Offline-V-Privat', 'Offline-V-Aus');
   if n <> 0 then raise exception 'Leck: Gast liest % Vorratszeilen privater/inaktiver Firmen', n; end if;
-  if (select count(*) from public.facetten_vorrat) = 0 then raise exception 'Gast sieht den Vorrat gar nicht'; end if;
+  if (select count(*) from public.facetten_vorrat where variante = 'gast') = 0 then raise exception 'Gast sieht den Gast-Vorrat gar nicht'; end if;
+  select count(*) into n from public.facetten_vorrat where variante <> 'gast';
+  if n <> 0 then raise exception 'Leck: Gast liest % Vorratszeilen der Varianten konto/katalog', n; end if;
   reset role;
   -- Gegenseite: A sieht seine private Firma (sonst wäre die Probe zahnlos)
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000004801', true);
@@ -219,6 +221,10 @@ do $$ declare rolle text; stmt text; ok boolean; begin
     end loop;
     execute 'reset role';
   end loop;
+  set local role anon;  -- ranking_katalog() ist security definer: der Gast darf sie nicht aufrufen können
+  begin perform * from public.ranking_katalog(); reset role; raise exception 'Rechte: anon darf ranking_katalog()';
+  exception when insufficient_privilege then null; end;
+  reset role;
   if exists (select 1 from public.facetten_vorrat where anzahl = 999 or wert = 'Fake') then raise exception 'Vorrat wurde verändert'; end if;
   begin set local role service_role; perform public.facetten_vorrat_auffrischen(); reset role;
   exception when insufficient_privilege then raise exception 'service_role darf nicht auffrischen'; end;

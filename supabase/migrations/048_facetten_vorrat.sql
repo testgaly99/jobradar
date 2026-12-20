@@ -22,8 +22,13 @@ alter table public.facetten_vorrat enable row level security;
 revoke all on public.facetten_vorrat from public, anon, authenticated;
 grant select on public.facetten_vorrat to anon, authenticated;
 drop policy if exists facetten_vorrat_lesen on public.facetten_vorrat;
-create policy facetten_vorrat_lesen on public.facetten_vorrat for select to anon, authenticated
-  using (unternehmen in (select c.name from public.companies c));  -- die Firmen-RLS entscheidet (Gast: öffentliche, Konto: sichtbare Firmen)
+drop policy if exists facetten_vorrat_lesen_gast on public.facetten_vorrat;
+drop policy if exists facetten_vorrat_lesen_konto on public.facetten_vorrat;
+-- Gäste lesen nur die Gast-Zahlen (Konto-Facetten und Katalog bekommen bisher nur Angemeldete); die Firmen-RLS entscheidet über die Firmen.
+create policy facetten_vorrat_lesen_gast on public.facetten_vorrat for select to anon
+  using (variante = 'gast' and unternehmen in (select c.name from public.companies c));
+create policy facetten_vorrat_lesen_konto on public.facetten_vorrat for select to authenticated
+  using (unternehmen in (select c.name from public.companies c));
 
 -- Logik wortgleich zu facetten() aus 047, zusätzlich je Firma gruppiert. 'konto' ohne Sperrliste und ohne Sichtbarkeit (beides beim Lesen).
 create or replace function public.facetten_vorrat_auffrischen() returns void
@@ -131,18 +136,24 @@ begin
 end $$;
 grant execute on function public.facetten() to anon, authenticated;
 
--- ranking_katalog(): je Liste die Summe der Vorratszahlen ihrer aktuellen, sichtbaren, aktiven Firmen (jede Firma einmal je Liste)
+-- ranking_katalog(): je Liste die Summe der Vorratszahlen ihrer aktuellen, sichtbaren, aktiven Firmen (jede Firma einmal je Liste).
+-- security definer (wie ranking_kategorien in 016): als invoker prüfte die Policy ranking_firmen_lesen (016) für jede der Zeilen
+-- ranking_ausgabe_aktuell() und firma_sichtbar() einzeln (lokal 370 ms bei 1.500 Zeilen). Dieselbe Sichtbarkeit steht hier selbst:
+-- nur Angemeldete (auth.uid()), nur aktuelle Ausgaben (ranking_ausgabe_aktuell enthält aktive Liste + freigegeben), Firmen aus
+-- sichtbare_firmen() (einmal berechnet, wie in 043) und aktiv. Ausführbar bleibt die Funktion nur für authenticated/service_role.
 create or replace function public.ranking_katalog()
 returns table(id text, name text, anzahl bigint)
-language sql stable security invoker set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select l.id, l.name, coalesce(sum(v.anzahl), 0)::bigint
   from public.ranking_listen l
   join (select distinct a.liste_id, f.unternehmen
         from public.ranking_ausgaben a
         left join public.ranking_firmen f on f.ausgabe_id = a.id
         where public.ranking_ausgabe_aktuell(a.id)) lf on lf.liste_id = l.id
-  left join public.companies c on c.name = lf.unternehmen and c.aktiv
+  left join (select c.name from public.companies c
+             where c.aktiv and c.name in (select public.sichtbare_firmen())) c on c.name = lf.unternehmen
   left join public.facetten_vorrat v on v.variante = 'katalog' and v.unternehmen = c.name
+  where auth.uid() is not null
   group by l.id, l.name
   order by l.name, l.id;
 $$;
