@@ -3,6 +3,12 @@
 -- (es setzt den Gast-Zweig zurück). Künftige Änderungen an facetten() bauen auf 047 auf.
 -- anon darf dublette_von, gruppe_staedte und gruppe_remote lesen (die Website nutzt dublette_von nur zum Filtern); Q130-Spalten bleiben sonst gesperrt.
 -- Gast-Zweig von facetten(): wie 045, zusätzlich nur Haupteinträge und Städte/Remote der ganzen Gruppe. Angemeldeten-Zweig wortgleich 045.
+-- Nach 048 nicht erneut ausführen: 047 würde facetten() auf die langsame Fassung (liest jobs) zurücksetzen.
+do $$ begin
+  if to_regclass('public.facetten_vorrat') is not null then
+    raise exception '048 ist eingespielt: 045/047 nicht erneut ausführen (setzt facetten() auf die langsame Fassung zurück). Es wurde nichts geändert.';
+  end if;
+end $$;
 begin;
 grant select (dublette_von, gruppe_staedte, gruppe_remote) on public.jobs to anon;
 

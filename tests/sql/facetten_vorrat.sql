@@ -95,7 +95,8 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 grant execute on function public.ranking_katalog_alt() to authenticated;
 
-insert into auth.users(id) values ('00000000-0000-4000-8000-000000004801'),('00000000-0000-4000-8000-000000004802');
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000004801'),('00000000-0000-4000-8000-000000004802'),('00000000-0000-4000-8000-0000000048ad');
+insert into public.admins(user_id) values ('00000000-0000-4000-8000-0000000048ad');
 insert into public.companies(name,aktiv,fuer_alle,groesse_klasse,kategorie,eigentuemer,geschaeftsmodell) values
   ('Offline-V-A',true,true,'klein',array['IT','Handel'],array['familie','oeffentlich'],'beratung'),
   ('Offline-V-B',true,true,'gross',array['IT'],array['oeffentlich'],'hersteller'),
@@ -143,13 +144,26 @@ insert into public.ranking_firmen(ausgabe_id,unternehmen,rang) values
   ('v-l1-neu','Offline-V-A',1),('v-l1-neu','Offline-V-B',2),('v-l1-neu','Offline-V-Privat',3),('v-l1-neu','Offline-V-Aus',4),('v-l1-neu','Offline-V-Leer',5),
   ('v-l2-neu','Offline-V-A',1),('v-l2-neu','Offline-V-B',2),
   ('v-l4-neu','Offline-V-A',1);
+-- Admin-Ausgaben und nie sichtbare Ausgaben: l5 nur Admin, l6 gemischt (alt: angemeldet, neu: admin), l7 unfreigegeben/künftig/abgelaufen
+insert into public.ranking_listen(id,name,herausgeber,aktiv) values
+  ('v-l5','V Liste 5 nur Admin','Test',true),('v-l6','V Liste 6 gemischt','Test',true),('v-l7','V Liste 7 nie sichtbar','Test',true);
+insert into public.ranking_ausgaben(id,liste_id,jahr,veroeffentlicht_am,geprueft_am,quelle_url,lizenz,gueltig_bis,freigegeben,sichtbarkeit) values
+  ('v-l5-adm','v-l5',2026,current_date-30,current_date,'https://example.com/e','Nur künstliche Testdaten',current_date+180,true,'admin'),
+  ('v-l6-alt','v-l6',2026,current_date-60,current_date,'https://example.com/f','Nur künstliche Testdaten',current_date+180,true,'angemeldet'),
+  ('v-l6-adm','v-l6',2026,current_date-30,current_date,'https://example.com/f','Nur künstliche Testdaten',current_date+180,true,'admin'),
+  ('v-l7-unfrei','v-l7',2026,current_date-30,current_date,'https://example.com/g','Nur künstliche Testdaten',current_date+180,false,'angemeldet'),
+  ('v-l7-kuenftig','v-l7',2026,current_date+5,current_date+5,'https://example.com/g','Nur künstliche Testdaten',current_date+180,true,'angemeldet'),
+  ('v-l7-abgelaufen','v-l7',2025,current_date-400,current_date-390,'https://example.com/g','Nur künstliche Testdaten',current_date-10,true,'angemeldet');
+insert into public.ranking_firmen(ausgabe_id,unternehmen,rang) values
+  ('v-l5-adm','Offline-V-A',1),('v-l6-alt','Offline-V-A',1),('v-l6-adm','Offline-V-B',1),
+  ('v-l7-unfrei','Offline-V-A',1),('v-l7-kuenftig','Offline-V-A',1),('v-l7-abgelaufen','Offline-V-A',1);
 
 select public.facetten_vorrat_auffrischen();  -- als Besitzer, wie der Zeitplan (service_role)
 
 -- 1. Gleichheit mit den alten Fassungen für Gast, Konto A (Sperrliste, private Firma) und Konto B
 do $$ declare a jsonb; b jsonb; k text; rolle text; sub text; ka jsonb; kb jsonb; begin
-  foreach rolle in array array['anon','authenticated','authenticated2'] loop
-    sub := case rolle when 'anon' then '' when 'authenticated' then '00000000-0000-4000-8000-000000004801' else '00000000-0000-4000-8000-000000004802' end;
+  foreach rolle in array array['anon','authenticated','authenticated2','admin'] loop
+    sub := case rolle when 'anon' then '' when 'authenticated' then '00000000-0000-4000-8000-000000004801' when 'admin' then '00000000-0000-4000-8000-0000000048ad' else '00000000-0000-4000-8000-000000004802' end;
     perform set_config('request.jwt.claim.sub', sub, true);
     execute 'set local role ' || case when rolle='anon' then 'anon' else 'authenticated' end;
     a := public.facetten(); b := public.facetten_alt();
@@ -172,6 +186,16 @@ do $$ declare a jsonb; b jsonb; k text; rolle text; sub text; ka jsonb; kb jsonb
       if ka is distinct from kb then raise exception 'ranking_katalog() weicht ab (%): neu % alt %', rolle, ka, kb; end if;
       if jsonb_array_length(ka) < 3 then raise exception 'Katalog-Probe zu dünn (%): %', rolle, ka; end if;
       raise notice '% katalog: %', rolle, ka;
+      -- feste Erwartung (nicht nur "neu = alt"): A hat 3 offene sichtbare Stellen (mit Dublette), B 2
+      if rolle = 'authenticated2' and (exists (select 1 from jsonb_array_elements(ka) e where e->>'id' in ('v-l5','v-l7'))
+         or not exists (select 1 from jsonb_array_elements(ka) e where e->>'id' = 'v-l6' and (e->>'anzahl')::int = 3)) then
+        raise exception 'Katalog B: Nur-Admin-/unsichtbare Liste sichtbar oder v-l6 falsch: %', ka;
+      end if;
+      if rolle = 'admin' and (exists (select 1 from jsonb_array_elements(ka) e where e->>'id' = 'v-l7')
+         or not exists (select 1 from jsonb_array_elements(ka) e where e->>'id' = 'v-l5' and (e->>'anzahl')::int = 3)
+         or not exists (select 1 from jsonb_array_elements(ka) e where e->>'id' = 'v-l6' and (e->>'anzahl')::int = 2)) then
+        raise exception 'Katalog Admin: v-l5/v-l6/v-l7 falsch: %', ka;
+      end if;
     end if;
     raise notice '% ok: %', rolle, a;
   end loop;
@@ -192,9 +216,10 @@ do $$ declare f jsonb; n bigint; begin
   set local role anon;
   select count(*) into n from public.facetten_vorrat where unternehmen in ('Offline-V-Privat', 'Offline-V-Aus');
   if n <> 0 then raise exception 'Leck: Gast liest % Vorratszeilen privater/inaktiver Firmen', n; end if;
-  if (select count(*) from public.facetten_vorrat where variante = 'gast') = 0 then raise exception 'Gast sieht den Gast-Vorrat gar nicht'; end if;
-  select count(*) into n from public.facetten_vorrat where variante <> 'gast';
-  if n <> 0 then raise exception 'Leck: Gast liest % Vorratszeilen der Varianten konto/katalog', n; end if;
+  if (select count(*) from public.facetten_vorrat where variante = 'konto') = 0 then raise exception 'Gast sieht den Gast-Vorrat gar nicht'; end if;
+  select count(*) into n from public.facetten_vorrat
+   where variante <> 'konto' or gruppe not in ('groesse','level','modell','vertrag','bereich','land','firma','kategorie','stadt');
+  if n <> 0 then raise exception 'Leck: Gast liest % Vorratszeilen außerhalb der 9 Gast-Gruppen von konto', n; end if;
   reset role;
   -- Gegenseite: A sieht seine private Firma (sonst wäre die Probe zahnlos)
   perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000004801', true);
@@ -230,7 +255,33 @@ do $$ declare rolle text; stmt text; ok boolean; begin
   exception when insufficient_privilege then raise exception 'service_role darf nicht auffrischen'; end;
 end $$;
 
--- 4. Plan-Probe: facetten() und ranking_katalog() lesen jobs nicht mehr (Quelltext + Lauf ohne jedes Leserecht auf jobs)
+-- 4. Sitzung ohne sub und service_role: facetten() wie alt (Gast-Zweig); ranking_katalog() ist ohne Nutzerkennung leer (K5, anders als 010)
+do $$ declare rolle text; a jsonb; n int; begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  foreach rolle in array array['authenticated','service_role'] loop
+    execute 'set local role ' || rolle;
+    a := public.facetten();
+    select count(*) into n from public.ranking_katalog();
+    if a is distinct from public.facetten_alt() then raise exception 'facetten() ohne sub weicht ab (%)', rolle; end if;
+    if n <> 0 then raise exception 'ranking_katalog() ohne sub (%) nicht leer: % Zeilen', rolle, n; end if;
+    execute 'reset role';
+  end loop;
+end $$;
+
+-- 5. Firmenänderung ohne erneutes Auffrischen: inaktiv und privat wirken sofort (Vorrat unverändert)
+do $$ declare rolle text; f jsonb; begin
+  update public.companies set aktiv = false where name = 'Offline-V-B';
+  update public.companies set fuer_alle = false where name = 'Offline-V-C';
+  foreach rolle in array array['anon','authenticated'] loop
+    perform set_config('request.jwt.claim.sub', case rolle when 'anon' then '' else '00000000-0000-4000-8000-000000004802' end, true);
+    execute 'set local role ' || rolle;
+    f := public.facetten();
+    execute 'reset role';
+    if f->'firma' ? 'Offline-V-B' or f->'firma' ? 'Offline-V-C' then raise exception 'Firmenänderung (%) wirkt nicht sofort: %', rolle, f->'firma'; end if;
+    if not f->'firma' ? 'Offline-V-A' then raise exception 'Firma A fehlt nach Firmenänderung (%)', rolle; end if;
+  end loop;
+end $$;
+-- 6. Plan-Probe (zuletzt: entzieht anon/authenticated alle Rechte auf jobs): facetten() und ranking_katalog() lesen jobs nicht mehr (Quelltext + Lauf ohne jedes Leserecht auf jobs)
 do $$ declare q text; r text; begin
   foreach q in array array['public.facetten()', 'public.ranking_katalog()'] loop
     if pg_get_functiondef(q::regprocedure) ~* '(public\.)?jobs\y' then raise exception 'Plan: % nennt jobs im Quelltext', q; end if;
@@ -248,4 +299,5 @@ do $$ declare q text; r text; begin
   perform * from public.ranking_katalog();
   reset role;
 end $$;
+
 rollback;
