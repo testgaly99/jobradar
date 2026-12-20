@@ -101,6 +101,8 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     expect(p.get_by_label("Name für diese Suche", exact=True)).to_have_count(0)
     p.goto(base + "/stellen?q=Analyse")
     suchen = p.locator("details.meine-suchen")
+    # loading.tsx: React blendet den gestreamten Inhalt erst ~300 ms nach dem Laden ein; vorher ist er versteckt und nicht fokussierbar.
+    expect(suchen.locator("summary")).to_be_visible()
     expect(suchen.locator("form.suche-speichern")).to_have_count(1)
     expect(p.get_by_label("Name für diese Suche", exact=True)).to_be_hidden()
     suchen.locator("summary").focus()
