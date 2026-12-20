@@ -73,6 +73,9 @@ with sync_playwright() as p:
             page.goto(BASE + "/stellen?liste=test-a")
             expect(page.locator("#stellenliste > li")).to_have_count(3)
             expect(page.locator('input[name="liste"]')).to_have_count(0)
+            page.goto(BASE + page.get_by_role("link", name="Datenanalyse", exact=True).get_attribute("href"))  # Gast-Detailseite: Kasten weitere Einträge (Q973)
+            expect(page.get_by_role("heading", name="Weitere Einträge dieser Stelle", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="Hamburg", exact=True)).to_be_visible()
             guest.close()
             user = context(browser, width)
             session(user)
@@ -94,8 +97,6 @@ with sync_playwright() as p:
             page.goto(BASE + detail)
             expect(page.get_by_role("heading", name="Datenanalyse", exact=True)).to_be_visible()
             expect(page.get_by_role("region", name="Steckbrief", exact=True).get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
-            expect(page.get_by_role("heading", name="Weitere Einträge dieser Stelle", exact=True)).to_be_visible()  # Q973: auch Gäste
-            expect(page.get_by_role("link", name="Hamburg", exact=True)).to_be_visible()
             page.goto(BASE + "/stellen?liste=veraltet")
             expect(page.get_by_role("status")).to_contain_text("nicht mehr verfügbar")
             expect(page.locator("#stellenliste > li")).to_have_count(0)
