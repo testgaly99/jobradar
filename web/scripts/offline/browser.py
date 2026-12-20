@@ -94,6 +94,8 @@ with sync_playwright() as p:
             page.goto(BASE + detail)
             expect(page.get_by_role("heading", name="Datenanalyse", exact=True)).to_be_visible()
             expect(page.get_by_role("region", name="Steckbrief", exact=True).get_by_text("Senior (ab 0 Jahren)", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", name="Weitere Einträge dieser Stelle", exact=True)).to_be_visible()  # Q973: auch Gäste
+            expect(page.get_by_role("link", name="Hamburg", exact=True)).to_be_visible()
             page.goto(BASE + "/stellen?liste=veraltet")
             expect(page.get_by_role("status")).to_contain_text("nicht mehr verfügbar")
             expect(page.locator("#stellenliste > li")).to_have_count(0)
@@ -194,6 +196,9 @@ with sync_playwright() as p:
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)
         gast_jobs = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and r.get("methode") == "GET" and "select=id," in r.get("suche", "") and "sichtbar=eq.true" in r.get("suche", "")]
         assert gast_jobs and all("dublette_von=is.null" in r["suche"] for r in gast_jobs), gast_jobs  # Q869: auch Gäste sehen nur Haupteinträge
+        gast_dubl = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and "dublette_von=eq." in r.get("suche", "")]
+        assert gast_dubl and all("select=id,ort,staedte,remote&" in r["suche"] for r in gast_dubl), gast_dubl  # Q973: Gäste fragen weitere Einträge nur mit lesbaren Spalten ab
+        assert any("select=dublette_von" in r.get("suche", "") for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs"), "Gast fragt dublette_von der Detailseite nicht ab"
         assert not any(r["mode"].startswith("merken-fehler-") and r.get("methode") == "DELETE" for r in records)
         konflikte = [r for r in records if r.get("ereignis") == "statusupdate"]
         assert len(konflikte) == 2 and all(r["status"] == "im_gespraech" and not r["passend"] for r in konflikte)
