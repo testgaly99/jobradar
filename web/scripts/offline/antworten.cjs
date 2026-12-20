@@ -197,6 +197,9 @@ globalThis.fetch = async (input, init = {}) => {
     ...(unternehmen === 'Testfirma A' ? [{ unternehmen, liste_id: 'test-a', name: 'Test-Rangliste A', jahr: 2026, rang: 12, quelle_url: 'https://quelle.example.invalid/a', lizenz: 'Nur künstliche Testdaten' }] : []),
   ]));
   if(url.pathname==='/rest/v1/ranking_listen') return antwort([{id:'test-a',kategorie:'Innovation'},{id:'test-b',kategorie:'Innovation'}]);
+  // Zeitüberschreitung der Datenbank: nur die teure Listenabfrage (count=exact) bricht mit 57014 ab, die günstige Wiederholung (planned) klappt.
+  if (mode.startsWith('zeit-') && url.pathname === '/rest/v1/jobs' && (headers.get('prefer') ?? '').includes('count=exact'))
+    return antwort({ code: '57014', message: 'synthetisch: statement timeout' }, 500);
   if (url.pathname === '/rest/v1/rpc/ranking_stellen' || url.pathname === '/rest/v1/jobs') {
     let daten = jobs;
     if (hat033) {
