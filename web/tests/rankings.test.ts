@@ -97,7 +97,7 @@ test("Listenfilter arbeitet serverseitig vor Seiteneinteilung und globaler Rangs
   const { sb, aufrufe } = datenbank((url, init) => {
     assert.equal(url.pathname, "/rest/v1/rpc/ranking_stellen");
     assert.deepEqual(JSON.parse(String(init.body)), { p_listen: ["test-a"] });
-    assert.ok(new Headers(init.headers).get("Prefer")?.split(",").includes("count=exact"));
+    assert.ok(new Headers(init.headers).get("Prefer")?.split(",").includes("count=estimated"));
     assert.equal(url.searchParams.get("order"), "erstmals_gesehen.desc,id.asc"); // rangliste sortiert bis Paket 4 wie neu
     assert.equal(url.searchParams.get("offset"), "50");
     assert.equal(url.searchParams.get("limit"), "50");
