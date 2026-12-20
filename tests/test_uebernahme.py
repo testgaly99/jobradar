@@ -42,6 +42,7 @@ def test_automatik_verwirft_interne_oder_ungueltige_adressen(url):
     ('personio', 'beispiel'), ('greenhouse', 'beispiel-2'), ('ashby', 'beispiel_2'),
     ('recruitee', 'beispiel.recruitee.com'), ('sitemap', 'https://jobs.example.com/sitemap.xml#/jobs/'),
     ('liste', 'https://jobs.example.com/karriere#/stellen/'), ('phenom', 'https://careers.example.com/dach/de'),
+    ('eightfold', 'https://apply.example.com#example.com'),
 ])
 def test_gueltige_ats_kennungen_bleiben_erlaubt(typ, kennung):
     neu = dict(firma('A'), ats_typ=typ, ats_id=kennung)

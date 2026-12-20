@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AbschnitteMitBedeutung } from "../wichtig-bedeutung";
 import { anzeigeLaden } from "./actions";
 import CvAbgleichStart from "../cv-abgleich-start";
+import OhneVolltextHinweis from "../ohne-volltext-hinweis";
 
 type Geladen = Exclude<Awaited<ReturnType<typeof anzeigeLaden>>, { fehler: string }>;
 
@@ -28,7 +29,8 @@ export default function AnzeigeAufklappen({ jobId }: { jobId: string }) {
       {laedt && <p className="gedaempft" role="status">Lädt …</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {daten?.abgleich && <CvAbgleichStart ziel={{ job_id: jobId }} nachher={() => void laden()} />}
-      {daten && <AbschnitteMitBedeutung abschnitte={daten.abschnitte} text={daten.text} begriffe={daten.begriffe} ebene={3} spalten={daten.spalten} geschaetzt={daten.geschaetzt} />}
+      {daten?.ohneVolltext && <OhneVolltextHinweis url={daten.ohneVolltext.url} zaehlung={daten.ohneVolltext.zaehlung} />}
+      {daten && !daten.ohneVolltext && <AbschnitteMitBedeutung abschnitte={daten.abschnitte} text={daten.text} begriffe={daten.begriffe} ebene={3} spalten={daten.spalten} geschaetzt={daten.geschaetzt} />}
     </details>
   );
 }
