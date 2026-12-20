@@ -14,7 +14,7 @@ export const SPALTEN =
   "id,unternehmen,titel,ort,staedte,remote,arbeitsmodell,vertragsart,abteilung,erfahrungslevel,url,erstmals_gesehen,companies!inner(groesse_klasse,groesse_rang,kategorie,aktiv)";
 
 // Angemeldete (Phase 5, Migration 033): neue Spalten in jobs bzw. ranking_stellen; Firmenangaben im Embed.
-// Fehlt 033 noch, schlägt eine Abfrage mit diesen Spalten fehl: die Seite muss dann mit angemeldet:false wiederholen. Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; Gäste dürfen per 047 nur dublette_von, gruppe_staedte und gruppe_remote filtern (Q869/Q953): Haupteinträge, Stadt-Filter über die Gruppe.
+// Fehlt 033 noch, schlägt eine Abfrage mit diesen Spalten fehl (033 ist live; der Rückfall auf angemeldet:false rettet nur Angemeldete ohne 033, Gäste brauchen ab 047 ohnehin die Gruppen-Spalten). Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; Gäste dürfen per 047 nur dublette_von, gruppe_staedte und gruppe_remote filtern (Q869/Q953): Haupteinträge, Stadt-Filter über die Gruppe.
 const NEUE_SPALTEN = "f_gehalt_min,f_gehalt_max,f_erfahrung,f_abschluss,f_fuehrung,f_vertrieb,f_buerotage,f_remote_gebiet,f_workation,f_befristet,f_urlaubstage,f_variabel,f_vermittler,f_kundenbranche,f_ghost,f_schaetz_min,f_schaetz_max,f_schaetz_quelle,f_schaetz_anzahl,dublette_von,gruppe_staedte,gruppe_remote";
 export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_SPALTEN},companies!inner(mitarbeitende_ca,eigentuemer,geschaeftsmodell,`);
 

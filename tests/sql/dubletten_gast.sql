@@ -20,9 +20,35 @@ insert into public.jobs(id,unternehmen,titel,status,sichtbar,staedte,erstmals_ge
   ('Offline-6-B:2','Offline-6-B','Controller','offen',true,array['Berlin'],'2026-11-02');
 update public.jobs set dublette_von='Offline-6-B:1' where id='Offline-6-B:2';
 update public.jobs set gruppe_staedte=array['München','Berlin'] where id='Offline-6-B:1';
+-- M3: die Gruppe von B ist auch remote (nur die Dublette B:2 war es); Facette "Remote" zählt den Haupteintrag über gruppe_remote.
+update public.jobs set gruppe_remote=true where id='Offline-6-B:1';
+-- M3 Waisenfall (dokumentiert, kein Wunschzustand, M5): Haupteintrag geschlossen, Dublette zeigt noch auf ihn -> Liste und Facette
+-- blenden die Stelle beide aus, bis der Filterwerte-Schritt der Pipeline die Gruppe neu bildet.
+insert into public.companies(name,aktiv,fuer_alle) values ('Offline-6-C',true,true);
+insert into public.jobs(id,unternehmen,titel,status,sichtbar,staedte,erstmals_gesehen) values
+  ('Offline-6-C:1','Offline-6-C','Berater','geschlossen',true,array['Köln'],'2026-11-01'),
+  ('Offline-6-C:2','Offline-6-C','Berater','offen',true,array['Köln'],'2026-11-02');
+update public.jobs set dublette_von='Offline-6-C:1' where id='Offline-6-C:2';
 
 select set_config('request.jwt.claim.sub','',true);  -- Gäste haben keine Kennung
 set local role anon;
+-- Eigene Blöcke vor dem Hauptblock, damit jede Gegenprobe an der passenden Stelle rot wird.
+do $$ declare n int; f jsonb; begin  -- Waisenfall (M3)
+  select count(*) into n from public.jobs where unternehmen='Offline-6-C' and dublette_von is null;
+  if n<>0 then raise exception 'Waise: Gast-Liste zeigt % statt 0', n; end if;
+  f := public.facetten();
+  if f->'firma' ? 'Offline-6-C' then raise exception 'Waise: Gast-Facette zählt Firma C (%)', f->'firma'->>'Offline-6-C'; end if;
+end $$;
+do $$ begin  -- M3: die Spalte text (Anzeigentext) bleibt für Gäste gesperrt
+  begin
+    perform text from public.jobs limit 1;
+    raise exception 'anon liest den Anzeigentext (Spalte text)' using errcode='P0002';
+  exception when insufficient_privilege then null; end;
+end $$;
+do $$ declare f jsonb; begin  -- M3: Remote-Facette über gruppe_remote (B:1 ist selbst nicht remote)
+  f := public.facetten();
+  if (f->'stadt'->>'Remote')::int is distinct from 1 then raise exception 'Gast-Facette Remote zählt % statt 1', f->'stadt'->>'Remote'; end if;
+end $$;
 do $$ declare n int; f jsonb; begin
   select count(*) into n from public.jobs where unternehmen='Offline-6-A' and dublette_von is null;  -- der Web-Filter des Gastes
   if n<>1 then raise exception 'Gast-Filter dublette_von is null liefert % statt 1', n; end if;

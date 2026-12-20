@@ -1,6 +1,7 @@
 -- Migration 047: Gäste sehen keine Dubletten (Q869) und filtern über die Städte der Gruppe (Q953). Im Supabase SQL Editor
--- ausführen (mehrfach ausführbar). Setzt 045 voraus: Einspielen nach 045 (die Funktion unten baut auf 045 auf und ersetzt sie).
--- anon darf dublette_von (nur zum Filtern "is null"), gruppe_staedte und gruppe_remote lesen; Q130-Spalten bleiben sonst gesperrt.
+-- ausführen (mehrfach ausführbar). Enthält 045 vollständig. Ist 045 noch nicht eingespielt, genügt 047. 045 danach nie mehr ausführen
+-- (es setzt den Gast-Zweig zurück). Künftige Änderungen an facetten() bauen auf 047 auf.
+-- anon darf dublette_von, gruppe_staedte und gruppe_remote lesen (die Website nutzt dublette_von nur zum Filtern); Q130-Spalten bleiben sonst gesperrt.
 -- Gast-Zweig von facetten(): wie 045, zusätzlich nur Haupteinträge und Städte/Remote der ganzen Gruppe. Angemeldeten-Zweig wortgleich 045.
 begin;
 grant select (dublette_von, gruppe_staedte, gruppe_remote) on public.jobs to anon;
