@@ -184,6 +184,23 @@ test("Ohne sort=groesse steht groesse_sort nie im Select (läuft auch ohne Migra
   }
 });
 
+test("Ranking-Pfad: p_volltext=true nur bei Volltextsuche oder Ausschlusswort (Migration 052, Abschnittstext nur bei Suche)", async () => {
+  const bodys = async (p: Record<string, unknown>, pendel = false) => {
+    const out: Record<string, unknown>[] = [];
+    const sb = createClient("https://datenbank.example.invalid", "test-ohne-zugangsdaten", {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: async (_i, init) => { out.push(JSON.parse(String(init?.body))); return new Response("[]", { headers: { "Content-Type": "application/json" } }); } },
+    });
+    await stellenAbfrage(sb, leseFilter({ liste: "test-a", ...p }), { angemeldet: true, sperrliste: [], synonyme: [], pendel });
+    return out[0];
+  };
+  assert.equal((await bodys({ q: "SAP", volltext: "1" })).p_volltext, true);
+  assert.equal((await bodys({ ohne: "Sales", volltext: "1" })).p_volltext, true);
+  assert.ok(!("p_volltext" in await bodys({ volltext: "1" })));
+  assert.ok(!("p_volltext" in await bodys({ q: "SAP" })));
+  assert.equal((await bodys({ q: "SAP", volltext: "1", pendel_max: "30" }, true)).p_volltext, true);
+});
+
 // ---- Phase 5: neue Filter nur für Angemeldete ----
 const ANGEMELDET = { angemeldet: true, sperrliste: [] as string[], synonyme: [] as string[][] };
 async function hole(p: Record<string, unknown>, mitListe: boolean, opt: Parameters<typeof stellenAbfrage>[2] = ANGEMELDET): Promise<URL> {

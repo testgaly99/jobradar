@@ -46,7 +46,7 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
   // Die Funktion liefert eine Zeile je Stelle. PostgREST filtert, zählt und sortiert global, erst dann folgt range().
   // count estimated (Ladezeit Q873): exakt bis db-max-rows (1000), darüber Planer-Schätzung statt zweitem Volltabellen-Scan.
   let q = mitListe
-    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}) }, { count: "estimated" })
+    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}), ...(f.volltext && (f.q || ausschlussWoerter(f.ohne).length) ? { p_volltext: true } : {}) }, { count: "estimated" })
       .select(spalten?.rpc ?? basis.slice(0, basis.indexOf("companies!inner")) + "companies")
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
     : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'estimated' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "estimated" })

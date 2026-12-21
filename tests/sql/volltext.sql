@@ -70,10 +70,23 @@ insert into public.ranking_ausgaben(id, liste_id, jahr, veroeffentlicht_am, gepr
 insert into public.ranking_firmen(ausgabe_id, unternehmen, rang) values ('offline-v-ausgabe', 'Offline-V-A', 1);
 set local role authenticated;
 do $$ declare v text; w text; n int; begin
-  select r.text into v from public.ranking_stellen(array['offline-v-liste']) r where r.id = 'Offline-V-A:1';
+  select r.text into v from public.ranking_stellen(array['offline-v-liste'], '{}', true) r where r.id = 'Offline-V-A:1';
   if v is null or v not like '%Bürokommunikation%' then raise exception 'ranking_stellen: text bei Abschnitten = %', v; end if;
-  select r.text into w from public.ranking_stellen(array['offline-v-liste']) r where r.id = 'Offline-V-A:2';
+  select r.text into w from public.ranking_stellen(array['offline-v-liste'], '{}', true) r where r.id = 'Offline-V-A:2';
   if w is distinct from 'Alter Anzeigentext' then raise exception 'ranking_stellen: text bei Text = %', w; end if;
+  -- R9b: ohne Schalter (Standard, false, null) keine Abschnittsberechnung: text bleibt NULL
+  if (select r.text from public.ranking_stellen(array['offline-v-liste']) r where r.id = 'Offline-V-A:1') is not null
+     or (select r.text from public.ranking_stellen(array['offline-v-liste'], '{}', false) r where r.id = 'Offline-V-A:1') is not null
+     or (select r.text from public.ranking_stellen(array['offline-v-liste'], '{}', null) r where r.id = 'Offline-V-A:1') is not null then
+    raise exception 'ranking_stellen: ohne p_volltext darf text nicht aus Abschnitten kommen';
+  end if;
+  if (select r.text from public.ranking_stellen(array['offline-v-liste']) r where r.id = 'Offline-V-A:2') is distinct from 'Alter Anzeigentext' then
+    raise exception 'ranking_stellen: text ohne Schalter muss der gespeicherte Text bleiben';
+  end if;
+  -- ranking_pendel_stellen reicht den Schalter durch (Pendeldaten fehlen hier; Wortlaut der Funktion prüfen, Verhalten: tests/sql/pendelzeit.sql)
+  if pg_get_functiondef('public.ranking_pendel_stellen(text[],text[],integer,boolean,boolean)'::regprocedure) !~ 'ranking_stellen\(p_listen, p_kategorien, p_volltext\)' then
+    raise exception 'ranking_pendel_stellen reicht p_volltext nicht durch';
+  end if;
   select count(*) into n from public.ranking_stellen(array['offline-v-liste']);
   if n <> 8 then raise exception 'ranking_stellen: % statt 8 Stellen', n; end if;
 end $$;

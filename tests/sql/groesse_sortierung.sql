@@ -40,6 +40,6 @@ reset role;
 
 set local role anon;
 select pg_temp.pruefe((select groesse_sort from public.companies where name='Gsort-3') = 3, 'Gast liest groesse_sort');
-select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_stellen(text[],text[])', 'execute'), 'Gast darf ranking_stellen weiter nicht ausführen');
+select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_stellen(text[],text[],boolean)', 'execute'), 'Gast darf ranking_stellen weiter nicht ausführen');
 reset role;
 rollback;

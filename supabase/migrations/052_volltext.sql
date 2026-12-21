@@ -30,9 +30,15 @@ $$;
 revoke all on function public.abschnitte_text(jsonb), public.volltext(public.jobs), public.volltext(public.stellen_passung) from public, anon;
 grant execute on function public.abschnitte_text(jsonb), public.volltext(public.jobs), public.volltext(public.stellen_passung) to authenticated, service_role;
 
--- ranking_stellen genau wie 041; einzige Änderung: Spalte text = Text oder Abschnittstext (R9), damit die Suche im Ranglisten-Pfad (anonymer
--- Rückgabetyp, kein volltext()) auch Stellen ohne text findet. ranking_pendel_stellen (036) ruft sie über r.* auf und erbt das.
-create or replace function public.ranking_stellen(p_listen text[] default '{}', p_kategorien text[] default '{}')
+-- ranking_stellen genau wie 041; Änderungen (R9/R9b): neuer letzter Parameter p_volltext (Standard false) und Spalte text = Text oder Abschnittstext,
+-- aber nur bei p_volltext = true. Grund: die Ranking-Funktionen haben einen anonymen Rückgabetyp ohne abschnitte (kein volltext()), und den
+-- Abschnittstext aus dem gepackten JSON zu bauen kostet je Zeile Zeit; ohne Suche (jeder Seitenaufruf) soll es entfallen. Die Website setzt
+-- p_volltext nur bei Volltextsuche/Ausschlusswörtern. ranking_pendel_stellen (036) reicht den Schalter durch.
+-- Reihenfolge live: 052 vor dem Web-Deploy; die alte Web-Version ruft mit 2 bzw. 4 Argumenten, der Standardwert greift.
+-- Neue Signaturen: erst die alten Fassungen entfernen (ranking_pendel_stellen zuerst, sie ruft ranking_stellen auf).
+drop function if exists public.ranking_pendel_stellen(text[],text[],integer,boolean);
+drop function if exists public.ranking_stellen(text[],text[]);
+create or replace function public.ranking_stellen(p_listen text[] default '{}', p_kategorien text[] default '{}', p_volltext boolean default false)
 returns table(
   id text, unternehmen text, titel text, ort text, staedte text[], remote boolean,
   arbeitsmodell text, vertragsart text, abteilung text, erfahrungslevel text, url text,
@@ -68,7 +74,7 @@ begin
   select count(distinct g.id)=1 into eine_liste from unnest(p_listen) g(id);
   return query
     select j.id,j.unternehmen,j.titel,j.ort,j.staedte,j.remote,j.arbeitsmodell,j.vertragsart,j.abteilung,
-      j.erfahrungslevel,j.url,j.erstmals_gesehen,coalesce(nullif(j.text,''),public.abschnitte_text(j.abschnitte)),j.land,c.groesse_klasse,c.kategorie,
+      j.erfahrungslevel,j.url,j.erstmals_gesehen,case when p_volltext then coalesce(nullif(j.text,''),public.abschnitte_text(j.abschnitte)) else j.text end,j.land,c.groesse_klasse,c.kategorie,
       jsonb_build_object('groesse_klasse',c.groesse_klasse,'kategorie',c.kategorie,'groesse_rang',c.groesse_rang,
         'groesse_sort',c.groesse_sort,'mitarbeitende_ca',c.mitarbeitende_ca,'eigentuemer',c.eigentuemer,
         'geschaeftsmodell',c.geschaeftsmodell),
@@ -90,8 +96,31 @@ begin
         select 1 from public.ranking_kategorien(array[j.unternehmen]) k where k.kategorie=any(p_kategorien)
       ));
 end $$;
-revoke all on function public.ranking_stellen(text[],text[]) from public, anon, authenticated;
-grant execute on function public.ranking_stellen(text[],text[]) to authenticated, service_role;
+revoke all on function public.ranking_stellen(text[],text[],boolean) from public, anon, authenticated;
+grant execute on function public.ranking_stellen(text[],text[],boolean) to authenticated, service_role;
+
+create or replace function public.ranking_pendel_stellen(p_listen text[],p_kategorien text[],p_max integer,p_nur_bekannt boolean,p_volltext boolean default false)
+returns table(
+  id text, unternehmen text, titel text, ort text, staedte text[], remote boolean,
+  arbeitsmodell text, vertragsart text, abteilung text, erfahrungslevel text, url text,
+  erstmals_gesehen date, text text, land text, groesse_klasse text, kategorie text[],
+  companies jsonb, rang integer, deutsch_stufe smallint, passung_sortwert integer,
+  f_gehalt_min integer, f_gehalt_max integer, f_erfahrung smallint, f_abschluss smallint, f_fuehrung boolean,
+  f_vertrieb text, f_buerotage smallint, f_remote_gebiet text, f_workation boolean, f_befristet boolean,
+  f_urlaubstage smallint, f_variabel boolean, f_vermittler boolean, f_kundenbranche text[], f_ghost text[],
+  f_schaetz_min integer, f_schaetz_max integer, f_schaetz_quelle text, f_schaetz_anzahl smallint,
+  dublette_von text, gruppe_staedte text[], gruppe_remote boolean,
+  mitarbeitende_ca integer, eigentuemer text[], geschaeftsmodell text
+) language plpgsql stable security invoker set search_path = '' as $$
+begin
+  if (p_max is not null and p_max not in (15,30,45,60,90)) or p_nur_bekannt is null then
+    raise exception using errcode='22023',message='Ungültiger Pendelfilter.';
+  end if;
+  return query select r.* from public.ranking_stellen(p_listen, p_kategorien, p_volltext) r
+    where public.pendel_passt(r.id,p_max,p_nur_bekannt);
+end $$;
+revoke all on function public.ranking_pendel_stellen(text[],text[],integer,boolean,boolean) from public, anon, authenticated;
+grant execute on function public.ranking_pendel_stellen(text[],text[],integer,boolean,boolean) to authenticated, service_role;
 
 
 commit;
