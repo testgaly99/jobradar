@@ -301,9 +301,9 @@ def test_setze_firma_titel_ueberschreibt_getippten_titel_nicht(fake):
 def test_ki_kandidaten_und_lade_anzeige(fake):
     stelle(fake, "acme:1", abschnitte=[{"titel": "Aufgaben", "punkte": ["a"]}])
     stelle(fake, "acme:2", status="geschlossen")
-    stelle(fake, "acme:3", text=None)
-    stelle(fake, "acme:4", text="")  # leerer Text bliebe ewig wartend
-    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1"]
+    stelle(fake, "acme:3", text=None)  # weder Text noch Abschnitte: nichts zum Auswerten
+    stelle(fake, "acme:4", text=None, abschnitte=[{"titel": "A", "punkte": ["b"]}])  # Text liegt nur in den Abschnitten
+    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1", "acme:4"]
     assert db.lade_anzeige("acme:1") == ("T", [{"titel": "Aufgaben", "punkte": ["a"]}])
     assert db.lade_anzeige("acme:2") == ("T", None)
     assert db.lade_anzeige("acme:9") == (None, None)
@@ -453,3 +453,74 @@ def test_verworfene_da_ohne_tabelle(fake, monkeypatch):
     monkeypatch.setattr(db, "_verworfene", None)
     fake.ohne_verworfene = True
     assert db.verworfene_da() is False
+
+
+ABSCHN = [{"titel": "Aufgaben", "punkte": ["A"]}]
+
+
+def test_schreibe_text_nur_ohne_abschnitte(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2"), job("3", text="")], "2026-11-08")
+    a, b, c = (fake.t["jobs"][f"acme:{i}"] for i in "123")
+    assert a["text"] is None and a["abschnitte"] == ABSCHN and a["text_hash"] == hashlib.sha256(b"Text").hexdigest()
+    assert b["text"] == "Text"
+    assert c["text"] is None  # leerer Text → NULL
+
+
+def test_schreibe_ohne_abschnitt_spalte_behaelt_text(fake, monkeypatch):
+    fake.ohne_spalten = True  # Spalte abschnitte fehlt: dann darf der Text nicht entfallen
+    monkeypatch.setattr(db, "_spalten", None)
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN)], "2026-11-08")
+    assert fake.t["jobs"]["acme:1"]["text"] == "Text"
+
+
+def test_schliessen_mini_notiz(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN, steckbrief={"x": 1}), job("2", abschnitte=ABSCHN), job("3")], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(ki={"k": 1}, ki_hash="h", studium="ja", anforderungs_hash="a", arbeitsorte=["Berlin"])
+    fake.t["applications"].append("acme:2")
+    db.schreibe("acme", [], "2026-11-08")
+    s, mit, ohne = (fake.t["jobs"][f"acme:{i}"] for i in "123")
+    assert (s["status"], s["sichtbar"]) == ("geschlossen", False)
+    assert all(s[k] == v for k, v in db.MINI_NOTIZ.items()) and ohne["text"] is None
+    assert set(db.MINI_NOTIZ) == {"text", "abschnitte", "steckbrief", "anforderungsliste", "anforderungs_hash",
+                                  "beschreibung_kurz", "arbeitsorte"} and db.MINI_NOTIZ["arbeitsorte"] == []
+    assert (s["ki"], s["ki_hash"], s["studium"], s["text_hash"]) == ({"k": 1}, "h", "ja", hashlib.sha256(b"Text").hexdigest())
+    assert (mit["status"], mit["sichtbar"], mit["abschnitte"]) == ("geschlossen", True, ABSCHN)  # Bewerbung: nichts leeren
+
+
+def test_wieder_geoeffnet_fuellt_inhalt(fake):
+    db.schreibe("acme", [job("1")], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(ki={"k": 1}, ki_hash="h", ki_modell="m")
+    db.schreibe("acme", [], "2026-11-08")
+    posts = []
+    echt = fake.__call__
+    fake_req = lambda m, p, params=None, json=None, headers=None: (posts.extend(json) if m == "POST" else None, echt(m, p, params, json, headers))[1]
+    db._req = fake_req
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN, steckbrief={"x": 1})], "2026-11-09")
+    z = fake.t["jobs"]["acme:1"]
+    assert (z["status"], z["abschnitte"], z["steckbrief"], z["text"]) == ("offen", ABSCHN, {"x": 1}, None)
+    assert (z["ki"], z["ki_hash"], z["ki_modell"]) == ({"k": 1}, "h", "m")
+    assert not {"ki", "ki_hash", "ki_modell"} & set(posts[0])
+
+
+def test_warteschlangen_inhalt(fake, monkeypatch):
+    gesehen = []
+    echt = fake.__call__
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, **kw: (gesehen.append(params), echt(m, p, params, **kw))[1])
+    stelle(fake, "acme:1", text=None, abschnitte=ABSCHN)
+    stelle(fake, "acme:2", text=None)  # Mini-Notiz-artig: weder Text noch Abschnitte
+    db.ki_kandidaten()
+    db.stellen_ohne_deutsch()
+    db.titel_kandidaten()
+    ki, deutsch, titel = (p for p in gesehen if p and p.get("select", "").startswith(("id,text_hash", "id,text,", "id,titel,unternehmen")))
+    for p in (ki, deutsch):
+        assert p["or"] == db._MIT_INHALT["or"] == "(abschnitte.not.is.null,text.not.is.null)" and "text" not in p
+    assert "text" not in titel and "or" not in titel
+    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1"]
+    assert [z["id"] for z in db.titel_kandidaten()] == ["acme:1", "acme:2"]
+
+
+def test_lade_anzeige_rueckfall(fake):
+    stelle(fake, "acme:1", text=None, abschnitte=ABSCHN)
+    stelle(fake, "acme:2", text=None)
+    assert db.lade_anzeige("acme:1") == ("Aufgaben\nA", ABSCHN)
+    assert db.lade_anzeige("acme:2") == (None, None)

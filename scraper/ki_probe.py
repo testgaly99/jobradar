@@ -11,13 +11,14 @@ from itertools import zip_longest
 import requests
 
 from . import db, ki
+from .abschnitte import als_text
 from .companies import lade_unternehmen
 
 GRENZFAELLE = ("werkstudent", "assistenz", "sales")
 
 
 def _englisch(s):
-    return (s.get("text") or "").count(" the ") >= 5
+    return (s.get("text") or als_text(s.get("abschnitte"))).count(" the ") >= 5
 
 
 def waehle_probe(stellen: list[dict], n: int = 20, stichprobe: int = 0) -> list[dict]:
@@ -120,7 +121,7 @@ def probe(stellen, ausgabe, post=requests.post, schlaf=time.sleep, modell=ki.GRO
         stopp = False
         try:
             try:
-                erg["gesendet"] = ki.kuerze_fuer_ki(s.get("abschnitte"), s.get("text") or "")
+                erg["gesendet"] = ki.kuerze_fuer_ki(s.get("abschnitte"), s.get("text") or als_text(s.get("abschnitte")))
                 ki.frage_groq(erg["gesendet"], modell, post=post, schlaf=schlaf, protokoll=erg["antworten"])
                 erg["felder"] = json.loads(erg["antworten"][-1][0])
                 erg["gueltig"] = True

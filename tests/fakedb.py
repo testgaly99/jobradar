@@ -1,6 +1,13 @@
 """In-Memory-Ersatz fuer db._req (PostgREST), nur so viel wie der Scraper braucht."""
 
 
+MIT_INHALT = "(abschnitte.not.is.null,text.not.is.null)"
+
+
+def _mit_inhalt(z):  # wie PostgREST: "not.is.null" lässt auch leere Zeichenketten durch
+    return z.get("abschnitte") is not None or z.get("text") is not None
+
+
 def _in(p):
     """Dekodiert genau das Format von db._in: in.("a","b\"c")."""
     assert p.startswith("in.(") and p.endswith(")")
@@ -87,8 +94,8 @@ class FakeDB:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.deutsch_stufe does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select") == "id,text,abschnitte,steckbrief":
-            assert params["status"] == "eq.offen" and params["text"] == "neq." and params["steckbrief->deutsch"] == "is.null"
-            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text")
+            assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params and params["steckbrief->deutsch"] == "is.null"
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
@@ -115,8 +122,8 @@ class FakeDB:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.ki does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,text_hash"):
-            assert params["status"] == "eq.offen" and params["text"] == "neq."
-            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text") not in (None, "")
+            assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params
+            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
                     and (params.get("sichtbar") != "eq.true" or z["sichtbar"])]
             rows.sort(key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
@@ -167,9 +174,10 @@ class FakeDB:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.abschnitte does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel,unternehmen":
-            assert (params["status"], params["sichtbar"], params["studium"], params["ki_modell"], params["text"]) == (
-                "eq.offen", "eq.true", "is.null", "is.null", "neq.")
-            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"] and z.get("text")
+            assert (params["status"], params["sichtbar"], params["studium"], params["ki_modell"]) == (
+                "eq.offen", "eq.true", "is.null", "is.null")
+            assert "text" not in params and "or" not in params  # Titelprüfung braucht keinen Anzeigentext
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]
                            and z.get("studium") is None and z.get("ki_modell") is None), key=lambda z: z["id"])
             return [{k: z.get(k) for k in ("id", "titel", "unternehmen")}
                     for z in rows[params["offset"]:params["offset"] + params["limit"]]]

@@ -200,3 +200,15 @@ def test_firmenwerte_wikidata_nur_fuer_nie_gefragte_korrektur_gewinnt():
     assert r == {"Neu": {"eigentuemer": []},  # Wikidata gefragt, belegt keine Art
                  "Alt": {"eigentuemer": ["boersennotiert", "familie"], "geschaeftsmodell": "handel"},  # Q2 nicht neu gefragt
                  "Korr": {"eigentuemer": ["familie"], "geschaeftsmodell": "beratung"}}  # "Ohne": kein Beleg, bleibt null
+
+
+def test_filterwerte_aus_abschnitten():
+    s = stelle(text=None, abschnitte=[{"titel": "Wir bieten", "punkte": ["30 Tage Urlaub"]}])
+    assert f.filterwerte(s, HEUTE, [])["f_urlaubstage"] == 30
+
+
+def test_filterwerte_ohne_inhalt_behaelt():
+    s = stelle(text=None, abschnitte=None, f_urlaubstage=28, f_befristet=True, f_erfahrung=3, erfahrungslevel="Mid",
+               steckbrief={"erfahrung_jahre": f.MAX_ERFAHRUNGSJAHRE + 1})
+    patch = f.aenderungen([s], [], HEUTE).get(s["id"], {})
+    assert not {"f_urlaubstage", "f_befristet", "f_erfahrung", "steckbrief", "erfahrungslevel"} & set(patch)

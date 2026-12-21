@@ -1070,3 +1070,10 @@ def test_auswerten_wartend_region(kidb):
     kidb.t["jobs"]["4"]["ki_hash"] = "h4"
     erg = ki.auswerten("2026-11-12", frage=lambda t, m: (_ for _ in ()).throw(ki.Erschoepft(m, "TPD")))
     assert erg["wartend"] == 4 and erg["wartend_region"] == 2
+
+
+def test_auswerten_text_aus_abschnitten(kidb):
+    kidb.stelle("1", text=None, abschnitte=[{"titel": "Aufgaben", "punkte": ["Bauen"]}])
+    gesendet = []
+    erg = ki.auswerten("2026-11-12", frage=lambda t, m: gesendet.append(t) or GUT)
+    assert erg["ausgewertet"] == 1 and "Bauen" in gesendet[0]

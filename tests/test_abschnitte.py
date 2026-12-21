@@ -1,4 +1,4 @@
-from scraper.abschnitte import abschnitte
+from scraper.abschnitte import abschnitte, als_text
 from scraper.filter import land
 
 
@@ -53,3 +53,9 @@ def test_fetter_listenpunkt_ist_punkt():
 def test_text_aus_html():
     from scraper.abschnitte import text_aus_html
     assert text_aus_html("<p>Sales &amp;  Growth</p>\n<ul><li>A</li></ul>") == "Sales & Growth A"
+
+
+def test_als_text():
+    assert als_text([{"titel": "Aufgaben", "punkte": ["A", "B"]}, {"titel": "Profil", "punkte": ["C"]}]) == "Aufgaben\nA\nB\n\nProfil\nC"
+    assert als_text([{"titel": "", "punkte": ["A"]}, {"titel": "Leer", "punkte": []}, {"titel": "", "punkte": []}]) == "A\n\nLeer"
+    assert als_text(None) == als_text([]) == ""

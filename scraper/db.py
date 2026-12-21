@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from scraper.abschnitte import als_text
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.sprachniveau import rang
 
@@ -89,11 +90,20 @@ def deutsch_spalte_da():
     return _deutsch
 
 
+# Anzeigentext liegt nur noch in den Abschnitten, wenn es welche gibt (Design 6.1): Warteschlangen fragen nach "irgendein Inhalt".
+_MIT_INHALT = {"or": "(abschnitte.not.is.null,text.not.is.null)"}
+
+# Beim Schließen ohne Bewerbung geleert; gleiche Spaltenliste wie Migration 050. KI-Spalten, text_hash, dublette_von bleiben.
+# Nebenwirkung (gewollt): anforderungs_hash → null löst Trigger 018 aus, der die cv_ergebnisse dieser Stelle löscht.
+MINI_NOTIZ = {"text": None, "abschnitte": None, "steckbrief": None, "anforderungsliste": None, "anforderungs_hash": None,
+              "beschreibung_kurz": None, "arbeitsorte": []}
+
+
 def stellen_ohne_deutsch(limit=2000):
-    """Offene Stellen mit Text, deren Steckbrief noch kein Deutschniveau hat (alle wurden vor dem Lesen geholt, dann geschrieben)."""
+    """Offene Stellen mit Inhalt (Text oder Abschnitte), deren Steckbrief noch kein Deutschniveau hat (alle wurden vor dem Lesen geholt, dann geschrieben)."""
     zeilen = []
     while len(zeilen) < limit:
-        teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", "text": "neq.",
+        teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", **_MIT_INHALT,
                                            "steckbrief->deutsch": "is.null", "order": "id",
                                            "limit": min(SEITE, limit - len(zeilen)), "offset": len(zeilen)})
         zeilen += teil
@@ -312,21 +322,22 @@ def ki_version_da():
 
 
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
     zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
     while True:
         teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
+                                           "status": "eq.offen", "sichtbar": "eq.true", **_MIT_INHALT, "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
 
 
 def lade_anzeige(job_id):
-    """(text, abschnitte) einer Stelle; (None, None), wenn es sie nicht gibt."""
+    """(text, abschnitte) einer Stelle; (None, None), wenn es sie nicht gibt. Ohne gespeicherten Text (nur Abschnitte)
+    kommt der Text aus den Abschnitten."""
     z = _req("GET", "jobs", params={"select": "text,abschnitte", "id": f"eq.{job_id}"})
-    return (z[0]["text"], z[0]["abschnitte"]) if z else (None, None)
+    return (z[0]["text"] or als_text(z[0]["abschnitte"]) or None, z[0]["abschnitte"]) if z else (None, None)
 
 
 def speichere_ki(job_id, ergebnis, modell, text_hash, version):
@@ -343,9 +354,9 @@ def speichere_ki(job_id, ergebnis, modell, text_hash, version):
 
 
 def titel_kandidaten():
-    """Offene, sichtbare Stellen mit Text, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
+    """Offene, sichtbare Stellen, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
     return _alle_zeilen("jobs", {"select": "id,titel,unternehmen", "status": "eq.offen", "sichtbar": "eq.true",
-                                 "studium": "is.null", "ki_modell": "is.null", "text": "neq.", "order": "id"})
+                                 "studium": "is.null", "ki_modell": "is.null", "order": "id"})
 
 
 def speichere_titel(ids, nein):
@@ -847,7 +858,9 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
         zeilen.append({
             "id": id_, "unternehmen": firma,
             **{k: n[k] for k in ("titel", "ort", "staedte", "remote", "arbeitsmodell", "vertragsart", "abteilung",
-                                 "erfahrungslevel", "url", "beschreibung_kurz", "text")},
+                                 "erfahrungslevel", "url", "beschreibung_kurz")},
+            # Text nur ohne Abschnitte speichern (sonst doppelt); ohne Abschnitt-Spalte (Migration 009) bleibt er erhalten.
+            "text": None if neue_spalten and n.get("abschnitte") else (n["text"] or None),
             "text_hash": hashlib.sha256(n["text"].encode("utf-8")).hexdigest(),
             "erstmals_gesehen": alt[id_]["erstmals_gesehen"] if id_ in alt else heute,
             "zuletzt_gesehen": heute, "status": "offen",
@@ -865,12 +878,14 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
     mit_bewerbung = _mit_bewerbung(fehlend)
+    # shortcut: setzt die Spalten der Migrationen 018/036 voraus, sobald Migration 005 da ist (ist live lange so); sonst nur der Text
+    mini = MINI_NOTIZ if neue_spalten else {"text": None}
     # Erst nach allen kritischen Schutzlesungen schreiben; keine HTTP-Transaktion behaupten.
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(unv[i:i + CHUNK])}, json={"zuletzt_gesehen": heute})
     for liste, patch in (([i for i in fehlend if i not in mit_bewerbung],
-                          {"status": "geschlossen", "text": None, "sichtbar": False}),
+                          {"status": "geschlossen", "sichtbar": False, **mini}),
                          ([i for i in fehlend if i in mit_bewerbung], {"status": "geschlossen"})):
         for i in range(0, len(liste), CHUNK):
             _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
@@ -1003,7 +1018,7 @@ def filter_stellen(spalten):
     Filterspalten zum Vergleich (Migration 033). Ausgeblendete zählen nirgends mit, auch nicht als Dublette.
     shortcut: liest jede Nacht alle Anzeigentexte (wie anforderungen_stellen); Upgrade: Prüfsummen-Spalte, wenn der Datenverkehr knapp wird."""
     return _alle_zeilen("jobs", {"select": ",".join(("id,unternehmen,titel,status,erstmals_gesehen,staedte,remote,"
-                                                      "erfahrungslevel,land,steckbrief,ki,text", *spalten)),
+                                                      "erfahrungslevel,land,steckbrief,ki,text,abschnitte", *spalten)),
                                  "status": "eq.offen", "sichtbar": "eq.true", "order": "id"})
 
 
