@@ -1,11 +1,11 @@
 """In-Memory-Ersatz fuer db._req (PostgREST), nur so viel wie der Scraper braucht."""
 
 
-MIT_INHALT = "(abschnitte.not.is.null,text.not.is.null)"
+MIT_INHALT = "(abschnitte.neq.[],text.neq.)"
 
 
-def _mit_inhalt(z):  # wie PostgREST: "not.is.null" lässt auch leere Zeichenketten durch
-    return z.get("abschnitte") is not None or z.get("text") is not None
+def _mit_inhalt(z):  # SQL: abschnitte <> '[]' or text <> ''; NULL fällt von selbst heraus
+    return bool(z.get("abschnitte")) or bool(z.get("text"))
 
 
 def _in(p):

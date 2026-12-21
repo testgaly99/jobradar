@@ -91,7 +91,7 @@ def filterwerte(stelle, heute, geschlossene):
     g_min, g_max = jahresgehalt(sb.get("gehalt"))
     jahre = sb.get("erfahrung_jahre")
     korrektur = {}
-    if not text:  # geschlossene Mini-Notiz bzw. leere Anzeige: gespeicherte Werte behalten statt aus "" neu zu rechnen
+    if not text:  # offene Stelle ohne Inhalt (z. B. später gekürzt): gespeicherte Werte behalten statt aus "" neu zu rechnen
         jahre = stelle.get("f_erfahrung")
     elif isinstance(jahre, (int, float)) and jahre > MAX_ERFAHRUNGSJAHRE:
         # Bekannte Sitemap-Stellen werden nicht neu geladen. Ihren Steckbrief mit dem gespeicherten Text korrigieren.

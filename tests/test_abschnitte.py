@@ -58,4 +58,5 @@ def test_text_aus_html():
 def test_als_text():
     assert als_text([{"titel": "Aufgaben", "punkte": ["A", "B"]}, {"titel": "Profil", "punkte": ["C"]}]) == "Aufgaben\nA\nB\n\nProfil\nC"
     assert als_text([{"titel": "", "punkte": ["A"]}, {"titel": "Leer", "punkte": []}, {"titel": "", "punkte": []}]) == "A\n\nLeer"
-    assert als_text(None) == als_text([]) == ""
+    assert als_text(None) == als_text([]) == als_text({"titel": "x"}) == als_text("Text") == ""
+    assert als_text([None, "x", {"titel": "T", "punkte": ["A"]}]) == "T\nA"

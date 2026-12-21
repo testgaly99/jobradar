@@ -303,6 +303,8 @@ def test_ki_kandidaten_und_lade_anzeige(fake):
     stelle(fake, "acme:2", status="geschlossen")
     stelle(fake, "acme:3", text=None)  # weder Text noch Abschnitte: nichts zum Auswerten
     stelle(fake, "acme:4", text=None, abschnitte=[{"titel": "A", "punkte": ["b"]}])  # Text liegt nur in den Abschnitten
+    stelle(fake, "acme:5", text="", abschnitte=[])  # echte Adapter-Form einer leeren Anzeige: bliebe ewig wartend
+    stelle(fake, "acme:6", text=None, abschnitte=[])
     assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1", "acme:4"]
     assert db.lade_anzeige("acme:1") == ("T", [{"titel": "Aufgaben", "punkte": ["a"]}])
     assert db.lade_anzeige("acme:2") == ("T", None)
@@ -459,7 +461,7 @@ ABSCHN = [{"titel": "Aufgaben", "punkte": ["A"]}]
 
 
 def test_schreibe_text_nur_ohne_abschnitte(fake):
-    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2"), job("3", text="")], "2026-11-08")
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2"), job("3", text="", abschnitte=[])], "2026-11-08")
     a, b, c = (fake.t["jobs"][f"acme:{i}"] for i in "123")
     assert a["text"] is None and a["abschnitte"] == ABSCHN and a["text_hash"] == hashlib.sha256(b"Text").hexdigest()
     assert b["text"] == "Text"
@@ -487,18 +489,19 @@ def test_schliessen_mini_notiz(fake):
     assert (mit["status"], mit["sichtbar"], mit["abschnitte"]) == ("geschlossen", True, ABSCHN)  # Bewerbung: nichts leeren
 
 
-def test_wieder_geoeffnet_fuellt_inhalt(fake):
+def test_wieder_geoeffnet_fuellt_inhalt(fake, monkeypatch):
     db.schreibe("acme", [job("1")], "2026-11-07")
     fake.t["jobs"]["acme:1"].update(ki={"k": 1}, ki_hash="h", ki_modell="m")
     db.schreibe("acme", [], "2026-11-08")
     posts = []
     echt = fake.__call__
-    fake_req = lambda m, p, params=None, json=None, headers=None: (posts.extend(json) if m == "POST" else None, echt(m, p, params, json, headers))[1]
-    db._req = fake_req
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, headers=None:
+                        (posts.extend(json) if m == "POST" else None, echt(m, p, params, json, headers))[1])
     db.schreibe("acme", [job("1", abschnitte=ABSCHN, steckbrief={"x": 1})], "2026-11-09")
     z = fake.t["jobs"]["acme:1"]
     assert (z["status"], z["abschnitte"], z["steckbrief"], z["text"]) == ("offen", ABSCHN, {"x": 1}, None)
     assert (z["ki"], z["ki_hash"], z["ki_modell"]) == ({"k": 1}, "h", "m")
+    assert z["text_hash"] == hashlib.sha256(b"Text").hexdigest()
     assert not {"ki", "ki_hash", "ki_modell"} & set(posts[0])
 
 
@@ -508,15 +511,16 @@ def test_warteschlangen_inhalt(fake, monkeypatch):
     monkeypatch.setattr(db, "_req", lambda m, p, params=None, **kw: (gesehen.append(params), echt(m, p, params, **kw))[1])
     stelle(fake, "acme:1", text=None, abschnitte=ABSCHN)
     stelle(fake, "acme:2", text=None)  # Mini-Notiz-artig: weder Text noch Abschnitte
+    stelle(fake, "acme:3", text="", abschnitte=[])  # leere Anzeige aus dem Adapter
     db.ki_kandidaten()
     db.stellen_ohne_deutsch()
     db.titel_kandidaten()
     ki, deutsch, titel = (p for p in gesehen if p and p.get("select", "").startswith(("id,text_hash", "id,text,", "id,titel,unternehmen")))
     for p in (ki, deutsch):
-        assert p["or"] == db._MIT_INHALT["or"] == "(abschnitte.not.is.null,text.not.is.null)" and "text" not in p
+        assert p["or"] == db._MIT_INHALT["or"] == "(abschnitte.neq.[],text.neq.)" and "text" not in p
     assert "text" not in titel and "or" not in titel
     assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1"]
-    assert [z["id"] for z in db.titel_kandidaten()] == ["acme:1", "acme:2"]
+    assert [z["id"] for z in db.titel_kandidaten()] == ["acme:1", "acme:2", "acme:3"]
 
 
 def test_lade_anzeige_rueckfall(fake):

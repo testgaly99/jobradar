@@ -78,5 +78,8 @@ def text_aus_html(html: str) -> str:
 def als_text(abschnitte: list | None) -> str:
     """Anzeigentext aus den Abschnitten (Format R1: Titel und Punkte je eine Zeile, Abschnitte durch Leerzeile getrennt);
     gleich wie SQL volltext und TS jobText."""
-    teile = ("\n".join(([a["titel"]] if a.get("titel") else []) + list(a.get("punkte") or [])) for a in abschnitte or [])
+    if not isinstance(abschnitte, list):
+        return ""
+    teile = ("\n".join(([a["titel"]] if a.get("titel") else []) + list(a.get("punkte") or []))
+             for a in abschnitte if isinstance(a, dict))
     return "\n\n".join(t for t in teile if t)

@@ -91,7 +91,8 @@ def deutsch_spalte_da():
 
 
 # Anzeigentext liegt nur noch in den Abschnitten, wenn es welche gibt (Design 6.1): Warteschlangen fragen nach "irgendein Inhalt".
-_MIT_INHALT = {"or": "(abschnitte.not.is.null,text.not.is.null)"}
+# Leere Anzeigen (abschnitte = [] bzw. text = '') zählen nicht, sonst bliebe die Stelle jede Nacht in der KI-Warteschlange (R7).
+_MIT_INHALT = {"or": "(abschnitte.neq.[],text.neq.)"}
 
 # Beim Schließen ohne Bewerbung geleert; gleiche Spaltenliste wie Migration 050. KI-Spalten, text_hash, dublette_von bleiben.
 # Nebenwirkung (gewollt): anforderungs_hash → null löst Trigger 018 aus, der die cv_ergebnisse dieser Stelle löscht.
@@ -859,7 +860,7 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
             "id": id_, "unternehmen": firma,
             **{k: n[k] for k in ("titel", "ort", "staedte", "remote", "arbeitsmodell", "vertragsart", "abteilung",
                                  "erfahrungslevel", "url", "beschreibung_kurz")},
-            # Text nur ohne Abschnitte speichern (sonst doppelt); ohne Abschnitt-Spalte (Migration 009) bleibt er erhalten.
+            # Text nur ohne Abschnitte speichern (sonst doppelt); ohne Abschnitt-Spalte (Migration 005) bleibt er erhalten.
             "text": None if neue_spalten and n.get("abschnitte") else (n["text"] or None),
             "text_hash": hashlib.sha256(n["text"].encode("utf-8")).hexdigest(),
             "erstmals_gesehen": alt[id_]["erstmals_gesehen"] if id_ in alt else heute,
