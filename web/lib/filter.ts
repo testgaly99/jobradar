@@ -174,7 +174,7 @@ export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: str
 }
 
 // Baustein für PostgREST .or(): Standard nur Titel, mit Volltext auch der Anzeigentext.
-// feld: "volltext" = berechnetes Feld (Migration 052: text oder Abschnitte); die Ranking-Funktionen haben es nicht und nehmen "text".
+// feld: "volltext" = berechnetes Feld (Migration 052); die Ranking-Funktionen haben es nicht, ihre Spalte "text" enthält seit 052 denselben Volltext.
 export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false, feld: "volltext" | "text" = "volltext"): string {
   let muster = escapeIlike(q);
   if (ganzerBegriff) {

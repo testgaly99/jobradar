@@ -68,7 +68,7 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
     q = q.or(teile.join(","));
   }
   if (f.land.length) q = q.in("land", f.land); // Spalte erst nach Migration 005; ohne sie gibt es in der Oberfläche keinen Land-Filter
-  const feld = mitListe ? "text" : "volltext"; // Ranking-Funktionen (anonymer Rückgabetyp) haben kein volltext(), nur text
+  const feld = mitListe ? "text" : "volltext"; // Ranking-Funktionen (anonymer Rückgabetyp) haben kein volltext(); ihre Spalte text enthält seit Migration 052 den Volltext (Text oder Abschnitte)
   if (f.q) {
     const suchwort = f.q.trimEnd();
     q = q.or(begriffe(suchwort, opt.angemeldet ? opt.synonyme : []).map((b) => suchBedingung(b, f.volltext, suchwort !== f.q, feld)).join(","));
