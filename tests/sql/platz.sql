@@ -21,6 +21,9 @@ select 'Offline-P-A:1','Offline-P-A','T','offen',true,
 -- (a) Schlüssel und Rechenregel
 do $$ declare r jsonb; begin
   r := public.platz_messen();
+  if (r->>'frei') is null or (r->>'belegt') is null or (r->>'physisch') is null then  -- null würde alle Vergleiche still bestehen lassen
+    raise exception 'physisch/frei/belegt sind null: %', r;
+  end if;
   if not (r ? 'physisch' and r ? 'frei' and r ? 'belegt' and r ? 'je_tabelle' and r ? 'gemessen_am') then
     raise exception 'Schlüssel fehlen: %', r;
   end if;
@@ -43,10 +46,38 @@ do $$ declare r jsonb; begin
   if r->'je_tabelle'->'public.jobs'->>'gesamt' <> pg_total_relation_size('public.jobs')::text then
     raise exception 'gesamt(jobs) weicht ab: % <> %', r->'je_tabelle'->'public.jobs'->>'gesamt', pg_total_relation_size('public.jobs');
   end if;
-  if r->'je_tabelle'->'public.jobs'->>'toast' <> 'true' then
+  if r->'je_tabelle'->'public.jobs'->>'toast' is distinct from 'true' then
     raise exception 'toast(jobs) nicht true: %', r->'je_tabelle'->'public.jobs';
   end if;
   if (r->'je_tabelle'->'public.jobs'->>'frei')::bigint is null then raise exception 'frei(jobs) fehlt'; end if;
+end $$;
+
+-- (e) Fehlerzweig: Ersatz für die Attrappe (gleiche OUT-Signatur), die für eine per Einstellung gewählte OID wirft.
+create or replace function extensions.pgstattuple_approx(reloid regclass,
+  out table_len bigint, out scanned_percent float8, out approx_tuple_count bigint, out approx_tuple_len bigint,
+  out approx_tuple_percent float8, out dead_tuple_count bigint, out dead_tuple_len bigint, out dead_tuple_percent float8,
+  out approx_free_space bigint, out approx_free_percent float8) language plpgsql as $f$
+begin
+  if reloid::oid::text = current_setting('platz.fehler_oid', true) then raise exception 'Probefehler pgstattuple'; end if;
+  table_len := pg_relation_size(reloid); approx_free_space := table_len / 10; dead_tuple_len := 0;
+end $f$;
+do $$ declare r jsonb; j jsonb; fall text; oid_ text; begin
+  foreach fall in array array['haupt','toast'] loop
+    select case fall when 'haupt' then c.oid else c.reltoastrelid end::text into oid_ from pg_class c where c.oid = 'public.jobs'::regclass;
+    perform set_config('platz.fehler_oid', oid_, true);
+    r := public.platz_messen();  -- darf selbst nie scheitern
+    j := r->'je_tabelle'->'public.jobs';
+    if r->'frei' is distinct from 'null'::jsonb or r->'belegt' is distinct from 'null'::jsonb then
+      raise exception 'Fehler (%): frei/belegt nicht JSON-null: %', fall, r;
+    end if;
+    if (r->>'physisch')::bigint is null or (r->>'physisch')::bigint <= 0 then raise exception 'Fehler (%): physisch fehlt: %', fall, r; end if;
+    if j->'frei' is distinct from 'null'::jsonb or j->'toast' is distinct from 'false'::jsonb then
+      raise exception 'Fehler (%): jobs-Eintrag falsch: %', fall, j;
+    end if;
+    if (j->>'gesamt')::bigint <> pg_total_relation_size('public.jobs') then raise exception 'Fehler (%): gesamt fehlt', fall; end if;
+  end loop;
+  perform set_config('platz.fehler_oid', '', true);
+  if (public.platz_messen()->>'frei') is null then raise exception 'Ohne Fehler wieder null'; end if;
 end $$;
 
 -- (d) Rechte

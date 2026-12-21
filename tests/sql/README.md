@@ -4,9 +4,11 @@
 
 Gerüst: Wegwerf-Cluster PostgreSQL 16.2 auf `127.0.0.1`, Migrationen 001–048, danach 049 zweimal; Hilfseinstieg `.pruefung/platz_pg_review.py`, Protokoll `.pruefung/platz-pg-review.log` (nicht im Repository).
 
-Rot/Grün: mit `--ohne 049` rot (`function public.platz_messen() does not exist`), mit 049 grün.
+(e) Fehlerzweig: eine Ersatz-Attrappe (gleiche OUT-Signatur) wirft für die Haupttabelle bzw. die TOAST-OID von `public.jobs`; verlangt: `frei`/`belegt` JSON-null, `physisch` gesetzt, `je_tabelle.public.jobs.frei` null, `toast` false, `gesamt` bleibt. (a) verlangt vorab `physisch`/`frei`/`belegt` nicht null.
 
-Nicht geprüft: echtes Supabase – `pgstattuple` ist lokal eine Attrappe (frei = 10 % der Dateigröße, tote = 0), der lokale Admin ist Superuser; ob `pgstattuple_approx` auf Supabase für Haupttabelle und TOAST wirklich Rechte hat und plausible Werte liefert (entscheidet Plan A/B im Live-Schritt), und der Fehlerzweig (`frei`/`belegt` = null) sind damit nicht geprüft.
+Rot/Grün: mit `--ohne 049` rot (`function public.platz_messen() does not exist`), mit 049 grün. Gegenproben rot: `raise` statt Fehlerbehandlung in 049 („Probefehler pgstattuple“); `ok` nicht auf false gesetzt („frei/belegt nicht JSON-null“); mit echter 049 wieder grün.
+
+Nicht geprüft: echtes Supabase – `pgstattuple` ist lokal eine Attrappe (frei = 10 % der Dateigröße, tote = 0), der lokale Admin ist Superuser; ob `pgstattuple_approx` auf Supabase für Haupttabelle und TOAST wirklich Rechte hat und plausible Werte liefert (entscheidet Plan A/B im Live-Schritt), sind damit nicht geprüft (der Fehlerzweig selbst ist per Ersatz-Attrappe geprüft, siehe (e)).
 
 # Migration 048 – Facetten-Vorrat (20.12.2026): lokal ausgeführt
 
