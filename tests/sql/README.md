@@ -1,3 +1,15 @@
+# Migration 050 – Mini-Notiz für geschlossene Stellen ohne Bewerbung (21.12.2026): lokal ausgeführt
+
+`tests/sql/mini_notiz.sql` (Kennung `mini_notiz`) ist eine Daten-Migration: Probedaten stehen ohne `begin`/`rollback` vor der Zeile `-- @nach-migration` und werden vom Helfer fest eingespielt, danach laufen 049 und 050 je zweimal, dann der Prüfteil (`begin; … rollback;`). Probedaten (künstliche Firma `Offline-M-A`): offene Stelle, geschlossene ohne Bewerbung (mit `dublette_von`), geschlossene mit Bewerbung `beworben`, geschlossene mit Bewerbung `gemerkt`, geschlossene mit nur `beschreibung_kurz`, geschlossene schon leere. Geprüft: bei „geschlossen ohne Bewerbung“ sind `text`, `abschnitte`, `steckbrief`, `anforderungsliste`, `anforderungs_hash`, `beschreibung_kurz` null und `arbeitsorte = '[]'`, während Stammdaten, `text_hash`, `dublette_von`, `ki`, `ki_hash`, `ki_modell`, `ki_version`, `studium`, `taetigkeit` unverändert bleiben; geschlossene mit Bewerbung (auch „gemerkt“) und offene Stellen sind vollständig unverändert; schon leere Zeile bleibt; Zeilenzahl gleich; Statuszeile `noch_mit_inhalt` = 0.
+
+Zweiter Lauf: Der Helfer loggt je Lauf die Zeilenänderungen: `050 Lauf 1: 2 Zeilen eingefügt/geändert/gelöscht`, `050 Lauf 2: 0 Zeilen …` (Beleg für „zweiter Lauf ändert 0 Zeilen“).
+
+Rot/Grün: mit `--ohne 050` rot („zu: Inhalt nicht geleert“), mit 050 grün. Gegenprobe rot: 050 ohne `not exists (… applications …)` → „bew: Inhalt verändert“; mit echter 050 wieder grün.
+
+Einspielen: nach 049, vorher Sicherung prüfen (löscht Inhalte), mehrfach ausführbar; fasst nur `status = 'geschlossen'` an. Die Statuszeile `noch_mit_inhalt` muss 0 sein.
+
+Nicht geprüft: echtes Supabase (Laufzeit des UPDATE und Speicherfreigabe erst nach `vacuum full`, Live-Einspielen steht aus); lokal PostgreSQL 16.2.
+
 # Migration 049 – Platz messen (21.12.2026): lokal ausgeführt
 
 `tests/sql/platz.sql` (Kennung `platz`, alles in `begin; … rollback;`) prüft `public.platz_messen()`: (a) Schlüssel `physisch`, `frei`, `belegt`, `je_tabelle`, `gemessen_am` vorhanden, `belegt = physisch − frei`, `frei ≥ 0`, `physisch` deckt alle Datenbanken (`sum(pg_database_size)`); (b) `je_tabelle->'public.jobs'->>'gesamt'` = `pg_total_relation_size('public.jobs')`; (c) nach einer Stelle mit 200 KB kaum komprimierbarem Text ist `toast` für `public.jobs` `true` und `frei` gesetzt; (d) `anon` und `authenticated` scheitern mit SQLSTATE 42501, `service_role` und `supabase_read_only_user` bekommen ein Ergebnis.
