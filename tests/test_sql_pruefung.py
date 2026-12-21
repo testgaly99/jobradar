@@ -203,6 +203,12 @@ def test_migration_010_definiert_groesse_rang_vor_ranking_stellen_und_nur_dort()
     assert 'j.deutsch_stufe' in sql_041 and 'passung_sortwert integer' in sql_041 and 'e.passung_sortwert' in sql_041
     assert sql_041.count("create or replace function public.ranking_stellen") == 1
     assert "cardinality(p_kategorien)>8" in sql_041 and "'Top-Gehalt Tech','Bayern'" in sql_041
+    # 052 (Plan Datenbank verkleinern, Task 7) ergänzt p_volltext/Spalte text und behält alles aus 041.
+    sql_052 = (ordner / '052_volltext.sql').read_text(encoding='utf-8')
+    assert "'groesse_rang',c.groesse_rang," in sql_052 and "'groesse_sort',c.groesse_sort," in sql_052
+    assert 'j.deutsch_stufe' in sql_052 and 'passung_sortwert integer' in sql_052 and 'e.passung_sortwert' in sql_052
+    assert sql_052.count("create or replace function public.ranking_stellen") == 1
+    assert "cardinality(p_kategorien)>8" in sql_052 and "'Top-Gehalt Tech','Bayern'" in sql_052
     for datei in ordner.glob("*.sql"):
-        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql", "033_filter.sql", "041_bayern_kategorie.sql"):
+        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql", "033_filter.sql", "041_bayern_kategorie.sql", "052_volltext.sql"):
             assert "function public.ranking_stellen" not in datei.read_text(encoding="utf-8"), datei.name
