@@ -420,10 +420,13 @@ def nein_loeschen():
     try:
         return _req("POST", "rpc/nein_loeschen", json={}) or 0
     except RuntimeError as e:
-        if ": 404 " not in str(e) and "PGRST202" not in str(e):
+        fehlt = ": 404 " in str(e) or "PGRST202" in str(e)
+        if fehlt:
+            print("Hinweis: nein_loeschen fehlt (Migration 053 offen), „nein“ wird nur ausgeblendet.")
+        ausgeblendet = nein_ausblenden()  # bei jedem Fehler (z. B. Zeitlimit): Ausblenden fällt nie aus
+        if not fehlt:
             raise
-        print("Hinweis: nein_loeschen fehlt (Migration 053 offen), „nein“ wird nur ausgeblendet.")
-    return nein_ausblenden()
+        return ausgeblendet
 
 
 def bewerbungen_ohne_firma():

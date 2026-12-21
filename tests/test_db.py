@@ -423,6 +423,14 @@ def test_nein_loeschen_rueckfall_ohne_migration(fake, capsys):
     assert "Migration 053 offen" in capsys.readouterr().out
 
 
+def test_nein_loeschen_fehler_blendet_trotzdem_aus(fake):
+    fake.fehler_nein_loeschen = True  # z. B. Zeitlimit beim Löschen: das Ausblenden darf nie ausfallen
+    stelle(fake, "acme:1", studium="nein")
+    with pytest.raises(RuntimeError, match="57014"):
+        db.nein_loeschen()
+    assert fake.rpc_nein == 1 and fake.t["jobs"]["acme:1"]["sichtbar"] is False
+
+
 def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
     stelle(fake, "acme:1", titel="A")
     stelle(fake, "acme:2", titel="B", studium="ja")

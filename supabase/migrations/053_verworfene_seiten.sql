@@ -23,6 +23,14 @@ $$;
 revoke execute on function public.abdruck(text) from public, anon, authenticated;
 grant execute on function public.abdruck(text) to service_role;
 
+-- Indexe für die Fremdschlüssel-Aktionen beim Löschen von jobs: ohne sie scannt Postgres je gelöschter Stelle jobs bzw. die
+-- Kindtabellen komplett (3.575 Löschungen × 46.000 Zeilen reißen das Zeitlimit von 8 s). Alle klein und teilweise (nur Zeilen mit Wert).
+-- applications_job_idx gibt es schon (001); die Primärschlüssel von pendelzeiten/digest_versand und cv_ergebnisse_job beginnen mit owner_id.
+create index if not exists jobs_dublette_von_idx on public.jobs (dublette_von) where dublette_von is not null;
+create index if not exists cv_ergebnisse_job_id_idx on public.cv_ergebnisse (job_id) where job_id is not null;
+create index if not exists pendelzeiten_job_id_idx on public.pendelzeiten (job_id);
+create index if not exists digest_versand_job_id_idx on public.digest_versand (job_id);
+
 -- Füllung aus der alten Tabelle (falls vorhanden): neuestes Datum je Schlüssel, nie ein älteres über ein neueres
 do $$ begin
   if to_regclass('public.verworfene_stellen') is not null then
@@ -34,8 +42,8 @@ do $$ begin
 end $$;
 
 -- Nachtlauf: offene „nein“-Stellen ohne Bewerbung löschen (nicht Whitelist, nur eigene Kennung „Firma:…“) und die
--- Seite merken; die übrigen „nein“ werden wie bisher ausgeblendet. cv_ergebnisse gehen per Fremdschlüssel (cascade) mit,
--- dublette_von wird per Fremdschlüssel (set null) leer.
+-- Seite merken; die übrigen „nein“ werden wie bisher ausgeblendet. cv_ergebnisse, pendelzeiten und digest_versand gehen per
+-- Fremdschlüssel (cascade) mit, dublette_von und applications.job_id werden per Fremdschlüssel (set null) leer.
 create or replace function public.nein_loeschen() returns integer
   language plpgsql security definer set search_path = '' as $$
 declare n integer;

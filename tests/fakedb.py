@@ -41,6 +41,7 @@ class FakeDB:
         self.pruefungen_ki_version = 0
         self.ohne_verworfene = False
         self.ohne_nein_loeschen = False
+        self.fehler_nein_loeschen = False
         self.rpc_loeschen = 0
         self.rpc_nein = 0
         self.nachgeruestet = 0
@@ -72,6 +73,8 @@ class FakeDB:
             return len(treffer)
         elif method == "POST" and pfad == "rpc/nein_loeschen":
             self.rpc_loeschen += 1
+            if self.fehler_nein_loeschen:
+                raise RuntimeError("Supabase POST rpc/nein_loeschen: 500 57014 statement timeout")
             if self.ohne_nein_loeschen:
                 raise RuntimeError("Supabase POST rpc/nein_loeschen: 404 PGRST202")
             weg = [i for i, z in self.t["jobs"].items() if z.get("studium") == "nein" and z["status"] == "offen"]

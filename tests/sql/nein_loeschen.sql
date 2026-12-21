@@ -79,6 +79,13 @@ do $$ begin
   perform pg_temp.pruefe(exists (select 1 from public.verworfene_seiten where firma = 'Offline-N-G'), 'Whitelist aus: Einträge bleiben');
 end $$;
 
+-- Indexe für die Fremdschlüssel-Aktionen (sonst voller Scan je gelöschter Stelle)
+do $$ declare i text; begin
+  foreach i in array array['jobs_dublette_von_idx','cv_ergebnisse_job_id_idx','pendelzeiten_job_id_idx','digest_versand_job_id_idx'] loop
+    perform pg_temp.pruefe(exists (select 1 from pg_indexes where schemaname = 'public' and indexname = i), 'Index fehlt: ' || i);
+  end loop;
+end $$;
+
 -- Rechte: nein_loeschen nur für service_role; Tabelle für anon/authenticated gesperrt
 do $$ declare r text; begin
   foreach r in array array['anon','authenticated'] loop
