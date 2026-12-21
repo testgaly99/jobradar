@@ -8,6 +8,7 @@ import { ordneOriginalZu, originalWaehlenMit, keinOriginalMit } from "../lib/ori
 import { importiereStelle, pruefeImportDaten } from "../lib/stellen-import.ts";
 import { analysiereLink } from "../lib/link-import.ts";
 import { istPortal } from "../lib/jobportale.ts";
+import { jobText } from "../lib/anzeige.ts";
 
 const owner = "11111111-1111-4111-8111-111111111111";
 const id = "22222222-2222-4222-8222-222222222222";
@@ -289,6 +290,7 @@ function linkAction(sb: ReturnType<typeof anlageDb>["sb"], nachSuche: () => void
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/link-import": { analysiereLink },
     "@/lib/bewerbung-anlegen": { aufBeworben: verboten },
+    "@/lib/anzeige": { jobText },
     "@/lib/filter": { heuteLokal: () => "2026-11-21" },
     "@/lib/ats-abruf": { holeStelle: verboten, sucheTitel: verboten },
     "@/lib/groq": { erkenneFirmaTitel: verboten },

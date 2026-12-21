@@ -167,3 +167,12 @@ test("Anrede am Kontakt: nur Frau, Herr, ohne", () => {
   const r = parseAbschnitt("person", fd({ name: "Eva Muster", anrede: "frau" }));
   assert.ok("daten" in r && r.daten.anrede === "frau");
 });
+
+test("snapshotAusJob: text null + Abschnitte → snapshot_text aus jobText", async () => {
+  const { snapshotAusJob } = await import("../lib/bewerbung-anlegen.ts");
+  const { jobText } = await import("../lib/anzeige.ts");
+  const abschnitte = [{ titel: "Aufgaben", punkte: ["A", "B"] }];
+  const s = snapshotAusJob({ id: "f:1", unternehmen: "F", titel: "T", url: null, ort: null, arbeitsmodell: null, text: null, abschnitte });
+  assert.equal(s.snapshot_text, jobText({ text: null, abschnitte }));
+  assert.equal(s.snapshot_text, "Aufgaben\nA\nB");
+});

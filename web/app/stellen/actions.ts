@@ -69,7 +69,7 @@ export async function merken(jobId: string) {
   const { data: claims } = await sb.auth.getClaims();
   if (!claims?.claims) redirect("/login");
   const { data: job } = await sb.from("jobs")
-    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
+    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
   if ("fehler" in r) redirect(`/stellen?fehler=${encodeURIComponent(fehlerText({}))}`);
@@ -81,7 +81,7 @@ export async function bewerbungAnlegen(jobId:string){
   if(typeof jobId!=='string'||!ID_FORM.test(jobId))redirect('/stellen');
   const sb=await createClient(),{data,error}=await sb.auth.getClaims();
   if(error||!data?.claims)redirect('/login');
-  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text').eq('id',jobId).maybeSingle();
+  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte').eq('id',jobId).maybeSingle();
   if(!job)redirect('/stellen');
   const r=await anlegenAusJob(sb,job,data.claims.sub);
   if('fehler'in r)redirect('/stellen?fehler='+encodeURIComponent(fehlerText({})));
@@ -95,7 +95,7 @@ export async function beworben(jobId: string, trotzdem = false) {
   const { data: claims } = await sb.auth.getClaims();
   if (!claims?.claims) redirect("/login");
   const { data: job } = await sb.from("jobs")
-    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
+    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
   if ("fehler" in r) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(fehlerText({}))}`);
