@@ -1,3 +1,15 @@
+# Migration 051 – gleichnamige Haltestellen zusammenfassen (21.12.2026): lokal ausgeführt
+
+`tests/sql/haltestellen.sql` (Kennung `haltestellen`) ist eine Daten-Migration: Probedaten (Präfix `Offline-H-`, drei künstliche Konten) stehen vor `-- @nach-migration`, dann laufen 049, 050 und 051 je zweimal, dann der Prüfteil. Fälle: gleiche Gruppe ohne Referenz → kleinere ID bleibt (`a1` vor `b0`); größere ID in `pendel_start` → sie bleibt; gleicher Name, anderer `ort` → beide; andere Zelle (lat bzw. lon) → alle; `ort` null wie `''` → eine bleibt; zwei Mitglieder einer Gruppe von zwei Konten gewählt → beide bleiben, nur das unbenutzte geht; Byte-Reihenfolge (`Z9` vor `a9`, anders als Sprachsortierung). Zusätzlich: `pendel_start` unverändert und zeigt nur auf vorhandene Haltestellen.
+
+Zweiter Lauf: `051 Lauf 1: 5 Zeilen eingefügt/geändert/gelöscht`, `051 Lauf 2: 0 Zeilen …`.
+
+Rot/Grün: mit `--ohne 051` rot („Haltestellen nach 051 falsch“), mit 051 grün. Gegenprobe rot: 051 ohne `and not g.benutzt` (strikt `nr > 1`) löscht die zweite benutzte ID → rot; mit echter 051 wieder grün.
+
+Einspielen: nach 050, vorher Sicherung prüfen (löscht Zeilen), mehrfach ausführbar; Statuszeile `haltestellen` live erwartet ca. 283.989 (vorher 434.410). Danach separat `vacuum full public.pendel_haltestellen` (nicht Teil der Migration).
+
+Nicht geprüft: echtes Supabase (Laufzeit des DELETE über 434.410 Zeilen, Platzfreigabe erst nach `vacuum full`, Live-Zahl 283.989); lokal PostgreSQL 16.2 mit wenigen Probezeilen.
+
 # Migration 050 – Mini-Notiz für geschlossene Stellen ohne Bewerbung (21.12.2026): lokal ausgeführt
 
 `tests/sql/mini_notiz.sql` (Kennung `mini_notiz`) ist eine Daten-Migration: Probedaten stehen ohne `begin`/`rollback` vor der Zeile `-- @nach-migration` und werden vom Helfer fest eingespielt, danach laufen 049 und 050 je zweimal, dann der Prüfteil (`begin; … rollback;`). Probedaten (künstliche Firma `Offline-M-A`): offene Stelle, geschlossene ohne Bewerbung (mit `dublette_von`), geschlossene mit Bewerbung `beworben`, geschlossene mit Bewerbung `gemerkt`, geschlossene mit nur `beschreibung_kurz`, geschlossene schon leere. Geprüft: bei „geschlossen ohne Bewerbung“ sind `text`, `abschnitte`, `steckbrief`, `anforderungsliste`, `anforderungs_hash`, `beschreibung_kurz` null und `arbeitsorte = '[]'`, während Stammdaten, `text_hash`, `dublette_von`, `ki`, `ki_hash`, `ki_modell`, `ki_version`, `studium`, `taetigkeit` unverändert bleiben; geschlossene mit Bewerbung (auch „gemerkt“) und offene Stellen sind vollständig unverändert; schon leere Zeile bleibt; Zeilenzahl gleich; Statuszeile `noch_mit_inhalt` = 0.
