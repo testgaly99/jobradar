@@ -174,7 +174,8 @@ export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: str
 }
 
 // Baustein für PostgREST .or(): Standard nur Titel, mit Volltext auch der Anzeigentext.
-export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false): string {
+// feld: "volltext" = berechnetes Feld (Migration 052: text oder Abschnitte); die Ranking-Funktionen haben es nicht und nehmen "text".
+export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false, feld: "volltext" | "text" = "volltext"): string {
   let muster = escapeIlike(q);
   if (ganzerBegriff) {
     // Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
@@ -183,7 +184,7 @@ export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = fals
   }
   const op = ganzerBegriff ? "imatch" : "ilike";
   const titel = `titel.${op}.${muster}`;
-  return volltext ? `${titel},text.${op}.${muster}` : titel;
+  return volltext ? `${titel},${feld}.${op}.${muster}` : titel;
 }
 
 // Ausschluss-Suche: Wörter durch Komma oder Leerzeichen getrennt; Einzelzeichen und Doppelte fallen weg, höchstens 10.
@@ -193,11 +194,12 @@ export function ausschlussWoerter(ohne: string): string[] {
 }
 
 // Je Bedingung ein .or()-Baustein (mehrere .or() werden UND-verknüpft). "is.null" behält Stellen ohne Titel/Text,
-// sonst würde "not ilike" auf NULL sie stillschweigend wegfiltern.
-export function ausschlussBedingungen(woerter: string[], volltext: boolean): string[] {
+// sonst würde "not ilike" auf NULL sie stillschweigend wegfiltern; volltext() ist nie NULL, text (Ranking-Funktionen) schon.
+export function ausschlussBedingungen(woerter: string[], volltext: boolean, feld: "volltext" | "text" = "volltext"): string[] {
   return woerter.flatMap((w) => {
     const m = escapeIlike(w);
-    return volltext ? [`titel.is.null,titel.not.ilike.${m}`, `text.is.null,text.not.ilike.${m}`] : [`titel.is.null,titel.not.ilike.${m}`];
+    const titel = `titel.is.null,titel.not.ilike.${m}`;
+    return !volltext ? [titel] : feld === "volltext" ? [titel, `volltext.not.ilike.${m}`] : [titel, `text.is.null,text.not.ilike.${m}`];
   });
 }
 

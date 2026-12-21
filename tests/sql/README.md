@@ -1,3 +1,15 @@
+# Migration 052 – Volltext über Abschnitte (21.12.2026): lokal ausgeführt
+
+`tests/sql/volltext.sql` (Kennung `volltext`): Stellen mit Punkt `Erfahrung mit "SAP" und Bürokommunikation` (ohne `text`) → `volltext ilike '%bürokommunikation%'`, `'%"sap"%'` und das Ganzwort-Muster aus `web/lib/filter.ts` treffen; nur `text` → `volltext = text`; `abschnitte` `{}`, null oder kein Array → `''`; `text` gewinnt vor Abschnitten; Format R1 exakt (`Aufgaben\nA\nB\n\nC\n\nLeer\n\nOhne Liste`, gleich wie Python `als_text`); Ganzwort trifft `SAP`, nicht `SAPPHIRE`; `volltext(stellen_passung)` = `volltext(jobs)` je ID (8 von 8). Rechte: als `anon` weder `volltext(null::jobs)` (reines Ausführungsrecht) noch `select volltext(j) from jobs j` (42501, Gäste lesen keinen Anzeigentext, Migration 007); `authenticated` und `service_role` dürfen.
+
+Rot/Grün: mit `--ohne 052` rot („function public.volltext(jobs) does not exist“), mit 052 grün (zweimal). Gegenprobe rot: 052 mit `grant … to anon, …` → „anon darf volltext(jobs) ausführen“; mit echter 052 wieder grün.
+
+Einspielen: nach 051, ändert keine Daten, mehrfach ausführbar. Die Ranking-Funktionen (`ranking_stellen`, `ranking_pendel_stellen`) liefern einen anonymen Rückgabetyp ohne `abschnitte`: dort kann PostgREST `volltext` nicht anwenden, die Website sucht in diesem Pfad weiter in `text`.
+
+Messung (Wegwerf-Skript außerhalb des Repos, lokal PostgreSQL 16.2, 40.000 künstliche Stellen mit je ca. 4 KB, je zur Hälfte `text` bzw. Abschnitte): `text ilike '%foo%'` 1,7 s; `volltext(j) ilike '%foo%'` 34,6 s; `volltext not ilike` 20,6 s. Live gilt für die Web-Rolle ein Zeitlimit von 8 s.
+
+Nicht geprüft: echtes Supabase (PostgREST-Berechnetes-Feld über HTTP, Laufzeit mit echten Daten und dem 8-s-Limit); lokal PostgreSQL 16.2.
+
 # Migration 051 – gleichnamige Haltestellen zusammenfassen (21.12.2026): lokal ausgeführt
 
 `tests/sql/haltestellen.sql` (Kennung `haltestellen`) ist eine Daten-Migration: Probedaten (Präfix `Offline-H-`, drei künstliche Konten) stehen vor `-- @nach-migration`, dann laufen 049, 050 und 051 je zweimal, dann der Prüfteil. Fälle: gleiche Gruppe ohne Referenz → kleinere ID bleibt (`a1` vor `b0`); größere ID in `pendel_start` → sie bleibt; gleicher Name, anderer `ort` → beide; andere Zelle (lat bzw. lon) → alle; `ort` null wie `''` → eine bleibt; zwei Mitglieder einer Gruppe von zwei Konten gewählt → beide bleiben, nur das unbenutzte geht; Byte-Reihenfolge (`Z9` vor `a9`, anders als Sprachsortierung). Zusätzlich: `pendel_start` unverändert und zeigt nur auf vorhandene Haltestellen.

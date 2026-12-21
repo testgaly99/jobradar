@@ -80,7 +80,8 @@ test("Groessen-Reihenfolge", () => {
 
 test("Suche nur im Titel, mit volltext auch im Text", () => {
   assert.equal(suchBedingung("x", false), 'titel.ilike."%x%"');
-  assert.equal(suchBedingung("x", true), 'titel.ilike."%x%",text.ilike."%x%"');
+  assert.equal(suchBedingung("x", true), 'titel.ilike."%x%",volltext.ilike."%x%"');
+  assert.equal(suchBedingung("x", true, false, "text"), 'titel.ilike."%x%",text.ilike."%x%"'); // Ranking-Funktionen kennen volltext nicht
   assert.equal(leseFilter({ volltext: "1" }).volltext, true);
   assert.equal(leseFilter({}).volltext, false);
 });
@@ -153,7 +154,8 @@ test("Ausschluss: Woerter aus Komma/Leerzeichen, ohne Duplikate und Einzelzeiche
 
 test("Ausschluss: Titel immer, Anzeigentext nur mit Volltext; leere Felder bleiben drin", () => {
   assert.deepEqual(ausschlussBedingungen(["sales"], false), ['titel.is.null,titel.not.ilike."%sales%"']);
-  assert.deepEqual(ausschlussBedingungen(["sales"], true), ['titel.is.null,titel.not.ilike."%sales%"', 'text.is.null,text.not.ilike."%sales%"']);
+  assert.deepEqual(ausschlussBedingungen(["sales"], true), ['titel.is.null,titel.not.ilike."%sales%"', 'volltext.not.ilike."%sales%"']);
+  assert.deepEqual(ausschlussBedingungen(["sales"], true, "text"), ['titel.is.null,titel.not.ilike."%sales%"', 'text.is.null,text.not.ilike."%sales%"']);
   assert.deepEqual(ausschlussBedingungen([], true), []);
 });
 

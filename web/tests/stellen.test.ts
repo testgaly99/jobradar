@@ -318,7 +318,8 @@ test("Synonymgruppen: Suche nach \"BI Analyst\" trifft auch \"Data Analyst\" (be
       assert.ok(!o[0].includes("Sales"));
     }
     const v = oders(await hole({ q: "BI Analyst", volltext: "1" }, mitListe, opt))[0];
-    assert.ok(v.includes('text.ilike."%Data Analyst%"') && v.includes('text.ilike."%BI Analyst%"'));
+    const f = mitListe ? "text" : "volltext"; // Ranking-Funktionen liefern kein volltext()
+    assert.ok(v.includes(`${f}.ilike."%Data Analyst%"`) && v.includes(`${f}.ilike."%BI Analyst%"`));
     assert.equal(oders(await hole({ q: "Controller" }, mitListe, opt))[0], '(titel.ilike."%Controller%")');
   }
 });

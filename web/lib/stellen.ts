@@ -68,11 +68,12 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
     q = q.or(teile.join(","));
   }
   if (f.land.length) q = q.in("land", f.land); // Spalte erst nach Migration 005; ohne sie gibt es in der Oberfläche keinen Land-Filter
+  const feld = mitListe ? "text" : "volltext"; // Ranking-Funktionen (anonymer Rückgabetyp) haben kein volltext(), nur text
   if (f.q) {
     const suchwort = f.q.trimEnd();
-    q = q.or(begriffe(suchwort, opt.angemeldet ? opt.synonyme : []).map((b) => suchBedingung(b, f.volltext, suchwort !== f.q)).join(","));
+    q = q.or(begriffe(suchwort, opt.angemeldet ? opt.synonyme : []).map((b) => suchBedingung(b, f.volltext, suchwort !== f.q, feld)).join(","));
   }
-  for (const b of ausschlussBedingungen(ausschlussWoerter(f.ohne), f.volltext)) q = q.or(b);
+  for (const b of ausschlussBedingungen(ausschlussWoerter(f.ohne), f.volltext, feld)) q = q.or(b);
   // Stellen ohne Pflicht-Stufe (kein Deutsch, nur von Vorteil, ohne Niveau, noch nicht nachgerüstet) bleiben sichtbar.
   const de = stufenRang(f.deutsch);
   if (de !== null) q = q.or(`deutsch_stufe.is.null,deutsch_stufe.lte.${de}`);
