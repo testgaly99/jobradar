@@ -127,18 +127,16 @@ def _firma(f, heute):
         bekannte = frozenset(i[len(name) + 1:] for i in db.lade_offene(name))
         schritt = "Abruf"
         verworfen = frozenset()
-        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
+        seiten = f["ats_typ"] in ("sitemap", "liste")  # nur diese Adapter laden Einzelseiten und bekommen die Menge
+        if db.verworfene_da():
             grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
                 _fange("verworfene", e)
-            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
-                stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen)
-        else:
-            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
-                stellen = adapter(f["ats_id"], bekannte=bekannte)
+        with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
+            stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen) if seiten else adapter(f["ats_id"], bekannte=bekannte)
         schritt = "Antwortprüfung"
         # Marker verworfener Seiten sind keine Stellen: vor der Prüfung heraus, damit sie nicht als „übersprungen“ zählen
         ist_marker = lambda s: isinstance(s, dict) and s.get("verworfen") is True and isinstance(s.get("ext_id"), str)
@@ -149,6 +147,10 @@ def _firma(f, heute):
         # nicht neu gemerkt: sonst liefe die Frist nie ab
         bereits = sum(i in verworfen for i in marker)
         neu_verworfen = [i for i in marker if i not in verworfen]
+        if not seiten and verworfen and isinstance(stellen, list):  # API-Adapter liefern verworfene Stellen jede Nacht wieder
+            rest = [s for s in stellen if not (isinstance(s, dict) and s.get("ext_id") in verworfen)]
+            bereits += len(stellen) - len(rest)
+            stellen = rest
         gueltig, uebersprungen = _pruefe_stellen(stellen, bekannte)
         # alles kaputt: eher Formatwechsel beim ATS als Einzelfehler; „vertagt“/„unvollstaendig“ (Tagesgrenze, 429,
         # Liste nicht ganz gelesen) sind keiner
@@ -181,7 +183,7 @@ def _firma(f, heute):
                                        schliessen=not (set(uebersprungen) - {"vertagt"}))
         zeile.update(gefunden=len(stellen) + bereits, gefiltert=sum(gruende.values()), gruende=dict(gruende),
                      uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
-        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
+        if seiten and db.verworfene_da():
             try:
                 zeile["verworfen"] = db.merke_verworfene(name, neu_verworfen, heute)
             except Exception as e:  # nur ein Zeitgewinn für morgen, kein Firmenfehler
@@ -294,7 +296,7 @@ def _ki(heute, rest=lambda: 3600, stopp=lambda phase: False):
         if not db.ki_spalten_da():
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
-            erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
+            erg["nein_geloescht"] = erg.get("nein_geloescht", 0) + db.nein_loeschen()
         def gemerkt():  # Reihenfolge beim Nachholen; fehlt sie, wird trotzdem ausgewertet
             try:
                 return db.gemerkte_job_ids() if db.ki_version_da() else frozenset()
@@ -497,10 +499,10 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         if db.verworfene_da():
             db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
         else:
-            hinweise.append('Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.')
+            hinweise.append('Migration 053 offen; verworfene Seiten werden nicht gemerkt.')
     except Exception as e:  # Nebenfunktion: nie den Lauf kippen; für heute aus, keine Wiederholung je Firma
         db._verworfene = False
-        hinweise.append(f'Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
+        hinweise.append(f'Verworfene Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
         _fange("verworfene", e)
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)

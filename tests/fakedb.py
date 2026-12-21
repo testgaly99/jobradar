@@ -40,14 +40,16 @@ class FakeDB:
         self.ohne_ki_version = False
         self.pruefungen_ki_version = 0
         self.ohne_verworfene = False
+        self.ohne_nein_loeschen = False
+        self.rpc_loeschen = 0
         self.rpc_nein = 0
         self.nachgeruestet = 0
         self.pruefungen = 0
-        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_stellen": {}}
+        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_seiten": {}}
 
     def __call__(self, method, pfad, params=None, json=None, headers=None):
         params = params or {}
-        if pfad == "verworfene_stellen":
+        if pfad == "verworfene_seiten":
             return self._verworfene(method, params, json)
         if method == 'GET' and pfad == 'jobs' and params.get('select') == 'anforderungs_hash':
             raise RuntimeError('Supabase GET jobs: 400 column anforderungs_hash does not exist')
@@ -68,6 +70,14 @@ class FakeDB:
             for z in treffer:
                 z["sichtbar"] = False
             return len(treffer)
+        elif method == "POST" and pfad == "rpc/nein_loeschen":
+            self.rpc_loeschen += 1
+            if self.ohne_nein_loeschen:
+                raise RuntimeError("Supabase POST rpc/nein_loeschen: 404 PGRST202")
+            weg = [i for i, z in self.t["jobs"].items() if z.get("studium") == "nein" and z["status"] == "offen"]
+            for i in weg:
+                del self.t["jobs"][i]
+            return len(weg)
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
             return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST
@@ -211,13 +221,13 @@ class FakeDB:
 
     def _verworfene(self, method, params, json):
         if self.ohne_verworfene:
-            raise RuntimeError(f"Supabase {method} verworfene_stellen: 404 PGRST205")
-        t = self.t["verworfene_stellen"]
+            raise RuntimeError(f"Supabase {method} verworfene_seiten: 404 PGRST205")
+        t = self.t["verworfene_seiten"]
         if method == "POST":
-            assert params["on_conflict"] == "firma,ext_id"
-            schluessel = [(z["firma"], z["ext_id"]) for z in json]
+            assert params["on_conflict"] == "firma,schluessel"
+            schluessel = [(z["firma"], z["schluessel"]) for z in json]
             if len(set(schluessel)) < len(schluessel):  # wie PostgREST: ON CONFLICT trifft eine Zeile zweimal
-                raise RuntimeError("Supabase POST verworfene_stellen: 500 21000")
+                raise RuntimeError("Supabase POST verworfene_seiten: 500 21000")
             for k, z in zip(schluessel, json):
                 t[k] = dict(z)
         elif method == "DELETE":
@@ -227,6 +237,6 @@ class FakeDB:
         else:
             rows = [z for z in t.values() if z["firma"] == params.get("firma", "eq." + z["firma"])[3:]
                     and z["verworfen_am"] >= params.get("verworfen_am", "gte.").removeprefix("gte.")]
-            rows.sort(key=lambda z: z["ext_id"])
+            rows.sort(key=lambda z: z["schluessel"])
             o = params.get("offset", 0)
-            return [{"ext_id": z["ext_id"]} for z in rows[o:o + params.get("limit", len(rows))]]
+            return [{"schluessel": z["schluessel"]} for z in rows[o:o + params.get("limit", len(rows))]]

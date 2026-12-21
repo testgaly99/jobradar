@@ -408,6 +408,21 @@ def test_speichere_ergebnis_ohne_spalte_zweiter_post(monkeypatch):
     assert len(posts) == 2 and 'passung_sortwert' in posts[0] and 'passung_sortwert' not in posts[1]
 
 
+def test_nein_loeschen_ruft_rpc(fake):
+    stelle(fake, "acme:1", studium="nein")
+    stelle(fake, "acme:2", studium="ja")
+    assert db.nein_loeschen() == 1
+    assert fake.rpc_loeschen == 1 and fake.rpc_nein == 0 and list(fake.t["jobs"]) == ["acme:2"]
+
+
+def test_nein_loeschen_rueckfall_ohne_migration(fake, capsys):
+    fake.ohne_nein_loeschen = True
+    stelle(fake, "acme:1", studium="nein")
+    assert db.nein_loeschen() == 1  # Rückfall: ausgeblendet statt gelöscht
+    assert fake.rpc_nein == 1 and fake.t["jobs"]["acme:1"]["sichtbar"] is False
+    assert "Migration 053 offen" in capsys.readouterr().out
+
+
 def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
     stelle(fake, "acme:1", titel="A")
     stelle(fake, "acme:2", titel="B", studium="ja")
@@ -418,15 +433,36 @@ def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
 
 def _verworfen(fake, *zeilen):
     for firma, ext_id, datum in zeilen:
-        fake.t["verworfene_stellen"][(firma, ext_id)] = {"firma": firma, "ext_id": ext_id, "verworfen_am": datum}
+        k = db.abdruck(ext_id)
+        fake.t["verworfene_seiten"][(firma, k)] = {"firma": firma, "schluessel": k, "verworfen_am": datum}
 
 
 def test_merke_verworfene_dedupliziert(fake):
     assert db.merke_verworfene("A", ["x", "x", "y"], "2026-12-05") == 2
-    t = fake.t["verworfene_stellen"]
-    assert {k: z["verworfen_am"] for k, z in t.items()} == {("A", "x"): "2026-12-05", ("A", "y"): "2026-12-05"}
+    t = fake.t["verworfene_seiten"]
+    x, y = db.abdruck("x"), db.abdruck("y")
+    assert {k: z["verworfen_am"] for k, z in t.items()} == {("A", x): "2026-12-05", ("A", y): "2026-12-05"}
     db.merke_verworfene("A", ["x"], "2026-12-06")
-    assert t[("A", "x")]["verworfen_am"] == "2026-12-06" and t[("A", "y")]["verworfen_am"] == "2026-12-05"
+    assert t[("A", x)]["verworfen_am"] == "2026-12-06" and t[("A", y)]["verworfen_am"] == "2026-12-05"
+
+
+def test_merke_verworfene_schluessel(fake):
+    db.merke_verworfene("A", ["x/2"], "2026-12-05")
+    assert fake.t["verworfene_seiten"][("A", -8143269266934118851)] == {
+        "firma": "A", "schluessel": -8143269266934118851, "verworfen_am": "2026-12-05"}  # nur der Fingerabdruck, nie die Adresse
+
+
+def test_abdruck_wie_sql():
+    # dieselben Werte prüft tests/sql/nein_loeschen.sql gegen public.abdruck
+    assert db.abdruck("beispiel/123") == 1621676215457214811
+    assert db.abdruck("stelle-ä-ß/9") == 100996587435297642
+    assert db.abdruck("x/2") == -8143269266934118851
+
+
+def test_abdruecke_in():
+    assert "x/2" in db.Abdruecke({db.abdruck("x/2")})
+    assert "x/3" not in db.Abdruecke({db.abdruck("x/2")})
+    assert "x/2" not in db.Abdruecke()
 
 
 def test_merke_verworfene_leer_ohne_aufruf(monkeypatch):
@@ -440,13 +476,23 @@ def test_lade_verworfene_nur_firma_und_frisch(fake, monkeypatch):
     _verworfen(fake, ("A, GmbH", "x", "2026-11-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
                ("B", "z", "2026-12-01"))
     monkeypatch.setattr(db, "SEITE", 1)  # erzwingt mehrere Seiten
-    assert db.lade_verworfene("A, GmbH", "2026-11-05") == frozenset({"y", "w"})
+    erg = db.lade_verworfene("A, GmbH", "2026-11-05")
+    assert isinstance(erg, db.Abdruecke) and len(erg) == 2 and "y" in erg and "w" in erg and "x" not in erg and "z" not in erg
+
+
+def test_lade_verworfene_schluessel(fake, monkeypatch):
+    _verworfen(fake, ("A", "y", "2026-12-01"))
+    aufrufe = []
+    orig = db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append((p, k["params"]["select"])) or orig(m, p, *a, **k))
+    assert "y" in db.lade_verworfene("A", "2026-11-05")
+    assert aufrufe == [("verworfene_seiten", "schluessel")]
 
 
 def test_bereinige_verworfene(fake):
     _verworfen(fake, ("A", "x", "2026-11-01"), ("A", "y", "2026-12-01"))
     db.bereinige_verworfene("2026-11-05")
-    assert list(fake.t["verworfene_stellen"]) == [("A", "y")]
+    assert list(fake.t["verworfene_seiten"]) == [("A", db.abdruck("y"))]
 
 
 def test_verworfene_da_ohne_tabelle(fake, monkeypatch):

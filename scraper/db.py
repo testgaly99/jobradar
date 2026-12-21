@@ -414,6 +414,18 @@ def nein_ausblenden():
     return len(r or [])
 
 
+def nein_loeschen():
+    """Löscht offene „nein“-Stellen ohne Bewerbung (außer Whitelist) und merkt ihre Seiten als verworfen (Migration 053);
+    übrige „nein“ werden ausgeblendet. Gibt die Anzahl gelöschter Stellen zurück. Ohne Migration 053: nur ausblenden."""
+    try:
+        return _req("POST", "rpc/nein_loeschen", json={}) or 0
+    except RuntimeError as e:
+        if ": 404 " not in str(e) and "PGRST202" not in str(e):
+            raise
+        print("Hinweis: nein_loeschen fehlt (Migration 053 offen), „nein“ wird nur ausgeblendet.")
+    return nein_ausblenden()
+
+
 def bewerbungen_ohne_firma():
     z = _req("GET", "applications", params={"select": "id,snapshot_text", "firma": "is.null", "titel": "is.null"})
     return [a for a in z if a["snapshot_text"]]
@@ -524,12 +536,24 @@ def zusatzfirmen_da():
 _verworfene = None
 
 
+def abdruck(ext_id):
+    """Kurzer Schlüssel einer Seite: erste 8 Byte von sha256, vorzeichenbehaftet (gleich wie public.abdruck, Migration 053)."""
+    return int.from_bytes(hashlib.sha256(ext_id.encode("utf-8")).digest()[:8], "big", signed=True)
+
+
+class Abdruecke(frozenset):
+    """Menge von Fingerabdrücken; `ext_id in menge` vergleicht abdruck(ext_id), damit Adapter unverändert bleiben."""
+
+    def __contains__(self, ext_id):
+        return isinstance(ext_id, str) and super().__contains__(abdruck(ext_id))
+
+
 def verworfene_da():
-    """Einmal pro Lauf: gibt es verworfene_stellen schon (Migration 034)? PostgREST meldet eine fehlende Tabelle mit 404 (PGRST205)."""
+    """Einmal pro Lauf: gibt es verworfene_seiten schon (Migration 053)? PostgREST meldet eine fehlende Tabelle mit 404 (PGRST205)."""
     global _verworfene
     if _verworfene is None:
         try:
-            _req("GET", "verworfene_stellen", params={"select": "ext_id", "limit": 0})
+            _req("GET", "verworfene_seiten", params={"select": "schluessel", "limit": 0})
             _verworfene = True
         except RuntimeError as e:
             if ": 400 " not in str(e) and ": 404 " not in str(e):
@@ -541,24 +565,24 @@ def verworfene_da():
 def lade_verworfene(firma, seit):
     ids = []
     while True:
-        teil = _objektliste(_req("GET", "verworfene_stellen", params={
-            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "ext_id",
-            "order": "ext_id", "limit": SEITE, "offset": len(ids),
+        teil = _objektliste(_req("GET", "verworfene_seiten", params={
+            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "schluessel",
+            "order": "schluessel", "limit": SEITE, "offset": len(ids),
         }), "Verworfene-Antwort")
-        ids += [z["ext_id"] for z in teil]
+        ids += [z["schluessel"] for z in teil]
         if len(teil) < SEITE:
-            return frozenset(ids)
+            return Abdruecke(ids)
 
 
 def merke_verworfene(firma, ext_ids, heute):
-    ids = sorted(set(ext_ids))
+    ids = sorted({abdruck(i) for i in ext_ids})
     if ids:
-        _upsert("verworfene_stellen", [{"firma": firma, "ext_id": i, "verworfen_am": heute} for i in ids], "firma,ext_id")
+        _upsert("verworfene_seiten", [{"firma": firma, "schluessel": i, "verworfen_am": heute} for i in ids], "firma,schluessel")
     return len(ids)
 
 
 def bereinige_verworfene(vor):
-    _req("DELETE", "verworfene_stellen", params={"verworfen_am": f"lt.{vor}"})
+    _req("DELETE", "verworfene_seiten", params={"verworfen_am": f"lt.{vor}"})
 
 
 def privatisiere_bestand(namen):
