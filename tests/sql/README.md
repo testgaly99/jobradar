@@ -6,6 +6,8 @@ Zweiter Lauf: Der Helfer loggt je Lauf die Zeilenänderungen: `050 Lauf 1: 2 Zei
 
 Rot/Grün: mit `--ohne 050` rot („zu: Inhalt nicht geleert“), mit 050 grün. Gegenprobe rot: 050 ohne `not exists (… applications …)` → „bew: Inhalt verändert“; mit echter 050 wieder grün.
 
+Nebeneffekt: Der Trigger `jobs_anforderungen_geaendert` (018) löscht je geleerter Stelle (`anforderungs_hash` Wert → null) deren `cv_ergebnisse` mit (zusätzliches DELETE je Zeile); der Test prüft: Ergebnis der geleerten Stelle weg, das der Stelle mit Bewerbung bleibt.
+
 Einspielen: nach 049, vorher Sicherung prüfen (löscht Inhalte), mehrfach ausführbar; fasst nur `status = 'geschlossen'` an. Die Statuszeile `noch_mit_inhalt` muss 0 sein.
 
 Nicht geprüft: echtes Supabase (Laufzeit des UPDATE und Speicherfreigabe erst nach `vacuum full`, Live-Einspielen steht aus); lokal PostgreSQL 16.2.

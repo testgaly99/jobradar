@@ -3,6 +3,8 @@
 --   zu denen es keine Bewerbung gibt (auch keine nur „gemerkte“). Behalten werden Stammdaten, Schlüssel (text_hash, dublette_von)
 --   und die KI-Spalten (ki, ki_hash, ki_modell, ki_version, studium, taetigkeit): erscheint die Anzeige mit gleichem Text wieder, wird nicht neu ausgewertet.
 -- Reihenfolge: nach 049. Mehrfach ausführbar (zweiter Lauf ändert 0 Zeilen).
+-- Nebeneffekt: Der Trigger jobs_anforderungen_geaendert (018) feuert je Zeile, deren anforderungs_hash sich ändert (Wert → null),
+--   und löscht dabei die cv_ergebnisse dieser Stelle (ein zusätzliches DELETE je Zeile). Gewollt: ohne Anforderungen sind sie veraltet.
 -- ACHTUNG: löscht Inhalte – vorher Sicherung prüfen. Berührt nur status = 'geschlossen' (die Nachtläufe lesen nur 'offen').
 begin;
 

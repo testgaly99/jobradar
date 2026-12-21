@@ -35,6 +35,11 @@ insert into public.applications(owner_id,job_id,status) values
   ('00000000-0000-4000-8000-000000005001','Offline-M-A:bew','beworben'),
   ('00000000-0000-4000-8000-000000005001','Offline-M-A:gemerkt','gemerkt');
 
+-- CV-Abgleich-Ergebnisse (018): für die Stelle ohne Bewerbung (zu) und die mit Bewerbung (bew)
+insert into public.cv_ergebnisse(owner_id,job_id,weg,empfohlen,geprueft,anforderungen,anforderungs_hash,cv_hashes) values
+  ('00000000-0000-4000-8000-000000005001','Offline-M-A:zu','claude','{}','{}','[]','ah-zu','{}'),
+  ('00000000-0000-4000-8000-000000005001','Offline-M-A:bew','claude','{}','{}','[]','ah-bew','{}');
+
 -- @nach-migration
 begin;
 
@@ -92,6 +97,9 @@ do $$ declare n int; begin
          or j.beschreibung_kurz is not null or j.arbeitsorte <> '[]'::jsonb);
   if n is distinct from 0 then raise exception 'noch mit Inhalt: %', n; end if;
   if (select count(*) from public.jobs where id like 'Offline-M-A:%') <> 6 then raise exception 'Zeilenzahl verändert'; end if;
+  -- Nebeneffekt: Trigger jobs_anforderungen_geaendert (018) löscht das CV-Ergebnis der geleerten Stelle, nicht das der Stelle mit Bewerbung
+  if exists (select 1 from public.cv_ergebnisse where job_id = 'Offline-M-A:zu') then raise exception 'cv_ergebnisse der geleerten Stelle noch da'; end if;
+  if not exists (select 1 from public.cv_ergebnisse where job_id = 'Offline-M-A:bew') then raise exception 'cv_ergebnisse der Stelle mit Bewerbung fehlt'; end if;
 end $$;
 
 rollback;
