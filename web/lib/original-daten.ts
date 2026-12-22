@@ -99,7 +99,7 @@ async function zuordnen(sb: SupabaseClient, app: App, snapshot: ReturnType<typeo
   if (dup.id) return markiereDublette(dup.id);
 
   const eigentlicheFelder = Object.fromEntries(Object.entries(snapshot).filter(([feld, wert]) =>
-    feld !== "link" && feld !== "quelle" && wert != null && wert !== "" && (app[feld as keyof App] == null || app[feld as keyof App] === "")));
+    feld !== "link" && feld !== "quelle" && feld !== "nachruesten" && wert != null && wert !== "" && (app[feld as keyof App] == null || app[feld as keyof App] === "")));
   const quelleIstAutomatisch = !app.quelle || app.quelle === analysiereLink(app.portal_link).quelle;
   const r = await speichere(sb, app, {
     ...suche("gefunden"), ...eigentlicheFelder, link, portal_link: app.portal_link,

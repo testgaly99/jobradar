@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeLike } from "./bewerbung.ts";
-import { jobText } from "./anzeige.ts";
+import { jobText, leseAbschnitte } from "./anzeige.ts";
 export { aufBeworben } from "./bewerbung-schutz.ts";
 
 export type JobZeile = { id: string; unternehmen: string | null; titel: string | null; url: string | null; ort: string | null; arbeitsmodell: string | null; text: string | null; abschnitte?: unknown };
@@ -12,6 +12,8 @@ export function snapshotAusJob(job: JobZeile) {
     firma: job.unternehmen, titel: job.titel, link: job.url, quelle,
     standort: job.ort, praesenzmodell: job.arbeitsmodell, snapshot_text: jobText(job) || null,
     ...(job.abschnitte ? { snapshot_abschnitte: job.abschnitte } : {}),
+    // Gekürzte Stelle: der Nachtlauf liest die Anzeige vom Link nach (Migration 012).
+    ...(job.url && !jobText(job) && !leseAbschnitte(job.abschnitte) ? { nachruesten: true } : {}),
   };
 }
 
@@ -53,7 +55,7 @@ export async function anlegenAusJob(sb: SupabaseClient, job: JobZeile, ownerId: 
   const abschnitte = job.abschnitte ?? (await sb.from("jobs").select("abschnitte").eq("id", job.id).maybeSingle()).data?.abschnitte ?? null;
   const snapshot = snapshotAusJob({ ...job, abschnitte });
   const { data, error } = await sb.from("applications").insert({
-    ...snapshot, job_id: job.id, quelle: extra.quelle || snapshot.quelle, snapshot_text: jobText(job) || extra.text || null,
+    ...snapshot, job_id: job.id, quelle: extra.quelle || snapshot.quelle, snapshot_text: jobText({ ...job, abschnitte }) || extra.text || null,
     ...(extra.beworbenAm ? { status: "beworben", beworben_am: extra.beworbenAm } : { status: "gemerkt" }),
   }).select("id").single();
   if (error?.code === "23505") { // Doppelklick: die Bewerbung existiert schon

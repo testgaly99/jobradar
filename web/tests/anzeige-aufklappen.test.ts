@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
+import * as anzeige from "../lib/anzeige.ts";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -11,7 +12,7 @@ const lade = (pfad: string) => ts.transpileModule(readFileSync(new URL(pfad, imp
 }).outputText as string;
 
 const jobId = "Prüffirma:7";
-type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean; abgleich: boolean } | { fehler: string };
+type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean; abgleich: boolean; kuerzHinweis?: string | null } | { fehler: string };
 
 // Attrappe: jobs liefert eine Zeile, wichtige_punkte zwei Begriffe; zählt die Abfragen.
 function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | null = null, url = "https://jobs.firma.example/1") {
@@ -20,7 +21,7 @@ function modul(nutzer: object | null, abgleich: object | null = { zustand: "fert
   const sb = { from: (t: string) => {
     abfragen.push(t);
     const antwort = t === "jobs"
-      ? { data: { url, abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", anforderungsliste: [], anforderungs_hash: "h" }, error: null }
+      ? { data: { url, abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", gekuerzt_am: null, anforderungsliste: [], anforderungs_hash: "h" }, error: null }
       : { data: [{ begriff: "SQL" }, { begriff: "Excel" }], error: null };
     let spalten = "";
     const k: Record<string, unknown> = { select: (c: string) => { spalten = c; spaltenListen.push(c); return k; }, eq: () => k, maybeSingle: async () => (kaputt && spalten.includes(kaputt) ? { data: null, error: { code: "42703" } } : t === "jobs" && spalten.startsWith("anforderungsliste") ? { data: { anforderungsliste: [], anforderungs_hash: "h" }, error: null } : antwort), then: (r: (x: unknown) => unknown) => r(antwort) };
@@ -32,7 +33,7 @@ function modul(nutzer: object | null, abgleich: object | null = { zustand: "fert
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/nutzer": { aktuellerNutzer: async () => nutzer },
     "@/lib/filter": { ID_FORM: /^[^:]{1,100}:\S{1,200}$/ },
-    "@/lib/anzeige": { leseAbschnitte: (x: unknown) => x },
+    "@/lib/anzeige": { ...anzeige, leseAbschnitte: (x: unknown) => x },
     "@/lib/ohne-volltext": { ohneVolltext: (u: string) => /(^|\.)careers\.microsoft\.com$/.test(new URL(u).hostname), zaehleAbgleich: () => [{ name: "CV", gruen: 1, gelb: 0, rot: 0 }] },
     "../cv-abgleich": { ladeAbgleich: async () => abgleich }, "react": {}, "./stellen-karten": {},
   };
@@ -56,7 +57,7 @@ test("anzeigeLaden: ungültige ID ergibt Fehler ohne Abfrage", async () => {
 
 test("anzeigeLaden: reicht Abschnitte, Begriffe und Spalten durch", async () => {
   const r = await modul({ id: "u", admin: false }).anzeigeLaden(jobId);
-  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: ["S1"], geschaetzt: false, abgleich: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: ["S1"], geschaetzt: false, abgleich: true, kuerzHinweis: null });
 });
 
 test("anzeigeLaden: ohne fertigen Abgleich keine Spalten", async () => {
@@ -67,7 +68,7 @@ test("anzeigeLaden: ohne fertigen Abgleich keine Spalten", async () => {
 
 test("anzeigeLaden: fehlende Migration 018 (zweite Abfrage scheitert) liefert Anzeige ohne Spalten", async () => {
   const r = await modul({ id: "u", admin: false }, undefined, "anforderungsliste").anzeigeLaden(jobId);
-  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: [], geschaetzt: false, abgleich: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: [], geschaetzt: false, abgleich: false, kuerzHinweis: null });
 });
 
 test("anzeigeLaden: scheiternde Anzeigen-Abfrage ergibt Fehler", async () => {

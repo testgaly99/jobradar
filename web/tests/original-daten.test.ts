@@ -359,3 +359,10 @@ test("Portal-Anlage und Portal-Import finden umgeschriebene Links und bleiben vo
     if (option.migrationFehlt) assert.equal(gespeichert.at(-1)?.body?.status, "gemerkt");
   }
 });
+
+test("Gekürzte Stelle (kein Text, keine Abschnitte, mit Link): Patch setzt kein nachruesten", async () => {
+  const d = datenbank({ jobs: [{ ...job, text: "", abschnitte: [] as never }] });
+  assert.equal(await ordneOriginalZu(d.sb, id, owner), "gefunden");
+  assert.equal(d.patches[0].job_id, job.id);
+  assert.equal("nachruesten" in d.patches[0], false);
+});

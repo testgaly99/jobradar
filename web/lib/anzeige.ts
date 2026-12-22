@@ -67,3 +67,9 @@ export function jobText(job: { text?: unknown; abschnitte?: unknown }): string {
     .filter(Boolean)
     .join("\n\n");
 }
+
+// Hinweiszeile, wenn der Anzeigentext der Stelle aus Platzgründen gekürzt wurde (Design 6.7); sonst null.
+export function anzeigeHinweis(gekuerztAm: string | null, quelle: "stelle" | "snapshot" | "leer"): string | null {
+  if (!gekuerztAm || quelle === "stelle") return null;
+  return "Anzeigentext aus Platzgründen nicht gespeichert – bitte die Original-Anzeige öffnen." + (quelle === "snapshot" ? " Angezeigt wird deine gespeicherte Fassung." : "");
+}

@@ -30,6 +30,7 @@ export default function AnzeigeAufklappen({ jobId }: { jobId: string }) {
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {daten?.abgleich && <CvAbgleichStart ziel={{ job_id: jobId }} nachher={() => void laden()} />}
       {daten?.ohneVolltext && <OhneVolltextHinweis url={daten.ohneVolltext.url} zaehlung={daten.ohneVolltext.zaehlung} />}
+      {daten?.kuerzHinweis && <p className="meldung hinweis" role="status">{daten.kuerzHinweis}</p>}
       {daten && !daten.ohneVolltext && <AbschnitteMitBedeutung abschnitte={daten.abschnitte} text={daten.text} begriffe={daten.begriffe} ebene={3} spalten={daten.spalten} geschaetzt={daten.geschaetzt} />}
     </details>
   );
