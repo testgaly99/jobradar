@@ -25,11 +25,6 @@
     "suche": 2,
     "korrektur_hash": "cb13f1593e8cc6832f34b022ca910875265189e6e475db1c32c7d10f9e1a4818"
   },
-  "MICROSOFT CORPORATION": {
-    "datum": "2026-12-21",
-    "suche": 2,
-    "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
-  },
   "Schwarz-Gruppe": {
     "datum": "2026-11-25",
     "suche": 1
@@ -2070,11 +2065,6 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "2ee8feac920253a03ed2f88df4838a15f4d00f17cfa52769143d7b18af1ff2ce"
-  },
-  "MICROSOFT": {
-    "datum": "2026-12-21",
-    "suche": 2,
-    "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
   },
   "MLP SE": {
     "datum": "2026-12-17",

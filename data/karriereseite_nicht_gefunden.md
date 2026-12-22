@@ -5,7 +5,7 @@
 | AMAZON.COM, INC. | https://www.amazon.com | 1 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | Alphabet Inc. | https://abc.xyz/ | 2 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | META PLATFORMS, INC. | https://www.meta.com/ | 3 | Karriereseite nicht gefunden | kein_karriere_link |
-| MICROSOFT CORPORATION | https://www.microsoft.com | 4 | robots.txt verbietet Abruf | andere_endung_ohne_stellen |
+| MICROSOFT CORPORATION | https://www.microsoft.com | 4 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | APPLE INC. | https://www.apple.com/ | 5 | Karriereseite nicht gefunden | kein_karriere_link |
 | Robert Bosch | https://www.bosch.com/ | 6 | smartrecruiters |  |
 | HUAWEI INVESTMENT & HOLDING CO., LTD. | https://www.huawei.com/ | 6 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -298,7 +298,7 @@
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | NOKIA | https://www.nokia.com/ |  | robots.txt verbietet Abruf |  |
 | Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |  |
-| MICROSOFT | https://www.microsoft.com/ |  | robots.txt verbietet Abruf | andere_endung_ohne_stellen |
+| MICROSOFT | https://www.microsoft.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | CATL | https://www.catl.com/en/ |  | Website nicht erreichbar | nicht_erreichbar |
 | ALPHABET | https://abc.xyz |  | robots.txt verbietet Abruf |  |
 | RTX | https://www.rtx.com |  | lehnt Abruf ab (403) |  |

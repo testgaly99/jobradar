@@ -523,10 +523,10 @@ def _finde_portal_geprueft(firma, holen=None):
                               status_grund=portal_art(unbekannt[0]) or 'sonstige')
                 if portal_art(unbekannt[0]) in ('workday', 'successfactors'):
                     result['diagnose'] = 'anbieter_' + portal_art(unbekannt[0])
+            elif abgelehnt:  # Q288: 403 auf den ehrlichen User-Agent gilt wie ein Verbot und bleibt auch neben einem robots-Verbot sichtbar
+                result['status_grund'] = 'lehnt Abruf ab (403)'
             elif verboten:
                 result['status_grund'] = 'robots.txt verbietet Abruf'
-            elif abgelehnt:  # Q288: 403 auf den ehrlichen User-Agent gilt wie ein Verbot
-                result['status_grund'] = 'lehnt Abruf ab (403)'
             elif not erreicht:
                 result['status_grund'] = 'Website nicht erreichbar'
                 result['diagnose'] = 'nicht_erreichbar'
@@ -567,6 +567,9 @@ def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
                        for feld in ('ats_typ', 'ats_id')})
     if not result.get('ats_typ') or not result.get('ats_id'):
         return result
+    robots = lambda f: (f.get('status_grund') or '').startswith('robots.txt verbietet Abruf')
+    if ats_korrektur and robots(result) and not robots(firma):
+        result['status_grund'] = ''  # nur das Urteil der Suche über geratene Pfade („/“); gespeicherte Sperren bleiben
     return _probe(result, adapter)
 
 
