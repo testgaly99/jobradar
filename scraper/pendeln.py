@@ -101,12 +101,24 @@ def _mit_ort(stops, grenzen):
     return gesetzt
 
 
+def zusammenfassen(stops, behalten):
+    # Gleiche Regel wie Migration 051: je (name, ort, Zelle) bleibt eine Haltestelle; benutzte (behalten) immer.
+    gruppen = defaultdict(list)
+    for z in stops:
+        gruppen[(z['name'], z['ort'] or '', math.floor(z['lat'] * 100), math.floor(z['lon'] * 100))].append(z)
+    result = []
+    for gruppe in gruppen.values():
+        benutzt = [z for z in gruppe if z['id'] in behalten]
+        result += benutzt or [min(gruppe, key=lambda z: z['id'])]
+    return result
+
+
 def aktualisiere_haltestellen(db, fahrplan_zip):
     with zipfile.ZipFile(fahrplan_zip) as z:
         rows = _stopps(z)
     if not rows:
         raise ValueError('Fahrplan ohne Haltestellen')
-    db.schreibe_haltestellen(rows)
+    db.schreibe_haltestellen(zusammenfassen(rows, db.pendel_start_ids()))
     return len(rows)
 
 
@@ -305,7 +317,7 @@ def _rechne_alle(db, fahrplan_zip, heute, finde, abruf, uhr, _daten, zahlen, pru
             beginn = time.monotonic()
             zahlen['orte_gesetzt'] = _mit_ort(stops, _grenzen_aus_zip(grenzen_zip))
             zahlen['ort_s'] = round(time.monotonic() - beginn)
-            db.schreibe_haltestellen(stops)
+            db.schreibe_haltestellen(zusammenfassen(stops, db.pendel_start_ids()))
             merker.write_text(marke, encoding='ascii')
         gruppen = _gruppen(stops, starts)
         dienste = g._aktive_dienste(z, tag)

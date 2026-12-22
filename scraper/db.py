@@ -1223,6 +1223,10 @@ def schreibe_haltestellen(zeilen):
         _req('DELETE', 'pendel_haltestellen', params={'id': _in(weg[i:i + CHUNK])})
 
 
+def pendel_start_ids():
+    return {z['haltestelle_id'] for z in _alle_zeilen('pendel_start', {'select': 'haltestelle_id', 'order': 'haltestelle_id'})}
+
+
 def pendel_haltestellen_da():
     return bool(_objektliste(_req('GET', 'pendel_haltestellen', params={'select': 'id', 'limit': 1}), 'Haltestellenantwort'))
 
