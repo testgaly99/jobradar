@@ -76,7 +76,8 @@ begin
 
   -- belegt <= Auslöser und p_weiter = false: nichts gekürzt
   res := public.platzwart(false, 2000, b, b - 1000000000);
-  if (res->>'gekuerzt')::int is distinct from 0 or exists (select 1 from public.jobs where gekuerzt_am is not null) then
+  if (res->>'gekuerzt')::int is distinct from 0 or (res->>'weiter')::boolean is distinct from false
+     or exists (select 1 from public.jobs where gekuerzt_am is not null) then
     raise exception 'unter dem Auslöser wurde gekürzt: %', res;
   end if;
 
@@ -103,7 +104,9 @@ begin
 
   -- p_max_zeilen = 1 mit p_weiter = true unter dem Auslöser: höchstens eine Zeile (remote vor unbekannt: gleiche Rangzahl 0, id)
   res := public.platzwart(true, 1, b + 1000000000000, b - 1000000000);
-  if (res->>'gekuerzt')::int is distinct from 1 then raise exception 'p_max_zeilen=1: gekürzt statt 1: %', res; end if;
+  if (res->>'gekuerzt')::int is distinct from 1 or (res->>'weiter')::boolean is distinct from true then
+    raise exception 'p_max_zeilen=1: gekürzt statt 1 oder weiter nicht true: %', res;
+  end if;
   if (select gekuerzt_am from public.jobs where id = 'Offline-R-F:rem') is null
      or (select gekuerzt_am from public.jobs where id = 'Offline-R-F:unb') is not null then
     raise exception 'Reihenfolge remote/unbekannt falsch';

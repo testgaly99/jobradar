@@ -30,14 +30,15 @@ create or replace function public.platzwart(p_weiter boolean default false, p_ma
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   m jsonb := public.platz_messen();
-  b bigint; bedarf bigint; n integer := 0; bytes bigint := 0; rest boolean; nichts boolean := false; grenze integer;
+  b bigint; bedarf bigint; n integer := 0; bytes bigint := 0; rest boolean; nichts boolean := false; grenze integer; ausgeloest boolean;
 begin
   if m->>'frei' is null then
     return m || jsonb_build_object('gekuerzt', 0, 'weiter', false, 'fehler', 'keine Messung');
   end if;
   b := (m->>'belegt')::bigint;
   bedarf := b - p_ziel;
-  if b > p_ausloeser or (p_weiter and b > p_ziel) then
+  ausgeloest := b > p_ausloeser or (p_weiter and b > p_ziel);  -- ohne Auslösung auch kein „weiter“ (Hysterese 450/420)
+  if ausgeloest then
     with k as (
       select j.id, coalesce(pg_column_size(j.text), 0) + coalesce(pg_column_size(j.abschnitte), 0) as g,
              sum(coalesce(pg_column_size(j.text), 0) + coalesce(pg_column_size(j.abschnitte), 0))
@@ -59,10 +60,10 @@ begin
   rest := exists (select 1 from public.jobs j
                   where j.status = 'offen' and j.gekuerzt_am is null and (j.abschnitte <> '[]'::jsonb or j.text <> '')
                     and not exists (select 1 from public.applications a where a.job_id = j.id));
-  if bedarf > 0 and n = 0 and not rest then nichts := true; end if;
+  if bedarf - bytes > 0 and not rest then nichts := true; end if;  -- Bedarf nach diesem Aufruf noch offen, nichts mehr da
   select min(entfernung_km) into grenze from public.jobs where status = 'offen' and gekuerzt_am is not null;
   return jsonb_build_object('physisch', m->'physisch', 'belegt', m->'belegt', 'gekuerzt', n, 'gekuerzt_bytes', bytes,
-    'grenze_km', grenze, 'weiter', bedarf > 0 and bytes < bedarf and rest, 'nichts_mehr', nichts);
+    'grenze_km', grenze, 'weiter', ausgeloest and bedarf > 0 and bytes < bedarf and rest, 'nichts_mehr', nichts);
 end $$;
 
 revoke all on function public.platzwart(boolean, integer, bigint, bigint) from public, anon, authenticated;

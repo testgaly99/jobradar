@@ -66,16 +66,16 @@ def _schreibe_text(pfad, text):
 # Q448/P43: Firmenabruf höchstens so lange, danach Rest auf den nächsten Lauf (nichts geschlossen), damit KI-Schritt
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
-MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
-ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
-ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
-ALARM_BELEGT = 450_000_000
 FIRMEN_BUDGET_S = 180 * 60
 LAUF_BUDGET_MIN = 300  # einzige Zeitzahl des Gesamtlaufs; Schritt-Limit im Workflow 315, Job-Limit 330
 RESERVE_MIN = 10  # am Ende für Bericht + Speichern
 NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501; Q850: 90 statt 30, sonst läuft eine Welle gemerkter Seiten auf einmal ab)
+MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
+ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
+ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
+ALARM_BELEGT = 450_000_000
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
@@ -272,7 +272,7 @@ def _markdown(bericht):
         z.append("- Bewerbungen nachgerüstet: " + ", ".join(f"{k}: {v}" for k, v in bericht["nachruesten"].items()))
     if bericht.get("platz"):
         p = bericht["platz"]
-        z.append(f"- Platzwart: physisch {p['physisch_mb']} MB, belegt {p['belegt_mb']} MB, {p['gekuerzt']} Stellen gekürzt "
+        z.append(f"- Platzwart: physisch {p['physisch_mb']} MB, belegt {p['belegt_mb'] if p['belegt_mb'] is not None else '–'} MB, {p['gekuerzt']} Stellen gekürzt "
                  f"({p['gekuerzt_mb']} MB), Grenze {p['grenze_km'] if p['grenze_km'] is not None else '–'} km")
     z.extend('- ' + s for s in bericht.get('ranglisten_hinweise', []))
     if 'laufzeit_min' in bericht:
@@ -485,11 +485,14 @@ def _platzwart(senden=telegram.sende):
     Folgeaufrufe bis Ziel, höchstens MAX_KUERZEN_AUFRUFE) und warnt per Telegram. Darf den Lauf nie kippen."""
     try:
         if not db.rollieren_da():
+            print("Hinweis: Migration 056 offen, Platzwart übersprungen.")
             return {}
         antworten = [db.platzwart(False)]
         while antworten[-1].get("weiter") and len(antworten) < MAX_KUERZEN_AUFRUFE:
             antworten.append(db.platzwart(True))
         a = antworten[-1]
+        if a.get("fehler"):
+            print(f"Hinweis: Platzwart ohne Messung ({a['fehler']}), nichts gekürzt.")
         mb = lambda x: round(x / 1e6, 1) if x is not None else None
         platz = {"physisch_mb": mb(a.get("physisch")), "belegt_mb": mb(a.get("belegt")),
                  "gekuerzt": sum(x.get("gekuerzt", 0) for x in antworten),
@@ -502,7 +505,7 @@ def _platzwart(senden=telegram.sende):
         if (a.get("belegt") or 0) > ALARM_BELEGT and any(x.get("nichts_mehr") for x in antworten):
             grund.append("belegt über Grenze, aber nichts mehr zu kürzen")
         if grund:
-            senden(f"Datenbank-Platz: {'; '.join(grund)}. physisch {platz['physisch_mb']} MB, belegt {platz['belegt_mb']} MB, "
+            senden(f"Datenbank-Platz: {'; '.join(grund)}. physisch {platz['physisch_mb']} MB, belegt {platz['belegt_mb'] if platz['belegt_mb'] is not None else '–'} MB, "
                    f"Grenze {platz['grenze_km'] if platz['grenze_km'] is not None else 'noch keine'} km. Bitte Claude fragen.")
         return platz
     except Exception as e:

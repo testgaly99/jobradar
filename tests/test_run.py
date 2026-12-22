@@ -806,7 +806,7 @@ def test_platzwart_ohne_bedingung_kein_alarm(monkeypatch, antwort):
     run._platzwart(senden=lambda t: pytest.fail("kein Alarm"))
 
 
-def test_platzwart_ohne_messung(monkeypatch):
+def test_platzwart_ohne_messung(monkeypatch, capsys):
     # frei null (Plan A greift nicht): belegt fehlt, nur die physische Größe kann noch warnen
     ohne = {"physisch": 300_000_000, "frei": None, "belegt": None, "gekuerzt": 0, "weiter": False, "fehler": "keine Messung"}
     _platzwart_db(monkeypatch, [ohne])
@@ -814,13 +814,15 @@ def test_platzwart_ohne_messung(monkeypatch):
     _platzwart_db(monkeypatch, [{**ohne, "physisch": 471_000_000}])
     gesendet = []
     platz = run._platzwart(senden=gesendet.append)
-    assert len(gesendet) == 1 and platz["belegt_mb"] is None
+    assert len(gesendet) == 1 and platz["belegt_mb"] is None and "belegt – MB" in gesendet[0]
+    assert "Platzwart ohne Messung (keine Messung)" in capsys.readouterr().out
 
 
-def test_platzwart_ohne_migration_056_tut_nichts(monkeypatch):
+def test_platzwart_ohne_migration_056_tut_nichts(monkeypatch, capsys):
     monkeypatch.setattr(db, "rollieren_da", lambda: False)
     monkeypatch.setattr(db, "platzwart", lambda weiter: pytest.fail("ohne 056 kein Aufruf"))
     assert run._platzwart() == {}
+    assert "Migration 056 offen, Platzwart übersprungen" in capsys.readouterr().out
 
 
 def test_markdown_zeile_platzwart():
@@ -832,10 +834,8 @@ def test_markdown_zeile_platzwart():
 def test_lauf_platzwart_fehler(aufbau, monkeypatch):
     # ausfall("supabase", "platzwart")
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
-    monkeypatch.setattr(db, "rollieren_da", lambda: True)
-    def kaputt(weiter):
-        raise DatenbankFehler("POST", "rpc/platzwart", status=500)
-    monkeypatch.setattr(db, "platzwart", kaputt)
+    db._req.fehler_platzwart = True  # echter Weg db.platzwart → _req → RPC 500
     bericht = run.lauf("2026-11-20", d)
+    assert db._req.platzwart_aufrufe == [{"p_weiter": False}]
     assert bericht["platz"] == {} and t["jobs"]["A:1"]["status"] == "offen"  # Lauf endet, Stelle unberührt
     assert any(x.startswith("platzwart:") for x in run.LAUFSTAND["fremd"]) and not run.LAUFSTAND["eigene"]  # teilweise, nicht rot
