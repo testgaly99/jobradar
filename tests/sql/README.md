@@ -129,10 +129,6 @@ Tatsächlich ausgeführt mit vorhandenen PostgreSQL-16.2-Binärdateien, neuer In
 
 `tests/sql/linksammlung.sql` prüft die neuen Spalten `stoebern_links.neue_ausgabe_jahr/-seit`, den Check (1999 abgelehnt), `firmen_diagnose` (service_role darf schreiben, `current_date`-Vorgabe, unbekannter Diagnose-Code scheitert) und dass `anon`/`authenticated` weder lesen noch schreiben dürfen. Ausgeführt wie bei 034 (nur lokal, 127.0.0.1, künstliche Daten, pgserver/PostgreSQL 16.2, Minimal-Skelett mit Rollen, Default-Grants, `companies` und `stoebern_links` statt Migrationen 001–034, `jobradar.offline_test='linksammlung'`). 035 zweimal fehlerfrei angewendet, Probe ohne Fehler (vorher ohne 035: „Spalten … fehlen“). Gegenprobe: zusätzlicher `grant select … to authenticated` → Probe scheitert mit „authenticated darf select (Rechte offen)“. Skelett-`service_role` mit BYPASSRLS wie in Supabase. Nicht geprüft: Zusammenspiel mit den echten Migrationen 001–034. Wegwerf-Instanz danach gelöscht.
 
-# Migration 034 – Verworfene Sitemap-Seiten (2026-12-04): lokal ausgeführt
-
-`tests/sql/verworfene_stellen.sql` prüft Insert/Select als Admin, `current_date`-Vorgabe, Dublette (scheitert) und Upsert sowie, dass `anon` und `authenticated` weder lesen noch schreiben dürfen. Tatsächlich ausgeführt (nur lokal, 127.0.0.1, künstliche Daten): PostgreSQL 16.2 (pip-Paket pgserver) mit Minimal-Skelett statt Migrationen 001–033 (Rollen `anon`, `authenticated`, `service_role` plus `alter default privileges … grant all on tables` zur Nachbildung der Supabase-Vorgaben), Datenbank `jobradar_ranking_test` mit Testkennung, `jobradar.offline_test='verworfene'`. 034 zweimal fehlerfrei angewendet, Probe ohne Fehler. Gegenprobe: 034 ohne die `revoke`-Zeile → Probe scheitert mit „anon darf select (Rechte offen)“. Nicht geprüft: Zusammenspiel mit den echten Migrationen 001–033 und echtem Supabase-Basisschema. Wegwerf-Instanz danach gelöscht.
-
 # Vorbereitete Datenbankabnahme – noch nicht ausgeführt
 
 ## Migration 030 – Bewerben-Helfer-Grundlagen (2026-11-30)
@@ -189,6 +185,6 @@ Nicht geprüft: echtes Supabase (Laufzeit des Löschens der 3.559 Bestands-Stell
 
 `tests/sql/text_einmal.sql` (Kennung `text_einmal`) ist eine Daten-Migration: fünf Probestellen (`Offline-T-A:…`) stehen ohne `begin`/`rollback` vor der Zeile `-- @nach-migration` und werden vor 054/055 fest eingespielt; danach laufen 054 und 055 je zweimal (055: Lauf 1 = 3 Zeilen, Lauf 2 = 0 Zeilen, Statuszeile 0), dann der Prüfteil. Geprüft: mit Abschnitten → `text` null, Abschnitte unverändert; Abschnitte `[]` oder null → `text` bleibt; `''` → null (auch mit Abschnitten).
 
-Rot/Grün: ohne 055 rot (`mit Abschnitten: text müsste null sein, ist doppelt`), mit 055 grün. 054 löscht `verworfene_stellen`: `tests/sql/verworfene_stellen.sql` (Test der alten Tabelle, Migration 034) läuft nur noch mit `--ohne 054`.
+Rot/Grün: ohne 055 rot (`mit Abschnitten: text müsste null sein, ist doppelt`), mit 055 grün. 054 löscht `verworfene_stellen`; der Test dieser Tabelle (`verworfene_stellen.sql`, 034) entfiel, die Übernahme in `verworfene_seiten` prüft `nein_loeschen.sql`.
 
 Nicht geprüft: echtes Supabase (Laufzeit und Sperren beim Leeren von `jobs.text`, Platzgewinn erst nach `vacuum full`); lokal PostgreSQL 16.2 mit wenigen Probezeilen.
