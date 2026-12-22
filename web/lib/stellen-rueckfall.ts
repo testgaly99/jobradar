@@ -1,6 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Filter } from "./filter.ts";
+import { leseFilter, type Filter } from "./filter.ts";
+import { stufenRang } from "./sprachniveau.ts";
 import { stellenAbfrage, type AbfrageOpt } from "./stellen.ts";
+
+// Kein Filter: Seite, Sortierung, Ranglisten-Sicht; volltext nur mit q; deutsch und abschluss prüft trefferOhneFilter eigens.
+const KEIN_FILTER = new Set(["seite", "sort", "richtung", "rangliste", "volltext", "deutsch", "abschluss"]);
+
+// Im Rückfall (count=planned) war die Zahl live 1.254 statt ~22.400. Wirkt kein Filter, ist die Treffermenge die Grundmenge
+// (offen, sichtbar, aktive Firma, Haupteintrag), und die zählt facetten() je Firma schon vor (facetten_vorrat, nach jedem Lauf
+// frisch, Sperrliste abgezogen). null = ein Filter wirkt oder Facetten fehlen: dann bleibt die Schätzung.
+export function trefferOhneFilter(f: Filter, opt: AbfrageOpt | undefined, firma: Record<string, number> | undefined): number | null {
+  const leer = leseFilter({}) as unknown as Record<string, unknown>;
+  const abschluss = f.abschluss !== "alle" && (f.abschluss !== "" || (!!opt?.angemeldet && opt.abschluss != null));
+  const wirkt = abschluss || stufenRang(f.deutsch) !== null
+    || Object.entries(f).some(([k, v]) => !KEIN_FILTER.has(k) && JSON.stringify(v) !== JSON.stringify(leer[k]));
+  const n = Object.values(firma ?? {}).reduce((s, x) => s + x, 0);
+  return wirkt || n === 0 ? null : n;
+}
 
 // Postgres 57014: statement timeout (Supabase kappt nach 8 s).
 export const ZEIT_FEHLER = "57014";
