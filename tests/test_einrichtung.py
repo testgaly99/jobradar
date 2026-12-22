@@ -209,3 +209,41 @@ def test_quellenkorrektur_eightfold_robots_allow_pfade(monkeypatch):
         dict(titel='Engineer', ort='Berlin', remote=False)]
     r = e.richte_ein(f, adapter={'eightfold': probe}, ats_korrektur=korr)
     assert r['status_grund'] == '' and r['aktiv'] == 'ja', (r['status_grund'], abgerufen)
+
+
+def test_microsoft_daten_zurueckgesetzt_naechste_nacht_prueft_bis_zum_adapter(monkeypatch):
+    """Echte Daten (companies.csv, einrichtung_stand.json, firmen_korrekturen.csv): beide Microsoft-Zeilen sind fällig und
+    kommen in der Einrichtung bis zum erlaubten Probeabruf /api/pcsx, ohne „Gespeicherte Hostsperre“."""
+    from datetime import date
+    from scraper.ranglisten_holen import lies_json
+    d = Path(__file__).parent.parent / 'data'
+    ROBOTS = 'User-agent: *\nDisallow: /\nAllow: /careers\nAllow: /careerhub/explore/jobs\nAllow: /api/pcsx\n'
+    abgerufen = []
+
+    class A:
+        status_code, headers, url = 200, {}, ''
+        def __init__(s, text): s.text, s.content = text, text.encode()
+        def raise_for_status(s): pass
+        def close(s): pass
+        def json(s): return {'data': {}}
+
+    def get(url):
+        abgerufen.append(url)
+        return A(ROBOTS if url.endswith('/robots.txt') else '<html></html>')
+    monkeypatch.setattr(http, '_get_gepinnt', get)
+    monkeypatch.setattr(http.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(e, 'pruefe_ziel', lambda u: None)
+    roh = {f['name']: f for f in e.lade_unternehmen(d / 'companies.csv')}
+    firmen = {f['name']: f for f in e.wende_korrekturen_an(list(roh.values()), d / 'firmen_korrekturen.csv')}
+    korr = e._quellenkorrekturen(d / 'firmen_korrekturen.csv')
+    stand = lies_json(d / 'einrichtung_stand.json', {})
+    for name in ('MICROSOFT', 'MICROSOFT CORPORATION'):
+        f = firmen[name]
+        assert e.faellig(f, stand.get(name), date.today(), 'neu') and name not in stand
+        assert not (e.sperrhosts(roh[name]) & {'apply.careers.microsoft.com', 'microsoft.com'})
+        http._robots.clear()
+        proben = []
+        adapter = {'eightfold': lambda i: proben.append(http.hole('https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com&start=0')) or [
+            dict(titel='Engineer', ort='Berlin', remote=False)]}
+        r = e.richte_ein(f, adapter=adapter, ats_korrektur={k: korr[name][k] for k in ('ats_typ', 'ats_id') if k in korr[name]})
+        assert proben and r['status_grund'] == '' and r['aktiv'] == 'ja', (name, r['status_grund'])
