@@ -184,3 +184,11 @@ Offizielle Grundlagen, am 2026-11-16 gelesen: [PostgREST-Konfiguration](https://
 Rot/Grün: ohne 053 rot (`function public.abdruck(unknown) does not exist`); Gegenproben (je eine Zeile aus 053 entfernt, danach zurückgesetzt) wurden rot: Bewerbungsschutz, Whitelist-Schutz in `nein_loeschen`, Löschen in `whitelist_setzen`, Ausblenden der übrigen „nein“, Recht für anon. Die alte Tabelle `verworfene_stellen` bleibt bis Migration 054 (Task 11).
 
 Nicht geprüft: echtes Supabase (Laufzeit des Löschens der 3.559 Bestands-Stellen, Rechte der Supabase-Rolle `service_role` auf `verworfene_seiten`); lokal PostgreSQL 16.2 mit wenigen Probezeilen.
+
+# Migrationen 054/055 – alte Verwerfen-Tabelle weg, Text nur einmal (22.12.2026): lokal ausgeführt
+
+`tests/sql/text_einmal.sql` (Kennung `text_einmal`) ist eine Daten-Migration: fünf Probestellen (`Offline-T-A:…`) stehen ohne `begin`/`rollback` vor der Zeile `-- @nach-migration` und werden vor 054/055 fest eingespielt; danach laufen 054 und 055 je zweimal (055: Lauf 1 = 3 Zeilen, Lauf 2 = 0 Zeilen, Statuszeile 0), dann der Prüfteil. Geprüft: mit Abschnitten → `text` null, Abschnitte unverändert; Abschnitte `[]` oder null → `text` bleibt; `''` → null (auch mit Abschnitten).
+
+Rot/Grün: ohne 055 rot (`mit Abschnitten: text müsste null sein, ist doppelt`), mit 055 grün. 054 löscht `verworfene_stellen`: `tests/sql/verworfene_stellen.sql` (Test der alten Tabelle, Migration 034) läuft nur noch mit `--ohne 054`.
+
+Nicht geprüft: echtes Supabase (Laufzeit und Sperren beim Leeren von `jobs.text`, Platzgewinn erst nach `vacuum full`); lokal PostgreSQL 16.2 mit wenigen Probezeilen.
