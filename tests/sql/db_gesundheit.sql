@@ -22,6 +22,14 @@ do $$ declare g jsonb; begin
   if jsonb_typeof(g->'vorrat_alter_s') is distinct from 'null' then raise exception 'leerer Vorrat muss null liefern: %', g->'vorrat_alter_s'; end if;
 end $$;
 
+-- 1b. Die Probe liest public.jobs wirklich per Vollscan (probe := 0 oder perform 1 bliebe sonst grün)
+do $$ declare n0 bigint; begin
+  select seq_scan into n0 from pg_stat_xact_user_tables where relid = 'public.jobs'::regclass;
+  perform public.db_gesundheit();
+  if (select seq_scan from pg_stat_xact_user_tables where relid = 'public.jobs'::regclass) <= coalesce(n0, 0) then
+    raise exception 'Probe liest public.jobs nicht per Vollscan'; end if;
+end $$;
+
 -- 2. Rechte: anon/authenticated dürfen nicht (42501), service_role darf
 do $$ declare rolle text; ok boolean; begin
   foreach rolle in array array['anon','authenticated'] loop

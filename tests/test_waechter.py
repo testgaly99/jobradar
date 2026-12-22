@@ -699,15 +699,15 @@ def test_gesundheit_gut_keine_meldung(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("aenderung, text", [
     ({"probe_ms": 1500.4}, "Probelauf 1500 ms"),
-    ({"db_summe_bytes": 450_000_001}, "450"),
-    ({"vorrat_alter_s": 3 * 3600 + 1}, "Vorrat"),
+    ({"db_summe_bytes": waechter.GRENZE_DB_BYTES + 1}, str(waechter.GRENZE_DB_BYTES // 1_000_000)),
+    ({"vorrat_alter_s": waechter.GRENZE_VORRAT_S + 1}, "Vorrat"),
 ])
 def test_gesundheit_schwellen_melden_per_telegram_ohne_rot(tmp_path, monkeypatch, aenderung, text):
     code, api = _gesund(tmp_path, monkeypatch, (200, {**GUT, **aenderung}))
     assert code == 0 and len(api.texte) == 1 and text in api.texte[0] and "Datenbank" in api.texte[0]
 
 
-@pytest.mark.parametrize("aenderung", [{"probe_ms": 1000}, {"db_summe_bytes": 450_000_000}, {"vorrat_alter_s": 3 * 3600}])
+@pytest.mark.parametrize("aenderung", [{"probe_ms": waechter.GRENZE_PROBE_MS}, {"db_summe_bytes": waechter.GRENZE_DB_BYTES}, {"vorrat_alter_s": waechter.GRENZE_VORRAT_S}])
 def test_gesundheit_genau_an_der_grenze_ist_ruhig(tmp_path, monkeypatch, aenderung):
     code, api = _gesund(tmp_path, monkeypatch, (200, {**GUT, **aenderung}))
     assert code == 0 and api.texte == []
@@ -725,6 +725,13 @@ def test_gesundheit_funktion_fehlt_ist_klarer_befund_kein_absturz(tmp_path, monk
     assert code == 0 and len(api.texte) == 1 and "Frühwarnung inaktiv: 057 nicht eingespielt" in api.texte[0]
 
 
+@pytest.mark.parametrize("antwort, code", [((404, {"code": "42P01"}), "42P01"), ((404, {"code": "42883"}), "42883"),
+                                            ((401, {"code": "PGRST301"}), "PGRST301")])
+def test_gesundheit_anderer_404_oder_status_nennt_postgrest_code_statt_057(tmp_path, monkeypatch, antwort, code):
+    _, api = _gesund(tmp_path, monkeypatch, antwort)
+    assert f"HTTP {antwort[0]} {code}" in api.texte[0] and "057 nicht eingespielt" not in api.texte[0]
+
+
 def test_gesundheit_zeitueberschreitung_ist_befund(tmp_path, monkeypatch):
     # ausfall("supabase", "zeitueberschreitung")
     import requests
@@ -733,17 +740,20 @@ def test_gesundheit_zeitueberschreitung_ist_befund(tmp_path, monkeypatch):
 
 
 def test_gesundheit_datenbank_abbruch_57014_ist_befund(tmp_path, monkeypatch):
+    # ausfall("supabase", "abbruch_57014")
     code, api = _gesund(tmp_path, monkeypatch, (500, {"code": "57014", "message": "canceling statement due to statement timeout"}))
     assert code == 0 and "Probelauf abgebrochen" in api.texte[0]
 
 
 @pytest.mark.parametrize("antwort", [(401, {}), (503, "kaputt"), (200, [1]), (200, {"probe_ms": "x"})])
 def test_gesundheit_sonstige_fehler_sind_befund_kein_absturz(tmp_path, monkeypatch, antwort):
+    # ausfall("supabase", "zugang")
     code, api = _gesund(tmp_path, monkeypatch, antwort)
     assert code == 0 and len(api.texte) == 1 and "Frühwarnung" in api.texte[0]
 
 
 def test_gesundheit_verbindungsfehler_ist_befund(tmp_path, monkeypatch):
+    # ausfall("supabase", "verbindung")
     import requests
     code, api = _gesund(tmp_path, monkeypatch, requests.ConnectionError("https://x.supabase.test geheim-schluessel"))
     assert code == 0 and "nicht erreichbar" in api.texte[0]

@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from . import lauf_steckbrief, telegram
-from .fehler import kurzfehler
+from .fehler import _code, kurzfehler
 from .lauf import TEILERGEBNIS_SCHRITT
 
 TOLERANZ = timedelta(hours=3)  # GitHub startet Zeitpläne oft Stunden zu spät
@@ -317,12 +317,12 @@ def _gesundheit(post):
     except Exception:
         d = None
     code = d.get("code") if isinstance(d, dict) else None
-    if r.status_code == 404:
+    if r.status_code == 404 and code in (None, "PGRST202"):  # 42P01/42883 kommen auch als 404, aber 057 ist dann eingespielt
         return b("Frühwarnung inaktiv: 057 nicht eingespielt (Funktion db_gesundheit fehlt)")
     if code == "57014":
         return b("Probelauf abgebrochen (Datenbank-Zeitgrenze 57014, Datenbank sehr langsam)")
     if r.status_code != 200:
-        return b(f"Frühwarnung: Supabase antwortet HTTP {r.status_code}")
+        return b(f"Frühwarnung: Supabase antwortet HTTP {r.status_code} {_code(code) or ''}".rstrip())
     if not isinstance(d, dict) or not _zahl(d.get("probe_ms")):
         return b("Frühwarnung: unerwartete Antwort von db_gesundheit()")
     out = []
@@ -332,12 +332,12 @@ def _gesundheit(post):
     if not _zahl(summe):
         out += b("Summe aller Datenbanken nicht lesbar (Recht fehlt?)")
     elif summe > GRENZE_DB_BYTES:
-        out += b(f"Datenbanken zusammen {summe / 1e6:.0f} MB (Grenze 450 MB von 500 MB)")
+        out += b(f"Datenbanken zusammen {summe / 1e6:.0f} MB (Grenze {GRENZE_DB_BYTES // 1_000_000} MB von 500 MB)")
     alter = d.get("vorrat_alter_s")
     if not _zahl(alter):
         out += b("Facetten-Vorrat leer")
     elif alter > GRENZE_VORRAT_S:
-        out += b(f"Facetten-Vorrat {alter / 3600:.1f} h alt (Grenze 3 h): stündliche Auffrischung läuft nicht")
+        out += b(f"Facetten-Vorrat {alter / 3600:.1f} h alt (Grenze {GRENZE_VORRAT_S // 3600} h): stündliche Auffrischung läuft nicht")
     return out
 
 
@@ -429,7 +429,7 @@ def _main(argv, get, post, senden, jetzt):
     if nachricht(gefunden, a.repo):
         teile.append(nachricht(gefunden, a.repo))
     if teile:
-        print("\n".join(teile))  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes
+        print("\n".join(teile))  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes, Datenbank-Kennzahlen
     # E1: Telegram nur, wenn du handeln musst (Datenverlust, Schlüssel abgelaufen, Grenze, Wächter fehlt)
     zugang = sorted({f for f in fehler if "HTTP 401" in f or "HTTP 403" in f})
     eilig = nachricht([b for b in gefunden if b.get("eilt")], a.repo)
