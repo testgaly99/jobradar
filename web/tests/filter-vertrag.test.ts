@@ -56,7 +56,7 @@ for (const mitListe of [false, true]) {
       assert.equal(url.searchParams.get(mitListe ? fall.ranking ?? fall.spalte : fall.spalte), fall.wert);
       assert.equal(url.searchParams.get("limit"), "50");
       assert.equal(url.searchParams.get("offset"), "0");
-      assert.ok(new Headers(init.headers).get("Prefer")?.includes("count=estimated"));
+      assert.ok(new Headers(init.headers).get("Prefer")?.includes("count=exact"));
       if (mitListe) assert.deepEqual(JSON.parse(String(init.body)), { p_listen: ["test-a", "test-b"] });
       else {
         assert.equal(url.searchParams.get("status"), "eq.offen");

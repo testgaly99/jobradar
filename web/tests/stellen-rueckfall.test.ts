@@ -31,7 +31,7 @@ test("Fehler 57014: genau eine Wiederholung, Sortierung neu, count planned, Hinw
   assert.equal(r.rueckfall, true);
   assert.equal(r.ergebnis.error, null);
   assert.equal(aufrufe.length, 2);
-  assert.equal(aufrufe[0].prefer?.includes("count=estimated"), true);
+  assert.equal(aufrufe[0].prefer?.includes("count=exact"), true);
   assert.equal(aufrufe[1].prefer, "count=planned");
   assert.equal(aufrufe[1].url.searchParams.get("order"), "erstmals_gesehen.desc,id.asc");
 });
