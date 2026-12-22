@@ -1,4 +1,4 @@
-"""Prüft den öffentlichen Wächter-Workflow: knappe Rechte, kurze Laufzeit, nur Telegram-Secrets."""
+"""Prüft den öffentlichen Wächter-Workflow: knappe Rechte, kurze Laufzeit, nur Telegram- und (Frühwarnung) Supabase-Secrets."""
 import re
 from pathlib import Path
 
@@ -16,4 +16,5 @@ def test_waechter_workflow_rechte_und_zeit():
     cron = wf[True]["schedule"][0]["cron"]  # "on" liest YAML 1.1 als True
     assert len(cron.split()) == 5 and cron.split()[0] != "0"
     assert "--art oeffentlich" in text
-    assert set(re.findall(r"secrets\.(\w+)", text)) <= {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"}
+    assert "--db-gesundheit" in text
+    assert set(re.findall(r"secrets\.(\w+)", text)) == {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"}

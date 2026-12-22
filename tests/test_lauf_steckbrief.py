@@ -103,3 +103,13 @@ def test_workflow_ohne_steckbrief_und_steckbrief_ohne_workflow(tmp_path):
 def test_lauf_budget_ist_die_eine_zahl_aus_dem_steckbrief():
     from scraper import run
     assert run.LAUF_BUDGET_MIN == steckbrief.lade(ROOT / "docs/laeufe.yml")["taeglich"]["grenzen"]["budget_min"]
+
+
+def test_waechter_steckbrief_passt_zum_code():
+    from scraper import waechter
+    e = steckbrief.lade(ROOT / "docs/laeufe.yml")["waechter"]
+    tests = (ROOT / "tests/test_waechter.py").read_text(encoding="utf-8")
+    fehlend = [f for f in e["dienste"]["supabase"] if f'# ausfall("supabase", "{f}")' not in tests]
+    assert not fehlend, f"Steckbrief-Fall ohne Marker in tests/test_waechter.py: {fehlend}"
+    assert e["grenzen"] == {"probe_ms": waechter.GRENZE_PROBE_MS, "db_summe_bytes": waechter.GRENZE_DB_BYTES,
+                            "vorrat_alter_h": waechter.GRENZE_VORRAT_S // 3600, "supabase_timeout_s": waechter.SUPABASE_TIMEOUT}

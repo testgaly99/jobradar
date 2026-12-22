@@ -28,8 +28,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Läufe prüfen
-        run: python -m scraper.waechter --art oeffentlich --repo "${{ github.repository }}" --workflows .github/workflows
+        run: python -m scraper.waechter --art oeffentlich --repo "${{ github.repository }}" --workflows .github/workflows --db-gesundheit
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}  # Frühwarnung: nur die Funktion db_gesundheit() lesen (scraper/waechter.py)
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

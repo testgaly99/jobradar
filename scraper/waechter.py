@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from . import lauf_steckbrief, telegram
-from .fehler import kurzfehler
+from .fehler import _code, kurzfehler
 from .lauf import TEILERGEBNIS_SCHRITT
 
 TOLERANZ = timedelta(hours=3)  # GitHub startet Zeitpläne oft Stunden zu spät
@@ -286,6 +286,61 @@ def _untergrenze(api, repo, jetzt, fehler, gefunden):
     return ab
 
 
+GRENZE_PROBE_MS = 1000  # Plan Ladezeit L4: gesund ~50 ms, im Swap 4-48 s
+GRENZE_DB_BYTES = 450_000_000  # Supabase zählt alle Datenbanken gegen 500 MB
+GRENZE_VORRAT_S = 3 * 3600  # Facetten-Vorrat wird stündlich aufgefrischt
+SUPABASE_TIMEOUT = 20  # Wächter-seitig: ein statement_timeout in der Funktion begrenzt die laufende Anweisung nicht
+
+
+def _zahl(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _gesundheit(post):
+    """Frühwarnung (Plan Ladezeit L4): RPC db_gesundheit() lesen. Befunde nur Telegram (art gesundheit), nie rot:
+    ein dauerhaft zu großer Stand würde sonst das Wächterfenster (Q759) aufblähen und alte Läufe täglich neu melden."""
+    def b(text):
+        return [{"art": "gesundheit", "lauf": "Datenbank", "text": text, "nachstarten": False, "eilt": True}]
+
+    url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "")
+    if not url or not key:
+        return b("Frühwarnung inaktiv: Supabase-Secrets fehlen im Wächter-Workflow")
+    try:
+        r = post(f"{url}/rest/v1/rpc/db_gesundheit", headers={"apikey": key, "Authorization": f"Bearer {key}"},
+                 json={}, timeout=SUPABASE_TIMEOUT, allow_redirects=False)
+    except requests.Timeout:
+        return b(f"Probelauf: Zeitüberschreitung nach {SUPABASE_TIMEOUT} s (Datenbank sehr langsam oder nicht erreichbar)")
+    except Exception as e:
+        return b(f"Frühwarnung: Supabase nicht erreichbar ({kurzfehler(e)})")
+    try:
+        d = r.json()
+    except Exception:
+        d = None
+    code = d.get("code") if isinstance(d, dict) else None
+    if r.status_code == 404 and code in (None, "PGRST202"):  # 42P01/42883 kommen auch als 404, aber 057 ist dann eingespielt
+        return b("Frühwarnung inaktiv: 057 nicht eingespielt (Funktion db_gesundheit fehlt)")
+    if code == "57014":
+        return b("Probelauf abgebrochen (Datenbank-Zeitgrenze 57014, Datenbank sehr langsam)")
+    if r.status_code != 200:
+        return b(f"Frühwarnung: Supabase antwortet HTTP {r.status_code} {_code(code) or ''}".rstrip())
+    if not isinstance(d, dict) or not _zahl(d.get("probe_ms")):
+        return b("Frühwarnung: unerwartete Antwort von db_gesundheit()")
+    out = []
+    if d["probe_ms"] > GRENZE_PROBE_MS:
+        out += b(f"Probelauf {d['probe_ms']:.0f} ms (Grenze {GRENZE_PROBE_MS} ms): Puffer wohl im Swap, Stellenseite droht langsam zu werden")
+    summe = d.get("db_summe_bytes")
+    if not _zahl(summe):
+        out += b("Summe aller Datenbanken nicht lesbar (Recht fehlt?)")
+    elif summe > GRENZE_DB_BYTES:
+        out += b(f"Datenbanken zusammen {summe / 1e6:.0f} MB (Grenze {GRENZE_DB_BYTES // 1_000_000} MB von 500 MB)")
+    alter = d.get("vorrat_alter_s")
+    if not _zahl(alter):
+        out += b("Facetten-Vorrat leer")
+    elif alter > GRENZE_VORRAT_S:
+        out += b(f"Facetten-Vorrat {alter / 3600:.1f} h alt (Grenze {GRENZE_VORRAT_S // 3600} h): stündliche Auffrischung läuft nicht")
+    return out
+
+
 def main(argv=None, get=requests.get, post=requests.post, senden=telegram.sende, jetzt=None):
     """Jeder Absturz und jeder gescheiterte Versand endet rot, damit nichts still verloren geht."""
     try:
@@ -309,6 +364,7 @@ def _main(argv, get, post, senden, jetzt):
     ap.add_argument("--art", choices=("oeffentlich", "privat"), required=True)
     ap.add_argument("--partner")
     ap.add_argument("--wochenbericht", action="store_true")
+    ap.add_argument("--db-gesundheit", action="store_true")  # Frühwarnung, braucht die Supabase-Secrets
     a = ap.parse_args(argv)
     jetzt = jetzt or datetime.now(UTC)
     api = _Api(get, post)
@@ -339,6 +395,8 @@ def _main(argv, get, post, senden, jetzt):
             plaene.pop(key, None)
             laeufe.pop(key, None)
     gefunden = vorab + befunde(jetzt, plaene, laeufe, steckbriefe, serie, ab)
+    if a.db_gesundheit:
+        gefunden += _gesundheit(post)
     if a.art == "privat":
         gefunden += _grenzen(api, a.repo, monat, fehler)
         if a.partner:
@@ -371,7 +429,7 @@ def _main(argv, get, post, senden, jetzt):
     if nachricht(gefunden, a.repo):
         teile.append(nachricht(gefunden, a.repo))
     if teile:
-        print("\n".join(teile))  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes
+        print("\n".join(teile))  # nur Workflow-Namen, Zeiten, Lauf-IDs, HTTP-Codes, Datenbank-Kennzahlen
     # E1: Telegram nur, wenn du handeln musst (Datenverlust, Schlüssel abgelaufen, Grenze, Wächter fehlt)
     zugang = sorted({f for f in fehler if "HTTP 401" in f or "HTTP 403" in f})
     eilig = nachricht([b for b in gefunden if b.get("eilt")], a.repo)
@@ -380,8 +438,8 @@ def _main(argv, get, post, senden, jetzt):
     if alarm and not senden("\n".join(alarm)):
         return 1
     # rot auch bei jedem Lesefehler: sonst gilt der Durchgang als Erfolg und Q759 prüft die Lücke nie nach.
-    # „Wächter fehlt“ (art waechter) nur Telegram: ein grüner Durchgang behebt genau das, rot hielte die Meldung bis 35 Tage am Leben.
-    rot = zugang or any(b.get("eilt") and b["art"] != "waechter" for b in gefunden)
+    # „Wächter fehlt“ (art waechter) und Frühwarnung (art gesundheit) nur Telegram: ein grüner Durchgang behebt genau das, rot hielte die Meldung bis 35 Tage am Leben.
+    rot = zugang or any(b.get("eilt") and b["art"] not in ("waechter", "gesundheit") for b in gefunden)
     return 1 if fehler or rot else 0
 
 
