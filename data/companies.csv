@@ -308,7 +308,7 @@ Deutsches Zentrum für Luft- und Raumfahrt,https://jobs.dlr.de,sitemap,https://j
 "AMAZON.COM, INC.",https://www.amazon.jobs/en/,,,1.000+,1556000,Sonstige,,nein,,https://www.amazon.com,Q3884,scoreboard-world,offen,robots.txt verbietet Abruf
 Alphabet Inc.,,,,1.000+,183323,IT-Dienstleistung,Mountain View,nein,,https://abc.xyz/,Q20800404,epa-patente;scoreboard-world,offen,robots.txt verbietet Abruf
 "META PLATFORMS, INC.",https://www.metacareers.com/,,,1.000+,74067,IT-Dienstleistung,Menlo Park,nein,,https://www.meta.com/,Q380,scoreboard-world,offen,Karriereseite nicht gefunden
-MICROSOFT CORPORATION,https://careers.microsoft.com/v2/global/en/home.html,,,1.000+,228000,Sonstige,,nein,,https://www.microsoft.com,Q2283,scoreboard-world,offen,Karriereseite nicht gefunden
+MICROSOFT CORPORATION,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Sonstige,,nein,,https://www.microsoft.com,Q2283,scoreboard-world,offen,robots.txt verbietet Abruf
 APPLE INC.,https://jobs.apple.com/en-us/search?location=germany-DEU,,,1.000+,164000,Maschinenbau & Industrie,Cupertino,nein,,https://www.apple.com/,Q312,scoreboard-world,offen,Karriereseite nicht gefunden
 "HUAWEI INVESTMENT & HOLDING CO., LTD.",https://career.huawei.com/reccampportal/globle/huawei-special-recruitment-en.html,,,1.000+,208000,Sonstige,,nein,,https://www.huawei.com/,,scoreboard-world,offen,Karriereseite nicht gefunden
 Samsung Electronics,https://www.samsung.com/de/about-us/jobs/,,,1.000+,109541,Maschinenbau & Industrie,Suwon,nein,,https://samsung.com/,Q20718,epa-patente;scoreboard-world,portal_nicht_unterstuetzt,workday
@@ -504,7 +504,7 @@ Huawei,https://career.huawei.com/en,,,1.000+,197000,Telekommunikation,Shenzhen,n
 LG Electronics,https://globalcareers.lge.com/,,,1.000+,90578,Sonstige,Seoul,nein,,https://www.lg.com/,,epa-patente,offen,Karriereseite nicht gefunden
 NOKIA,https://jobs.nokia.com/en/sites/CX_1,,,1.000+,103083,Telekommunikation,Espoo,nein,,https://www.nokia.com/,,epa-patente,offen,robots.txt verbietet Abruf
 Ericsson,https://www.ericsson.com/en/careers,,,1.000+,101322,Sonstige,Stockholm,nein,,https://www.ericsson.com/,Q52618,epa-patente,offen,robots.txt verbietet Abruf
-MICROSOFT,https://careers.microsoft.com/v2/global/en/home.html,,,1.000+,228000,Tech & Software,Redmond,nein,,https://www.microsoft.com/,,epa-patente,offen,Karriereseite nicht gefunden
+MICROSOFT,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Tech & Software,Redmond,nein,,https://www.microsoft.com/,,epa-patente,offen,robots.txt verbietet Abruf
 CATL,https://talent.catl.com/social-recruitment/catlhr/96144/,,,,,Sonstige,,nein,,https://www.catl.com/en/,Q18653563,epa-patente,offen,Website nicht erreichbar
 ALPHABET,,,,,,Sonstige,,nein,,https://abc.xyz,,,offen,robots.txt verbietet Abruf
 Philips,https://www.careers.philips.com,sitemap,https://www.careers.philips.com/sitemap.xml#/job/,1.000+,81592,Maschinenbau & Industrie,Amsterdam,ja,,https://philips.com,,epa-patente,aktiv,

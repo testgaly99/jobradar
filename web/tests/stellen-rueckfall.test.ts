@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { leseFilter } from "../lib/filter.ts";
 import { stellenAbfrage } from "../lib/stellen.ts";
-import { stellenMitRueckfall, ZEIT_FEHLER } from "../lib/stellen-rueckfall.ts";
+import { stellenMitRueckfall, trefferOhneFilter, ZEIT_FEHLER } from "../lib/stellen-rueckfall.ts";
 
 // Attrappe: zeichnet jede Abfrage auf (URL + Prefer-Kopf); antwortet der Reihe nach mit den vorgegebenen Fehlercodes (null = Erfolg).
 function attrappe(codes: (string | null)[]) {
@@ -31,7 +31,7 @@ test("Fehler 57014: genau eine Wiederholung, Sortierung neu, count planned, Hinw
   assert.equal(r.rueckfall, true);
   assert.equal(r.ergebnis.error, null);
   assert.equal(aufrufe.length, 2);
-  assert.equal(aufrufe[0].prefer?.includes("count=estimated"), true);
+  assert.equal(aufrufe[0].prefer?.includes("count=exact"), true);
   assert.equal(aufrufe[1].prefer, "count=planned");
   assert.equal(aufrufe[1].url.searchParams.get("order"), "erstmals_gesehen.desc,id.asc");
 });
@@ -60,4 +60,30 @@ test("Kein Fehler: kein Rückfall, keine Wiederholung", async () => {
   const r = await stellenMitRueckfall(sb, fil, undefined, await erste(sb, fil));
   assert.equal(r.rueckfall, false);
   assert.equal(aufrufe.length, 1);
+});
+
+// Live 22.12.: Rückfall zeigte angemeldet 1.254 statt ~22.400 (Planer-Schätzung). Ohne wirksamen Filter zählen die Firmen-Facetten exakt.
+const firma = { A: 3, B: 4 };
+const leer = () => leseFilter({});
+
+test("Rückfall ohne Filter: Trefferzahl exakt aus den Firmen-Facetten; Seite, Sortierung, Richtung sind kein Filter", () => {
+  assert.equal(trefferOhneFilter(leer(), undefined, firma), 7);
+  assert.equal(trefferOhneFilter(leseFilter({ seite: "3", sort: "passung", dir: "auf", rl: "x" }), undefined, firma), 7);
+  assert.equal(trefferOhneFilter({ ...leer(), deutsch: "alle" }, undefined, firma), 7); // "alle" = gespeicherte Stufe aus
+});
+
+test("Rückfall mit wirksamem Filter oder ohne Facetten: keine Facetten-Zahl, Schätzung bleibt", () => {
+  for (const p of [{ q: "Data" }, { stadt: "München" }, { firma: "A" }, { liste: "1" }, { seit: "7" }, { ohne: "Praktikum" }, { gehalt_min: "60000" }, { pendel_max: "30" }, { pendel_bekannt: "1" }, { ohne_firma: "A" }])
+    assert.equal(trefferOhneFilter(leseFilter(p), undefined, firma), null, JSON.stringify(p));
+  assert.equal(trefferOhneFilter({ ...leer(), deutsch: "B2" }, undefined, firma), null);
+  assert.equal(trefferOhneFilter(leer(), undefined, undefined), null);
+  assert.equal(trefferOhneFilter(leer(), undefined, {}), null);
+});
+
+test("Gespeicherter Abschluss wirkt als Filter, abschluss=alle schaltet ihn ab; Sperrliste ziehen die Facetten selbst ab", () => {
+  const opt = { angemeldet: true, sperrliste: ["A"], synonyme: [], abschluss: 3 };
+  assert.equal(trefferOhneFilter(leer(), opt, firma), null);
+  assert.equal(trefferOhneFilter(leseFilter({ abschluss: "alle" }), opt, firma), 7);
+  assert.equal(trefferOhneFilter(leseFilter({ abschluss: "2" }), { ...opt, abschluss: null }, firma), null);
+  assert.equal(trefferOhneFilter(leer(), { ...opt, abschluss: null }, firma), 7);
 });

@@ -44,12 +44,12 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
   const pendel = opt.pendel && (f.pendel_max !== null || f.pendel_bekannt);
   // Die Funktion liefert eine Zeile je Stelle. PostgREST filtert, zählt und sortiert global, erst dann folgt range().
-  // count estimated (Ladezeit Q873): exakt bis db-max-rows (1000), darüber Planer-Schätzung statt zweitem Volltabellen-Scan.
+  // count exact: estimated (#162) zeigte über 1000 Treffern die Planer-Schätzung (live ~1.100 statt ~22.400, Seiten endeten bei 23).
   let q = mitListe
-    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}), ...(f.volltext && (f.q || ausschlussWoerter(f.ohne).length) ? { p_volltext: true } : {}) }, { count: "estimated" })
+    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}), ...(f.volltext && (f.q || ausschlussWoerter(f.ohne).length) ? { p_volltext: true } : {}) }, { count: "exact" })
       .select(spalten?.rpc ?? basis.slice(0, basis.indexOf("companies!inner")) + "companies")
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
-    : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'estimated' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "estimated" })
+    : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'exact' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "exact" })
       .eq("status", "offen").eq("sichtbar", true).eq("companies.aktiv", true);
   q = q.is("dublette_von", null); // auch Gäste: nur Haupteinträge (Q869, Migration 047 gibt anon die Spalte frei)
   if (f.groesse.length) q = q.in(mitListe ? "groesse_klasse" : "companies.groesse_klasse", f.groesse);
