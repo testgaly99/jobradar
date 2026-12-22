@@ -6,7 +6,7 @@ import type { Filter } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
 import { PRO_SEITE, ladeAbfrageOpt, stellenAbfrage } from "@/lib/stellen";
-import { stellenMitRueckfall } from "@/lib/stellen-rueckfall";
+import { stellenMitRueckfall, trefferOhneFilter } from "@/lib/stellen-rueckfall";
 import { rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
 import { sucheLoeschen } from "../konto/actions";
@@ -131,11 +131,14 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
   }
   // Zeitüberschreitung (57014): einmal günstig nach „Neu“ mit geschätzter Trefferzahl wiederholen, Listenansicht hat ihren eigenen Weg.
+  // Ohne wirksamen Filter ist die Zahl trotzdem exakt (Firmen-Facetten); „Weiter“ folgt im Rückfall der vollen Seite, nie der Schätzung.
   let zeitRueckfall = false;
   if (!listenAnsicht) ({ ergebnis, rueckfall: zeitRueckfall } = await stellenMitRueckfall(sb, { ...f, deutsch }, opt, ergebnis));
   const ersterLauf: string | null = erster.data?.datum ?? null;
   const jobs = (ergebnis.data ?? []) as unknown as Job[];
-  const gesamt = ergebnis.count ?? 0;
+  const facettenZahl = zeitRueckfall && !ergebnis.error ? trefferOhneFilter({ ...f, deutsch }, opt, fa.firma) : null;
+  const geschaetzt = zeitRueckfall && facettenZahl === null;
+  const gesamt = facettenZahl ?? ergebnis.count ?? 0;
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
@@ -154,7 +157,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
         </p>
       </div>
       {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
-      {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert, die Trefferzahl ist geschätzt.</p>}
+      {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert{geschaetzt && ", die Trefferzahl ist geschätzt"}.</p>}
       {pendelRueckfall && <p className="meldung hinweis" role="status">Der Pendelfilter ist erst nach vollständiger Migration 036 verfügbar. Die Auswahl wird ohne Pendelfilter angezeigt.</p>}
       {pendel?.fehler && <p className="meldung hinweis" role="status">Pendeln konnte gerade nicht geladen werden.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
@@ -379,8 +382,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {!listenAnsicht && <StellenKarten jobs={jobs} nutzer={nutzer} f={f} deutsch={deutsch} ersterLauf={ersterLauf} ranking={katalog.verfuegbar} listenId="stellenliste" neu={neu} abschluss={opt?.abschluss ?? null} pendel={!!pendel?.start} />}
           {!listenAnsicht && <nav className="seiten" aria-label="Seiten">
             {f.seite > 1 ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite - 1 })}>Zurück</Link> : <span />}
-            <span className="gedaempft">Seite {f.seite} von {seiten}</span>
-            {f.seite < seiten ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
+            <span className="gedaempft">Seite {f.seite}{!geschaetzt && ` von ${seiten}`}</span>
+            {f.seite < seiten || (zeitRueckfall && jobs.length === PRO_SEITE) ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
           </nav>}
         </section>
       </div>
