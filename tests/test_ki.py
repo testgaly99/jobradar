@@ -459,10 +459,12 @@ def kidb(monkeypatch):
     fake = FakeDB()
     monkeypatch.setattr(db, "_req", fake)
     monkeypatch.setattr(db, "_ki_version", None)
+    monkeypatch.setattr(db, "_rollieren", None)
 
     def stelle(id_, erstmals="2026-11-12", **kw):
         fake.t["jobs"][id_] = {"id": id_, "unternehmen": "acme", "status": "offen", "sichtbar": True, "text": f"Text {id_}",
-                               "text_hash": f"h{id_}", "ki_hash": None, "ki_modell": None, "erstmals_gesehen": erstmals, **kw}
+                               "text_hash": f"h{id_}", "ki_hash": None, "ki_modell": None, "erstmals_gesehen": erstmals,
+                               "entfernung_km": 300, **kw}
     fake.stelle = stelle
     return fake
 
@@ -776,14 +778,21 @@ def test_titel_buendel_zu_lang():
         ki.titel_buendel([("x" * 200, "y")] * 100, post=poster(), schlaf=lambda s: None)
 
 
-def test_warteschlange_muenchen_umland_remote_zuerst():
+def test_warteschlange_nach_entfernung_remote_und_unbekannt_wie_null():
     h = "2026-11-12"
-    z = [dict(id="berlin", text_hash="1", ki_hash=None, erstmals_gesehen=h, ort="Berlin", remote=False),
-         dict(id="garching", text_hash="2", ki_hash=None, erstmals_gesehen="2026-11-01", ort="Garching bei München", remote=False),
-         dict(id="remote", text_hash="3", ki_hash=None, erstmals_gesehen="2026-11-01", ort="Hamburg", remote=True),
-         dict(id="muc", text_hash="4", ki_hash=None, erstmals_gesehen=h, ort="Munich, Germany", remote=False),
-         dict(id="haarlem", text_hash="5", ki_hash=None, erstmals_gesehen=h, ort="Haarlem", remote=False)]
-    assert [i for i, _ in ki.warteschlange(z, h)] == ["muc", "garching", "remote", "berlin", "haarlem"]
+    z = [dict(id="berlin", text_hash="1", ki_hash=None, erstmals_gesehen=h, entfernung_km=300, remote=False),
+         dict(id="garching", text_hash="2", ki_hash=None, erstmals_gesehen="2026-11-01", entfernung_km=14, remote=False),
+         dict(id="remote", text_hash="3", ki_hash=None, erstmals_gesehen="2026-11-01", entfernung_km=500, remote=True),
+         dict(id="muc", text_hash="4", ki_hash=None, erstmals_gesehen=h, entfernung_km=0, remote=False),
+         dict(id="unbekannt", text_hash="5", ki_hash=None, erstmals_gesehen=h, remote=False),
+         dict(id="nah", text_hash="6", ki_hash=None, erstmals_gesehen=h, entfernung_km=5, remote=False)]
+    # aufsteigend nach Entfernung; remote und unbekannt zählen 0 km, bei Gleichstand neueste zuerst, dann id
+    assert [i for i, _ in ki.warteschlange(z, h)] == ["muc", "unbekannt", "remote", "nah", "garching", "berlin"]
+
+
+def test_naehe():
+    assert ki._naehe({"entfernung_km": 5}) == 5
+    assert ki._naehe({"entfernung_km": 300, "remote": True}) == 0 and ki._naehe({}) == 0
 
 
 def test_auswerten_nur_sichtbare(kidb):
@@ -935,15 +944,15 @@ def test_warteschlange_gruppe3_nach_neu_und_rueckstand_gemerkte_vorn_begrenzt(mo
 
 def test_warteschlange_gruppe3_bleibt_auch_in_muenchen_hinter_gruppe_1_und_2():
     h = "2026-11-12"
-    z = [_zeile("muc", ort="München", remote=False),
-         dict(id="berlin", text_hash="b", ki_hash=None, ki_modell=None, erstmals_gesehen=h, ort="Berlin", remote=False)]
+    z = [_zeile("muc", entfernung_km=0, remote=False),
+         dict(id="berlin", text_hash="b", ki_hash=None, ki_modell=None, erstmals_gesehen=h, entfernung_km=300, remote=False)]
     assert ki.warteschlange(z, h) == [("berlin", 1), ("muc", 3)]
 
 
 def test_warteschlange_gruppe3_gemerkte_vor_muenchen(monkeypatch):
     # Plan Q122: im Nachholen zählen gemerkte vor dem München-Vorrang, sonst schneidet NACHHOL_MAX sie ab
     monkeypatch.setattr(ki, "NACHHOL_MAX", 1)
-    z = [_zeile("muc", ort="München", remote=False), _zeile("hamburg", ort="Hamburg", remote=False)]
+    z = [_zeile("muc", entfernung_km=0, remote=False), _zeile("hamburg", entfernung_km=600, remote=False)]
     assert ki.warteschlange(z, "2026-11-12", gemerkt={"hamburg"}) == [("hamburg", 3)]
 
 
@@ -1063,10 +1072,10 @@ def test_titel_vorpruefung_nutzt_titelmodell(kidb, monkeypatch):
 
 
 def test_auswerten_wartend_region(kidb):
-    kidb.stelle("1", ort="München")
-    kidb.stelle("2", ort="Hamburg")
-    kidb.stelle("3", ort="Berlin", remote=True)
-    kidb.stelle("4", ort="Hamburg", ki_hash="alt", ki_version=1)  # Gruppe 3: zählt nicht zur Region-Zahl
+    kidb.stelle("1", entfernung_km=0)
+    kidb.stelle("2", entfernung_km=600)
+    kidb.stelle("3", entfernung_km=300, remote=True)
+    kidb.stelle("4", entfernung_km=600, ki_hash="alt", ki_version=1)  # Gruppe 3: zählt nicht zur Region-Zahl
     kidb.t["jobs"]["4"]["ki_hash"] = "h4"
     erg = ki.auswerten("2026-11-12", frage=lambda t, m: (_ for _ in ()).throw(ki.Erschoepft(m, "TPD")))
     assert erg["wartend"] == 4 and erg["wartend_region"] == 2

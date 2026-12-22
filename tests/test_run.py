@@ -2,6 +2,7 @@ import pytest
 import copy
 
 from scraper import db, run
+from scraper.fehler import DatenbankFehler
 from tests.fakedb import FakeDB
 
 
@@ -725,3 +726,38 @@ def test_firmen_laufen_parallel(aufbau):
 def test_verworfene_seiten_90_tage():
     # Q850 (15.12.2026): 90 statt 30 Tage, damit gemerkte Seiten nicht in einer Welle neu geladen werden (Abruf-Bericht 14.12.)
     assert run.VERWORFEN_TAGE == 90
+
+
+def _entfernung_db(monkeypatch, verzeichnis, offen):
+    gesetzt = []
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    monkeypatch.setattr(db, "ortsverzeichnis", verzeichnis)
+    monkeypatch.setattr(db, "ohne_entfernung", lambda: offen)
+    monkeypatch.setattr(db, "setze_entfernungen", lambda je_km: gesetzt.append(je_km) or sum(map(len, je_km.values())))
+    return gesetzt
+
+
+def test_entfernung_nachruesten_buendelt_je_km(monkeypatch):
+    offen = [{"id": "A:1", "ort": "München"}, {"id": "A:2", "ort": "Munich, Germany"}, {"id": "A:3", "ort": "Garching"},
+             {"id": "A:4", "ort": "Mehrere Standorte"}]
+    gesetzt = _entfernung_db(monkeypatch, lambda: {"münchen": (48.137, 11.575), "garching": (48.249, 11.651)}, offen)
+    assert run._entfernung_nachruesten() == 3
+    assert gesetzt == [{0: ["A:1", "A:2"], 14: ["A:3"]}]  # A:4 unbekannt → bleibt offen
+
+
+def test_entfernung_fehler_stoppt_den_lauf_nicht(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    def kaputt():
+        raise DatenbankFehler("GET", "jobs", status=503)
+    _entfernung_db(monkeypatch, kaputt, [{"id": "A:1", "ort": "München"}])
+    bericht = run.lauf("2026-11-20", d)
+    assert bericht["entfernung"] == 0 and t["jobs"]["A:1"]["status"] == "offen"
+    assert any(x.startswith("entfernung:") for x in run.LAUFSTAND["fremd"])
+
+
+def test_setze_entfernungen_ein_patch_je_km_in_stuecken(monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, **k: aufrufe.append((m, p, params["id"].count(","), json)))
+    ids = [f"A:{i}" for i in range(db.CHUNK + 1)]
+    assert db.setze_entfernungen({7: ids, 9: ["B:1"]}) == db.CHUNK + 2
+    assert [(a[3], a[2]) for a in aufrufe] == [({"entfernung_km": 7}, db.CHUNK - 1), ({"entfernung_km": 7}, 0), ({"entfernung_km": 9}, 0)]

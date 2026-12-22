@@ -15,7 +15,7 @@ from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
-from scraper import db, filterwerte, http, ki, nachruesten, telegram
+from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
@@ -395,6 +395,26 @@ def _deutsch_nachruesten(stopp=lambda phase: False):
     return n
 
 
+def _entfernung_nachruesten(stopp=lambda phase: False):
+    """Task 12: Luftlinie zu München für offene Stellen ohne Wert, gebündelt je km; unbekannte Orte bleiben offen.
+    Darf den Lauf nie kippen."""
+    try:
+        offen = db.ohne_entfernung() if db.rollieren_da() else []
+        if not offen or stopp("entfernung"):
+            return 0
+        verzeichnis = db.ortsverzeichnis()
+        je_km = {}
+        for s in offen:
+            km = entfernung.entfernung_km(s, verzeichnis)
+            if km is not None:
+                je_km.setdefault(km, []).append(s["id"])
+        return db.setze_entfernungen(je_km)
+    except Exception as e:
+        print(f"Hinweis: Entfernung nachrüsten fehlgeschlagen: {kurzfehler(e)}")
+        _fange("entfernung", e)
+        return 0
+
+
 def _anforderungen_nachruesten(grenze=2000, stopp=lambda phase: False):
     """Plan 6a, Task 1: Anforderungsliste je offener Stelle und je Bewerbung ohne Stelle (Q111) neu berechnen, wenn
     die Prüfsumme fehlt oder nicht mehr passt; darf den Lauf nie kippen."""
@@ -470,7 +490,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
             _fange("ranglisten", e)
-    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = db._rollieren = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036, 056) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None
@@ -574,6 +594,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
     try:
         db.snapshot_nachruesten()  # nach allen Firmen
+        bericht["entfernung"] = _entfernung_nachruesten(stopp)  # vor der KI: die Reihenfolge der Warteschlange nutzt sie
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
         bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
         bericht["ki"] = _ki(heute, rest, stopp)

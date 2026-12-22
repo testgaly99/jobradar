@@ -102,6 +102,12 @@ class FakeDB:
                 self.t[pfad].setdefault(z[key], {}).update(z)  # merge wie PostgREST
         elif method == "GET" and pfad == "jobs" and params.get("select") == "arbeitsorte":
             return []  # Migration 036 vorhanden
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "gekuerzt_am":
+            return []  # Migration 056 vorhanden
+        elif method == "GET" and pfad == "ortsverzeichnis":
+            return []
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,ort,staedte,arbeitsorte":
+            return []  # nichts ohne Entfernung
         elif method == "GET" and pfad == "jobs" and params.get("select") == "deutsch_stufe":
             if self.ohne_deutsch:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.deutsch_stufe does not exist")

@@ -325,7 +325,8 @@ def ki_version_da():
 def ki_kandidaten():
     """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
-    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+    zeilen, spalten = [], ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+                           + (",entfernung_km" if rollieren_da() else ""))
     while True:
         teil = _req("GET", "jobs", params={"select": spalten,
                                            "status": "eq.offen", "sichtbar": "eq.true", **_MIT_INHALT, "order": "id", "limit": SEITE, "offset": len(zeilen)})
@@ -1193,6 +1194,39 @@ def arbeitsorte_spalte_da():
                 raise
             _arbeitsorte = False
     return _arbeitsorte
+
+
+_rollieren = None
+
+
+def rollieren_da():
+    """Einmal pro Lauf: gibt es jobs.gekuerzt_am / entfernung_km schon (Migration 056)?"""
+    global _rollieren
+    if _rollieren is None:
+        try:
+            _req('GET', 'jobs', params={'select': 'gekuerzt_am', 'limit': 0})
+            _rollieren = True
+        except DatenbankFehler as e:
+            if e.code not in ('42703', 'PGRST204'):
+                raise
+            _rollieren = False
+    return _rollieren
+
+
+def ortsverzeichnis():
+    return {z['ort']: (z['lat'], z['lon']) for z in _alle_zeilen('ortsverzeichnis', {'select': 'ort,lat,lon', 'order': 'ort'})}
+
+
+def ohne_entfernung():
+    return _alle_zeilen('jobs', {'select': 'id,ort,staedte,arbeitsorte', 'status': 'eq.offen', 'entfernung_km': 'is.null', 'order': 'id'})
+
+
+def setze_entfernungen(je_km):
+    """{km: [ids]} → ein PATCH je km-Wert und CHUNK ids; Anzahl der Stellen."""
+    for km, ids in je_km.items():
+        for i in range(0, len(ids), CHUNK):
+            _req('PATCH', 'jobs', params={'id': _in(ids[i:i + CHUNK])}, json={'entfernung_km': km})
+    return sum(len(ids) for ids in je_km.values())
 
 
 def pendel_daten():

@@ -184,3 +184,11 @@ Offizielle Grundlagen, am 2026-11-16 gelesen: [PostgREST-Konfiguration](https://
 Rot/Grün: ohne 053 rot (`function public.abdruck(unknown) does not exist`); Gegenproben (je eine Zeile aus 053 entfernt, danach zurückgesetzt) wurden rot: Bewerbungsschutz, Whitelist-Schutz in `nein_loeschen`, Löschen in `whitelist_setzen`, Ausblenden der übrigen „nein“, Recht für anon. Die alte Tabelle `verworfene_stellen` bleibt bis Migration 054 (Task 11).
 
 Nicht geprüft: echtes Supabase (Laufzeit des Löschens der 3.559 Bestands-Stellen, Rechte der Supabase-Rolle `service_role` auf `verworfene_seiten`); lokal PostgreSQL 16.2 mit wenigen Probezeilen.
+
+# Migration 056 Teil A – Entfernung je Stelle und Ortsverzeichnis (22.12.2026): lokal ausgeführt
+
+`tests/sql/rollieren.sql` (Kennung `rollieren`) ist keine Daten-Migration (normales Muster `begin; … rollback;`). Geprüft: `jobs.entfernung_km` (smallint) und `jobs.gekuerzt_am` sind da; „Neustadt“ mit Haltestellen bei 50,0/8,0 und 48,0/12,0 fehlt in `ortsverzeichnis`; „garching“/„GARCHING“ mit zwei nahen Haltestellen erscheint genau einmal in Kleinschreibung mit dem Mittelwert 48,22 / 11,62; Haltestellen ohne oder mit leerem Ort fehlen; anon und authenticated bekommen 42501 beim Lesen der Ansicht, service_role liest sie. Teil B (Kürzen, Platzwart) folgt in Task 13.
+
+Rot/Grün: ohne 056 rot (`Spalten entfernung_km/gekuerzt_am: 0 von 2 da`); Gegenproben (je eine Zeile aus 056 entfernt, danach zurückgesetzt): ohne `revoke` und ohne `having` rot, siehe Bericht.
+
+Nicht geprüft: echtes Supabase (Standardrechte auf neue Ansichten und PostgREST-Zugriff mit `service_role` auf die echten ~284.000 Haltestellen, Laufzeit der Ansicht); lokal PostgreSQL 16.2 mit wenigen Probezeilen.

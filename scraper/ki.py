@@ -329,17 +329,14 @@ def titel_buendel(eintraege, modell=None, post=requests.post, schlaf=time.sleep)
     return werte
 
 
-# Q442/Q445: volle Auswertung zuerst für München mit Umland und Remote (nur Reihenfolge, kein Filter)
-_MUENCHEN = re.compile(
-    r"\b(?:München|Munich|Muenchen|Garching|Unterföhring|Ismaning|Unterschleißheim|Oberschleißheim|Grünwald|Pullach"
-    r"|Planegg|Martinsried|Gräfelfing|Gilching|Gauting|Germering|Starnberg|Oberhaching|Taufkirchen|Ottobrunn|Neubiberg"
-    r"|Aschheim|Feldkirchen|Haar|Kirchheim bei München|Dornach|Hallbergmoos|Freising|Erding|Dachau|Fürstenfeldbruck"
-    r"|Puchheim|Höhenkirchen-Siegertsbrunn|Weßling|Oberpfaffenhofen)\b", re.I)
+# Q442/Q445, Q983: volle Auswertung zuerst für Stellen nahe München (Luftlinie je Stelle), Remote und unbekannte Orte zählen 0 km
+def _naehe(z):
+    return 0 if z.get("remote") or z.get("entfernung_km") is None else z["entfernung_km"]
 
 
 def _region(z):
-    """München/Umland oder Remote: dieselbe Regel für Reihenfolge der Warteschlange und Bericht „wartend_region“."""
-    return bool(z.get("remote") or _MUENCHEN.search(z.get("ort") or ""))
+    """Bis 50 km, Remote oder unbekannt: nur für den Bericht „wartend_region“."""
+    return _naehe(z) <= 50
 
 
 def _buendel(zeilen, groesse):
@@ -427,9 +424,9 @@ def warteschlange(zeilen, heute, gemerkt=frozenset()):
     offen.sort(key=lambda z: z["id"])
     offen.sort(key=lambda z: z["erstmals_gesehen"] or "", reverse=True)  # stabil: id-Reihenfolge bleibt
     offen.sort(key=lambda z: gruppe[z["id"]])
-    # Gruppe 3 hinten; darin gemerkte vor München/Remote, sonst schneidet NACHHOL_MAX gemerkte ab (Q122)
+    # Gruppe 3 hinten; darin gemerkte vor Nähe/Remote, sonst schneidet NACHHOL_MAX gemerkte ab (Q122)
     offen.sort(key=lambda z: (gruppe[z["id"]] == 3, gruppe[z["id"]] == 3 and z["id"] not in gemerkt,
-                              not _region(z)))
+                              not _region(z), _naehe(z)))
     schlange = [(z["id"], gruppe[z["id"]]) for z in offen]
     return [e for e in schlange if e[1] < 3] + [e for e in schlange if e[1] == 3][:NACHHOL_MAX]
 
