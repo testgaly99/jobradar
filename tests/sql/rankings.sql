@@ -67,6 +67,9 @@ insert into public.ranking_firmen(ausgabe_id, unternehmen, rang)
 select 'test-b-neu', 'Ranking-Test Menge ' || s, s + 2
 from pg_catalog.generate_series(1, 1001) s;
 
+-- ranking_katalog() liest seit 048 den Vorrat: nach den Probedaten neu rechnen.
+select public.facetten_vorrat_auffrischen();
+
 -- Grenzen werden von der Datenbank selbst erzwungen, nicht nur vom Eingabeprogramm.
 do $$ begin
   begin
@@ -111,6 +114,8 @@ select pg_temp.pruefe(not pg_catalog.has_function_privilege('anon', 'public.rank
 select pg_temp.pruefe(not pg_catalog.has_table_privilege('authenticated', 'public.ranking_firmen', 'INSERT'), 'Nutzer Schreibrecht');
 select pg_temp.pruefe(pg_catalog.has_table_privilege('service_role', 'public.ranking_firmen', 'INSERT'), 'Server Schreibrecht');
 
+-- ranking_katalog() liefert seit 048 ohne Konto-Kennung (JWT-sub) keine Zeilen.
+select pg_catalog.set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a001', true);
 set local role authenticated;
 select pg_temp.pruefe((select count(*) from public.ranking_ausgaben where liste_id = 'test-a') = 1, 'Direktzugriff nur aktuelle Ausgabe, kein rekursives RLS');
 select pg_temp.pruefe((select id from public.ranking_ausgaben where liste_id = 'test-a') = 'test-a-neu', 'Entwurf/Zukunft verdrängen aktuelle Ausgabe nicht');
@@ -155,6 +160,7 @@ insert into public.ranking_firmen values ('test-b-neu', 'Ranking-Test Unplatzier
 update public.companies set name = 'Ranking-Test Umbenannt' where name = 'Ranking-Test Unplatziert';
 select pg_temp.pruefe((select count(*) from public.ranking_firmen where unternehmen = 'Ranking-Test Umbenannt') = 2, 'Firmenumbenennung kaskadiert');
 
+select pg_catalog.set_config('request.jwt.claim.sub', '', true);  -- Gäste haben keine Kennung
 set local role anon;
 do $$ begin
   begin
