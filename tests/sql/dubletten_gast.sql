@@ -30,6 +30,8 @@ insert into public.jobs(id,unternehmen,titel,status,sichtbar,staedte,erstmals_ge
   ('Offline-6-C:2','Offline-6-C','Berater','offen',true,array['Köln'],'2026-11-02');
 update public.jobs set dublette_von='Offline-6-C:1' where id='Offline-6-C:2';
 
+-- facetten() liest seit 048 den Vorrat: nach den Probedaten neu rechnen (als Admin; nur service_role/Admin darf das).
+select public.facetten_vorrat_auffrischen();
 select set_config('request.jwt.claim.sub','',true);  -- Gäste haben keine Kennung
 set local role anon;
 -- Eigene Blöcke vor dem Hauptblock, damit jede Gegenprobe an der passenden Stelle rot wird.

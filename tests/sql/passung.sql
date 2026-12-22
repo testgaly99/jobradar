@@ -1,12 +1,20 @@
 -- Nur isolierte lokale Testdatenbank. Migration 027 vorher zweimal anwenden, niemals live ausführen.
--- Voraussetzung (als Admin vor dem Lauf): Konten ...27a1/...27a2, Firma 'Passung-27' (aktiv, Kategorie
--- 'Innovation' über eine freigegebene Ausgabe der Liste 'passung-27') und Stelle 'Passung-27:1'.
+-- Die Probedaten (Konten ...27a1/...27a2, Firma 'Passung-27' mit Kategorie 'Innovation' über eine freigegebene
+-- Ausgabe der Liste 'passung-27', Stelle 'Passung-27:1') legt der Test selbst an (der Helfer spielt nur Migrationen ein).
 begin;
 do $$ begin
   if current_setting('jobradar.offline_test',true) is distinct from 'rankings' then
     raise exception 'Lokale Offline-Testkennung fehlt';
   end if;
 end $$;
+insert into auth.users(id) values
+ ('00000000-0000-0000-0000-0000000027a1'),('00000000-0000-0000-0000-0000000027a2');
+insert into public.companies(name,aktiv,fuer_alle) values ('Passung-27',true,true);
+insert into public.jobs(id,unternehmen,titel,status,sichtbar) values ('Passung-27:1','Passung-27','Passung-Stelle','offen',true);
+insert into public.ranking_listen(id,name,herausgeber,aktiv,kategorie) values ('passung-27','Passung-Liste','Test',true,'Innovation');
+insert into public.ranking_ausgaben(id,liste_id,jahr,veroeffentlicht_am,geprueft_am,quelle_url,lizenz,gueltig_bis,freigegeben,sichtbarkeit)
+ values ('passung-27-2026','passung-27',2026,current_date,current_date,'https://example.invalid/p','Test',current_date+interval '12 months',true,'angemeldet');
+insert into public.ranking_firmen(ausgabe_id,unternehmen,rang) values ('passung-27-2026','Passung-27',1);
 insert into public.cv_ergebnisse(owner_id,job_id,weg,empfohlen,geprueft,anforderungen,anforderungs_hash,cv_hashes,passung_sortwert)
   values('00000000-0000-0000-0000-0000000027a1','Passung-27:1','schaetzung','{}','{}','[]','h','{}',7);
 
