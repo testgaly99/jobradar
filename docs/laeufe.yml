@@ -90,7 +90,7 @@ taeglich:
   umgebaut: true
   nachstart: ja
   dienste:
-    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf, firmenzeile_abgelehnt: teilweise}
+    supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf, firmenzeile_abgelehnt: teilweise, platzwart: teilweise}
     groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
     cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
     wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
@@ -114,7 +114,7 @@ waechter:
   # verlangt budget_min + 15 <= Job-Zeitgrenze (10 min); die Einträge unten gelten trotzdem und ihre Tests tragen die Marker.
   dienste:
     supabase: {funktion_fehlt: handlungsbedarf, zeitueberschreitung: handlungsbedarf, secrets_fehlen: handlungsbedarf, abbruch_57014: handlungsbedarf, verbindung: handlungsbedarf, zugang: handlungsbedarf}
-  grenzen: {probe_ms: 1000, db_summe_bytes: 450000000, vorrat_alter_h: 3, supabase_timeout_s: 20}
+  grenzen: {probe_ms: 1000, db_summe_bytes: 470000000, vorrat_alter_h: 3, supabase_timeout_s: 20}
 "privat/backup":
   repo: privat
   umgebaut: true

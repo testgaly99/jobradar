@@ -761,3 +761,81 @@ def test_setze_entfernungen_ein_patch_je_km_in_stuecken(monkeypatch):
     ids = [f"A:{i}" for i in range(db.CHUNK + 1)]
     assert db.setze_entfernungen({7: ids, 9: ["B:1"]}) == db.CHUNK + 2
     assert [(a[3], a[2]) for a in aufrufe] == [({"entfernung_km": 7}, db.CHUNK - 1), ({"entfernung_km": 7}, 0), ({"entfernung_km": 9}, 0)]
+
+
+def _platz(**kw):
+    return {"physisch": 300_000_000, "belegt": 280_000_000, "gekuerzt": 0, "gekuerzt_bytes": 0, "grenze_km": None,
+            "weiter": False, "nichts_mehr": False, **kw}
+
+
+def _platzwart_db(monkeypatch, antworten):
+    """Gibt die Liste der Aufrufe (p_weiter) zurück; die Antworten kommen der Reihe nach, die letzte wiederholt sich."""
+    aufrufe = []
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    monkeypatch.setattr(db, "platzwart", lambda weiter: aufrufe.append(weiter) or antworten[min(len(aufrufe), len(antworten)) - 1])
+    return aufrufe
+
+
+def test_platzwart_schleife(monkeypatch):
+    aufrufe = _platzwart_db(monkeypatch, [_platz(gekuerzt=10, gekuerzt_bytes=2_000_000, weiter=True),
+                                          _platz(gekuerzt=5, gekuerzt_bytes=1_000_000, weiter=True),
+                                          _platz(gekuerzt=1, gekuerzt_bytes=500_000)])
+    platz = run._platzwart(senden=lambda t: pytest.fail("kein Alarm"))
+    assert aufrufe == [False, True, True]  # nur der erste Aufruf wartet auf den Auslöser
+    assert (platz["gekuerzt"], platz["gekuerzt_mb"]) == (16, 3.5)
+    aufrufe = _platzwart_db(monkeypatch, [_platz(weiter=True)])  # immer „weiter“
+    run._platzwart(senden=lambda t: None)
+    assert len(aufrufe) == run.MAX_KUERZEN_AUFRUFE == 5
+
+
+@pytest.mark.parametrize("antwort", [_platz(grenze_km=99), _platz(physisch=470_000_001),
+                                     _platz(belegt=450_000_001, nichts_mehr=True)])
+def test_platzwart_alarm(monkeypatch, antwort):
+    _platzwart_db(monkeypatch, [antwort])
+    gesendet = []
+    platz = run._platzwart(senden=gesendet.append)
+    assert len(gesendet) == 1 and "Bitte Claude fragen" in gesendet[0]
+    assert all(w in gesendet[0] for w in ("physisch", "belegt", "Grenze"))
+    assert platz["grenze_km"] == antwort["grenze_km"]
+
+
+@pytest.mark.parametrize("antwort", [_platz(), _platz(grenze_km=100), _platz(physisch=470_000_000),
+                                     _platz(belegt=450_000_001), _platz(belegt=450_000_000, nichts_mehr=True)])
+def test_platzwart_ohne_bedingung_kein_alarm(monkeypatch, antwort):
+    _platzwart_db(monkeypatch, [antwort])
+    run._platzwart(senden=lambda t: pytest.fail("kein Alarm"))
+
+
+def test_platzwart_ohne_messung(monkeypatch):
+    # frei null (Plan A greift nicht): belegt fehlt, nur die physische Größe kann noch warnen
+    ohne = {"physisch": 300_000_000, "frei": None, "belegt": None, "gekuerzt": 0, "weiter": False, "fehler": "keine Messung"}
+    _platzwart_db(monkeypatch, [ohne])
+    run._platzwart(senden=lambda t: pytest.fail("kein Alarm ohne Messung"))
+    _platzwart_db(monkeypatch, [{**ohne, "physisch": 471_000_000}])
+    gesendet = []
+    platz = run._platzwart(senden=gesendet.append)
+    assert len(gesendet) == 1 and platz["belegt_mb"] is None
+
+
+def test_platzwart_ohne_migration_056_tut_nichts(monkeypatch):
+    monkeypatch.setattr(db, "rollieren_da", lambda: False)
+    monkeypatch.setattr(db, "platzwart", lambda weiter: pytest.fail("ohne 056 kein Aufruf"))
+    assert run._platzwart() == {}
+
+
+def test_markdown_zeile_platzwart():
+    b = {"stand": "2026-12-22", "firmen": [], "platz": {"physisch_mb": 312.4, "belegt_mb": 280.1, "gekuerzt": 16,
+                                                          "gekuerzt_mb": 3.5, "grenze_km": 140}}
+    assert "- Platzwart: physisch 312.4 MB, belegt 280.1 MB, 16 Stellen gekürzt (3.5 MB), Grenze 140 km\n" in run._markdown(b)
+
+
+def test_lauf_platzwart_fehler(aufbau, monkeypatch):
+    # ausfall("supabase", "platzwart")
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    def kaputt(weiter):
+        raise DatenbankFehler("POST", "rpc/platzwart", status=500)
+    monkeypatch.setattr(db, "platzwart", kaputt)
+    bericht = run.lauf("2026-11-20", d)
+    assert bericht["platz"] == {} and t["jobs"]["A:1"]["status"] == "offen"  # Lauf endet, Stelle unberührt
+    assert any(x.startswith("platzwart:") for x in run.LAUFSTAND["fremd"]) and not run.LAUFSTAND["eigene"]  # teilweise, nicht rot

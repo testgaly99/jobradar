@@ -66,6 +66,10 @@ def _schreibe_text(pfad, text):
 # Q448/P43: Firmenabruf höchstens so lange, danach Rest auf den nächsten Lauf (nichts geschlossen), damit KI-Schritt
 # (2 × 60 Min.) und Bericht im 330-Min.-Limit des Workflows bleiben (180 + 120 + Rest).
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
+MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
+ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
+ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
+ALARM_BELEGT = 450_000_000
 FIRMEN_BUDGET_S = 180 * 60
 LAUF_BUDGET_MIN = 300  # einzige Zeitzahl des Gesamtlaufs; Schritt-Limit im Workflow 315, Job-Limit 330
 RESERVE_MIN = 10  # am Ende für Bericht + Speichern
@@ -266,6 +270,10 @@ def _markdown(bericht):
         z.append("- KI: " + ", ".join(f"{k}: {v}" for k, v in bericht["ki"].items()))
     if bericht.get("nachruesten"):
         z.append("- Bewerbungen nachgerüstet: " + ", ".join(f"{k}: {v}" for k, v in bericht["nachruesten"].items()))
+    if bericht.get("platz"):
+        p = bericht["platz"]
+        z.append(f"- Platzwart: physisch {p['physisch_mb']} MB, belegt {p['belegt_mb']} MB, {p['gekuerzt']} Stellen gekürzt "
+                 f"({p['gekuerzt_mb']} MB), Grenze {p['grenze_km'] if p['grenze_km'] is not None else '–'} km")
     z.extend('- ' + s for s in bericht.get('ranglisten_hinweise', []))
     if 'laufzeit_min' in bericht:
         z.append(f"- Laufzeit: {bericht['laufzeit_min']} min")
@@ -472,6 +480,37 @@ def _original_suche(stopp=lambda: False):
         return {}
 
 
+def _platzwart(senden=telegram.sende):
+    """Platzwart (Task 13): kürzt bei Platznot den Anzeigentext der am weitesten entfernten Stellen (erst Auslöser, dann
+    Folgeaufrufe bis Ziel, höchstens MAX_KUERZEN_AUFRUFE) und warnt per Telegram. Darf den Lauf nie kippen."""
+    try:
+        if not db.rollieren_da():
+            return {}
+        antworten = [db.platzwart(False)]
+        while antworten[-1].get("weiter") and len(antworten) < MAX_KUERZEN_AUFRUFE:
+            antworten.append(db.platzwart(True))
+        a = antworten[-1]
+        mb = lambda x: round(x / 1e6, 1) if x is not None else None
+        platz = {"physisch_mb": mb(a.get("physisch")), "belegt_mb": mb(a.get("belegt")),
+                 "gekuerzt": sum(x.get("gekuerzt", 0) for x in antworten),
+                 "gekuerzt_mb": mb(sum(x.get("gekuerzt_bytes", 0) for x in antworten)), "grenze_km": a.get("grenze_km")}
+        grund = []
+        if platz["grenze_km"] is not None and platz["grenze_km"] < ALARM_KM:
+            grund.append(f"Kürzgrenze unter {ALARM_KM} km")
+        if (a.get("physisch") or 0) > ALARM_PHYSISCH:
+            grund.append(f"Datenbank größer als {ALARM_PHYSISCH // 1_000_000} MB")
+        if (a.get("belegt") or 0) > ALARM_BELEGT and any(x.get("nichts_mehr") for x in antworten):
+            grund.append("belegt über Grenze, aber nichts mehr zu kürzen")
+        if grund:
+            senden(f"Datenbank-Platz: {'; '.join(grund)}. physisch {platz['physisch_mb']} MB, belegt {platz['belegt_mb']} MB, "
+                   f"Grenze {platz['grenze_km'] if platz['grenze_km'] is not None else 'noch keine'} km. Bitte Claude fragen.")
+        return platz
+    except Exception as e:
+        print(f"Hinweis: Platzwart fehlgeschlagen: {kurzfehler(e)}")
+        _fange("platzwart", e)
+        return {}
+
+
 def lauf(heute, datenordner="data", uhr=time.monotonic):
     start = uhr()
     LAUFSTAND.clear()
@@ -601,6 +640,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
+        bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
     finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
         bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
         LAUFSTAND["frist"] = gestoppt

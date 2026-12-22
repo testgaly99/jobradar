@@ -582,3 +582,26 @@ def test_lade_anzeige_rueckfall(fake):
     stelle(fake, "acme:2", text=None)
     assert db.lade_anzeige("acme:1") == ("Aufgaben\nA", ABSCHN)
     assert db.lade_anzeige("acme:2") == (None, None)
+
+
+def test_schreibe_gekuerzt_bleibt_leer(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2", abschnitte=ABSCHN)], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(text=None, abschnitte=None, gekuerzt_am="2026-11-07")  # vom Platzwart gekürzt
+    db.schreibe("acme", [job("1", text="Neuer Text", abschnitte=ABSCHN, titel="Neu"), job("2", abschnitte=ABSCHN)], "2026-11-08")
+    a, b = fake.t["jobs"]["acme:1"], fake.t["jobs"]["acme:2"]
+    assert a["text"] is None and a["abschnitte"] is None  # API liefert den Text neu, er bleibt trotzdem leer
+    assert a["text_hash"] == hashlib.sha256(b"Neuer Text").hexdigest() and a["titel"] == "Neu" and a["zuletzt_gesehen"] == "2026-11-08"
+    assert b["abschnitte"] == ABSCHN  # ungekürzte Stelle wie bisher
+
+
+def test_anforderungen_ohne_abschnitte_uebersprungen(monkeypatch):
+    params = []
+    monkeypatch.setattr(db, "_alle_zeilen", lambda tabelle, p: params.append(p) or [])
+    db.anforderungen_stellen()
+    assert params[0]["abschnitte"] == "not.is.null"  # gekürzte Stellen (abschnitte NULL) nicht jede Nacht neu ausrechnen
+
+
+def test_platzwart_ruft_die_funktion(fake):
+    fake.platzwart.append({"gekuerzt": 4})
+    assert db.platzwart(True) == {"gekuerzt": 4}
+    assert fake.platzwart_aufrufe == [{"p_weiter": True}]

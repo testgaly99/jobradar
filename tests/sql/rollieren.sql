@@ -1,5 +1,6 @@
--- Migration 056 Teil A (Task 12): Spalten jobs.entfernung_km / gekuerzt_am und Ansicht ortsverzeichnis.
+-- Migration 056 Teil A (Task 12): Spalten jobs.entfernung_km / gekuerzt_am und Ansicht ortsverzeichnis; Teil B (Task 13): Platzwart.
 -- Nur künstliches lokales Wegwerf-Postgres nach 001-055 und 056 (zweimal); keine echte Datenbank.
+-- Teil B: Schwellen relativ zur gemessenen Größe; kürzt genau 300 km und 50 km (nicht 600 km mit Bewerbung, remote, unbekannt), Rechte.
 -- Prüft: Spalten da, mehrdeutiger Ortsname fehlt, Mittelwert, Kleinschreibung, Rechte (anon/authenticated 42501, service_role liest).
 \set ON_ERROR_STOP on
 begin;
@@ -55,6 +56,77 @@ do $$ declare n int; begin
   set local role service_role;
   select count(*) into n from public.ortsverzeichnis where ort = 'garching';
   if n is distinct from 1 then raise exception 'service_role liest garching nicht (n=%)', n; end if;
+  reset role;
+end $$;
+
+-- ===== Teil B: Platzwart =====
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000005b01');
+insert into public.companies(name,aktiv,fuer_alle) values ('Offline-R-F',true,true);
+insert into public.jobs(id,unternehmen,titel,status,sichtbar,remote,entfernung_km,erstmals_gesehen,text,text_hash,abschnitte,steckbrief,anforderungsliste,anforderungs_hash,ki,ki_hash)
+select 'Offline-R-F:'||k, 'Offline-R-F', 'Titel '||k, 'offen', true, r, km, '2026-11-01', repeat(md5(k), n), 'th-'||k,
+       '[{"titel":"A","punkte":["x"]}]'::jsonb, '{"a":1}'::jsonb, '["Anf"]'::jsonb, 'ah-'||k, '{"s":"ki"}'::jsonb, 'kh-'||k
+from (values ('600',false,600,5),('300',false,300,5),('50',false,50,4),('rem',true,700,3),('unb',false,null,3)) v(k,r,km,n);
+insert into public.applications(owner_id,job_id,status) values ('00000000-0000-4000-8000-000000005b01','Offline-R-F:600','beworben');
+
+do $$ declare m jsonb; b bigint; g300 bigint; res jsonb; j public.jobs; ids text;
+begin
+  m := public.platz_messen();
+  b := (m->>'belegt')::bigint;
+  if b is null then raise exception 'platz_messen liefert kein belegt: %', m; end if;
+
+  -- belegt <= Auslöser und p_weiter = false: nichts gekürzt
+  res := public.platzwart(false, 2000, b, b - 1000000000);
+  if (res->>'gekuerzt')::int is distinct from 0 or exists (select 1 from public.jobs where gekuerzt_am is not null) then
+    raise exception 'unter dem Auslöser wurde gekürzt: %', res;
+  end if;
+
+  -- Hauptfall: Bedarf = Größe der 300-km-Stelle + 1 -> 300 km und 50 km fallen, der Rest bleibt
+  select pg_column_size(text) + pg_column_size(abschnitte) into g300 from public.jobs where id = 'Offline-R-F:300';
+  if g300 is null then raise exception '300-km-Stelle ohne Größe'; end if;
+  res := public.platzwart(false, 2000, b - 1, b - g300 - 1);
+  if (res->>'gekuerzt')::int is distinct from 2 then raise exception 'gekuerzt statt 2: %', res; end if;
+  if (res->>'grenze_km')::int is distinct from 50 then raise exception 'grenze_km statt 50: %', res; end if;
+  if (res->>'weiter')::boolean is distinct from false then raise exception 'weiter statt false (Bedarf gedeckt): %', res; end if;
+  select string_agg(id, ',' order by id) into ids from public.jobs where id like 'Offline-R-F:%' and gekuerzt_am = current_date;
+  if ids is distinct from 'Offline-R-F:300,Offline-R-F:50' then raise exception 'gekürzt wurden: %', ids; end if;
+  select * into j from public.jobs where id = 'Offline-R-F:300';
+  if j.text is not null or j.abschnitte is not null then raise exception '300: Text/Abschnitte nicht leer'; end if;
+  if j.titel is distinct from 'Titel 300' or j.steckbrief is distinct from '{"a":1}'::jsonb or j.anforderungsliste is distinct from '["Anf"]'::jsonb
+     or j.anforderungs_hash is distinct from 'ah-300' or j.ki is distinct from '{"s":"ki"}'::jsonb or j.ki_hash is distinct from 'kh-300'
+     or j.text_hash is distinct from 'th-300' or j.entfernung_km is distinct from 300::smallint then
+    raise exception '300: andere Felder verändert: %', to_jsonb(j);
+  end if;
+  if (select count(*) from public.jobs where id in ('Offline-R-F:600','Offline-R-F:rem','Offline-R-F:unb')
+        and gekuerzt_am is null and text is not null and abschnitte is not null) is distinct from 3 then
+    raise exception '600 (Bewerbung), remote oder unbekannt wurden angefasst';
+  end if;
+
+  -- p_max_zeilen = 1 mit p_weiter = true unter dem Auslöser: höchstens eine Zeile (remote vor unbekannt: gleiche Rangzahl 0, id)
+  res := public.platzwart(true, 1, b + 1000000000000, b - 1000000000);
+  if (res->>'gekuerzt')::int is distinct from 1 then raise exception 'p_max_zeilen=1: gekürzt statt 1: %', res; end if;
+  if (select gekuerzt_am from public.jobs where id = 'Offline-R-F:rem') is null
+     or (select gekuerzt_am from public.jobs where id = 'Offline-R-F:unb') is not null then
+    raise exception 'Reihenfolge remote/unbekannt falsch';
+  end if;
+end $$;
+
+-- Rechte
+do $$ declare r jsonb; begin
+  set local role anon;
+  begin
+    perform public.platzwart();
+    raise exception 'anon ruft platzwart auf';
+  exception when insufficient_privilege then null;
+  end;
+  set local role authenticated;
+  begin
+    perform public.platzwart();
+    raise exception 'authenticated ruft platzwart auf';
+  exception when insufficient_privilege then null;
+  end;
+  set local role service_role;
+  r := public.platzwart(false, 1, 1000000000000, 0);
+  if r is null or (r->>'gekuerzt')::int is distinct from 0 then raise exception 'service_role: %', r; end if;
   reset role;
 end $$;
 rollback;

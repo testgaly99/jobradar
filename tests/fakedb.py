@@ -1,4 +1,5 @@
 """In-Memory-Ersatz fuer db._req (PostgREST), nur so viel wie der Scraper braucht."""
+from scraper.fehler import DatenbankFehler
 
 
 MIT_INHALT = "(abschnitte.neq.[],text.neq.)"
@@ -46,6 +47,9 @@ class FakeDB:
         self.rpc_nein = 0
         self.nachgeruestet = 0
         self.pruefungen = 0
+        self.platzwart = []  # Antworten von rpc/platzwart nacheinander; leer = nichts zu kürzen
+        self.platzwart_aufrufe = []
+        self.fehler_platzwart = False
         self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_seiten": {}}
 
     def __call__(self, method, pfad, params=None, json=None, headers=None):
@@ -81,6 +85,12 @@ class FakeDB:
             for i in weg:
                 del self.t["jobs"][i]
             return len(weg)
+        elif method == "POST" and pfad == "rpc/platzwart":
+            self.platzwart_aufrufe.append(json)
+            if self.fehler_platzwart:
+                raise DatenbankFehler("POST", "rpc/platzwart", status=500)
+            return self.platzwart.pop(0) if self.platzwart else {"physisch": 0, "belegt": 0, "gekuerzt": 0, "gekuerzt_bytes": 0,
+                                                                  "grenze_km": None, "weiter": False, "nichts_mehr": False}
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
             return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST

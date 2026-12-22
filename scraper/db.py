@@ -137,7 +137,8 @@ def anforderung_spalte_da():
 
 
 def anforderungen_stellen():
-    return _alle_zeilen('jobs', {'select': 'id,abschnitte,anforderungs_hash', 'status': 'eq.offen', 'order': 'id'})
+    # abschnitte NULL = vom Platzwart gekürzt: aus nichts keine Liste berechnen (sonst Hash-Wechsel und Neuberechnung jede Nacht)
+    return _alle_zeilen('jobs', {'select': 'id,abschnitte,anforderungs_hash', 'status': 'eq.offen', 'abschnitte': 'not.is.null', 'order': 'id'})
 
 
 def anforderungen_bewerbungen():
@@ -470,7 +471,7 @@ def _bestand(firma):
     bestand = {}
     while True:
         teil = _objektliste(_req("GET", "jobs", params={
-            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel",
+            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel" + (",gekuerzt_am" if rollieren_da() else ""),
             "order": "id", "limit": SEITE, "offset": len(bestand),
         }), "Bestandsantwort")
         for z in teil:
@@ -902,6 +903,8 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
             **({'arbeitsorte': n.get('arbeitsorte', [])} if mit_arbeitsorten else {}),  # Sammel-Upsert: gleiche Felder je Zeile
         })
+        if (alt.get(id_) or {}).get("gekuerzt_am"):  # vom Platzwart gekürzt: Text bleibt leer, text_hash bleibt neu
+            zeilen[-1].update(text=None, abschnitte=None)
     gesehen = {z["id"] for z in zeilen}
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
     gesehen_alle = gesehen | set(unv)
@@ -1211,6 +1214,11 @@ def rollieren_da():
                 raise
             _rollieren = False
     return _rollieren
+
+
+def platzwart(weiter):
+    """Platzwart (Migration 056): kürzt bei Platznot den Text der am weitesten entfernten Stellen; Antwort als dict."""
+    return _req('POST', 'rpc/platzwart', json={'p_weiter': weiter})
 
 
 def ortsverzeichnis():

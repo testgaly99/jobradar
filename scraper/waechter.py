@@ -287,7 +287,7 @@ def _untergrenze(api, repo, jetzt, fehler, gefunden):
 
 
 GRENZE_PROBE_MS = 1000  # Plan Ladezeit L4: gesund ~50 ms, im Swap 4-48 s
-GRENZE_DB_BYTES = 450_000_000  # Supabase zählt alle Datenbanken gegen 500 MB
+GRENZE_DB_BYTES = 470_000_000  # Supabase zählt alle Datenbanken gegen 500 MB; 470, weil nach dem Platzwart (Task 13) 450–470 MB Dateigröße Normalbetrieb sind (Kürzen senkt „belegt“, nicht sofort die Datei)
 GRENZE_VORRAT_S = 3 * 3600  # Facetten-Vorrat wird stündlich aufgefrischt
 SUPABASE_TIMEOUT = 20  # Wächter-seitig: ein statement_timeout in der Funktion begrenzt die laufende Anweisung nicht
 
