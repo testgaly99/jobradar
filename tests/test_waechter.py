@@ -138,6 +138,10 @@ class _Api:
 
     def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
         self.posts.append((url, json))
+        if url in self.routes:  # Supabase-RPC (Frühwarnung): Antwort oder Ausnahme je Test
+            assert timeout == 20 and allow_redirects is False and headers["apikey"] == headers["Authorization"][7:]
+            r = self.routes[url]
+            return _R(*(r() if callable(r) else r))
         return _R(self.routes.get("POST", 204), {})
 
     def senden(self, text):
@@ -656,3 +660,96 @@ def test_falsche_argumente_melden_absturz():
     texte = []
     code = waechter.main(["--repo", "o/r", "--workflows", ".", "--art", "falsch"], senden=lambda t: texte.append(t) or True)
     assert code == 1 and len(texte) == 1 and texte[0].startswith("Wächter abgestürzt (SystemExit")
+
+
+# ---- Frühwarnung (Plan Ladezeit L4): db_gesundheit() über PostgREST, Fake-Antworten, kein Netz ----
+SUPA = "https://x.supabase.test"
+RPC = SUPA + "/rest/v1/rpc/db_gesundheit"
+GUT = {"probe_ms": 40.2, "db_summe_bytes": 400_000_000, "vorrat_alter_s": 1200}
+
+
+def _gesund(tmp_path, monkeypatch, antwort, secrets=True):
+    """antwort: (status, body) oder eine Ausnahme; liefert (Exit-Code, Fake-API)."""
+    for k, v in (("SUPABASE_URL", SUPA + "/"), ("SUPABASE_SERVICE_KEY", "geheim-schluessel")):
+        monkeypatch.setenv(k, v) if secrets else monkeypatch.delenv(k, raising=False)
+
+    def route(*a):
+        if isinstance(antwort, Exception):
+            raise antwort
+        return antwort
+    ok = _lauf("schedule", "04:01", "success", tag=10)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [ok]}), RPC: route},
+                          extra=["--db-gesundheit"])
+    assert "geheim-schluessel" not in api.log + "".join(api.texte)
+    return code, api
+
+
+def test_gesundheit_ohne_flag_kein_aufruf(tmp_path, monkeypatch):
+    ok = _lauf("schedule", "04:01", "success", tag=10)
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [ok]})})
+    assert code == 0 and api.posts == [] and api.texte == []
+
+
+def test_gesundheit_gut_keine_meldung(tmp_path, monkeypatch):
+    code, api = _gesund(tmp_path, monkeypatch, (200, GUT))
+    assert code == 0 and api.texte == [] and api.log == ""
+    url, body = api.posts[0]
+    assert url == RPC and body == {}
+
+
+@pytest.mark.parametrize("aenderung, text", [
+    ({"probe_ms": 1500.4}, "Probelauf 1500 ms"),
+    ({"db_summe_bytes": 450_000_001}, "450"),
+    ({"vorrat_alter_s": 3 * 3600 + 1}, "Vorrat"),
+])
+def test_gesundheit_schwellen_melden_per_telegram_ohne_rot(tmp_path, monkeypatch, aenderung, text):
+    code, api = _gesund(tmp_path, monkeypatch, (200, {**GUT, **aenderung}))
+    assert code == 0 and len(api.texte) == 1 and text in api.texte[0] and "Datenbank" in api.texte[0]
+
+
+@pytest.mark.parametrize("aenderung", [{"probe_ms": 1000}, {"db_summe_bytes": 450_000_000}, {"vorrat_alter_s": 3 * 3600}])
+def test_gesundheit_genau_an_der_grenze_ist_ruhig(tmp_path, monkeypatch, aenderung):
+    code, api = _gesund(tmp_path, monkeypatch, (200, {**GUT, **aenderung}))
+    assert code == 0 and api.texte == []
+
+
+def test_gesundheit_leerer_vorrat_und_fehlende_summe_werden_gemeldet(tmp_path, monkeypatch):
+    code, api = _gesund(tmp_path, monkeypatch, (200, {**GUT, "vorrat_alter_s": None, "db_summe_bytes": None}))
+    assert code == 0 and "Vorrat leer" in api.texte[0] and "Datenbanken nicht lesbar" in api.texte[0]
+
+
+@pytest.mark.parametrize("antwort", [(404, {"code": "PGRST202", "message": "x"}), (404, {})])
+def test_gesundheit_funktion_fehlt_ist_klarer_befund_kein_absturz(tmp_path, monkeypatch, antwort):
+    # ausfall("supabase", "funktion_fehlt")
+    code, api = _gesund(tmp_path, monkeypatch, antwort)
+    assert code == 0 and len(api.texte) == 1 and "Frühwarnung inaktiv: 057 nicht eingespielt" in api.texte[0]
+
+
+def test_gesundheit_zeitueberschreitung_ist_befund(tmp_path, monkeypatch):
+    # ausfall("supabase", "zeitueberschreitung")
+    import requests
+    code, api = _gesund(tmp_path, monkeypatch, requests.Timeout("langsam"))
+    assert code == 0 and "Zeitüberschreitung" in api.texte[0] and "20 s" in api.texte[0]
+
+
+def test_gesundheit_datenbank_abbruch_57014_ist_befund(tmp_path, monkeypatch):
+    code, api = _gesund(tmp_path, monkeypatch, (500, {"code": "57014", "message": "canceling statement due to statement timeout"}))
+    assert code == 0 and "Probelauf abgebrochen" in api.texte[0]
+
+
+@pytest.mark.parametrize("antwort", [(401, {}), (503, "kaputt"), (200, [1]), (200, {"probe_ms": "x"})])
+def test_gesundheit_sonstige_fehler_sind_befund_kein_absturz(tmp_path, monkeypatch, antwort):
+    code, api = _gesund(tmp_path, monkeypatch, antwort)
+    assert code == 0 and len(api.texte) == 1 and "Frühwarnung" in api.texte[0]
+
+
+def test_gesundheit_verbindungsfehler_ist_befund(tmp_path, monkeypatch):
+    import requests
+    code, api = _gesund(tmp_path, monkeypatch, requests.ConnectionError("https://x.supabase.test geheim-schluessel"))
+    assert code == 0 and "nicht erreichbar" in api.texte[0]
+
+
+def test_gesundheit_secrets_fehlen_ist_befund_ohne_aufruf(tmp_path, monkeypatch):
+    # ausfall("supabase", "secrets_fehlen")
+    code, api = _gesund(tmp_path, monkeypatch, (200, GUT), secrets=False)
+    assert code == 0 and "Supabase-Secrets fehlen" in api.texte[0] and api.posts == []
