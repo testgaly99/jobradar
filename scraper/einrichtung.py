@@ -563,6 +563,8 @@ def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
                 return ergebnis
         return result  # Geratene, leere Boards niemals als neue Startadresse speichern.
     if ats_korrektur:
+        if (result.get('status_grund') or '').startswith('robots.txt verbietet Abruf'):
+            result['status_grund'] = ''  # Urteil der Suche über geratene Pfade (z. B. „/“): sperrt sonst die Probe der genannten Quelle
         result.update({feld: ats_korrektur.get(feld, firma.get(feld) or result.get(feld))
                        for feld in ('ats_typ', 'ats_id')})
     if not result.get('ats_typ') or not result.get('ats_id'):

@@ -180,3 +180,32 @@ def test_probe_mit_echtem_sitemap_adapter_404_und_gueltige_stelle(monkeypatch):
     f = dict(firma(), website='https://firma.successfactors.eu/de')
     r = e.richte_ein(f, holen=lambda _: SimpleNamespace(text=f'User-agent: *\nAllow: /\nSitemap: {karte}\n'))
     assert r['ats_typ'] == 'sitemap' and r['status'] == 'aktiv', r.get('status_grund')
+
+
+def test_quellenkorrektur_eightfold_robots_allow_pfade(monkeypatch):
+    """Microsoft 22.12.: robots.txt `Disallow: /` + `Allow: /careers` + `/api/pcsx`. Die Suche rät Pfade wie `/` und `/jobs`
+    (verboten); die Quellenkorrektur nennt die Quelle aber schon. Dieses Urteil darf die Probe nicht sperren."""
+    ROBOTS = 'User-agent: *\nDisallow: /\nAllow: /careers\nAllow: /careerhub/explore/jobs\nAllow: /api/pcsx\n'
+    abgerufen = []
+
+    class A:
+        status_code, headers, url = 200, {}, ''
+        def __init__(s, text): s.text, s.content = text, text.encode()
+        def raise_for_status(s): pass
+        def close(s): pass
+        def json(s): return {'data': {'count': 0, 'positions': []}}
+
+    def get(url):
+        abgerufen.append(url)
+        return A(ROBOTS if url.endswith('/robots.txt') else '<html></html>')
+    http._robots.clear()
+    monkeypatch.setattr(http, '_get_gepinnt', get)
+    monkeypatch.setattr(http.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(e, 'pruefe_ziel', lambda u: None)
+    f = dict(name='MICROSOFT', website='https://www.microsoft.com', status='offen',
+             careers_url='https://apply.careers.microsoft.com/careers')
+    korr = dict(ats_typ='eightfold', ats_id='https://apply.careers.microsoft.com#microsoft.com')
+    probe = lambda ats_id: http.hole('https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com&start=0') and [
+        dict(titel='Engineer', ort='Berlin', remote=False)]
+    r = e.richte_ein(f, adapter={'eightfold': probe}, ats_korrektur=korr)
+    assert r['status_grund'] == '' and r['aktiv'] == 'ja', (r['status_grund'], abgerufen)
