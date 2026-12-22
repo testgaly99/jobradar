@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { anlegenAusJob, aufBeworben } from "@/lib/bewerbung-anlegen";
 import { fehlerText } from "@/lib/fehler";
 import { heuteLokal, ID_FORM } from "@/lib/filter";
-import { leseAbschnitte, type Anzeigenteil } from "@/lib/anzeige";
+import { anzeigeHinweis, leseAbschnitte, waehleAnzeige, type Anzeigenteil } from "@/lib/anzeige";
 import type { Spalte } from "@/lib/cv-ergebnis";
 import { ladeAbgleich } from "../cv-abgleich";
 import { ladeZugZeile } from "@/lib/tracker-daten";
@@ -128,12 +128,12 @@ export async function entmerken(jobId: string) {
 
 // Lädt die gegliederte Anzeige für das Aufklappen in der Liste (nur Angemeldete; Gäste dürfen text/abschnitte nicht lesen).
 // geschaetzt: das gezeigte Ergebnis ist die Nachtschätzung (weg = schaetzung). abgleich: es gibt einen Abgleich-Block (CvAbgleichStart wird eingebunden; der Server entscheidet, ob gerechnet wird).
-export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean; ohneVolltext?: { url: string | null; zaehlung: Zaehlung[] } } | { fehler: string }> {
+export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean; kuerzHinweis?: string | null; ohneVolltext?: { url: string | null; zaehlung: Zaehlung[] } } | { fehler: string }> {
   if (!(await aktuellerNutzer())) return { fehler: "Bitte anmelden." };
   if (typeof jobId !== "string" || !ID_FORM.test(jobId)) return { fehler: "Ungültige Stelle." };
   const sb = await createClient();
   const [j, wp, al] = await Promise.all([
-    sb.from("jobs").select("url,abschnitte,text").eq("id", jobId).maybeSingle(),
+    sb.from("jobs").select("url,abschnitte,text,gekuerzt_am").eq("id", jobId).maybeSingle(),
     sb.from("wichtige_punkte").select("begriff"),
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich (wie auf der Detailseite).
     sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", jobId).maybeSingle(),
@@ -144,7 +144,7 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
   const abgleich = !!cv && cv.zustand !== "kein_abschnitt";
   if (ohne) return { abschnitte: null, text: null, begriffe: [], spalten: [], geschaetzt: false, abgleich, ohneVolltext: { url: j.data.url ?? null, zaehlung: zaehleAbgleich(cv) } };
   return {
-    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null,
+    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null, kuerzHinweis: anzeigeHinweis(j.data.gekuerzt_am ?? null, waehleAnzeige(j.data, {}).quelle),
     begriffe: wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff),
     spalten: cv?.zustand === "fertig" ? cv.spalten : [], geschaetzt: cv?.zustand === "fertig" && cv.geschaetzt === true, abgleich: !!cv && cv.zustand !== "kein_abschnitt",
   };

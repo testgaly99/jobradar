@@ -8,7 +8,7 @@ import { bewerbungenBei, bewerbungenLink } from "@/lib/bewerbung-anlegen";
 import { firmenTrend } from "@/lib/firmentrend";
 import { modellText, FELDER, kurzzeile, leseSteckbrief } from "@/lib/steckbrief";
 import { firmenFarbe } from "@/lib/farbe";
-import { leseAbschnitte, zaehleTreffer } from "@/lib/anzeige";
+import { anzeigeHinweis, waehleAnzeige, zaehleTreffer } from "@/lib/anzeige";
 import { leseKi } from "@/lib/zusammenfassung";
 import { SteckbriefKarte, Ueberblick } from "../../anzeige-bloecke";
 import { sprachenZeigen, sprachzeilen } from "@/lib/sprachniveau";
@@ -63,7 +63,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     nutzer && !ohne ? sb.from("jobs").select("abschnitte").eq("id", id).maybeSingle() : leer,
     sb.from("jobs").select("steckbrief").eq("id", id).maybeSingle(),
     nutzer ? sb.from("wichtige_punkte").select("begriff") : { data: [], error: null },
-    nutzer ? sb.from("applications").select("id,status").eq("job_id", id).limit(1).maybeSingle() : leer,
+    nutzer ? sb.from("applications").select("id,status,snapshot_text,snapshot_abschnitte").eq("job_id", id).limit(1).maybeSingle() : leer,
     nutzer ? sb.from("laeufe").select("datum,bericht").order("datum", { ascending: false }).limit(120) : { data: [] },
     nutzer ? bewerbungenBei(sb, firma) : 0,
     // Gäste haben kein Leserecht auf ki (Migration 009); die Abfrage würde scheitern.
@@ -73,7 +73,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich.
     nutzer ? sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", id).maybeSingle() : leer,
     // Gäste dürfen zuletzt_gesehen nicht lesen (Migration 007) und sehen geschlossene Stellen ohnehin nicht.
-    nutzer ? sb.from("jobs").select("status,zuletzt_gesehen").eq("id", id).maybeSingle() : leer,
+    nutzer ? sb.from("jobs").select("status,zuletzt_gesehen,gekuerzt_am").eq("id", id).maybeSingle() : leer,
   ]);
   // Weitere Einträge derselben Stelle (Dubletten, Migration 033): Haupteintrag und seine übrigen Dubletten. Fehlt 033, bleibt die Liste leer.
   type Dublette = { id: string; ort: string | null; staedte: string[] | null; remote: boolean | null };
@@ -93,12 +93,15 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const mehrereStaedte = new Set([...staedte, ...dubletten.flatMap(d => d.staedte ?? [])]).size > 1;
   const pendelZeile = pendel?.start ? pendelText(zeit ? { ...zeit, stadt: mehrereStaedte ? zeit.stadt : null } : null, !!j.remote) : null;
   const cv = nutzer && al.data ? await ladeAbgleich(sb, { job_id: id }, al.data.anforderungsliste, al.data.anforderungs_hash) : null;
-  const text: string | null = tx.data?.text ?? null;
+  // Stelle vor eigener Bewerbungs-Fassung; gekürzte Stellen zeigen den Snapshot (Design 6.7).
+  const anzeige = ohne ? { abschnitte: null, text: "", quelle: "leer" as const } : waehleAnzeige({ text: tx.data?.text, abschnitte: ab.data?.abschnitte }, { text: app.data?.snapshot_text, abschnitte: app.data?.snapshot_abschnitte }); // Kopierklausel: auch kein Snapshot
+  const text: string | null = anzeige.text || null;
+  const kuerzHinweis = anzeigeHinweis(zg.data?.gekuerzt_am ?? null, anzeige.quelle);
   const heute = heuteLokal();
   const trend = firmenTrend(lf.data ?? [], firma, heute);
   const maxOffen = Math.max(1, ...trend.punkte.map((p) => p.offen));
   const q = encodeURIComponent(firma);
-  const abschnitte = leseAbschnitte(ab.data?.abschnitte);
+  const abschnitte = anzeige.abschnitte;
   const begriffe = wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff);
   const alleText = abschnitte ? abschnitte.flatMap((a) => [a.titel, ...a.punkte]).join("\n") : (text ?? "");
   const n = zaehleTreffer(alleText, begriffe);
@@ -215,6 +218,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
         <div className="cv-abgleich">
           {hatAbgleich(cv) && <CvAbgleichStart ziel={{ job_id: id }} />}
           {ohne ? <OhneVolltextHinweis url={link} zaehlung={zaehleAbgleich(cv)} /> : <>
+          {kuerzHinweis && <p className="meldung hinweis" role="status">{kuerzHinweis}</p>}
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>
