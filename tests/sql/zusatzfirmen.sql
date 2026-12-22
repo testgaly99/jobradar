@@ -45,6 +45,8 @@ insert into public.ranking_firmen(ausgabe_id,unternehmen,rang)
  values('offline-4e-liste-2026','Offline-4e-Privat',1);
 
 reset role;
+-- facetten() liest seit 048 den Vorrat: nach den Probedaten neu rechnen.
+select public.facetten_vorrat_auffrischen();
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000004e03',true);
 do $$ begin
