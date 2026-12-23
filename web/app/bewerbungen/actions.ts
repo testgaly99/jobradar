@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma, wort } from "@/lib/link-import";
 import { aufBeworben, type JobZeile } from "@/lib/bewerbung-anlegen";
 import { jobText } from "@/lib/anzeige";
-import { istUuid } from "@/lib/bewerbung";
+import { escapeLike, istUuid } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
 import { holeStelle, sucheTitel, type Stelle } from "@/lib/ats-abruf";
 import { textZuLang } from "@/lib/uebernahme";
@@ -167,8 +167,8 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
 
   // Schritt 1b: nur Job-Nummer (z. B. ?gh_jid=): in der eigenen Stellenliste nach id "<firma>:<nummer>" suchen; nur bei genau einem Treffer.
   if (!ziel && a.ats?.jobId && /^[A-Za-z0-9._-]{1,200}$/.test(a.ats.jobId)) {
-    // "_" ist im like-Muster ein Platzhalter, deshalb escapen.
-    const { data: tr } = await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("sichtbar", true).like("id", `%:${a.ats.jobId.replace(/_/g, "\\_")}`).limit(2);
+    // "_" ist im like-Muster ein Platzhalter, deshalb escapen (escapeLike auch "%" und "\", CodeQL PR #180).
+    const { data: tr } = await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("sichtbar", true).like("id", `%:${escapeLike(a.ats.jobId)}`).limit(2);
     if (tr?.length === 1) ziel = { link, quelle: a.quelle, job: tr[0] };
   }
 
