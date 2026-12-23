@@ -174,17 +174,18 @@ export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: str
 }
 
 // Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
-const regexWort = (q: string) => q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
+// stern: * bleibt Platzhalter wie bisher bei ilike (PostgREST liest * als %), nur bei der Teilwort-Suche (Nachprüfung N1).
+const regexWort = (q: string, stern = false) => q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "*" && stern ? ".*" : c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
 const ganzesWort = (rx: string) => `"(^|[^[:alnum:]_])${rx}($|[^[:alnum:]_])"`;
 // Alle Wörter als EIN Regex (w1|w2|…): volltext() baut den Abschnittstext je Prädikat neu, mehrere Prädikate kosten je Zeile mehrfach (Final-Review I1).
-const regexGruppe = (woerter: string[]) => `(${woerter.map(regexWort).join("|")})`;
+const regexGruppe = (woerter: string[], stern = false) => `(${woerter.map((w) => regexWort(w, stern)).join("|")})`;
 
 // Baustein für PostgREST .or(): Suchwort samt Synonymen (ODER); Standard nur Titel, mit Volltext auch der Anzeigentext.
 // feld: "volltext" = berechnetes Feld (Migration 052); die Ranking-Funktionen haben es nicht, ihre Spalte "text" enthält seit 052 denselben Volltext.
 export function suchBedingung(woerter: string[], volltext: boolean, ganzerBegriff = false, feld: "volltext" | "text" = "volltext"): string {
   const titel = woerter.map((w) => (ganzerBegriff ? `titel.imatch.${ganzesWort(regexWort(w))}` : `titel.ilike.${escapeIlike(w)}`));
   if (!volltext) return titel.join(",");
-  const gruppe = regexGruppe(woerter);
+  const gruppe = regexGruppe(woerter, !ganzerBegriff);
   return [...titel, `${feld}.imatch.${ganzerBegriff ? ganzesWort(gruppe) : `"${gruppe}"`}`].join(",");
 }
 
@@ -199,7 +200,7 @@ export function ausschlussWoerter(ohne: string): string[] {
 export function ausschlussBedingungen(woerter: string[], volltext: boolean, feld: "volltext" | "text" = "volltext"): string[] {
   const titel = woerter.map((w) => `titel.is.null,titel.not.ilike.${escapeIlike(w)}`);
   if (!volltext || !woerter.length) return titel;
-  const muster = `"${regexGruppe(woerter)}"`;
+  const muster = `"${regexGruppe(woerter, true)}"`;
   return [...titel, feld === "volltext" ? `volltext.not.imatch.${muster}` : `text.is.null,text.not.imatch.${muster}`];
 }
 
