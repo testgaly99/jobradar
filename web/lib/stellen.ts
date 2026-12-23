@@ -38,18 +38,19 @@ export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean, ow
 const begriffe = (q: string, gruppen: string[][]) => [q, ...gruppen.filter((g) => g.some((b) => b.toLowerCase() === q.toLowerCase())).flat().filter((b) => b.toLowerCase() !== q.toLowerCase())];
 
 // Eine Abfrage aus dem Filter. companies!inner + aktiv=true blendet Stellen inaktiver Firmen aus.
-// spalten: nur für die Listenansicht (Zählung), ersetzt die Auswahl; die Filter bleiben dieselben.
-export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle: string; rpc: string }, opt: AbfrageOpt = GAST) {
+// spalten: nur für die Listenansicht (Zählung), ersetzt die Auswahl; die Filter bleiben dieselben. ohneZaehlung: kein count (Seiten werden nur durchgeblättert).
+export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle: string; rpc: string; ohneZaehlung?: boolean }, opt: AbfrageOpt = GAST) {
+  const zaehlung = spalten?.ohneZaehlung ? undefined : { count: "exact" as const };
   const basis = opt.angemeldet ? SPALTEN_ANGEMELDET : SPALTEN;
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
   const pendel = opt.pendel && (f.pendel_max !== null || f.pendel_bekannt);
   // Die Funktion liefert eine Zeile je Stelle. PostgREST filtert, zählt und sortiert global, erst dann folgt range().
   // count exact: estimated (#162) zeigte über 1000 Treffern die Planer-Schätzung (live ~1.100 statt ~22.400, Seiten endeten bei 23).
   let q = mitListe
-    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}) }, { count: "exact" })
+    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}) }, zaehlung)
       .select(spalten?.rpc ?? basis.slice(0, basis.indexOf("companies!inner")) + "companies")
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
-    : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, { count: 'exact' }) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), { count: "exact" })
+    : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, zaehlung) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), zaehlung)
       .eq("status", "offen").eq("sichtbar", true).eq("companies.aktiv", true);
   q = q.is("dublette_von", null); // auch Gäste: nur Haupteinträge (Q869, Migration 047 gibt anon die Spalte frei)
   if (f.groesse.length) q = q.in(mitListe ? "groesse_klasse" : "companies.groesse_klasse", f.groesse);

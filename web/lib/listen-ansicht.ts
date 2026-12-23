@@ -59,12 +59,14 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
   const zaehlF = { ...f, sort: "neu" as const };
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
-  for (let von = 0; ; von += SEITE) {
+  // Blättern über id (Keyset) statt Offset und ohne count: jede Seite kostet gleich viel.
+  for (let letzte: string | null = null; ; ) {
     // Tabellenweg: Größe und Logo kommen aus companies mit; der RPC-Weg liefert kein Logo (siehe firmaDaten).
-    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" }, opt)
-      .order("id").range(von, von + SEITE - 1);
+    let q = stellenFilter(sb, zaehlF, { tabelle: "id,unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "id,unternehmen", ohneZaehlung: true }, opt);
+    if (letzte !== null) q = q.gt("id", letzte);
+    const { data, error } = await q.order("id").limit(SEITE);
     if (error) return { bloecke: [], fehler: FEHLER, quelle: error }; // Fehlercode für den Rückfall ohne Migration 033
-    const teil = (data ?? []) as unknown as { unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];
+    const teil = (data ?? []) as unknown as { id: string; unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];
     for (const j of teil) {
       stellenJeFirma.set(j.unternehmen, (stellenJeFirma.get(j.unternehmen) ?? 0) + 1);
       if (!mitListe && j.companies) {
@@ -73,6 +75,7 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
       }
     }
     if (teil.length < SEITE) break;
+    letzte = teil[teil.length - 1].id;
   }
   const firmen = [...stellenJeFirma.keys()];
   const firmaDaten = async () => {
