@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { aktuellerNutzer } from "@/lib/nutzer";
@@ -75,7 +76,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     const c = sortCookie((await cookies()).get("stellen_sort")?.value);
     roh = { ...roh, sort: standardSortierung(passung, c.sort), richtung: sp.dir ? roh.richtung : c.dir ?? "ab", rangliste: sp.rl ? roh.rangliste : c.rl ?? "alle" };
   }
-  const fehler = typeof sp.fehler === "string" ? sp.fehler : null;
+  const fehler = meldungAusAdresse(sp.fehler);
   const fa: Facetten = fac.error ? {} : (fac.data ?? {});
   let opt = opt0;
   const neu = !!opt;
