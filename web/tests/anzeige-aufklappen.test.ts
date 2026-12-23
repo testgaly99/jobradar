@@ -15,13 +15,13 @@ const jobId = "Prüffirma:7";
 type Ergebnis = { abschnitte: unknown; text: string | null; begriffe: string[]; spalten: unknown[]; geschaetzt: boolean; abgleich: boolean; kuerzHinweis?: string | null } | { fehler: string };
 
 // Attrappe: jobs liefert eine Zeile, wichtige_punkte zwei Begriffe; zählt die Abfragen.
-function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | null = null, url = "https://jobs.firma.example/1") {
+function modul(nutzer: object | null, abgleich: object | null = { zustand: "fertig", spalten: ["S1"] }, kaputt: "abschnitte" | "anforderungsliste" | "gekuerzt_am" | null = null, url = "https://jobs.firma.example/1", zeile: object = {}) {
   const abfragen: string[] = [];
   const spaltenListen: string[] = [];
   const sb = { from: (t: string) => {
     abfragen.push(t);
     const antwort = t === "jobs"
-      ? { data: { url, abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", gekuerzt_am: null, anforderungsliste: [], anforderungs_hash: "h" }, error: null }
+      ? { data: { url, abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", gekuerzt_am: null, anforderungsliste: [], anforderungs_hash: "h", ...zeile }, error: null }
       : { data: [{ begriff: "SQL" }, { begriff: "Excel" }], error: null };
     let spalten = "";
     const k: Record<string, unknown> = { select: (c: string) => { spalten = c; spaltenListen.push(c); return k; }, eq: () => k, maybeSingle: async () => (kaputt && spalten.includes(kaputt) ? { data: null, error: { code: "42703" } } : t === "jobs" && spalten.startsWith("anforderungsliste") ? { data: { anforderungsliste: [], anforderungs_hash: "h" }, error: null } : antwort), then: (r: (x: unknown) => unknown) => r(antwort) };
@@ -69,6 +69,17 @@ test("anzeigeLaden: ohne fertigen Abgleich keine Spalten", async () => {
 test("anzeigeLaden: fehlende Migration 018 (zweite Abfrage scheitert) liefert Anzeige ohne Spalten", async () => {
   const r = await modul({ id: "u", admin: false }, undefined, "anforderungsliste").anzeigeLaden(jobId);
   assert.deepEqual(JSON.parse(JSON.stringify(r)), { abschnitte: [{ titel: "Anforderungen", punkte: ["SQL"] }], text: "Volltext", begriffe: ["SQL", "Excel"], spalten: [], geschaetzt: false, abgleich: false, kuerzHinweis: null });
+});
+
+test("anzeigeLaden: gekürzte Stelle zeigt den Kürzungshinweis", async () => {
+  const r = await modul({ id: "u", admin: false }, undefined, null, undefined, { abschnitte: null, text: null, gekuerzt_am: "2026-12-20" }).anzeigeLaden(jobId);
+  assert.match((r as { kuerzHinweis: string }).kuerzHinweis, /Platzgründen/);
+});
+
+test("anzeigeLaden: ohne Migration 056 (gekuerzt_am-Abfrage scheitert) Anzeige trotzdem, kein Kürzungshinweis", async () => {
+  const r = await modul({ id: "u", admin: false }, undefined, "gekuerzt_am", undefined, { abschnitte: null, text: null, gekuerzt_am: "2026-12-20" }).anzeigeLaden(jobId);
+  assert.ok(!("fehler" in r), JSON.stringify(r));
+  assert.equal((r as { kuerzHinweis: string | null }).kuerzHinweis, null);
 });
 
 test("anzeigeLaden: scheiternde Anzeigen-Abfrage ergibt Fehler", async () => {

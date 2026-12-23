@@ -132,11 +132,13 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
   if (!(await aktuellerNutzer())) return { fehler: "Bitte anmelden." };
   if (typeof jobId !== "string" || !ID_FORM.test(jobId)) return { fehler: "Ungültige Stelle." };
   const sb = await createClient();
-  const [j, wp, al] = await Promise.all([
-    sb.from("jobs").select("url,abschnitte,text,gekuerzt_am").eq("id", jobId).maybeSingle(),
+  const [j, wp, al, gk] = await Promise.all([
+    sb.from("jobs").select("url,abschnitte,text").eq("id", jobId).maybeSingle(),
     sb.from("wichtige_punkte").select("begriff"),
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich (wie auf der Detailseite).
     sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", jobId).maybeSingle(),
+    // shortcut: zweiter Select, bis 056 live ist; danach gekuerzt_am in den Hauptselect zurück
+    sb.from("jobs").select("gekuerzt_am").eq("id", jobId).maybeSingle(),
   ]);
   if (j.error || !j.data) return { fehler: "Anzeige konnte nicht geladen werden." };
   const cv = al.error || !al.data ? null : await ladeAbgleich(sb, { job_id: jobId }, al.data.anforderungsliste, al.data.anforderungs_hash);
@@ -144,7 +146,7 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
   const abgleich = !!cv && cv.zustand !== "kein_abschnitt";
   if (ohne) return { abschnitte: null, text: null, begriffe: [], spalten: [], geschaetzt: false, abgleich, ohneVolltext: { url: j.data.url ?? null, zaehlung: zaehleAbgleich(cv) } };
   return {
-    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null, kuerzHinweis: anzeigeHinweis(j.data.gekuerzt_am ?? null, waehleAnzeige(j.data, {}).quelle),
+    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null, kuerzHinweis: anzeigeHinweis(gk.data?.gekuerzt_am ?? null, waehleAnzeige(j.data, {}).quelle),
     begriffe: wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff),
     spalten: cv?.zustand === "fertig" ? cv.spalten : [], geschaetzt: cv?.zustand === "fertig" && cv.geschaetzt === true, abgleich: !!cv && cv.zustand !== "kein_abschnitt",
   };

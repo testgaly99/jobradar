@@ -173,18 +173,19 @@ export function stadtAnzeige(staedte: string[], gefiltert: string[], gruppe: str
   return weitere ? `${ort} +${weitere} ${weitere === 1 ? "weiterer Ort" : "weitere Orte"}` : ort;
 }
 
-// Baustein für PostgREST .or(): Standard nur Titel, mit Volltext auch der Anzeigentext.
+// Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
+const regexWort = (q: string) => q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
+const ganzesWort = (rx: string) => `"(^|[^[:alnum:]_])${rx}($|[^[:alnum:]_])"`;
+// Alle Wörter als EIN Regex (w1|w2|…): volltext() baut den Abschnittstext je Prädikat neu, mehrere Prädikate kosten je Zeile mehrfach (Final-Review I1).
+const regexGruppe = (woerter: string[]) => `(${woerter.map(regexWort).join("|")})`;
+
+// Baustein für PostgREST .or(): Suchwort samt Synonymen (ODER); Standard nur Titel, mit Volltext auch der Anzeigentext.
 // feld: "volltext" = berechnetes Feld (Migration 052); die Ranking-Funktionen haben es nicht, ihre Spalte "text" enthält seit 052 denselben Volltext.
-export function suchBedingung(q: string, volltext: boolean, ganzerBegriff = false, feld: "volltext" | "text" = "volltext"): string {
-  let muster = escapeIlike(q);
-  if (ganzerBegriff) {
-    // Zwei Schichten in einem Durchgang: POSIX-Regex-Escape, dann PostgREST-Quoting (\ und " im "…"-Wert).
-    const literal = q.replace(/[.*+?^{}$()|[\]\\"]/g, (c) => (c === "\\" ? "\\\\\\\\" : c === '"' ? '\\"' : "\\\\" + c));
-    muster = `"(^|[^[:alnum:]_])${literal}($|[^[:alnum:]_])"`;
-  }
-  const op = ganzerBegriff ? "imatch" : "ilike";
-  const titel = `titel.${op}.${muster}`;
-  return volltext ? `${titel},${feld}.${op}.${muster}` : titel;
+export function suchBedingung(woerter: string[], volltext: boolean, ganzerBegriff = false, feld: "volltext" | "text" = "volltext"): string {
+  const titel = woerter.map((w) => (ganzerBegriff ? `titel.imatch.${ganzesWort(regexWort(w))}` : `titel.ilike.${escapeIlike(w)}`));
+  if (!volltext) return titel.join(",");
+  const gruppe = regexGruppe(woerter);
+  return [...titel, `${feld}.imatch.${ganzerBegriff ? ganzesWort(gruppe) : `"${gruppe}"`}`].join(",");
 }
 
 // Ausschluss-Suche: Wörter durch Komma oder Leerzeichen getrennt; Einzelzeichen und Doppelte fallen weg, höchstens 10.
@@ -193,14 +194,13 @@ export function ausschlussWoerter(ohne: string): string[] {
   return ohne.split(/[\s,;]+/).filter((w) => w.length > 1 && !gesehen.has(w.toLowerCase()) && gesehen.add(w.toLowerCase())).slice(0, 10);
 }
 
-// Je Bedingung ein .or()-Baustein (mehrere .or() werden UND-verknüpft). "is.null" behält Stellen ohne Titel/Text,
-// sonst würde "not ilike" auf NULL sie stillschweigend wegfiltern; volltext() ist nie NULL, text (Ranking-Funktionen) schon.
+// Je Bedingung ein .or()-Baustein (mehrere .or() werden UND-verknüpft): je Wort einer für den Titel, einer für alle Wörter im Anzeigentext.
+// "is.null" behält Stellen ohne Titel/Text, sonst würde "not imatch" auf NULL sie stillschweigend wegfiltern; volltext() ist nie NULL, text (Ranking-Funktionen) schon.
 export function ausschlussBedingungen(woerter: string[], volltext: boolean, feld: "volltext" | "text" = "volltext"): string[] {
-  return woerter.flatMap((w) => {
-    const m = escapeIlike(w);
-    const titel = `titel.is.null,titel.not.ilike.${m}`;
-    return !volltext ? [titel] : feld === "volltext" ? [titel, `volltext.not.ilike.${m}`] : [titel, `text.is.null,text.not.ilike.${m}`];
-  });
+  const titel = woerter.map((w) => `titel.is.null,titel.not.ilike.${escapeIlike(w)}`);
+  if (!volltext || !woerter.length) return titel;
+  const muster = `"${regexGruppe(woerter)}"`;
+  return [...titel, feld === "volltext" ? `volltext.not.imatch.${muster}` : `text.is.null,text.not.imatch.${muster}`];
 }
 
 export const AUSGEBLENDET_BRANCHE = "Startup / Venture-finanziert";

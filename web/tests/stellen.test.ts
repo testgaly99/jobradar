@@ -336,7 +336,7 @@ test("Synonymgruppen: Suche nach \"BI Analyst\" trifft auch \"Data Analyst\" (be
     }
     const v = oders(await hole({ q: "BI Analyst", volltext: "1" }, mitListe, opt))[0];
     const f = mitListe ? "text" : "volltext"; // Ranking-Funktionen liefern kein volltext()
-    assert.ok(v.includes(`${f}.ilike."%Data Analyst%"`) && v.includes(`${f}.ilike."%BI Analyst%"`));
+    assert.ok(v.endsWith(`",${f}.imatch."(BI Analyst|Data Analyst)")`), v); // ein Prädikat für alle Begriffe (Final-Review I1)
     assert.equal(oders(await hole({ q: "Controller" }, mitListe, opt))[0], '(titel.ilike."%Controller%")');
   }
 });

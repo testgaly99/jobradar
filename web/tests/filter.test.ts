@@ -79,16 +79,24 @@ test("Groessen-Reihenfolge", () => {
 });
 
 test("Suche nur im Titel, mit volltext auch im Text", () => {
-  assert.equal(suchBedingung("x", false), 'titel.ilike."%x%"');
-  assert.equal(suchBedingung("x", true), 'titel.ilike."%x%",volltext.ilike."%x%"');
-  assert.equal(suchBedingung("x", true, false, "text"), 'titel.ilike."%x%",text.ilike."%x%"'); // Ranking-Funktionen kennen volltext nicht
+  assert.equal(suchBedingung(["x"], false), 'titel.ilike."%x%"');
+  assert.equal(suchBedingung(["x"], true), 'titel.ilike."%x%",volltext.imatch."(x)"');
+  assert.equal(suchBedingung(["x"], true, false, "text"), 'titel.ilike."%x%",text.imatch."(x)"'); // Ranking-Funktionen kennen volltext nicht
   assert.equal(leseFilter({ volltext: "1" }).volltext, true);
   assert.equal(leseFilter({}).volltext, false);
 });
 
 test("Ganzer Begriff: Regex-Zeichen und PostgREST-Quoting werden doppelt geschützt", () => {
-  assert.equal(suchBedingung("C++", false, true), 'titel.imatch."(^|[^[:alnum:]_])C\\\\+\\\\+($|[^[:alnum:]_])"');
-  assert.equal(suchBedingung('a\\b"c', false, true), 'titel.imatch."(^|[^[:alnum:]_])a\\\\\\\\b\\"c($|[^[:alnum:]_])"');
+  assert.equal(suchBedingung(["C++"], false, true), 'titel.imatch."(^|[^[:alnum:]_])C\\\\+\\\\+($|[^[:alnum:]_])"');
+  assert.equal(suchBedingung(['a\\b"c'], false, true), 'titel.imatch."(^|[^[:alnum:]_])a\\\\\\\\b\\"c($|[^[:alnum:]_])"');
+  assert.equal(suchBedingung(["HR", "C++"], true, true), 'titel.imatch."(^|[^[:alnum:]_])HR($|[^[:alnum:]_])",titel.imatch."(^|[^[:alnum:]_])C\\\\+\\\\+($|[^[:alnum:]_])",'
+    + 'volltext.imatch."(^|[^[:alnum:]_])(HR|C\\\\+\\\\+)($|[^[:alnum:]_])"');
+});
+
+test("Volltext: alle Begriffe in EINEM Regex-Prädikat, Sonderzeichen wörtlich (Final-Review I1)", () => {
+  // Titel wie bisher per ilike (% wörtlich), Anzeigentext per imatch: Regex-Zeichen . ( + maskiert, % ist dort kein Platzhalter
+  assert.equal(suchBedingung(["a.(b+%"], true), 'titel.ilike."%a.(b+\\\\%%",volltext.imatch."(a\\\\.\\\\(b\\\\+%)"');
+  assert.equal(suchBedingung(["Data", "BI", "x,y"], true), 'titel.ilike."%Data%",titel.ilike."%BI%",titel.ilike."%x,y%",volltext.imatch."(Data|BI|x,y)"');
 });
 
 test("Land-Filter wird ohne Facette ignoriert", () => {
@@ -154,8 +162,9 @@ test("Ausschluss: Woerter aus Komma/Leerzeichen, ohne Duplikate und Einzelzeiche
 
 test("Ausschluss: Titel immer, Anzeigentext nur mit Volltext; leere Felder bleiben drin", () => {
   assert.deepEqual(ausschlussBedingungen(["sales"], false), ['titel.is.null,titel.not.ilike."%sales%"']);
-  assert.deepEqual(ausschlussBedingungen(["sales"], true), ['titel.is.null,titel.not.ilike."%sales%"', 'volltext.not.ilike."%sales%"']);
-  assert.deepEqual(ausschlussBedingungen(["sales"], true, "text"), ['titel.is.null,titel.not.ilike."%sales%"', 'text.is.null,text.not.ilike."%sales%"']);
+  assert.deepEqual(ausschlussBedingungen(["sales"], true), ['titel.is.null,titel.not.ilike."%sales%"', 'volltext.not.imatch."(sales)"']);
+  assert.deepEqual(ausschlussBedingungen(["sales"], true, "text"), ['titel.is.null,titel.not.ilike."%sales%"', 'text.is.null,text.not.imatch."(sales)"']);
+  assert.deepEqual(ausschlussBedingungen(["sales", "C++"], true), ['titel.is.null,titel.not.ilike."%sales%"', 'titel.is.null,titel.not.ilike."%C++%"', 'volltext.not.imatch."(sales|C\\\\+\\\\+)"']);
   assert.deepEqual(ausschlussBedingungen([], true), []);
 });
 

@@ -58,7 +58,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const ranglisten = await ladeRankingZuordnungen(sb, !!nutzer, [firma]);
   const listenKategorien=await ladeListenKategorien(sb,!!nutzer);
   const leer = { data: null, error: null };
-  const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg] = await Promise.all([
+  const [tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg, gk] = await Promise.all([
     nutzer && !ohne ? sb.from("jobs").select("text").eq("id", id).maybeSingle() : leer,
     nutzer && !ohne ? sb.from("jobs").select("abschnitte").eq("id", id).maybeSingle() : leer,
     sb.from("jobs").select("steckbrief").eq("id", id).maybeSingle(),
@@ -73,7 +73,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich.
     nutzer ? sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", id).maybeSingle() : leer,
     // Gäste dürfen zuletzt_gesehen nicht lesen (Migration 007) und sehen geschlossene Stellen ohnehin nicht.
-    nutzer ? sb.from("jobs").select("status,zuletzt_gesehen,gekuerzt_am").eq("id", id).maybeSingle() : leer,
+    nutzer ? sb.from("jobs").select("status,zuletzt_gesehen").eq("id", id).maybeSingle() : leer,
+    // shortcut: zweiter Select, bis 056 live ist; danach gekuerzt_am in den Hauptselect zurück
+    nutzer ? sb.from("jobs").select("gekuerzt_am").eq("id", id).maybeSingle() : leer,
   ]);
   // Weitere Einträge derselben Stelle (Dubletten, Migration 033): Haupteintrag und seine übrigen Dubletten. Fehlt 033, bleibt die Liste leer.
   type Dublette = { id: string; ort: string | null; staedte: string[] | null; remote: boolean | null };
@@ -96,7 +98,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   // Stelle vor eigener Bewerbungs-Fassung; gekürzte Stellen zeigen den Snapshot (Design 6.7).
   const anzeige = ohne ? { abschnitte: null, text: "", quelle: "leer" as const } : waehleAnzeige({ text: tx.data?.text, abschnitte: ab.data?.abschnitte }, { text: app.data?.snapshot_text, abschnitte: app.data?.snapshot_abschnitte }); // Kopierklausel: auch kein Snapshot
   const text: string | null = anzeige.text || null;
-  const kuerzHinweis = anzeigeHinweis(zg.data?.gekuerzt_am ?? null, anzeige.quelle);
+  const kuerzHinweis = anzeigeHinweis(gk.data?.gekuerzt_am ?? null, anzeige.quelle); // Fehler (056 fehlt): data null, kein Hinweis
   const heute = heuteLokal();
   const trend = firmenTrend(lf.data ?? [], firma, heute);
   const maxOffen = Math.max(1, ...trend.punkte.map((p) => p.offen));

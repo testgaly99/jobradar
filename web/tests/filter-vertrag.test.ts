@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { filterZuUrl, formZuUrl, landNurMitFacette, leseFilter, type Filter, type Gruppe } from "../lib/filter.ts";
 import { rankingFilter } from "../lib/rankings.ts";
-import { stellenAbfrage } from "../lib/stellen.ts";
+import { stellenAbfrage, type AbfrageOpt } from "../lib/stellen.ts";
 
-async function abfrage(f: Filter) {
+async function abfrage(f: Filter, opt?: AbfrageOpt) {
   const aufrufe: { url: URL; init: RequestInit }[] = [];
   const sb = createClient("https://datenbank.example.invalid", "test-ohne-zugangsdaten", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -14,7 +14,7 @@ async function abfrage(f: Filter) {
       return new Response("[]", { headers: { "Content-Type": "application/json", "content-range": "0-49/123" } });
     } },
   });
-  const ergebnis = await stellenAbfrage(sb, f);
+  const ergebnis = await stellenAbfrage(sb, f, opt);
   assert.equal(ergebnis.error, null);
   assert.equal(ergebnis.count, 123);
   assert.equal(aufrufe.length, 1);
@@ -32,8 +32,7 @@ test("Stellensuche mit Schlussleerzeichen behält die Wortgrenzen vom Formular b
   assert.equal(f.q, "HR ");
   assert.equal(new URL(filterZuUrl({ ...f, seite: 2 }), basis).searchParams.get("q"), "HR ");
   const { url } = await abfrage(f);
-  const muster = '"(^|[^[:alnum:]_])HR($|[^[:alnum:]_])"';
-  assert.equal(url.searchParams.get("or"), `(titel.imatch.${muster},volltext.imatch.${muster})`);
+  assert.equal(url.searchParams.get("or"), '(titel.imatch."(^|[^[:alnum:]_])HR($|[^[:alnum:]_])",volltext.imatch."(^|[^[:alnum:]_])(HR)($|[^[:alnum:]_])")');
 });
 
 const gruppen: { gruppe: Gruppe; werte: string[]; spalte: string; ranking?: string; wert: string }[] = [
@@ -74,12 +73,23 @@ for (const mitListe of [false, true]) {
       assert.equal(url.searchParams.get(mitListe ? g.ranking ?? g.spalte : g.spalte), g.wert);
     assert.deepEqual(url.searchParams.getAll("or"), [
       '(staedte.ov.{"Berlin","Hamburg"},gruppe_staedte.ov.{"Berlin","Hamburg"},remote.eq.true,gruppe_remote.eq.true)',
-      `(titel.ilike."%Data%",${f}.ilike."%Data%")`,
-      '(titel.is.null,titel.not.ilike."%Sales%")', mitListe ? '(text.is.null,text.not.ilike."%Sales%")' : '(volltext.not.ilike."%Sales%")',
-      '(titel.is.null,titel.not.ilike."%Praktikum%")', mitListe ? '(text.is.null,text.not.ilike."%Praktikum%")' : '(volltext.not.ilike."%Praktikum%")',
+      `(titel.ilike."%Data%",${f}.imatch."(Data)")`,
+      '(titel.is.null,titel.not.ilike."%Sales%")', '(titel.is.null,titel.not.ilike."%Praktikum%")',
+      mitListe ? '(text.is.null,text.not.imatch."(Sales|Praktikum)")' : '(volltext.not.imatch."(Sales|Praktikum)")',
     ]);
     assert.equal(url.searchParams.get("offset"), "100");
     assert.equal(url.searchParams.get("limit"), "50");
+  });
+
+  test(`${mitListe ? "Ranking" : "Standard"}: Suchwort mit 2 Synonymen und 2 Ausschlusswörter lesen den Anzeigentext je nur EINMAL (Final-Review I1)`, async () => {
+    const f = mitListe ? "text" : "volltext";
+    const opt = { angemeldet: true, sperrliste: [], synonyme: [["Data", "BI", "Analytics"]] };
+    const { url } = await abfrage(leseFilter({ liste: mitListe ? "test-a" : undefined, q: "data", ohne: "Sales Praktikum", volltext: "1" }), opt);
+    assert.deepEqual(url.searchParams.getAll("or"), [
+      `(titel.ilike."%data%",titel.ilike."%BI%",titel.ilike."%Analytics%",${f}.imatch."(data|BI|Analytics)")`,
+      '(titel.is.null,titel.not.ilike."%Sales%")', '(titel.is.null,titel.not.ilike."%Praktikum%")',
+      mitListe ? '(text.is.null,text.not.imatch."(Sales|Praktikum)")' : '(volltext.not.imatch."(Sales|Praktikum)")',
+    ]);
   });
 
   test(`${mitListe ? "Ranking" : "Standard"}: Titelsuche und Ausschluss ohne Volltext greifen nicht auf text zu`, async () => {
