@@ -3,6 +3,7 @@
 --   coalesce(nullif(text,''), Abschnitte, ''). PostgREST bietet jede Funktion „zeile → Wert“ im Schema public als berechnetes Feld an
 --   (?volltext=ilike.*sap*), die Website sucht und schließt Wörter damit über Text und Abschnitte aus (web/lib/filter.ts).
 -- Reihenfolge: nach 051 (und Task 6 im Code). Mehrfach ausführbar. Keine Daten werden geändert.
+-- 036/041 nach 052 nie erneut ausführen (zweite Überladung `ranking_stellen` → PGRST203).
 -- Rechte: wie die Spalte text (Migration 007) nur für angemeldete Konten und service_role; Gäste bekommen 42501.
 begin;
 

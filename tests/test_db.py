@@ -594,6 +594,23 @@ def test_schreibe_gekuerzt_bleibt_leer(fake):
     assert b["abschnitte"] == ABSCHN  # ungekürzte Stelle wie bisher
 
 
+def test_schreibe_ortswechsel_setzt_entfernung_zurueck(fake, monkeypatch):
+    # Final-Review M1: _entfernung_nachruesten liest nur entfernung_km is.null; ein neuer Ort muss neu gerechnet werden
+    monkeypatch.setattr(db, "_rollieren", None)
+    db.schreibe("acme", [job("1"), job("2"), job("3", arbeitsorte=[{"addressLocality": "Berlin"}])], "2026-11-07")
+    for z in fake.t["jobs"].values():
+        z["entfernung_km"] = 500
+    aufrufe = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, headers=None:
+                        (aufrufe.append((m, params, json)), fake(m, p, params, json, headers))[1])
+    db.schreibe("acme", [job("1", ort="München", staedte=["München"]), job("2"),
+                         job("3", arbeitsorte=[{"addressLocality": "München"}])], "2026-11-08")
+    t = fake.t["jobs"]
+    assert (t["acme:1"]["entfernung_km"], t["acme:2"]["entfernung_km"], t["acme:3"]["entfernung_km"]) == (None, 500, None)
+    assert [p["id"] for m, p, j in aufrufe if m == "PATCH" and "entfernung_km" in j] == ['in.("acme:1","acme:3")']
+    assert not any("entfernung_km" in z for m, p, j in aufrufe if m == "POST" for z in j)  # Sammel-Upsert: gleiche Felder je Zeile
+
+
 def test_anforderungen_ohne_abschnitte_uebersprungen(monkeypatch):
     params = []
     monkeypatch.setattr(db, "_alle_zeilen", lambda tabelle, p: params.append(p) or [])

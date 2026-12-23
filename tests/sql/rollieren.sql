@@ -1,6 +1,7 @@
 -- Migration 056 Teil A (Task 12): Spalten jobs.entfernung_km / gekuerzt_am und Ansicht ortsverzeichnis; Teil B (Task 13): Platzwart.
 -- Nur künstliches lokales Wegwerf-Postgres nach 001-055 und 056 (zweimal); keine echte Datenbank.
--- Teil B: Schwellen relativ zur gemessenen Größe; kürzt genau 300 km und 50 km (nicht 600 km mit Bewerbung, remote, unbekannt), Rechte.
+-- Teil B: Schwellen relativ zur gemessenen Größe; kürzt genau 300 km und 50 km (nicht 600 km mit Bewerbung, remote, unbekannt), Rechte;
+-- leere Abschnitte ('[]', 'null') mit text '' sind nie Kandidat (Inhaltsprüfung per pg_column_size, Final-Review I3).
 -- Prüft: Spalten da, mehrdeutiger Ortsname fehlt, Mittelwert, Kleinschreibung, Rechte (anon/authenticated 42501, service_role liest).
 \set ON_ERROR_STOP on
 begin;
@@ -110,6 +111,26 @@ begin
   if (select gekuerzt_am from public.jobs where id = 'Offline-R-F:rem') is null
      or (select gekuerzt_am from public.jobs where id = 'Offline-R-F:unb') is not null then
     raise exception 'Reihenfolge remote/unbekannt falsch';
+  end if;
+end $$;
+
+-- Inhalt ohne Entpacken (Final-Review I3): '[]' bzw. 'null' mit text '' sind nie Kandidat, ein Abschnitt (text null) schon.
+insert into public.jobs(id,unternehmen,titel,status,sichtbar,remote,entfernung_km,erstmals_gesehen,text,abschnitte) values
+  ('Offline-R-F:leer','Offline-R-F','Titel leer','offen',true,false,900,'2026-11-01','','[]'),
+  ('Offline-R-F:njs','Offline-R-F','Titel njs','offen',true,false,850,'2026-11-01','','null'),
+  ('Offline-R-F:abs','Offline-R-F','Titel abs','offen',true,false,800,'2026-11-01',null,'[{"titel":"A","punkte":["x"]}]');
+
+do $$ declare b bigint; res jsonb; begin
+  b := (public.platz_messen()->>'belegt')::bigint;
+  res := public.platzwart(true, 2000, b + 1000000000000, b - 1000000000);  -- Bedarf riesig: jeder Kandidat fällt
+  if exists (select 1 from public.jobs where id in ('Offline-R-F:leer','Offline-R-F:njs') and gekuerzt_am is not null) then
+    raise exception 'leere Abschnitte ([] bzw. null) mit text '''' wurden als Inhalt gekürzt: %', res;
+  end if;
+  if (select gekuerzt_am from public.jobs where id = 'Offline-R-F:abs') is null then
+    raise exception 'Stelle mit einem Abschnitt (text null) wurde nicht gekürzt: %', res;
+  end if;
+  if (res->>'nichts_mehr')::boolean is distinct from true then
+    raise exception 'nichts_mehr statt true (leere Stelle zählt als Rest): %', res;
   end if;
 end $$;
 

@@ -467,11 +467,14 @@ def _objektliste(antwort, kontext):
     return antwort
 
 
+ORT_FELDER = ("ort", "staedte", "arbeitsorte")  # Grundlage von entfernung_km (scraper/entfernung.py); mit Migration 056 im Bestand gelesen
+
+
 def _bestand(firma):
     bestand = {}
     while True:
         teil = _objektliste(_req("GET", "jobs", params={
-            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel" + (",gekuerzt_am" if rollieren_da() else ""),
+            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel" + (",gekuerzt_am," + ",".join(ORT_FELDER) if rollieren_da() else ""),
             "order": "id", "limit": SEITE, "offset": len(bestand),
         }), "Bestandsantwort")
         for z in teil:
@@ -906,6 +909,10 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
         if (alt.get(id_) or {}).get("gekuerzt_am"):  # vom Platzwart gekürzt: Text bleibt leer, text_hash bleibt neu
             zeilen[-1].update(text=None, abschnitte=None)
     gesehen = {z["id"] for z in zeilen}
+    # Ort geändert: entfernung_km leeren, damit _entfernung_nachruesten (liest nur is.null) neu rechnet (Final-Review M1).
+    # Eigener PATCH statt Feld im Upsert: der Sammel-Upsert braucht gleiche Felder je Zeile.
+    umgezogen = [z["id"] for z in zeilen if z["id"] in alt
+                 and any(k in z and z[k] != alt[z["id"]].get(k) for k in ORT_FELDER)] if rollieren_da() else []
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
@@ -916,6 +923,8 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(unv[i:i + CHUNK])}, json={"zuletzt_gesehen": heute})
+    for i in range(0, len(umgezogen), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(umgezogen[i:i + CHUNK])}, json={"entfernung_km": None})
     for liste, patch in (([i for i in fehlend if i not in mit_bewerbung],
                           {"status": "geschlossen", "sichtbar": False, **mini}),
                          ([i for i in fehlend if i in mit_bewerbung], {"status": "geschlossen"})):

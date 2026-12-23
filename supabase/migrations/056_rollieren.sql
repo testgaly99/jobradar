@@ -2,7 +2,8 @@
 -- jobs.entfernung_km: Luftlinie zu München in km (füllt der tägliche Lauf; NULL = noch unbekannt), jobs.gekuerzt_am: Tag, an dem
 -- die Stelle gekürzt wurde (Teil B). Ansicht ortsverzeichnis: je Ortsname der Mittelpunkt seiner Haltestellen; Orte, deren
 -- Haltestellen weiter als 0,6° Breite / 0,9° Länge auseinanderliegen (z. B. „Neustadt“), sind nicht eindeutig und fehlen.
--- Reihenfolge: nach 055 und 049 (platz_messen). Mehrfach ausführbar; Anlegen ändert keine Daten, erst ein Aufruf von platzwart() leert Texte.
+-- Reihenfolge: Zuletzt: nach 055 und `vacuum full public.jobs`; vorher per `platz_messen()` prüfen, dass `belegt` < 420 MB (Final-Review C1).
+-- Mehrfach ausführbar; Anlegen ändert keine Daten, erst ein Aufruf von platzwart() leert Texte.
 begin;
 
 alter table public.jobs add column if not exists entfernung_km smallint;
@@ -46,7 +47,9 @@ begin
                      rows unbounded preceding) as kum
       from public.jobs j
       where j.status = 'offen' and j.gekuerzt_am is null
-        and (j.abschnitte <> '[]'::jsonb or j.text <> '')
+        -- Inhalt ohne Entpacken (Final-Review I3). Lokal gemessen (PG 16.2, pg_column_size gespeichert/Literal): '[]' 5/8 Byte,
+        -- 'null' 9/12, NULL bleibt NULL (zählt nie); ein Abschnitt mit einem Titel und einem Punkt 50/53 Byte → Schwelle 16.
+        and (j.text <> '' or pg_column_size(j.abschnitte) > 16)
         and not exists (select 1 from public.applications a where a.job_id = j.id)
       order by case when j.remote then 0 else coalesce(j.entfernung_km, 0) end desc, j.erstmals_gesehen, j.id
       limit p_max_zeilen
@@ -58,7 +61,7 @@ begin
     select count(*), coalesce(sum(g), 0) into n, bytes from u;
   end if;
   rest := exists (select 1 from public.jobs j
-                  where j.status = 'offen' and j.gekuerzt_am is null and (j.abschnitte <> '[]'::jsonb or j.text <> '')
+                  where j.status = 'offen' and j.gekuerzt_am is null and (j.text <> '' or pg_column_size(j.abschnitte) > 16)
                     and not exists (select 1 from public.applications a where a.job_id = j.id));
   if bedarf - bytes > 0 and not rest then nichts := true; end if;  -- Bedarf nach diesem Aufruf noch offen, nichts mehr da
   select min(entfernung_km) into grenze from public.jobs where status = 'offen' and gekuerzt_am is not null;

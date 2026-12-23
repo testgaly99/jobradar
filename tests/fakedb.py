@@ -217,7 +217,7 @@ class FakeDB:
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])
-            return rows[params["offset"]:params["offset"] + params["limit"]]
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "companies" and params.get("select") == "name,logo_url":
             if self.ohne_logo_spalte:
                 raise RuntimeError("Supabase GET companies: 400 column companies.logo_url does not exist")
