@@ -53,7 +53,7 @@ export function gruppiere(
 
 const FEHLER = "Die Listenansicht konnte nicht geladen werden.";
 
-export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt): Promise<{ bloecke: ListeBlock[]; fehler: string | null; quelle?: { code?: string | null; message?: string | null } }> {
+export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt): Promise<{ bloecke: ListeBlock[]; fehler: string | null }> {
   // Gleiche Filter wie die Stellenliste (stellenFilter), nur Spalte unternehmen, alle Seiten. Sortierung "passung" würde die View brauchen.
   const stellenJeFirma = new Map<string, number>();
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
@@ -65,7 +65,7 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
     let q = stellenFilter(sb, zaehlF, { tabelle: "id,unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "id,unternehmen", ohneZaehlung: true }, opt);
     if (letzte !== null) q = q.gt("id", letzte);
     const { data, error } = await q.order("id").limit(SEITE);
-    if (error) return { bloecke: [], fehler: FEHLER, quelle: error }; // Fehlercode für den Rückfall ohne Migration 033
+    if (error) return { bloecke: [], fehler: FEHLER };
     const teil = (data ?? []) as unknown as { id: string; unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];
     for (const j of teil) {
       stellenJeFirma.set(j.unternehmen, (stellenJeFirma.get(j.unternehmen) ?? 0) + 1);

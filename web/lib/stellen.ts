@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stufenRang } from "./sprachniveau.ts";
-import { neueSpaltenFehlen } from "./stellendaten.ts";
 import { ausschlussBedingungen, ausschlussWoerter, onlineSeitGrenze, seitenBereich, suchBedingung, type Filter } from "./filter.ts";
 
 // Postgres-Array-Literal mit Anführungszeichen, damit Kommas in Werten ("Luft- & Raumfahrt, Verteidigung") nicht trennen.
@@ -14,7 +13,7 @@ export const SPALTEN =
   "id,unternehmen,titel,ort,staedte,remote,arbeitsmodell,vertragsart,abteilung,erfahrungslevel,url,erstmals_gesehen,gruppe_staedte,companies!inner(groesse_klasse,groesse_rang,kategorie,aktiv)";
 
 // Angemeldete (Phase 5, Migration 033): neue Spalten in jobs bzw. ranking_stellen; Firmenangaben im Embed.
-// Fehlt 033 noch, schlägt eine Abfrage mit diesen Spalten fehl (033 ist live; der Rückfall auf angemeldet:false rettet nur Angemeldete ohne 033, Gäste brauchen ab 047 ohnehin die Gruppen-Spalten). Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; Gäste dürfen per 047 dublette_von, gruppe_staedte und gruppe_remote lesen (Q869/Q953/Q972): Haupteinträge, Stadt-Filter über die Gruppe; gruppe_staedte steht in SPALTEN, damit die Karte weitere Orte zeigt.
+// Migration 033 ist live. Nur die Auswahl der Spalten ist auf Angemeldete beschränkt; Gäste dürfen per 047 dublette_von, gruppe_staedte und gruppe_remote lesen (Q869/Q953/Q972): Haupteinträge, Stadt-Filter über die Gruppe; gruppe_staedte steht in SPALTEN, damit die Karte weitere Orte zeigt.
 const NEUE_SPALTEN = "f_gehalt_min,f_gehalt_max,f_erfahrung,f_abschluss,f_fuehrung,f_vertrieb,f_buerotage,f_remote_gebiet,f_workation,f_befristet,f_urlaubstage,f_variabel,f_vermittler,f_kundenbranche,f_ghost,f_schaetz_min,f_schaetz_max,f_schaetz_quelle,f_schaetz_anzahl,dublette_von,gruppe_remote";
 export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_SPALTEN},companies!inner(mitarbeitende_ca,eigentuemer,geschaeftsmodell,`);
 
@@ -22,14 +21,12 @@ export const SPALTEN_ANGEMELDET = SPALTEN.replace(",companies!inner(", `,${NEUE_
 export type AbfrageOpt = { angemeldet: boolean; sperrliste: string[]; synonyme: string[][]; abschluss?: number | null; pendel?: boolean };
 const GAST: AbfrageOpt = { angemeldet: false, sperrliste: [], synonyme: [] };
 
-// Nutzerdaten der Angemeldeten (Phase 5), einmal geladen fuer Stellenliste und aufgeklappte Firmen. undefined = Gast oder 033 fehlt (alte Abfrage).
-// Die Probe auf eine 033-Spalte (jobs.f_abschluss) entscheidet, ob es 033 gibt; andere Fehler zaehlen nicht als "fehlt".
+// Nutzerdaten der Angemeldeten (Phase 5), einmal geladen fuer Stellenliste und aufgeklappte Firmen. undefined = Gast.
 // owner: nur der Nachtlauf (Generalschlüssel, keine Zeilenrechte) filtert die drei Nutzertabellen selbst auf ein Konto.
 export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean, owner?: string): Promise<AbfrageOpt | undefined> {
   if (!angemeldet) return undefined;
   const von = <T,>(q: T): T => (owner ? (q as unknown as { eq: (c: string, v: string) => T }).eq("owner_id", owner) : q);
-  const [sperr, syn, such, probe] = await Promise.all([von(sb.from("sperrliste").select("unternehmen")), von(sb.from("synonymgruppen").select("begriffe")), von(sb.from("such_einstellung").select("abschluss")).maybeSingle(), sb.from("jobs").select("f_abschluss").limit(1)]);
-  if (neueSpaltenFehlen(probe.error?.code)) return undefined;
+  const [sperr, syn, such] = await Promise.all([von(sb.from("sperrliste").select("unternehmen")), von(sb.from("synonymgruppen").select("begriffe")), von(sb.from("such_einstellung").select("abschluss")).maybeSingle()]);
   if (owner && (sperr.error || syn.error || such.error)) return undefined; // Nachtlauf: kein Rückfall auf Standardwerte
   return { angemeldet: true, sperrliste: (sperr.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn.error ? [] : (syn.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such.error ? null : such.data?.abschluss ?? null };
 }
