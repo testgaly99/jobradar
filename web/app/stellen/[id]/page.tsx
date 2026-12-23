@@ -5,7 +5,7 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import { AUSGEBLENDET_BRANCHE, ID_FORM, heuteLokal, tagePlus } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { bewerbungenBei, bewerbungenLink } from "@/lib/bewerbung-anlegen";
-import { firmenTrend } from "@/lib/firmentrend";
+import { firmenTrend, verlaufAlsLaeufe } from "@/lib/firmentrend";
 import { modellText, FELDER, kurzzeile, leseSteckbrief } from "@/lib/steckbrief";
 import { firmenFarbe } from "@/lib/farbe";
 import { leseAbschnitte, zaehleTreffer } from "@/lib/anzeige";
@@ -64,7 +64,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
     sb.from("jobs").select("steckbrief").eq("id", id).maybeSingle(),
     nutzer ? sb.from("wichtige_punkte").select("begriff") : { data: [], error: null },
     nutzer ? sb.from("applications").select("id,status").eq("job_id", id).limit(1).maybeSingle() : leer,
-    nutzer ? sb.from("laeufe").select("datum,bericht").order("datum", { ascending: false }).limit(120) : { data: [] },
+    nutzer ? sb.rpc("firmen_verlauf", { p_firma: firma }) : { data: [], error: null },
     nutzer ? bewerbungenBei(sb, firma) : 0,
     // Gäste haben kein Leserecht auf ki (Migration 009); die Abfrage würde scheitern.
     nutzer ? sb.from("jobs").select("ki,ki_modell").eq("id", id).maybeSingle() : leer,
@@ -95,7 +95,9 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   const cv = nutzer && al.data ? await ladeAbgleich(sb, { job_id: id }, al.data.anforderungsliste, al.data.anforderungs_hash) : null;
   const text: string | null = tx.data?.text ?? null;
   const heute = heuteLokal();
-  const trend = firmenTrend(lf.data ?? [], firma, heute);
+  // bis 058 live: fehlt firmen_verlauf, der alte Weg (alle Laufberichte laden)
+  const laeufe = lf.error ? ((await sb.from("laeufe").select("datum,bericht").order("datum", { ascending: false }).limit(120)).data ?? []) : verlaufAlsLaeufe(lf.data ?? []);
+  const trend = firmenTrend(laeufe, firma, heute);
   const maxOffen = Math.max(1, ...trend.punkte.map((p) => p.offen));
   const q = encodeURIComponent(firma);
   const abschnitte = leseAbschnitte(ab.data?.abschnitte);
