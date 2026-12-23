@@ -34,6 +34,12 @@ export async function ladeAbfrageOpt(sb: SupabaseClient, angemeldet: boolean, ow
   return { angemeldet: true, sperrliste: (sperr.data ?? []).map((s: { unternehmen: string }) => s.unternehmen), synonyme: syn.error ? [] : (syn.data ?? []).map((g: { begriffe: string[] }) => g.begriffe), abschluss: such.error ? null : such.data?.abschluss ?? null };
 }
 
+// Logos nur der Firmen auf der Seite. Gäste dürfen logo_url nicht lesen (Migration 007): keine Abfrage, nur Buchstaben-Kreise.
+export async function ladeLogos(sb: SupabaseClient, angemeldet: boolean, firmen: string[]): Promise<{ data: { name: string; logo_url: string }[] | null; error: unknown }> {
+  if (!angemeldet) return { data: [], error: null };
+  return sb.from("companies").select("name,logo_url").not("logo_url", "is", null).in("name", [...new Set(firmen)]);
+}
+
 // Suchbegriff plus alle Begriffe seiner Synonymgruppen (ODER).
 const begriffe = (q: string, gruppen: string[][]) => [q, ...gruppen.filter((g) => g.some((b) => b.toLowerCase() === q.toLowerCase())).flat().filter((b) => b.toLowerCase() !== q.toLowerCase())];
 
