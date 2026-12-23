@@ -84,8 +84,16 @@ def test_gehalt_kaputte_zahlen_und_falsche_treffer():
 
 
 def test_lange_anzeige_ist_schnell():
+    # Schutz vor quadratischem Verhalten: 10-fache Länge darf höchstens ~30-fach dauern.
+    # Eine absolute Grenze (1 s) flackerte, sobald mehrere Suiten parallel liefen.
     import time
-    t = ("1 2 3 4 5 " * 5000)[:50000]
-    start = time.perf_counter()
-    sb(t)
-    assert time.perf_counter() - start < 1
+
+    def dauer(n):
+        t = ("1 2 3 4 5 " * 5000)[:n]
+        start = time.perf_counter()
+        sb(t)
+        return time.perf_counter() - start
+    dauer(50000)  # Aufwärmen
+    kurz = min(dauer(5000) for _ in range(3))
+    lang = min(dauer(50000) for _ in range(3))
+    assert lang < 30 * max(kurz, 0.001) and lang < 5, (kurz, lang)
