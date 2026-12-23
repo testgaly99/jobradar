@@ -1,5 +1,6 @@
--- Nur künstliches lokales Wegwerf-Postgres nach 001-049 und 050 (zweimal); keine echte Datenbank.
+-- Nur künstliches lokales Wegwerf-Postgres nach 001-048 und jeder Migration ab 049 (zweimal); keine echte Datenbank.
 -- Probe für Migration 050 (Mini-Notiz): geschlossene Stellen OHNE Bewerbung verlieren Inhalte, KI-Spalten und Schlüssel bleiben.
+-- Stellen mit Bewerbung und offene bleiben erhalten; nur text darf null werden, wenn abschnitte Inhalt hat (055, Ruling R23).
 -- Daten-Migration: Probedaten stehen vor der Markierung und werden vom Helfer VOR 050 fest eingespielt.
 \set ON_ERROR_STOP on
 do $$ begin
@@ -74,12 +75,13 @@ do $$ declare j public.jobs; begin
   if (select ki_hash from public.jobs where id = 'Offline-M-A:leer') is distinct from 'kh-leer' then raise exception 'leer: ki_hash verändert'; end if;
 end $$;
 
--- (d) mit Bewerbung (beworben und gemerkt) und offen: vollständig unverändert
+-- (d) mit Bewerbung (beworben und gemerkt) und offen: vollständig erhalten. Nur text darf null sein, weil die Abschnitte
+--     (unten auf ihren Inhalt geprüft) ihn enthalten: 055 „Text nur einmal“ (Ruling R23).
 do $$ declare j public.jobs; k text; begin
   foreach k in array array['bew','gemerkt','offen'] loop
     select * into j from public.jobs where id = 'Offline-M-A:'||k;
     if j.id is null then raise exception '% fehlt', k; end if;
-    if j.text is distinct from 'Anzeigentext '||k or j.abschnitte is distinct from '[{"titel":"A","punkte":["x"]}]'::jsonb
+    if (j.text is not null and j.text is distinct from 'Anzeigentext '||k) or j.abschnitte is distinct from '[{"titel":"A","punkte":["x"]}]'::jsonb
        or j.steckbrief is distinct from '{"a":1}'::jsonb or j.anforderungsliste is distinct from '["Anf"]'::jsonb
        or j.anforderungs_hash is distinct from 'ah-'||k or j.beschreibung_kurz is distinct from 'kurz '||k
        or j.arbeitsorte is distinct from '[{"ort":"München"}]'::jsonb or j.ki is distinct from '{"s":"ki"}'::jsonb
