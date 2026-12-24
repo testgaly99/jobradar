@@ -30,9 +30,16 @@ const schaetzung = (sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined) 
 // filtern, sortieren und blättern. Schritt 2 lädt die ≤ 50 Zeilen mit derselben Abfrage per id=in.(…) (gleiche Spalten und Rechte)
 // in der Reihenfolge aus Schritt 1. Ohne Filter auf Seite 1 bleibt es eine Abfrage (jobs_offen_neueste_idx liest genau 50 Zeilen).
 async function listenSeite(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined, vorab: number | null, geschaetzt: boolean): Promise<Antwort> {
-  if (vorab !== null && f.sort !== "groesse" && !(f.seite > 1)) {
-    const { data, error } = await stellenAbfrage(sb, f, opt, { ohneZaehlung: true });
-    return { data: data as unknown[] | null, count: vorab, error };
+  // Ranglisten- und Pendelfilter lesen über Datenbankfunktionen (wie in stellenFilter): dort hilft der Zählindex nicht, und ob Postgres
+  // die Funktion für Schritt 2 (id=in.) einbettet statt sie ein zweites Mal ganz auszuführen, ist live nicht gemessen → eine Abfrage wie bisher.
+  const funktion = f.liste.length > 0 || f.rangkategorie.length > 0 || (!!opt?.pendel && (f.pendel_max !== null || f.pendel_bekannt));
+  if (funktion || (vorab !== null && f.sort !== "groesse" && !(f.seite > 1))) {
+    const [r, zahl] = await Promise.all([
+      stellenAbfrage(sb, f, opt, { ohneZaehlung: vorab !== null || geschaetzt }),
+      geschaetzt ? schaetzung(sb, f, opt) : null,
+    ]);
+    if (r.error || zahl?.error) return { data: null, count: null, error: r.error ?? zahl?.error ?? null };
+    return { data: r.data as unknown[] | null, count: vorab ?? (zahl ? zahl.count : r.count), error: null };
   }
   // groesse_sort muss im Embed stehen, wenn danach sortiert wird (sonst 42703); die Ranking-Funktionen liefern companies als Spalte.
   const nurIds = f.sort === "groesse" ? { tabelle: "id,companies!inner(aktiv,groesse_sort)", rpc: "id,companies" } : { tabelle: "id,companies!inner(aktiv)", rpc: "id" };

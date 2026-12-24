@@ -223,18 +223,28 @@ test("Seite 2 ohne Filter: zwei Schritte, Schritt 1 blättert (range 50–99) oh
   assert.equal(r.count, 70);
 });
 
-test("Listenfilter (ranking_stellen): Schritt 1 holt nur id aus der Funktion, Schritt 2 dieselbe Funktion per id=in", async () => {
+test("Listenfilter (ranking_stellen): eine Abfrage wie bisher, volle Spalten, exakte Zählung, kein zweiter Funktionsaufruf", async () => {
   const { sb, abfragen } = zweiSchritte(["a:1", "b:1"]);
-  const r = await ladeStellen(sb, leseFilter({ liste: "test-a", q: "Data" }), opt, undefined);
-  const s1 = abfragen.find(schritt1)!;
-  const s2 = abfragen.find(schritt2)!;
-  assert.equal(s1.quelle, "rpc:ranking_stellen");
-  assert.equal(auswahl(s1), "id");
-  assert.equal(s1.selectOpt?.count, "exact");
-  assert.equal(s2.quelle, "rpc:ranking_stellen");
-  assert.ok(auswahl(s2).endsWith(",companies"));
-  assert.equal(s2.selectOpt?.count, undefined);
+  const r = await ladeStellen(sb, leseFilter({ liste: "test-a", q: "Data", seite: "2" }), opt, undefined);
+  assert.equal(abfragen.length, 1);
+  assert.equal(abfragen[0].quelle, "rpc:ranking_stellen");
+  assert.ok(auswahl(abfragen[0]).endsWith(",companies"));
+  assert.equal(abfragen[0].selectOpt?.count, "exact");
+  assert.ok(!abfragen.some(schritt2));
+  assert.equal(r.count, 42);
   assert.deepEqual(reihe(r), ["a:1", "b:1"]);
+});
+
+test("Pendelfilter (pendel_stellen): eine Abfrage; mit Volltext Schätzung als eigene Kopf-Abfrage", async () => {
+  const { sb, abfragen } = zweiSchritte(["a:1"], null, 900);
+  const r = await ladeStellen(sb, leseFilter({ pendel_max: "45", q: "Data", volltext: "1", sort: "groesse" }), { ...opt, pendel: true }, undefined);
+  const daten = abfragen.filter((q) => !kopf(q));
+  assert.equal(daten.length, 1);
+  assert.equal(daten[0].quelle, "rpc:pendel_stellen");
+  assert.equal(daten[0].selectOpt?.count, undefined);
+  assert.equal(abfragen.find(kopf)?.selectOpt?.count, "planned");
+  assert.equal(r.count, 900);
+  assert.equal(r.geschaetzt, true);
 });
 
 test("Volltext: keine exakte Zählung; Planer-Schätzung als eigene Kopf-Abfrage, nie unter den gezeigten Zeilen", async () => {
