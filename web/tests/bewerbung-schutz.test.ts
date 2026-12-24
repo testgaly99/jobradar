@@ -181,6 +181,7 @@ function stellenAktionen({ vorhanden, kollidiert, migrationFehlt }: {
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/bewerbung-anlegen": { anlegenAusJob, aufBeworben },
     "@/lib/fehler": { fehlerText: () => "Künstlicher allgemeiner Fehler" },
+    "@/lib/fehler-meldung": { fehlerAdresse: (basis: string, text: string) => `${basis}?fehler=${encodeURIComponent(text)}` }, // Attrappe: Text bleibt lesbar
     "@/lib/filter": { heuteLokal: () => "2026-11-21", ID_FORM: /^[^\s/?#]{1,300}$/ },
     "@/lib/tracker-daten": { ladeZugZeile: async () => ({ alt: { status: "gemerkt" }, offline: false, fehler: false }) }, "@/lib/offline": offline,
     "@/lib/bewerbung-schutz": {}, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/nutzerfilter": {}, "@/lib/stellen": {}, "@/lib/pendel-daten": {}, "@/lib/ohne-volltext": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},

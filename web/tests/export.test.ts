@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bewerbungenCsv, csvDatei, csvFeld, dateiname, interviewText, kontaktText, linkFeld } from "../lib/export.ts";
+import { APPLICATIONS_SPALTEN, bewerbungenCsv, csvDatei, csvFeld, dateiname, interviewText, kontaktText, linkFeld } from "../lib/export.ts";
 
 test("csvFeld: Quoting", () => {
   assert.equal(csvFeld("a"), "a");
@@ -115,4 +115,12 @@ test("Spalte Anlagen: Namen der angehakten Anlagen, mit Semikolon getrennt", () 
   const i = kopf.split(";").indexOf("Anlagen");
   assert.ok(i > kopf.split(";").indexOf("Anschreiben"));
   assert.ok(zeile.includes("Zeugnis A; Zertifikat B"));
+});
+
+test("APPLICATIONS_SPALTEN: genau die Felder, die die CSV liest (ohne snapshot_text)", () => {
+  const gelesen = new Set<string>();
+  const zeile = new Proxy({} as Record<string, unknown>, { get: (_t, k) => { gelesen.add(String(k)); return null; } });
+  bewerbungenCsv([zeile], [], [], []);
+  assert.deepEqual([...gelesen].sort(), APPLICATIONS_SPALTEN.split(",").sort());
+  assert.ok(!APPLICATIONS_SPALTEN.includes("snapshot_text"));
 });

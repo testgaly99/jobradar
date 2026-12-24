@@ -9,6 +9,7 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import { bestaetigt } from "@/lib/bestaetigung";
 import { selbstLoeschenErlaubt, begriffPruefen } from "@/lib/nutzerliste";
 import { FELDER } from "@/lib/steckbrief";
+import { fehlerAdresse } from "@/lib/fehler-meldung";
 import { spracheEingabe } from "@/lib/sprachniveau";
 import { leseEinstellung } from "@/lib/erinnerungen";
 import { loescheNutzer } from "@/lib/nutzer-loeschen";
@@ -64,7 +65,7 @@ export async function zusatzfirmaEntfernen(formData:FormData) {
 }
 
 function zurueck(m: string): never {
-  redirect(`/konto?fehler=${encodeURIComponent(m)}`);
+  redirect(fehlerAdresse("/konto", m));
 }
 
 export async function kontoLoeschen(formData: FormData) {

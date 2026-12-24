@@ -298,7 +298,6 @@
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | NOKIA | https://www.nokia.com/ |  | robots.txt verbietet Abruf |  |
 | Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |  |
-| MICROSOFT | https://www.microsoft.com/ |  | Ratenbegrenzung, später erneut | andere_endung_ohne_stellen |
 | CATL | https://www.catl.com/en/ |  | Website nicht erreichbar | nicht_erreichbar |
 | ALPHABET | https://abc.xyz |  | robots.txt verbietet Abruf |  |
 | RTX | https://www.rtx.com |  | lehnt Abruf ab (403) |  |

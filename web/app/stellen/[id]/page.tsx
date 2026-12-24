@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { aktuellerNutzer } from "@/lib/nutzer";
@@ -32,7 +33,7 @@ const sicher = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
 
 export default async function Seite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string; hinweis?: string }> }) {
   const { id: roh } = await params;
-  const { fehler, hinweis } = await searchParams;
+  const { fehler: fehlerCode, hinweis } = await searchParams; const fehler = meldungAusAdresse(fehlerCode);
   let id: string;
   try { id = decodeURIComponent(roh); } catch { notFound(); }
   if (!ID_FORM.test(id)) notFound();

@@ -52,6 +52,9 @@ const SPALTEN_BEWERBUNG = ["Firma", "Titel", "Status", "Link", "Standort", "Quel
   "Kündigungsfrist", "Referenzen", "Ergebnis", "Absagegrund", "Feedback", "Rückzugsgrund", "Interesse", "Tags", "Notizen",
   "Nächster Schritt", "Nächster Schritt fällig", "Erstellt am", "Geändert am", "Kontakte", "Interviews"];
 
+// Nur diese Spalten von applications lädt der Export (ohne snapshot_text); der Test prüft sie gegen bewerbungenCsv.
+export const APPLICATIONS_SPALTEN = "id,firma,titel,status,link,standort,quelle,praesenzmodell,anforderungen,beworben_am,bewerbungsweg,referenznummer,cv_dokument_id,anschreiben_dokument_id,gehalt_spanne_anzeige,gehalt_wunsch,angebot_fix,angebot_variabel,angebot_urlaub,angebot_benefits,angebot_antwort_bis,starttermin,kuendigungsfrist,referenzen,ergebnis,absagegrund,feedback,rueckzug_grund,interesse,tags,notizen,naechster_schritt,naechster_schritt_faellig,erstellt_am,geaendert_am";
+
 export function bewerbungenCsv(apps: Zeile[], kontakte: Zeile[], interviews: Zeile[], dokumente: Zeile[], anlagen: Zeile[] = []): string {
   const nachBewerbung = (liste: Zeile[]) => {
     const m = new Map<string, Zeile[]>();

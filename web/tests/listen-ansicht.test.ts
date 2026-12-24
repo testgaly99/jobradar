@@ -125,41 +125,61 @@ test("firmenStellen: ungültige Eingaben und Datenbankfehler ergeben Fehler", as
   assert.ok("fehler" in await firmenStellenMit(attrappe({ data: null, error: { code: "x" } }).sb, { admin: false }, "SAP", ""));
 });
 
-// Zählende Attrappe: Tabellen/RPCs werden gezählt, Zählseiten (order("id").range) liefern 1000 Zeilen je Seite bis "gesamt".
-function zaehler(o: { gesamt?: number; fehlerSeite?: number } = {}) {
+// Zählende Attrappe: Tabellen/RPCs werden gezählt, Zählseiten (order("id").gt("id", letzte).limit) liefern 1000 Zeilen je Seite bis "gesamt".
+// mitCount: je Seitenabfrage, ob eine Zählung (count) angefordert wurde; gt: die Blätter-Marken.
+// Aggregat-Modus (select enthält count()): antwortet mit Gruppenzeilen { unternehmen, anzahl, groesse_rang, logo_url } statt Seiten,
+// geblättert über gt("unternehmen", …); gruppen = Zahl der Firmen (Standard 5, F0 hat 7 Stellen, anzahl als Text wie bei bigint).
+// aggregatFehler: die Aggregat-Abfrage scheitert mit diesem Fehler (Rückfall auf die Seiten-Schleife).
+function zaehler(o: { gesamt?: number; fehlerSeite?: number; gruppen?: number; aggregatFehler?: { code: string } } = {}) {
   const n: Record<string, number> = {};
-  const mk = (key: string) => {
+  const mitCount: boolean[] = []; const gt: unknown[][] = []; const zuFirmen: string[][] = [];
+  const mk = (key: string, rpcOpt?: { count?: string }) => {
     n[key] = (n[key] ?? 0) + 1;
-    let von = 0;
+    if (key === "rpc:ranking_stellen") mitCount.push(!!rpcOpt?.count);
+    let von = 0; let aggregat = false;
     const kette: unknown = new Proxy({}, { get: (_t, name: string) => name === "then"
       ? (res: (v: unknown) => void) => {
+        if (aggregat && (key === "from:jobs" || key === "rpc:ranking_stellen")) {
+          if (o.aggregatFehler) return res({ data: null, error: o.aggregatFehler });
+          const m = Math.max(0, Math.min(1000, (o.gruppen ?? 5) - von));
+          return res({ data: Array.from({ length: m }, (_, i) => ({ unternehmen: "F" + String(von + i).padStart(4, "0"), anzahl: String(von + i === 0 ? 7 : 1), groesse_rang: 2, logo_url: "https://l/x.png" })), error: null });
+        }
         if (key === "from:jobs" || key === "rpc:ranking_stellen") {
           if (von === (o.fehlerSeite ?? -1) * 1000) return res({ data: null, error: { code: "x" } });
           const m = Math.max(0, Math.min(1000, (o.gesamt ?? 0) - von));
-          return res({ data: Array.from({ length: m }, (_, i) => ({ unternehmen: "F" + ((von + i) % 5), companies: { groesse_rang: 2, logo_url: "https://l/x.png" } })), error: null });
+          return res({ data: Array.from({ length: m }, (_, i) => ({ id: String(von + i).padStart(6, "0"), unternehmen: "F" + ((von + i) % 5), companies: { groesse_rang: 2, logo_url: "https://l/x.png" } })), error: null });
         }
+        if (key === "rpc:ranking_zuordnungen") return res({ data: [{ unternehmen: "F0000", liste_id: "dax", name: "DAX", jahr: 2026, rang: 1, quelle_url: "https://beispiel.example/", lizenz: "test" }], error: null });
         return res({ data: [], error: null });
       }
-      : (...a: unknown[]) => { if (name === "range") von = a[0] as number; return kette; } });
+      : (...a: unknown[]) => {
+        if (name === "select" && /count\(\)/.test(String(a[0]))) aggregat = true;
+        if (name === "select" && key === "from:jobs" && !aggregat) mitCount.push(!!(a[1] as { count?: string } | undefined)?.count);
+        if (name === "gt") { gt.push(a); von = a[0] === "unternehmen" ? Number(String(a[1]).slice(1)) + 1 : Number(a[1]) + 1; }
+        return kette;
+      } });
     return kette;
   };
-  return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string) => mk("rpc:" + r) } as never, n };
+  return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string, args?: { p_firmen?: string[] }, opt?: { count?: string }) => { if (r === "ranking_zuordnungen") zuFirmen.push(args?.p_firmen ?? []); return mk("rpc:" + r, opt); } } as never, n, mitCount, gt, zuFirmen };
 }
 
-test("ladeListenAnsicht: 2500 Stellen → 3 Zählseiten, keine companies-Abfrage auf dem Tabellenweg", async () => {
-  const { sb, n } = zaehler({ gesamt: 2500 });
+test("ladeListenAnsicht ohne Aggregate (Rückfall): 2500 Stellen → 3 Seiten ohne Zählung, geblättert über id, keine companies-Abfrage auf dem Tabellenweg", async () => {
+  const { sb, n, mitCount, gt } = zaehler({ gesamt: 2500, aggregatFehler: { code: "PGRST123" } });
   const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
   assert.equal(r.fehler, null);
-  assert.equal(n["from:jobs"], 3);
+  assert.equal(n["from:jobs"], 4); // 1 gescheiterte Aggregat-Abfrage + 3 Seiten
+  assert.deepEqual(mitCount, [false, false, false]);
+  assert.deepEqual(gt, [["id", "000999"], ["id", "001999"]]);
   assert.equal(n["from:companies"], undefined);
 });
 
 test("ladeListenAnsicht: Ranglisten-Filter → companies-Abfrage für Logos bleibt", async () => {
-  const { sb, n } = zaehler({ gesamt: 10 });
+  const { sb, n, mitCount } = zaehler({ gesamt: 10 });
   const r = await ladeListenAnsicht(sb, leseFilter({ liste: ["dax"] }), "alle");
   assert.equal(r.fehler, null);
   assert.equal(n["rpc:ranking_stellen"], 1);
   assert.equal(n["from:companies"], 1);
+  assert.deepEqual(mitCount, [false]);
 });
 
 test("ladeRankingZuordnungen: 120 Firmen → eine RPC", async () => {
@@ -170,7 +190,7 @@ test("ladeRankingZuordnungen: 120 Firmen → eine RPC", async () => {
 });
 
 test("ladeListenAnsicht: Fehler auf Seite 2 → fehler gesetzt, keine Blöcke", async () => {
-  const { sb } = zaehler({ gesamt: 2500, fehlerSeite: 1 });
+  const { sb } = zaehler({ gesamt: 2500, fehlerSeite: 1, aggregatFehler: { code: "PGRST123" } });
   const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
   assert.ok(r.fehler);
   assert.deepEqual(r.bloecke, []);
@@ -189,4 +209,53 @@ test("firmenStellen mit Nutzerfiltern: Mindestgehalt, Sperrliste und Dubletten g
   await firmenStellenMit(alt.sb, { admin: false }, "SAP", "gehalt_min=70000");
   assert.ok(alt.calls.some(([n, a]) => n === "is" && a[0] === "dublette_von"));
   assert.ok(!alt.calls.some(([n, a]) => n === "or" && String(a[0]).includes("f_gehalt_max")));
+});
+
+test("ladeListenAnsicht mit Aggregat: eine Abfrage, keine Seiten-Schleife, Zahlen aus count()", async () => {
+  const { sb, n, mitCount, gt } = zaehler({ gesamt: 2500 });
+  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
+  assert.equal(r.fehler, null);
+  assert.equal(n["from:jobs"], 1);
+  assert.deepEqual(gt, []);
+  assert.deepEqual(mitCount, []);
+  assert.equal(n["from:companies"], undefined);
+  // F0000 hat laut Aggregat 7 Stellen (anzahl kommt als Text), dazu Rang aus der Zuordnung
+  const k = r.bloecke[0].kacheln.find((x) => x.firma === "F0000")!;
+  assert.equal(k.stellen, 7);
+  assert.equal(k.logo, "https://l/x.png");
+});
+
+test("ladeListenAnsicht: Aggregat-Fehler (nicht 57014) → Schleife wie bisher, Ergebnis gleich", async () => {
+  const { sb, n, gt, zuFirmen } = zaehler({ gesamt: 2500, aggregatFehler: { code: "PGRST123" } });
+  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
+  assert.equal(r.fehler, null);
+  assert.equal(n["from:jobs"], 4);
+  assert.deepEqual(gt, [["id", "000999"], ["id", "001999"]]);
+  assert.deepEqual(zuFirmen[0], ["F0", "F1", "F2", "F3", "F4"]);
+});
+
+test("ladeListenAnsicht: Zeitfehler 57014 beim Aggregat → sofort Fehler, keine Schleife", async () => {
+  const { sb, n } = zaehler({ gesamt: 2500, aggregatFehler: { code: "57014" } });
+  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
+  assert.ok(r.fehler);
+  assert.equal(n["from:jobs"], 1);
+});
+
+test("ladeListenAnsicht, Ranglisten-Filter: Aggregat über ranking_stellen, Logos weiter aus companies", async () => {
+  const { sb, n, mitCount, zuFirmen } = zaehler({ gruppen: 3 });
+  const r = await ladeListenAnsicht(sb, leseFilter({ liste: ["dax"] }), "alle");
+  assert.equal(r.fehler, null);
+  assert.equal(n["rpc:ranking_stellen"], 1);
+  assert.equal(n["from:companies"], 1);
+  assert.deepEqual(mitCount, [false]);
+  assert.deepEqual(zuFirmen[0], ["F0000", "F0001", "F0002"]);
+});
+
+test("ladeListenAnsicht: genau 1.000 Gruppen → zweite Aggregat-Seite mit gt(unternehmen, letzte)", async () => {
+  const { sb, n, gt, zuFirmen } = zaehler({ gruppen: 1500 });
+  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
+  assert.equal(r.fehler, null);
+  assert.equal(n["from:jobs"], 2);
+  assert.deepEqual(gt, [["unternehmen", "F0999"]]);
+  assert.equal(zuFirmen[0].length, 1500);
 });
