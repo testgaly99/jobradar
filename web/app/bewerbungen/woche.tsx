@@ -8,8 +8,9 @@ import { beworbenSeit, nachfassAuftrag } from "@/lib/erinnerungen";
 import ErledigtForm from "./erledigt-form";
 import ClaudeKnopf from "../claude-knopf";
 
-export default async function Woche() {
-  const { zeilen, einstellung, fehler } = await ladeWoche(await createClient());
+// Seiten starten ladeWoche früh (ohne await) und reichen das Versprechen herein; ladeWoche wirft nie, fängt jeden Fehler.
+export default async function Woche({ daten }: { daten?: Promise<Awaited<ReturnType<typeof ladeWoche>>> }) {
+  const { zeilen, einstellung, fehler } = await (daten ?? ladeWoche(await createClient()));
   const liste = wochenListe(zeilen, heuteLokal(), einstellung);
   const nachBewerbung = new Map(zeilen.map((z) => [z.id, z]));
   // Q218: Nachfass-Mail im eigenen claude.ai; Anrede vom Ansprechpartner (sonst „Sehr geehrte Damen und Herren“).

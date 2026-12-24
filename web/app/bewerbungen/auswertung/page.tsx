@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { kennzahlen } from "@/lib/auswertung";
 import { datumDe } from "@/lib/bewerbung";
 import { heuteLokal, tagePlus } from "@/lib/filter";
-import { ladeAuswertung } from "@/lib/tracker-daten";
+import { ladeAuswertung, ladeWoche } from "@/lib/tracker-daten";
 import UnterNav from "../unternav";
 import Woche from "../woche";
 
@@ -12,7 +12,9 @@ const zeitraum = (montag: string) => `${tagMonat(montag)}–${tagMonat(tagePlus(
 const prozent = (n: number | null) => (n === null ? "–" : `${n} %`);
 
 export default async function Seite() {
-  const { zeilen, fehler } = await ladeAuswertung(await createClient());
+  const sb = await createClient();
+  const woche = ladeWoche(sb); // gleichzeitig mit der Auswertung, nicht erst danach
+  const { zeilen, fehler } = await ladeAuswertung(sb);
   const k = kennzahlen(zeilen, heuteLokal());
   const max = Math.max(1, ...k.proWoche.map((w) => w.anzahl));
   const kacheln: [string, string][] = [
@@ -24,7 +26,7 @@ export default async function Seite() {
   return (
     <>
       <h1>Bewerbungen</h1>
-      <Woche />
+      <Woche daten={woche} />
       <UnterNav aktiv="auswertung" />
       {fehler ? <p className="meldung fehler" role="alert">{fehler}</p> : (
         <>
