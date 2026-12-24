@@ -95,7 +95,8 @@ def stellen_ohne_deutsch(limit=2000):
     while len(zeilen) < limit:
         teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", "text": "neq.",
                                            "steckbrief->deutsch": "is.null", "order": "id",
-                                           "limit": min(SEITE, limit - len(zeilen)), "offset": len(zeilen)})
+                                           "limit": min(SEITE, limit - len(zeilen)), "offset": 0,
+                                           **({"id": "gt." + zeilen[-1]["id"]} if zeilen else {})})  # P107: Offset zählt jede Seite von vorn
         zeilen += teil
         if len(teil) < SEITE:
             break
@@ -224,13 +225,13 @@ def stellen_fuer_abgleich(owner, grenze):
     _, woerter = wunsch_und_stichwoerter(owner)
     if woerter:
         sichtbar = sichtbare_firmen(owner)
-        for j in _alle_zeilen('jobs', {'select': 'id,unternehmen,titel,anforderungsliste,anforderungs_hash',
-                                       'status': 'eq.offen', 'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null',
-                                       'order': 'erstmals_gesehen.desc,id'}):
+        jobs = _alle_zeilen('jobs', {'select': 'id,unternehmen,titel,erstmals_gesehen,anforderungsliste,anforderungs_hash',
+                                     'status': 'eq.offen', 'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null', 'order': 'id'})
+        for j in sorted(jobs, key=lambda j: j.get('erstmals_gesehen') or '', reverse=True):  # P107: Sortierung nach erstmals_gesehen in der Datenbank nutzt keinen Index
             if j.get('unternehmen') in sichtbar and passt(j, set(), woerter):
                 kandidaten.append({'job_id': j['id'], 'anforderungen': j.get('anforderungsliste') or [],
                                    'anforderungs_hash': j.get('anforderungs_hash')})
-    vorhanden = _alle_zeilen('cv_ergebnisse', {'select': 'job_id,application_id,weg', 'owner_id': f'eq.{owner}', 'order': 'id'})
+    vorhanden = _alle_zeilen('cv_ergebnisse', {'select': 'id,job_id,application_id,weg', 'owner_id': f'eq.{owner}', 'order': 'id'})
     return offen(kandidaten, vorhanden, grenze)
 
 
@@ -268,11 +269,12 @@ def stellen_fuer_schaetzung(owner, cv_hashes):
     Schätzung haben; neueste zuerst. Veraltet: Anforderungen geändert oder ein aktueller CV fehlt/anders in der Schätzung."""
     sichtbar = sichtbare_firmen(owner)
     ergebnisse = {z['job_id']: z for z in _alle_zeilen('cv_ergebnisse', {
-        'select': 'job_id,weg,anforderungs_hash,cv_hashes', 'owner_id': f'eq.{owner}', 'job_id': 'not.is.null', 'order': 'id'})}
+        'select': 'id,job_id,weg,anforderungs_hash,cv_hashes', 'owner_id': f'eq.{owner}', 'job_id': 'not.is.null', 'order': 'id'})}
     aus = []
-    for j in _alle_zeilen('jobs', {'select': 'id,unternehmen,anforderungsliste,anforderungs_hash', 'status': 'eq.offen',
-                                   'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null',
-                                   'order': 'erstmals_gesehen.desc,id'}):
+    # P107: nach id lesen (Keyset), „neueste zuerst“ hier; sorted ist stabil, gleiches Datum bleibt nach id
+    jobs = _alle_zeilen('jobs', {'select': 'id,unternehmen,erstmals_gesehen,anforderungsliste,anforderungs_hash', 'status': 'eq.offen',
+                                 'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null', 'order': 'id'})
+    for j in sorted(jobs, key=lambda j: j.get('erstmals_gesehen') or '', reverse=True):
         e = ergebnisse.get(j['id'])
         if j.get('unternehmen') in sichtbar and j.get('anforderungsliste') and (
                 e is None or (e['weg'] in ('schaetzung', 'browser-vorlaeufig') and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
@@ -314,13 +316,8 @@ def ki_version_da():
 def ki_kandidaten():
     """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
-    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
-    while True:
-        teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
-        zeilen += teil
-        if len(teil) < SEITE:
-            return zeilen
+    spalten = "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+    return _alle_zeilen("jobs", {"select": spalten, "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id"})
 
 
 def lade_anzeige(job_id):
@@ -984,9 +981,14 @@ def ergaenze_lauf(datum, felder):
 
 
 def _alle_zeilen(tabelle, params):
+    # P107: nach id sortiert und id gelesen -> ab der letzten id weiter (Keyset); Offset zählt jede Seite von vorn (57014)
+    keyset=params.get('order')=='id' and 'id' not in params and 'id' in params.get('select','').split(',')
     result=[]
     while True:
-        teil=_objektliste(_req('GET',tabelle,params={**params,'offset':len(result),'limit':SEITE}), 'Datenantwort')
+        seite={**params,'offset':0 if keyset else len(result),'limit':SEITE}
+        if keyset and result:
+            seite['id']=f"gt.{result[-1]['id']}"
+        teil=_objektliste(_req('GET',tabelle,params=seite), 'Datenantwort')
         result.extend(teil)
         if len(teil)<SEITE:
             return result
@@ -1011,7 +1013,7 @@ def geschlossene_notizen(heute, tage=180):
     """Geschlossene Stellen (auch Mini-Notizen) der letzten `tage` für den Ghost-Grund wieder_neu;
     geschlossen_am = zuletzt gesehen (am Tag danach war die Anzeige weg)."""
     ab = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
-    return _alle_zeilen("jobs", {"select": "unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
+    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
                                  "zuletzt_gesehen": f"gte.{ab}", "order": "id"})
 
 
