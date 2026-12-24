@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ladeStellenDetail } from "../lib/stellen-detail.ts";
+
+type Abfrage = { quelle: string; calls: [string, unknown[]][] };
+
+// Aufzeichnende Attrappe: antwort(abfrage) liefert das Ergebnis beim await.
+function attrappe(antwort: (q: Abfrage) => { data: unknown; error: unknown }) {
+  const abfragen: Abfrage[] = [];
+  const mk = (quelle: string) => {
+    const q: Abfrage = { quelle, calls: [] };
+    abfragen.push(q);
+    const kette: unknown = new Proxy({}, { get: (_t, name: string) => name === "then"
+      ? (res: (v: unknown) => void) => res({ count: null, ...antwort(q) })
+      : (...a: unknown[]) => { q.calls.push([name, a]); return kette; } });
+    return kette;
+  };
+  return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string) => mk("rpc:" + r) } as never, abfragen };
+}
+
+const ist = (q: Abfrage, name: string, ...arg: unknown[]) => q.calls.some(([n, a]) => n === name && arg.every((x, i) => JSON.stringify(a[i]) === JSON.stringify(x)));
+const von = (abfragen: Abfrage[], quelle: string) => abfragen.filter((q) => q.quelle === quelle);
+const stelle = (extra: object = {}) => ({ id: "s:1", unternehmen: "Firma", url: "https://x.example/1", staedte: ["Berlin"], remote: false, ...extra });
+const nutzer = { id: "u1", admin: false };
+const abgleich = async () => null;
+// Jobs-Abfragen mit Spaltenliste liefern die Stelle; alles andere leer.
+const antwortStelle = (extra: object = {}, pendelStart: unknown = null) => (q: Abfrage) => {
+  if (q.quelle === "from:jobs" && q.calls.some(([n, a]) => n === "select" && String(a[0]).includes("titel"))) return { data: stelle(extra), error: null };
+  if (q.quelle === "from:pendel_start") return { data: pendelStart, error: null };
+  return { data: null, error: null };
+};
+
+test("erste jobs-Abfrage enthält dublette_von, keine eigene Abfrage nur darauf", async () => {
+  const { sb, abfragen } = attrappe(antwortStelle());
+  await ladeStellenDetail(sb, nutzer, "s:1", abgleich);
+  const spalten = abfragen.filter((q) => q.quelle === "from:jobs").map((q) => String(q.calls.find(([n]) => n === "select")![1][0]));
+  assert.ok(spalten[0].includes("dublette_von"));
+  assert.ok(!spalten.includes("dublette_von"));
+});
+
+test("Gast: keine Abfragen auf Konto-Tabellen", async () => {
+  const { sb, abfragen } = attrappe(antwortStelle());
+  await ladeStellenDetail(sb, null, "s:1", abgleich);
+  const quellen = abfragen.map((q) => q.quelle);
+  for (const t of ["from:applications", "from:wunschfirmen", "from:companies", "from:firmen_standorte", "from:pendel_start", "rpc:firmen_verlauf"]) assert.ok(!quellen.includes(t), t);
+});
+
+test("Pendelzeiten nur mit gesetztem Start", async () => {
+  const mit = attrappe(antwortStelle({}, { haltestelle_id: "h", haltestelle_name: "H", fussweg_min: 5 }));
+  await ladeStellenDetail(mit.sb, nutzer, "s:1", abgleich);
+  const ohne = attrappe(antwortStelle());
+  await ladeStellenDetail(ohne.sb, nutzer, "s:1", abgleich);
+  const zeiten = (a: Abfrage[]) => a.filter((q) => q.quelle.includes("pendelzeit")).length;
+  assert.ok(zeiten(mit.abfragen) > 0);
+  assert.equal(zeiten(ohne.abfragen), 0);
+});
+
+test("dublette_von = X: Dubletten und Haupteintrag über X", async () => {
+  const { sb, abfragen } = attrappe(antwortStelle({ dublette_von: "X" }));
+  await ladeStellenDetail(sb, null, "s:1", abgleich);
+  const jobs = von(abfragen, "from:jobs");
+  assert.ok(jobs.some((q) => ist(q, "eq", "dublette_von", "X")));
+  assert.ok(jobs.some((q) => ist(q, "eq", "id", "X")));
+});
+
+test("Stelle fehlt: null", async () => {
+  const { sb } = attrappe(() => ({ data: null, error: null }));
+  assert.equal(await ladeStellenDetail(sb, nutzer, "s:1", abgleich), null);
+});
