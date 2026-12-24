@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import type { Filter } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
-import { PRO_SEITE, ladeAbfrageOpt, stellenAbfrage } from "@/lib/stellen";
+import { PRO_SEITE, ladeAbfrageOpt } from "@/lib/stellen";
+import { ladeStellen } from "@/lib/stellen-laden";
 import { stellenMitRueckfall, trefferOhneFilter } from "@/lib/stellen-rueckfall";
-import { rueckfall, zaehleNeueFilter } from "@/lib/stellendaten";
+import { zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
 import { sucheLoeschen } from "../konto/actions";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
@@ -21,13 +23,7 @@ import ListenAnsicht from "./listen-ansicht";
 import StellenKarten, { type Job } from "./stellen-karten";
 import { ladeRankingKatalog, ladeStoebernLinks, rankingFilter, rankingHinweis } from "@/lib/rankings";
 import { STUFEN, deutschWirksam } from "@/lib/sprachniveau";
-import { ladePendelStand, pendelFehlt } from '@/lib/pendel-daten';
-
-// Spalte jobs.deutsch_stufe fehlt (Migration 013 offen): Postgres 42703, PostgREST PGRST204
-const OHNE_DEUTSCH_SPALTE = ["42703", "PGRST204"];
-
-// Postgres 42P01/42501/42703, PostgREST PGRST200/201/205: View fehlt, nicht lesbar oder Einbettung nicht erkannt
-const PASSUNG_FEHLT = ["42P01", "42501", "42703", "PGRST200", "PGRST201", "PGRST205"];
+import { ladePendelStand } from '@/lib/pendel-daten';
 
 const TITEL: Record<Gruppe, string> = {
   liste: "Liste",
@@ -74,18 +70,17 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     nutzer ? sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle() : { data: null, error: null },
     ladeStoebernLinks(sb, !!nutzer),
   ]);
-  let pendel = pendel0;
+  const pendel = pendel0;
   // Gemerkte Sortierung (Cookie) gilt ohne gültiges sort in der Adresse (auch alte Adressen mit sort=firma/titel).
   const s0 = [sp.sort].flat()[0];
   if (!s0 || (s0 !== "rang" && !(SORTIERUNG as readonly string[]).includes(s0))) {
     const c = sortCookie((await cookies()).get("stellen_sort")?.value);
     roh = { ...roh, sort: standardSortierung(passung, c.sort), richtung: sp.dir ? roh.richtung : c.dir ?? "ab", rangliste: sp.rl ? roh.rangliste : c.rl ?? "alle" };
   }
-  const fehler = typeof sp.fehler === "string" ? sp.fehler : null;
+  const fehler = meldungAusAdresse(sp.fehler);
   const fa: Facetten = fac.error ? {} : (fac.data ?? {});
   let opt = opt0;
-  let neu = !!opt;
-  const neueAngefragt = zaehleNeueFilter(roh) > 0;
+  const neu = !!opt;
   if (pendel?.start) opt = { ...(opt ?? { angemeldet: false, sperrliste: [], synonyme: [] }), pendel: true };
   const f = rankingFilter(landNurMitFacette(neu ? roh : ohneNeue(roh), !!fa.land), !!nutzer);
   if (!pendel?.start) { f.pendel_max = null; f.pendel_bekannt = false; }
@@ -95,41 +90,15 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   if (f.rangliste !== "alle" && !katalog.listen.some((l) => l.id === f.rangliste)) f.rangliste = "alle";
   const listenHinweis = rankingHinweis(f, katalog);
   const listeGesperrt = !!listenHinweis && f.liste.length > 0;
-  let deutsch = deutschWirksam(f.deutsch, sprach.error ? null : sprach.data?.niveau, !!nutzer);
+  const deutsch = deutschWirksam(f.deutsch, sprach.error ? null : sprach.data?.niveau, !!nutzer);
   // Listenansicht nur für Angemeldete (sortOptionen lässt "rangliste" für Gäste nie zu).
   const listenAnsicht = !!nutzer && katalog.verfuegbar && f.sort === "rangliste";
-  let passungRueckfall = false;
   let [ergebnis, lauf, erster, listen] = await Promise.all([
-    listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : stellenAbfrage(sb, { ...f, deutsch }, opt),
+    listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : ladeStellen(sb, { ...f, deutsch }, opt, fa.firma),
     sb.from("laeufe").select("datum").order("datum", { ascending: false }).limit(1).maybeSingle(),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
-    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt) : null,
+    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt, fa.firma) : null,
   ]);
-  let pendelRueckfall = false;
-  if (opt?.pendel && (f.pendel_max !== null || f.pendel_bekannt) && pendelFehlt(ergebnis.error?.code ?? listen?.quelle?.code)) {
-    pendelRueckfall = true; pendel = null; opt = { ...opt, pendel: false };
-    f.pendel_max = null; f.pendel_bekannt = false;
-    if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length === 1 ? f.liste[0] : f.rangliste, !!nutzer?.admin, opt);
-    else ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
-  }
-  // Neue Spalten fehlen doch (033 nur teilweise live): alte Abfrage ohne neue Filter, keine neuen Gruppen, kein Absturz.
-  if (neu && (rueckfall(ergebnis.error) === "neu" || (listenAnsicht && rueckfall(listen?.quelle) === "neu"))) {
-    neu = false; opt = pendel?.start ? { angemeldet: false, sperrliste: [], synonyme: [], pendel: true } : undefined;
-    Object.assign(f, ohneNeue(f));
-    if (listenAnsicht) listen = await ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt);
-    else ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
-  }
-  // View fehlt (Migration 027) oder nicht lesbar: Liste nach neu statt Fehlerseite.
-  if (f.sort === "passung" && ergebnis.error && PASSUNG_FEHLT.includes(ergebnis.error.code ?? "")) {
-    f.sort = "neu";
-    passungRueckfall = true;
-    ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
-  }
-  const deutschFehlt = !!deutsch && OHNE_DEUTSCH_SPALTE.includes(ergebnis.error?.code ?? "");
-  if (deutschFehlt) {
-    deutsch = "";
-    ergebnis = await stellenAbfrage(sb, { ...f, deutsch }, opt);
-  }
   // Zeitüberschreitung (57014): einmal günstig nach „Neu“ mit geschätzter Trefferzahl wiederholen, Listenansicht hat ihren eigenen Weg.
   // Ohne wirksamen Filter ist die Zahl trotzdem exakt (Firmen-Facetten); „Weiter“ folgt im Rückfall der vollen Seite, nie der Schätzung.
   let zeitRueckfall = false;
@@ -156,15 +125,11 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {listenAnsicht ? (letzterLauf && `Stand ${datumDe(letzterLauf)}`) : <><span className="num">{gesamt}</span> Treffer{letzterLauf && `, Stand ${datumDe(letzterLauf)}`}</>}
         </p>
       </div>
-      {passungRueckfall && <p className="meldung">Sortierung „Empfohlen“ ist gerade nicht verfügbar, die Liste ist nach „Neu“ sortiert.</p>}
       {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert{geschaetzt && ", die Trefferzahl ist geschätzt"}.</p>}
-      {pendelRueckfall && <p className="meldung hinweis" role="status">Der Pendelfilter ist erst nach vollständiger Migration 036 verfügbar. Die Auswahl wird ohne Pendelfilter angezeigt.</p>}
       {pendel?.fehler && <p className="meldung hinweis" role="status">Pendeln konnte gerade nicht geladen werden.</p>}
       {fehler && <p className="meldung fehler" role="alert">{fehler}</p>}
       {nutzer && <CvAbgleichStart />}
       {listenHinweis && <p className="meldung hinweis" role="status">{listenHinweis} <Link href={filterZuUrl({ ...f, liste: [], sort: f.sort === "rangliste" ? "neu" : f.sort, seite: 1 })}>Listenfilter zurücksetzen</Link></p>}
-      {nutzer && !neu && neueAngefragt && <p className="meldung hinweis" role="status">Die neuen Filter gehen erst nach Migration 033.</p>}
-      {deutschFehlt && <p className="meldung hinweis" role="status">Deutsch-Filter geht erst nach Migration 013.</p>}
       {listen?.fehler && <p className="meldung fehler" role="alert">{listen.fehler}</p>}
       {ergebnis.error && ergebnis.error.code !== "PGRST103" && <p className="meldung fehler">Stellen konnten nicht geladen werden.</p>}
       <div className="stellen-layout">
@@ -190,7 +155,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
                   <span>Auch im Anzeigentext suchen</span>
                 </label>
               )}
-              <input type="hidden" name="sort" value={passungRueckfall ? "passung" : f.sort} />
+              <input type="hidden" name="sort" value={f.sort} />
               {f.richtung === "auf" && <input type="hidden" name="dir" value="auf" />}
               {f.rangliste !== "alle" && <input type="hidden" name="rl" value={f.rangliste} />}
               {nutzer && (

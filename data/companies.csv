@@ -138,7 +138,7 @@ K+S,https://www.kpluss.com/de-de/karriere/,sitemap,https://www.kpluss.com/sitema
 Zalando,https://jobs.zalando.com/en/jobs,,,1.000+,14194,Mode & Lifestyle,Berlin,nein,,https://www.zalando.de/,Q136570,top200-arbeitgeber;dax,offen,Karriereseite nicht gefunden
 Bausparkasse Schwäbisch Hall,https://jobs.schwaebisch-hall.de,sitemap,https://jobs.schwaebisch-hall.de/sitemap.xml#/job/,1.000+,14033,Bank,Schwäbisch Hall,ja,,https://www.schwaebisch-hall.de/,Q811873,top200-arbeitgeber,aktiv,
 Agfa,https://careers.agfa.com,sitemap,https://careers.agfa.com/sitemap.xml#/job/,1.000+,14000,Maschinenbau & Industrie,Mortsel,ja,,http://www.agfa.com/,Q309245,top200-arbeitgeber,aktiv,
-Axel Springer SE,https://career.axelspringer.com,sitemap,https://career.axelspringer.com/de/?type=1533906435#/job/,1.000+,13917,"Marketing, Medien & Werbung",Berlin,ja,,https://www.axelspringer.de,Q163560,top200-arbeitgeber,aktiv,
+Axel Springer SE,,,,1.000+,13917,"Marketing, Medien & Werbung",Berlin,nein,,https://www.axelspringer.de,Q163560,top200-arbeitgeber,offen,robots.txt verbietet Abruf
 Auswärtiges Amt,https://www.auswaertiges-amt.de/de/karriere/stellenanzeigen,,,1.000+,13627,Sonstige,Haus am Werderschen Markt,nein,,https://www.auswaertiges-amt.de/,Q56034,top200-arbeitgeber,offen,Karriereseite nicht gefunden
 Kärcher,https://careers.kaercher.com,sitemap,https://careers.kaercher.com/sitemap.xml#/job/,1.000+,13500,Sonstige,Winnenden,ja,,https://www.kaercher.com,Q696798,top200-arbeitgeber,aktiv,
 Webasto SE,https://www.webasto.com/en-int/career.html,,,1.000+,13500,Automobil & Mobilität,Stockdorf,nein,,http://www.webasto.com,Q319769,top200-arbeitgeber,offen,Karriereseite nicht gefunden
@@ -308,7 +308,7 @@ Deutsches Zentrum für Luft- und Raumfahrt,https://jobs.dlr.de,sitemap,https://j
 "AMAZON.COM, INC.",https://www.amazon.jobs/en/,,,1.000+,1556000,Sonstige,,nein,,https://www.amazon.com,Q3884,scoreboard-world,offen,robots.txt verbietet Abruf
 Alphabet Inc.,,,,1.000+,183323,IT-Dienstleistung,Mountain View,nein,,https://abc.xyz/,Q20800404,epa-patente;scoreboard-world,offen,robots.txt verbietet Abruf
 "META PLATFORMS, INC.",https://www.metacareers.com/,,,1.000+,74067,IT-Dienstleistung,Menlo Park,nein,,https://www.meta.com/,Q380,scoreboard-world,offen,Karriereseite nicht gefunden
-MICROSOFT CORPORATION,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Sonstige,,nein,,https://www.microsoft.com,Q2283,scoreboard-world,offen,Karriereseite nicht gefunden
+MICROSOFT CORPORATION,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Sonstige,,ja,,https://www.microsoft.com,Q2283,scoreboard-world,aktiv,
 APPLE INC.,https://jobs.apple.com/en-us/search?location=germany-DEU,,,1.000+,164000,Maschinenbau & Industrie,Cupertino,nein,,https://www.apple.com/,Q312,scoreboard-world,offen,Karriereseite nicht gefunden
 "HUAWEI INVESTMENT & HOLDING CO., LTD.",https://career.huawei.com/reccampportal/globle/huawei-special-recruitment-en.html,,,1.000+,208000,Sonstige,,nein,,https://www.huawei.com/,,scoreboard-world,offen,Karriereseite nicht gefunden
 Samsung Electronics,https://www.samsung.com/de/about-us/jobs/,,,1.000+,109541,Maschinenbau & Industrie,Suwon,nein,,https://samsung.com/,Q20718,epa-patente;scoreboard-world,portal_nicht_unterstuetzt,workday
@@ -489,7 +489,7 @@ DEUTSCHE BANK AG,https://careers.db.com/professionals/search-roles,,,1.000+,8975
 MITSUBISHI ELECTRIC CORPORATION,https://www.mitsubishielectric.com/en/careers/,,,1.000+,149914,Sonstige,,nein,,https://www.mitsubishielectric.com,Q53257,scoreboard-world,offen,Karriereseite nicht gefunden
 ABB LTD,https://careers.abb/global/en,sitemap,https://careers.abb/dach/de/sitemap_index.xml#/job/,1.000+,109900,Sonstige,,ja,,https://www.abb.com,Q61404800,scoreboard-world,aktiv,
 ROBLOX CORPORATION,https://careers.roblox.com,,,1.000+,2474,Sonstige,,nein,,https://www.roblox.com/,,scoreboard-world,offen,Karriereseite nicht gefunden
-SIEMENS ENERGY AG,https://jobs.siemens-energy.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&,liste,https://jobs.siemens-energy.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&#/jobs/,1.000+,98000,Sonstige,,ja,,https://www.siemens-energy.com,,scoreboard-world,aktiv,
+SIEMENS ENERGY AG,https://jobs.omterra.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&,liste,https://jobs.omterra.com/en_US/jobs/Jobs/?29457_format=11384&listFilterMode=1&folderRecordsPerPage=20&#/jobs/,1.000+,98000,Sonstige,,ja,,https://www.siemens-energy.com,,scoreboard-world,aktiv,
 STRYKER CORPORATION,https://careers.stryker.com,sitemap,https://careers.stryker.com/sitemap.xml#/job/,1.000+,53000,Sonstige,,ja,,https://stryker.com,Q2357515,scoreboard-world,aktiv,
 L'OREAL,https://careers.loreal.com,sitemap,https://careers.loreal.com/sitemap.xml#/job/,1.000+,94397,Sonstige,,ja,,https://www.loreal.com,Q156077,scoreboard-world,aktiv,
 "CORTEVA, INC",https://careers.corteva.com/,,,1.000+,22000,Sonstige,,nein,,https://www.corteva.com,Q63197674,scoreboard-world,offen,Karriereseite nicht gefunden
@@ -504,7 +504,7 @@ Huawei,https://career.huawei.com/en,,,1.000+,197000,Telekommunikation,Shenzhen,n
 LG Electronics,https://globalcareers.lge.com/,,,1.000+,90578,Sonstige,Seoul,nein,,https://www.lg.com/,,epa-patente,offen,Karriereseite nicht gefunden
 NOKIA,https://jobs.nokia.com/en/sites/CX_1,,,1.000+,103083,Telekommunikation,Espoo,nein,,https://www.nokia.com/,,epa-patente,offen,robots.txt verbietet Abruf
 Ericsson,https://www.ericsson.com/en/careers,,,1.000+,101322,Sonstige,Stockholm,nein,,https://www.ericsson.com/,Q52618,epa-patente,offen,robots.txt verbietet Abruf
-MICROSOFT,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Tech & Software,Redmond,nein,,https://www.microsoft.com/,,epa-patente,offen,Karriereseite nicht gefunden
+MICROSOFT,https://apply.careers.microsoft.com/careers,eightfold,https://apply.careers.microsoft.com#microsoft.com,1.000+,228000,Tech & Software,Redmond,ja,,https://www.microsoft.com/,,epa-patente,aktiv,
 CATL,https://talent.catl.com/social-recruitment/catlhr/96144/,,,,,Sonstige,,nein,,https://www.catl.com/en/,Q18653563,epa-patente,offen,Website nicht erreichbar
 ALPHABET,,,,,,Sonstige,,nein,,https://abc.xyz,,,offen,robots.txt verbietet Abruf
 Philips,https://www.careers.philips.com,sitemap,https://www.careers.philips.com/sitemap.xml#/job/,1.000+,81592,Maschinenbau & Industrie,Amsterdam,ja,,https://philips.com,,epa-patente,aktiv,

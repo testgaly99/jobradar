@@ -109,7 +109,7 @@ test('Firmenzähler und aufgeklappte Ranglisten-Karten verwenden denselben globa
   const f = leseFilter({ liste: 'test-a', pendel_max: '30', pendel_bekannt: '1' });
   const opt = { angemeldet: true, sperrliste: [], synonyme: [], pendel: true };
   await ladeListenAnsicht(sb, f, 'alle', false, opt);
-  assert.ok(calls.some(u => u.pathname.endsWith('/ranking_pendel_stellen') && u.searchParams.get('select') === 'unternehmen'));
+  assert.ok(calls.some(u => u.pathname.endsWith('/ranking_pendel_stellen') && u.searchParams.get('select') === 'unternehmen,anzahl:id.count()'));
   calls.length = 0;
   await firmenStellenMit(sb, { admin: false }, 'Testfirma A', filterZuUrl(f).split('?')[1], opt);
   const u = calls.find(u => u.pathname.endsWith('/ranking_pendel_stellen'));

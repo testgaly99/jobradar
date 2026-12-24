@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { ladeLogos } from "@/lib/stellen";
 import { firmenFarbe } from "@/lib/farbe";
 import { AUSGEBLENDET_BRANCHE, istNeu, stadtAnzeige, type Filter } from "@/lib/filter";
 import { istUmgerechnet, UMGERECHNET_HINWEIS, kurzzeile, modellText, leseSteckbrief, waehleFelder } from "@/lib/steckbrief";
@@ -53,8 +54,7 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
     const [apps, sbr, lg] = await Promise.all([
       nutzer ? sb.from("applications").select("id,job_id,status").in("job_id", ids) : { data: [] },
       sb.from("jobs").select("id,steckbrief").in("id", ids),
-      // Besucher ohne Konto dürfen logo_url nicht lesen (Migration 007): dann Fehler, also nur Buchstaben-Kreise.
-      sb.from("companies").select("name,logo_url").not("logo_url", "is", null),
+      ladeLogos(sb, !!nutzer, firmen),
     ]);
     for (const c of lg.error ? [] : (lg.data ?? [])) logos.set(c.name, c.logo_url);
     for (const a of apps.data ?? []) status.set(a.job_id, { status: a.status, id: a.id });

@@ -5,7 +5,6 @@
 | AMAZON.COM, INC. | https://www.amazon.com | 1 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | Alphabet Inc. | https://abc.xyz/ | 2 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | META PLATFORMS, INC. | https://www.meta.com/ | 3 | Karriereseite nicht gefunden | kein_karriere_link |
-| MICROSOFT CORPORATION | https://www.microsoft.com | 4 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | APPLE INC. | https://www.apple.com/ | 5 | Karriereseite nicht gefunden | kein_karriere_link |
 | Robert Bosch | https://www.bosch.com/ | 6 | smartrecruiters |  |
 | HUAWEI INVESTMENT & HOLDING CO., LTD. | https://www.huawei.com/ | 6 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -151,6 +150,7 @@
 | Zalando | https://www.zalando.de/ | 136 | Karriereseite nicht gefunden | kein_karriere_link |
 | OTSUKA HOLDINGS CO LTD | https://www.otsuka.com/en/ | 136 | workday | anbieter_workday |
 | CHINA TELECOM CORPORATION LIMITED | https://www.chinatelecom-h.com | 138 | Karriereseite nicht gefunden | kein_karriere_link |
+| Axel Springer SE | https://www.axelspringer.de | 139 | robots.txt verbietet Abruf |  |
 | TEXAS INSTRUMENTS INC | https://www.ti.com | 139 | Karriereseite nicht gefunden | kein_karriere_link |
 | Auswärtiges Amt | https://www.auswaertiges-amt.de/ | 140 | Karriereseite nicht gefunden | kein_karriere_link |
 | BEIGENE, LTD | https://www.beonemedicines.com | 140 | workday | anbieter_workday |
@@ -298,7 +298,6 @@
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | NOKIA | https://www.nokia.com/ |  | robots.txt verbietet Abruf |  |
 | Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |  |
-| MICROSOFT | https://www.microsoft.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | CATL | https://www.catl.com/en/ |  | Website nicht erreichbar | nicht_erreichbar |
 | ALPHABET | https://abc.xyz |  | robots.txt verbietet Abruf |  |
 | RTX | https://www.rtx.com |  | lehnt Abruf ab (403) |  |

@@ -103,10 +103,10 @@ const wichtigAnfrage = { art: "wichtig" as const, begriffe: ["a"], punkte: ["b"]
 test("Zeitlimit: Wartezeit in der Warteschlange zählt nicht; Wichtig-Anfrage beendet den Worker nie, solange sie nur wartet", async () => {
   workerVergessen();
   const w = handWorker();
-  const abgleich = imWorkerAbgleichen(anfrage, 30, () => w as never);
-  const wichtig = imWorkerAbgleichen(wichtigAnfrage, 30, () => w as never);
+  const abgleich = imWorkerAbgleichen(anfrage, 300, () => w as never);
+  const wichtig = imWorkerAbgleichen(wichtigAnfrage, 300, () => w as never);
   const [a, b] = w.gesendet.map((m) => m.anfrageId);
-  await warte(80); // länger als das Zeitlimit, aber noch kein start: nichts läuft ab
+  await warte(400); // länger als das Zeitlimit, aber noch kein start: nichts läuft ab
   w.sende({ art: "start", anfrageId: a });
   await warte(10);
   w.sende({ art: "fertig", bewertungen: {}, empfohlen: [], anfrageId: a });

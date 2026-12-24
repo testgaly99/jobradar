@@ -5,9 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loescheNutzer } from "@/lib/nutzer-loeschen";
 import { adressePruefen, entfernenErlaubt } from "@/lib/nutzerliste";
 import { istUuid } from "@/lib/bewerbung";
+import { fehlerAdresse } from "@/lib/fehler-meldung";
 
 function zurueck(m: string): never {
-  redirect(`/admin/nutzer?fehler=${encodeURIComponent(m)}`);
+  redirect(fehlerAdresse("/admin/nutzer", m));
 }
 
 export async function nutzerEntfernen(uid: string) {

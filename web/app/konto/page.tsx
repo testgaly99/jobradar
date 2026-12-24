@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { createClient } from "@/lib/supabase/server";
 import { aktualisieren, anleitung, browserAus } from "@/lib/erweiterung-anleitung";
 import erweiterung from "@/lib/erweiterung-version.json";
@@ -22,7 +23,7 @@ import Pendeln from './pendeln';
 import GoogleKonto from './google';
 
 export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string;hinweis?:string;google?:string }> }) {
-  const { fehler,hinweis,google } = await searchParams;
+  const { fehler: fehlerCode,hinweis,google } = await searchParams; const fehler = meldungAusAdresse(fehlerCode);
   // Eigene Adresse aus der Anfrage: so steht keine Website-Adresse im Code (CLAUDE.md 4.6).
   const h = await headers();
   const adresse = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3002"}`;

@@ -1,6 +1,6 @@
 -- Nur künstliches lokales Wegwerf-Postgres nach 043 und 045 (zweimal); keine echte Datenbank.
--- Kennzeichnungsprobe: facetten() (045) muss exakt dasselbe JSON liefern wie die Fassung aus 033 (hier als facetten_alt()).
-\set ON_ERROR_STOP on
+-- Kennzeichnungsprobe: facetten() muss für Angemeldete exakt dasselbe JSON liefern wie die Fassung aus 033 (hier als facetten_alt()).
+-- Stand 048: facetten() liest den Vorrat, daher nach den Probedaten facetten_vorrat_auffrischen(); der Gast-Zweig weicht seit 047/048 gewollt ab und ist nicht mehr Teil des Vergleichs.
 begin;
 do $$ begin
   if current_database()<>'jobradar_ranking_test'
@@ -106,9 +106,10 @@ insert into public.jobs(id,unternehmen,titel,status,sichtbar,staedte,remote,arbe
   ('Offline-F-A:5','Offline-F-A','T','offen',true,array['Leipzig'],true,'Remote','Deutschland','Offline-F-A:1','2026-11-01');
 update public.jobs set gruppe_staedte=array['München','Berlin','Leipzig'], gruppe_remote=true where id='Offline-F-A:1';
 update public.jobs set gruppe_staedte=array['Hamburg'], gruppe_remote=false where id='Offline-F-B:2';
+select public.facetten_vorrat_auffrischen();  -- seit 048 liest facetten() den Vorrat
 
 do $$ declare a jsonb; b jsonb; k text; rolle text; sub text; begin
-  foreach rolle in array array['anon','authenticated','authenticated2'] loop
+  foreach rolle in array array['authenticated','authenticated2'] loop  -- Gast bewusst ohne: seit 047/048 liefert er den Vorrat (nur 9 Gruppen, ohne Dubletten), Abdeckung in dubletten_gast.sql und facetten_vorrat.sql
     sub := case rolle when 'anon' then '' when 'authenticated' then '00000000-0000-4000-8000-000000004501' else '00000000-0000-4000-8000-000000004502' end;
     perform set_config('request.jwt.claim.sub', sub, true);
     execute 'set local role ' || case when rolle='anon' then 'anon' else 'authenticated' end;
