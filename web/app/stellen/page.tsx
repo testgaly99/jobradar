@@ -97,7 +97,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
     listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : ladeStellen(sb, { ...f, deutsch }, opt, fa.firma),
     sb.from("laeufe").select("datum").order("datum", { ascending: false }).limit(1).maybeSingle(),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
-    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt) : null,
+    listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt, fa.firma) : null,
   ]);
   // Zeitüberschreitung (57014): einmal günstig nach „Neu“ mit geschätzter Trefferzahl wiederholen, Listenansicht hat ihren eigenen Weg.
   // Ohne wirksamen Filter ist die Zahl trotzdem exakt (Firmen-Facetten); „Weiter“ folgt im Rückfall der vollen Seite, nie der Schätzung.

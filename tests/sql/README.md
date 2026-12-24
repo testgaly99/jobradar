@@ -13,6 +13,13 @@ Nicht geprüft: echtes PostgREST-Inlining und die Planwahl auf der Nano-Instanz 
 # Migration 058 – firmen_verlauf(p_firma) (23.12.2026): lokal ausgeführt
 
 `tests/sql/firmen_verlauf.sql` (Kennung `verlauf`, alles in `begin; … rollback;`) prüft `public.firmen_verlauf(p_firma)`: zwei Läufe mit je drei Firmen → Firma B genau zwei Einträge, neuester Lauf zuerst, keine fremde Firma; Lauf ohne B, ohne Bericht und ohne Firmenliste stört nicht; unbekannte Firma liefert nichts; höchstens 120 Läufe; `anon` scheitert mit 42501, `authenticated` darf. Rot ohne 058 (`function … does not exist`), grün mit 058 (zweimal). Einspielen: erst 058 im SQL Editor, dann die Website (sie fällt ohne 058 auf die alte Abfrage zurück). Nicht geprüft: echtes Supabase/PostgREST.
+# Alttests nachgezogen (23.12.2026, Zweig fx1-altfunde): lokal ausgeführt
+
+Das Gerüst (`.pruefung/platz_pg_review.py`) spielt 001–048 ohne Probedaten ein; vier ältere Proben setzten anderes voraus und waren rot. Jede ist jetzt grün, mit Gegenprobe (eine Zeile zurück → wieder rot):
+- `facetten_gleich.sql`: ruft nach den Probedaten `facetten_vorrat_auffrischen()` auf (seit 048 liest `facetten()` den Vorrat) und vergleicht nur noch die Angemeldeten mit der 033-Fassung; der Gast-Zweig weicht seit 047/048 gewollt ab (deckt `dubletten_gast.sql`/`facetten_vorrat.sql` ab). Gegenprobe: Auffrischen auskommentiert → ROT `Schlüssel abschluss`.
+- `merk_stufe.sql`: baut die Altzeile „vor 026“ selbst nach (Spalte `merk_stufe` entfernen, Altzeile anlegen, die zwei Anweisungen aus 026 wiederholen). Die Kopie muss bei Änderung von 026 mitgezogen werden. Gegenprobe: Default `'neu'` statt `'gemerkt'` → ROT `Altbestand ist nicht gemerkt`.
+- `sicherheitsgrenzen.sql`: legt Konten 3701/3702, Firma, 10.000 Stellen und das 501-Zeichen-Altergebnis selbst an (vorher Hilfseinstieg außerhalb des Repos; ohne Konten rot mit FK `bewerberkonten_owner_id_fkey`). Gegenprobe: Altergebnis mit 500 Zeichen → ROT `Old oversized row lost`.
+- `google_automatik.sql`: Produktionscode unverändert; dem lokalen Postgres (`.pruefung/pg16`, nicht im Repo) fehlte `share/postgresql/timezone/` (rot: `time zone "Europe/Berlin" not recognized`). Die Zeitzonendateien wurden offline aus dem Python-Paket `tzdata` dorthin kopiert (644 Dateien); wer `pg16` neu anlegt, muss das wiederholen. Gegenprobe: Ordner umbenannt → wieder ROT mit derselben Meldung.
 
 # Migration 057 – Frühwarnung db_gesundheit() (22.12.2026): lokal ausgeführt
 

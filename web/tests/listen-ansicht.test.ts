@@ -129,7 +129,7 @@ test("firmenStellen: ungültige Eingaben und Datenbankfehler ergeben Fehler", as
 // mitCount: je Seitenabfrage, ob eine Zählung (count) angefordert wurde; gt: die Blätter-Marken.
 // Aggregat-Modus (select enthält count()): antwortet mit Gruppenzeilen { unternehmen, anzahl, groesse_rang, logo_url } statt Seiten,
 // geblättert über gt("unternehmen", …); gruppen = Zahl der Firmen (Standard 5, F0 hat 7 Stellen, anzahl als Text wie bei bigint).
-// aggregatFehler: die Aggregat-Abfrage scheitert mit diesem Fehler (Rückfall auf die Seiten-Schleife).
+// aggregatFehler: die Aggregat-Abfrage scheitert mit diesem Fehler (seit dem Hotfix 24.12. immer Meldung, keine Seiten-Schleife mehr).
 function zaehler(o: { gesamt?: number; fehlerSeite?: number; gruppen?: number; aggregatFehler?: { code: string } } = {}) {
   const n: Record<string, number> = {};
   const mitCount: boolean[] = []; const gt: unknown[][] = []; const zuFirmen: string[][] = [];
@@ -163,14 +163,22 @@ function zaehler(o: { gesamt?: number; fehlerSeite?: number; gruppen?: number; a
   return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string, args?: { p_firmen?: string[] }, opt?: { count?: string }) => { if (r === "ranking_zuordnungen") zuFirmen.push(args?.p_firmen ?? []); return mk("rpc:" + r, opt); } } as never, n, mitCount, gt, zuFirmen };
 }
 
-test("ladeListenAnsicht ohne Aggregate (Rückfall): 2500 Stellen → 3 Seiten ohne Zählung, geblättert über id, keine companies-Abfrage auf dem Tabellenweg", async () => {
-  const { sb, n, mitCount, gt } = zaehler({ gesamt: 2500, aggregatFehler: { code: "PGRST123" } });
-  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
+test("ladeListenAnsicht ohne wirksamen Filter: Zahlen aus den Firmen-Facetten, keine jobs-Abfrage, Logos aus companies", async () => {
+  const { sb, n, gt, zuFirmen } = zaehler({ gesamt: 2500 });
+  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle", false, undefined, { F0000: 7, F0001: 1, Leer: 0 });
   assert.equal(r.fehler, null);
-  assert.equal(n["from:jobs"], 4); // 1 gescheiterte Aggregat-Abfrage + 3 Seiten
-  assert.deepEqual(mitCount, [false, false, false]);
-  assert.deepEqual(gt, [["id", "000999"], ["id", "001999"]]);
-  assert.equal(n["from:companies"], undefined);
+  assert.equal(n["from:jobs"], undefined);
+  assert.deepEqual(gt, []);
+  assert.equal(n["from:companies"], 1);
+  assert.deepEqual(zuFirmen[0], ["F0000", "F0001"]);
+  assert.deepEqual(r.bloecke[0].kacheln.map((k) => [k.firma, k.stellen]), [["F0000", 7], ["F0001", 1]]);
+});
+
+test("ladeListenAnsicht mit wirksamem Filter: Facetten zählen nicht, Aggregat über jobs", async () => {
+  const { sb, n } = zaehler({ gesamt: 2500 });
+  const r = await ladeListenAnsicht(sb, leseFilter({ q: "sap" }), "alle", false, undefined, { F0000: 7 });
+  assert.equal(r.fehler, null);
+  assert.equal(n["from:jobs"], 1);
 });
 
 test("ladeListenAnsicht: Ranglisten-Filter → companies-Abfrage für Logos bleibt", async () => {
@@ -189,11 +197,13 @@ test("ladeRankingZuordnungen: 120 Firmen → eine RPC", async () => {
   assert.equal(n["rpc:ranking_zuordnungen"], 1);
 });
 
-test("ladeListenAnsicht: Fehler auf Seite 2 → fehler gesetzt, keine Blöcke", async () => {
-  const { sb } = zaehler({ gesamt: 2500, fehlerSeite: 1, aggregatFehler: { code: "PGRST123" } });
+test("ladeListenAnsicht: Aggregat-Fehler (nicht 57014) → fehler gesetzt, keine Blöcke, keine Schleife über Stellen", async () => {
+  const { sb, n, gt } = zaehler({ gesamt: 2500, aggregatFehler: { code: "PGRST123" } });
   const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
   assert.ok(r.fehler);
   assert.deepEqual(r.bloecke, []);
+  assert.equal(n["from:jobs"], 1);
+  assert.deepEqual(gt, []);
 });
 
 test("firmenStellen mit Nutzerfiltern: Mindestgehalt, Sperrliste und Dubletten gelten auch in der aufgeklappten Firma", async () => {
@@ -223,15 +233,6 @@ test("ladeListenAnsicht mit Aggregat: eine Abfrage, keine Seiten-Schleife, Zahle
   const k = r.bloecke[0].kacheln.find((x) => x.firma === "F0000")!;
   assert.equal(k.stellen, 7);
   assert.equal(k.logo, "https://l/x.png");
-});
-
-test("ladeListenAnsicht: Aggregat-Fehler (nicht 57014) → Schleife wie bisher, Ergebnis gleich", async () => {
-  const { sb, n, gt, zuFirmen } = zaehler({ gesamt: 2500, aggregatFehler: { code: "PGRST123" } });
-  const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
-  assert.equal(r.fehler, null);
-  assert.equal(n["from:jobs"], 4);
-  assert.deepEqual(gt, [["id", "000999"], ["id", "001999"]]);
-  assert.deepEqual(zuFirmen[0], ["F0", "F1", "F2", "F3", "F4"]);
 });
 
 test("ladeListenAnsicht: Zeitfehler 57014 beim Aggregat → sofort Fehler, keine Schleife", async () => {
