@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { RANKING_KATEGORIEN, filterZuUrl, leseFilter, type Filter, type Richtung } from "./filter.ts";
 import { ladeRankingZuordnungen, rankingFilter, rankingWerte, rankingStufenText, vergleicheRanking, type RankingZuordnung } from "./rankings.ts";
 import { stellenFilter, type AbfrageOpt } from "./stellen.ts";
+import { ZEIT_FEHLER } from "./stellen-rueckfall.ts";
 import { passungVerfuegbar } from "./passung.ts";
 import { pendelFehlt } from './pendel-daten.ts';
 
@@ -59,8 +60,29 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
   const zaehlF = { ...f, sort: "neu" as const };
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
-  // Blättern über id (Keyset) statt Offset und ohne count: jede Seite kostet gleich viel.
+  // Aggregat zuerst: eine Zeile je Firma statt einer je Stelle (PostgREST kappt bei 1.000 Zeilen, daher über unternehmen geblättert).
+  // Spread-Embed legt groesse_rang/logo_url als Felder je Gruppe ab; der RPC-Weg liefert kein Logo (siehe firmaDaten).
+  let aggregatOk = true;
   for (let letzte: string | null = null; ; ) {
+    let q = stellenFilter(sb, zaehlF, { tabelle: "unternehmen,anzahl:count(),...companies!inner(groesse_rang,logo_url)", rpc: "unternehmen,anzahl:count()", ohneZaehlung: true }, opt);
+    if (letzte !== null) q = q.gt("unternehmen", letzte);
+    const { data, error } = await q.order("unternehmen").limit(SEITE);
+    if (error) { if (error.code === ZEIT_FEHLER) return { bloecke: [], fehler: FEHLER }; aggregatOk = false; break; }
+    const teil = (data ?? []) as unknown as { unternehmen: string; anzahl: number | string; groesse_rang?: number | null; logo_url?: string | null }[];
+    for (const g of teil) {
+      stellenJeFirma.set(g.unternehmen, (stellenJeFirma.get(g.unternehmen) ?? 0) + Number(g.anzahl));
+      if (!mitListe) {
+        if (g.groesse_rang !== null && g.groesse_rang !== undefined) groesse.set(g.unternehmen, g.groesse_rang);
+        if (g.logo_url) logos.set(g.unternehmen, g.logo_url);
+      }
+    }
+    if (teil.length < SEITE) break;
+    letzte = teil[teil.length - 1].unternehmen;
+  }
+  // shortcut: Rückfall-Schleife bleibt, bis pgrst.db_aggregates_enabled live bestätigt ist (Klickfrage), dann entfernen
+  if (!aggregatOk) { stellenJeFirma.clear(); groesse.clear(); logos.clear(); }
+  // Rückfall: Blättern über id (Keyset) statt Offset und ohne count: jede Seite kostet gleich viel.
+  for (let letzte: string | null = null; !aggregatOk; ) {
     // Tabellenweg: Größe und Logo kommen aus companies mit; der RPC-Weg liefert kein Logo (siehe firmaDaten).
     let q = stellenFilter(sb, zaehlF, { tabelle: "id,unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "id,unternehmen", ohneZaehlung: true }, opt);
     if (letzte !== null) q = q.gt("id", letzte);

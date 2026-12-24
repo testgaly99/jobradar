@@ -6,7 +6,8 @@ import { aktuellerNutzer } from "@/lib/nutzer";
 import type { Filter } from "@/lib/filter";
 import { datumDe } from "@/lib/bewerbung";
 import { AUSGEBLENDET_BRANCHE, GRUPPEN, RANKING_KATEGORIEN, SORTIERUNG, facettenSortieren, filterZuUrl, heuteLokal, landNurMitFacette, leseFilter, levelText, sortCookie, standardSortierung, tagePlus, type Gruppe, type Sortierung } from "@/lib/filter";
-import { PRO_SEITE, ladeAbfrageOpt, stellenAbfrage } from "@/lib/stellen";
+import { PRO_SEITE, ladeAbfrageOpt } from "@/lib/stellen";
+import { ladeStellen } from "@/lib/stellen-laden";
 import { stellenMitRueckfall, trefferOhneFilter } from "@/lib/stellen-rueckfall";
 import { zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
@@ -93,7 +94,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   // Listenansicht nur für Angemeldete (sortOptionen lässt "rangliste" für Gäste nie zu).
   const listenAnsicht = !!nutzer && katalog.verfuegbar && f.sort === "rangliste";
   let [ergebnis, lauf, erster, listen] = await Promise.all([
-    listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : stellenAbfrage(sb, { ...f, deutsch }, opt),
+    listeGesperrt || listenAnsicht ? { data: [], count: 0, error: null } : ladeStellen(sb, { ...f, deutsch }, opt, fa.firma),
     sb.from("laeufe").select("datum").order("datum", { ascending: false }).limit(1).maybeSingle(),
     sb.from("laeufe").select("datum").order("datum", { ascending: true }).limit(1).maybeSingle(), // fehlt die Tabelle: nur 3-Tage-Regel
     listenAnsicht ? ladeListenAnsicht(sb, { ...f, deutsch }, f.liste.length===1?f.liste[0]:f.rangliste,!!nutzer?.admin, opt) : null,
