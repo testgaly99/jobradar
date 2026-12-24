@@ -47,11 +47,11 @@ def test_nicht_uebernommen_ist_rot():
     text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
     automatisch = text[text.index('- name: Geprüfte Daten automatisch übernehmen'):]
     assert 'echo "Kein offener Vorschlag."; exit 0' in automatisch
-    for satz in ('Nicht automatisch übernommen: Offline-Tests', '$grund Bitte mit Claude prüfen.', 'Automatische Übernahme fehlgeschlagen'):
+    for satz in ('Nicht automatisch übernommen: Offline-Tests', 'Nicht automatisch übernommen: Website-Tests', '$grund Bitte mit Claude prüfen.', 'Automatische Übernahme fehlgeschlagen'):
         rest = automatisch[automatisch.index(satz):]
         assert 'exit 1' in rest
         assert rest.index('exit 1') < 150 and 'exit 0' not in rest[:rest.index('exit 1')]
-    assert automatisch.count('exit 1') == 3
+    assert automatisch.count('exit 1') == 4
 
 
 def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
@@ -86,6 +86,18 @@ def test_einrichtung_nutzt_nur_reine_datenzweige_und_mergt_nur_den_geprueften_st
     assert '[ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/$ZWEIG")" ]' in ohne_neues
     assert ohne_neues.index('hochladen') < ohne_neues.index('exit 0')
     assert 'persist-credentials: false' in text
+
+
+# ausfall("npm", "5xx")
+def test_einrichtung_prueft_website_vor_der_uebernahme():
+    # P68: GITHUB_TOKEN-PRs starten keine Codeprüfung; ohne diesen Schritt würde die Website mit neuen Daten ungetestet übernommen.
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    automatisch = text[text.index('Geprüfte Daten automatisch übernehmen'):]
+    web = '(cd "$vertrauen/web" && npm ci --ignore-scripts && npm test)'
+    assert 'actions/setup-node@' in text[:text.index('Geprüfte Daten automatisch übernehmen')]
+    assert automatisch.index('python -B -m pruefe_offline') < automatisch.index(web) < automatisch.index('python -m scraper.uebernahme') \
+        < automatisch.index('gh pr merge')
+    assert 'exit 1' in automatisch[automatisch.index(web):automatisch.index('python -m scraper.uebernahme')]  # Fehler: rot, kein Merge
 
 
 def test_proben_nur_manuell_aus_main_ohne_gespeichertes_git_token():
