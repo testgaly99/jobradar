@@ -33,6 +33,8 @@ create policy jobs_select_anon on public.jobs for select to anon using (
 -- Neu anlegen statt ersetzen: j.* wird beim Anlegen festgeschrieben (027/033), und create or replace scheitert, sobald jobs seither
 -- Spalten bekam. pendel_stellen (036) hängt am Typ der View und wird danach wortgleich neu angelegt.
 drop function if exists public.pendel_stellen(integer, boolean);
+-- 052 (PR #180, noch nicht live) hängt volltext(stellen_passung) an die View; die Integration legt sie in 060 neu an. Live vor 052: kein Effekt.
+drop function if exists public.volltext(public.stellen_passung);
 drop view if exists public.stellen_passung;
 create view public.stellen_passung with (security_invoker = true) as
   select j.*, e.passung_sortwert
