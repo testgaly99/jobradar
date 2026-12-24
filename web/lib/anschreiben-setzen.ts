@@ -14,9 +14,12 @@ export async function anschreibenSetzen(sb: SupabaseClient, applicationId: strin
 
 // Fehler hier ändern nichts am Ergebnis: Die neue Verknüpfung steht, höchstens bleibt ein altes Anschreiben liegen.
 async function unbenutztesLoeschen(sb: SupabaseClient, id: string) {
-  const { data: andere, error } = await sb.from("applications").select("id").eq("anschreiben_dokument_id", id).limit(1);
+  // Beide Lesezugriffe sind unabhängig und ändern nichts: parallel (der Löschzugriff folgt erst nach beiden Prüfungen).
+  const [{ data: andere, error }, { data: d }] = await Promise.all([
+    sb.from("applications").select("id").eq("anschreiben_dokument_id", id).limit(1),
+    sb.from("documents").select("art,storage_pfad").eq("id", id).maybeSingle(),
+  ]);
   if (error || andere?.length) return;
-  const { data: d } = await sb.from("documents").select("art,storage_pfad").eq("id", id).maybeSingle();
   if (d?.art !== "anschreiben") return; // nie einen Lebenslauf oder eine Anlage löschen
   const { error: e } = await sb.from("documents").delete().eq("id", id);
   if (e) return;
