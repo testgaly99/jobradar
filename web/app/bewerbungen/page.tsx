@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS, STATUS_LABEL, leseTabelle, mitArchiv, type SortSpalte } from "@/lib/bewerbung";
-import { ladeDetail, ladeKarten } from "@/lib/tracker-daten";
-import { vorauswahl } from "@/lib/tracker-karte";
+import { ladeKartenMitDetail } from "@/lib/tracker-daten";
 import FilterClient from "../stellen/filter-client";
 import UnterNav from "./unternav";
 import Woche from "./woche";
@@ -21,9 +20,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const f = leseTabelle(sp);
   const sb = await createClient();
   const archiv = mitArchiv(f);
-  const { karten, ohneSpalten, fehler } = await ladeKarten(sb, { ...f, archiv });
-  const gewaehlt = vorauswahl(karten, eins(sp.id));
-  const detail = gewaehlt ? await ladeDetail(sb, gewaehlt.id) : null;
+  const { karten, ohneSpalten, fehler, gewaehlt, detail } = await ladeKartenMitDetail(sb, { ...f, archiv }, eins(sp.id));
   const aktiv = f.status.length > 0 || !!f.firma || !!f.interesse || f.archiv;
   // Archiv-Schalter behält die übrigen Filter in der Adresse.
   const umschalten = new URLSearchParams();

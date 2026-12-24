@@ -1,11 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { escapeLike, istStatus, type TabellenFilter } from "./bewerbung.ts";
+import { escapeLike, istStatus, istUuid, type TabellenFilter } from "./bewerbung.ts";
 import type { ZugAlt } from "./zug.ts";
 import { heuteLokal } from "./filter.ts";
 import { wochenListe } from "./woche.ts";
 import { kennzahlen } from "./auswertung.ts";
-import { baueKarte, spaltenFehlen, type Ereignis, type Karte, type Termin } from "./tracker-karte.ts";
+import { baueKarte, spaltenFehlen, vorauswahl, type Ereignis, type Karte, type Termin } from "./tracker-karte.ts";
 
 export { spaltenFehlen };
 export type { Karte };
@@ -16,11 +16,14 @@ const OHNE = `${BASIS},jobs(steckbrief,status,zuletzt_gesehen)`;
 
 const LADEFEHLER = "Bewerbungen konnten nicht geladen werden.";
 
-// Erster Fehler wird zurückgegeben statt verschluckt: sonst fehlen Verlauf/Termine unbemerkt.
+// Erster Fehler (in Chunk-Reihenfolge) wird zurückgegeben statt verschluckt: sonst fehlen Verlauf/Termine unbemerkt.
+// Die Chunks sind voneinander unabhängig und laufen parallel (eine Runde statt eine je 100 Bewerbungen).
 async function inChunks<T>(sb: SupabaseClient, tabelle: string, spalten: string, ids: string[]): Promise<{ zeilen: T[]; error: { message: string } | null }> {
+  const teile: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) teile.push(ids.slice(i, i + 100));
+  const antworten = await Promise.all(teile.map((t) => sb.from(tabelle).select(spalten).in("application_id", t)));
   const zeilen: T[] = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await sb.from(tabelle).select(spalten).in("application_id", ids.slice(i, i + 100));
+  for (const { data, error } of antworten) {
     if (error) return { zeilen, error };
     zeilen.push(...((data ?? []) as T[]));
   }
@@ -76,17 +79,16 @@ export async function ladeWoche(sb: SupabaseClient) {
   const lade = (neu: boolean) => sb.from("applications")
     .select(`id,firma,status,naechster_schritt,naechster_schritt_faellig,${neu ? "titel,beworben_am,nachfass_erledigt_am,angebot_antwort_bis,contacts(name,anrede,art)," : ""}interviews(datum,aufgabe,aufgabe_frist)`)
     .neq("status", "abgeschlossen").limit(500);
-  let { data, error } = await lade(true);
+  // Einstellungen hängen nicht von den Bewerbungen ab: gleichzeitig laden (bei fehlender 032 ungenutzt, harmlos).
+  const [erste, es] = await Promise.all([lade(true), sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").limit(1)]);
+  let { data, error } = erste;
   const ohne032 = spaltenFehlen(error);
   if (ohne032) ({ data, error } = await lade(false));
   if (error) { console.error("ladeWoche:", error.message); return { zeilen: [], einstellung: null, fehler: LADEFEHLER }; }
   const zeilen = (data ?? []) as unknown as (Parameters<typeof wochenListe>[0][number])[];
   if (ohne032) { console.error("ladeWoche: Migration 032 offen, keine Erinnerungen."); return { zeilen, einstellung: null, fehler: undefined }; }
   const beworben = zeilen.filter((z) => z.status === "beworben").map((z) => z.id);
-  const [ev, es] = await Promise.all([
-    inChunks<Ereignis & { application_id: string }>(sb, "application_events", "application_id,datum,neuer_status", beworben),
-    sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").limit(1),
-  ]);
+  const ev = await inChunks<Ereignis & { application_id: string }>(sb, "application_events", "application_id,datum,neuer_status", beworben);
   if (ev.error) { console.error("ladeWoche Verlauf:", ev.error.message); return { zeilen: [], einstellung: null, fehler: LADEFEHLER }; }
   for (const z of zeilen) z.ereignisse = ev.zeilen.filter((e) => e.application_id === z.id);
   // Einstellungen nicht lesbar: lieber kein Nachfassen als eines gegen den Willen des Nutzers.
@@ -116,4 +118,13 @@ export async function ladeDetail(sb: SupabaseClient, id: string): Promise<Detail
   if (error || !data) { if (error) console.error("ladeDetail:", error.message); return null; }
   const d = data as unknown as Detail;
   return { ...d, personen: d.personen ?? [], interviews: [...(d.interviews ?? [])].sort((a, b) => (a.datum ?? "").localeCompare(b.datum ?? "")) };
+}
+
+// Liste und Detail der gewählten Bewerbung: die Kennung aus der Adresse ist vorab bekannt, also beide gleichzeitig laden.
+// Gehört sie nicht zur Liste (oder fehlt sie), gilt wie bisher die Vorauswahl; deren Detail wird dann nachgeladen.
+export async function ladeKartenMitDetail(sb: SupabaseClient, f: TabellenFilter & { archiv: boolean }, id: string | undefined) {
+  const [liste, vorab] = await Promise.all([ladeKarten(sb, f), id && istUuid(id) ? ladeDetail(sb, id) : null]);
+  const gewaehlt = vorauswahl(liste.karten, id);
+  const detail = !gewaehlt ? null : gewaehlt.id === id ? vorab : await ladeDetail(sb, gewaehlt.id);
+  return { ...liste, gewaehlt, detail };
 }
