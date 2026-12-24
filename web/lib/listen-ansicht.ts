@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { RANKING_KATEGORIEN, filterZuUrl, leseFilter, type Filter, type Richtung } from "./filter.ts";
 import { ladeRankingZuordnungen, rankingFilter, rankingWerte, rankingStufenText, vergleicheRanking, type RankingZuordnung } from "./rankings.ts";
 import { stellenFilter, type AbfrageOpt } from "./stellen.ts";
+import { trefferOhneFilter } from "./stellen-rueckfall.ts";
 import { passungVerfuegbar } from "./passung.ts";
 import { pendelFehlt } from './pendel-daten.ts';
 
@@ -53,31 +54,40 @@ export function gruppiere(
 
 const FEHLER = "Die Listenansicht konnte nicht geladen werden.";
 
-export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt): Promise<{ bloecke: ListeBlock[]; fehler: string | null; quelle?: { code?: string | null; message?: string | null } }> {
+export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste: string, zeigeStufen=false, opt?: AbfrageOpt, facettenFirma?: Record<string, number>): Promise<{ bloecke: ListeBlock[]; fehler: string | null }> {
   // Gleiche Filter wie die Stellenliste (stellenFilter), nur Spalte unternehmen, alle Seiten. Sortierung "passung" würde die View brauchen.
   const stellenJeFirma = new Map<string, number>();
   const groesse = new Map<string, number>(); const logos = new Map<string, string>();
   const zaehlF = { ...f, sort: "neu" as const };
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
-  for (let von = 0; ; von += SEITE) {
-    // Tabellenweg: Größe und Logo kommen aus companies mit; der RPC-Weg liefert kein Logo (siehe firmaDaten).
-    const { data, error } = await stellenFilter(sb, zaehlF, { tabelle: "unternehmen,companies!inner(aktiv,groesse_klasse,kategorie,groesse_rang,logo_url)", rpc: "unternehmen" }, opt)
-      .order("id").range(von, von + SEITE - 1);
-    if (error) return { bloecke: [], fehler: FEHLER, quelle: error }; // Fehlercode für den Rückfall ohne Migration 033
-    const teil = (data ?? []) as unknown as { unternehmen: string; companies?: { groesse_rang: number | null; logo_url: string | null } | null }[];
-    for (const j of teil) {
-      stellenJeFirma.set(j.unternehmen, (stellenJeFirma.get(j.unternehmen) ?? 0) + 1);
-      if (!mitListe && j.companies) {
-        if (j.companies.groesse_rang !== null && j.companies.groesse_rang !== undefined) groesse.set(j.unternehmen, j.companies.groesse_rang);
-        if (j.companies.logo_url) logos.set(j.unternehmen, j.companies.logo_url);
+  // Wirkt kein Filter, stehen die Zahlen je Firma schon in den Facetten (facetten_vorrat, Sperrliste abgezogen): keine Abfrage über jobs.
+  // Jede Zählung über jobs liest kalt den ganzen Heap (85 MB, ~7 s auf Nano) – Live-Störung 24.12. (Brief FX7, Abschnitt 8).
+  const ausFacetten = trefferOhneFilter(zaehlF, opt, facettenFirma) !== null;
+  if (ausFacetten) for (const [firma, n] of Object.entries(facettenFirma ?? {})) if (n > 0) stellenJeFirma.set(firma, n);
+  // Sonst ein Aggregat je Firma (PostgREST kappt bei 1.000 Zeilen, daher über unternehmen geblättert). count() mit Spalte: ohne Spalte
+  // wird daraus COUNT(jobs.*), das jede Zeile samt Anzeigentext ausflacht (26 s statt 7 s). Fehler → Meldung; eine Schleife über alle
+  // Stellen wäre kalt genauso langsam. Spread-Embed legt groesse_rang/logo_url je Gruppe ab; der RPC-Weg liefert kein Logo (siehe firmaDaten).
+  for (let letzte: string | null = null; !ausFacetten; ) {
+    let q = stellenFilter(sb, zaehlF, { tabelle: "unternehmen,anzahl:id.count(),...companies!inner(groesse_rang,logo_url)", rpc: "unternehmen,anzahl:id.count()", ohneZaehlung: true }, opt);
+    if (letzte !== null) q = q.gt("unternehmen", letzte);
+    const { data, error } = await q.order("unternehmen").limit(SEITE);
+    if (error) return { bloecke: [], fehler: FEHLER };
+    const teil = (data ?? []) as unknown as { unternehmen: string; anzahl: number | string; groesse_rang?: number | null; logo_url?: string | null }[];
+    for (const g of teil) {
+      stellenJeFirma.set(g.unternehmen, (stellenJeFirma.get(g.unternehmen) ?? 0) + Number(g.anzahl));
+      if (!mitListe) {
+        if (g.groesse_rang !== null && g.groesse_rang !== undefined) groesse.set(g.unternehmen, g.groesse_rang);
+        if (g.logo_url) logos.set(g.unternehmen, g.logo_url);
       }
     }
     if (teil.length < SEITE) break;
+    letzte = teil[teil.length - 1].unternehmen;
   }
   const firmen = [...stellenJeFirma.keys()];
+  // Größe und Logo aus companies, Portionen gleichzeitig (Facetten- und RPC-Weg liefern beides nicht).
   const firmaDaten = async () => {
-    for (let i = 0; i < firmen.length; i += 40) {
-      const { data, error } = await sb.from("companies").select("name,logo_url,groesse_rang").in("name", firmen.slice(i, i + 40));
+    const portionen = Array.from({ length: Math.ceil(firmen.length / 100) }, (_, k) => sb.from("companies").select("name,logo_url,groesse_rang").in("name", firmen.slice(k * 100, k * 100 + 100)));
+    for (const { data, error } of await Promise.all(portionen)) {
       if (error) return false;
       for (const c of (data ?? []) as { name: string; logo_url: string | null; groesse_rang: number | null }[]) {
         if (c.groesse_rang !== null) groesse.set(c.name, c.groesse_rang);
@@ -87,7 +97,7 @@ export async function ladeListenAnsicht(sb: SupabaseClient, f: Filter, rangliste
     return true;
   };
   // Voneinander unabhaengige Abfragen gleichzeitig.
-  const [{ zuordnungen, fehler }, ld, fd] = await Promise.all([ladeRankingZuordnungen(sb, true, firmen), sb.from("ranking_listen").select("id,kategorie"), mitListe ? firmaDaten() : true]);
+  const [{ zuordnungen, fehler }, ld, fd] = await Promise.all([ladeRankingZuordnungen(sb, true, firmen), sb.from("ranking_listen").select("id,kategorie"), mitListe || ausFacetten ? firmaDaten() : true]);
   if (fehler) return { bloecke: [], fehler };
   if (ld.error || !fd) return { bloecke: [], fehler: FEHLER };
   const listenKategorie = new Map<string, string>();

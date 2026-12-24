@@ -203,6 +203,12 @@ def test_migration_010_definiert_groesse_rang_vor_ranking_stellen_und_nur_dort()
     assert 'j.deutsch_stufe' in sql_041 and 'passung_sortwert integer' in sql_041 and 'e.passung_sortwert' in sql_041
     assert sql_041.count("create or replace function public.ranking_stellen") == 1
     assert "cardinality(p_kategorien)>8" in sql_041 and "'Top-Gehalt Tech','Bayern'" in sql_041
+    # 059 (Ladezeiten) macht ranking_stellen zur inlinefähigen SQL-Funktion (stable, ohne SET) und behält Spalten und Eingabeprüfung aus 041.
+    sql_059 = (ordner / '059_ladezeiten.sql').read_text(encoding='utf-8')
+    assert "'groesse_rang', c.groesse_rang," in sql_059 and "'groesse_sort', c.groesse_sort," in sql_059
+    assert 'j.deutsch_stufe' in sql_059 and 'passung_sortwert integer' in sql_059 and 'e.passung_sortwert' in sql_059
+    assert sql_059.count("create or replace function public.ranking_stellen") == 1
+    assert "language sql stable security invoker" in sql_059 and "cardinality(p_kategorien) > 8" in sql_059
     for datei in ordner.glob("*.sql"):
-        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql", "033_filter.sql", "041_bayern_kategorie.sql"):
+        if datei.name not in ("010_rankings.sql", "013_sprachniveau.sql", "015_ranglisten_sichtbarkeit.sql", "027_passung.sql", "028_groesse_sortierung.sql", "033_filter.sql", "041_bayern_kategorie.sql", "059_ladezeiten.sql"):
             assert "function public.ranking_stellen" not in datei.read_text(encoding="utf-8"), datei.name

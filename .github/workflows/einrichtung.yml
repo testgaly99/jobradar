@@ -176,6 +176,13 @@ jobs:
             gh pr create --base main --head "$ZWEIG" --title 'Firmeneinrichtung (läuft jede Nacht weiter)' --body-file "$RUNNER_TEMP/einrichtung-pr.md"
           fi
           gh pr comment "$ZWEIG" --body "$stand"
+      - name: Node für die Website-Tests
+        # P68: auf Bot-PRs startet GitHub die Codeprüfung nicht; die Website-Tests laufen deshalb vor der Übernahme hier.
+        if: success()
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
       - name: Geprüfte Daten automatisch übernehmen
         # Q411: nur wenn die Einrichtung sauber endete, die Offline-Tests grün sind und nur Daten geändert wurden.
         if: success()
@@ -198,6 +205,12 @@ jobs:
           if ! (cd "$vertrauen" && python -B -m pruefe_offline) > "$RUNNER_TEMP/tests.log" 2>&1; then
             tail -30 "$RUNNER_TEMP/tests.log"
             gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Offline-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
+            exit 1  # rot = Handlungsbedarf (Q826 A)
+          fi
+          # P68: Website-Tests wie in der Codeprüfung (web), im vertrauten Arbeitsbaum mit den geprüften Daten; Fehler = kein Merge.
+          if ! (cd "$vertrauen/web" && npm ci --ignore-scripts && npm test) > "$RUNNER_TEMP/web-tests.log" 2>&1; then
+            tail -30 "$RUNNER_TEMP/web-tests.log"
+            gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Website-Tests fehlgeschlagen. Bitte mit Claude prüfen.'
             exit 1  # rot = Handlungsbedarf (Q826 A)
           fi
           if ! grund=$(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf"); then

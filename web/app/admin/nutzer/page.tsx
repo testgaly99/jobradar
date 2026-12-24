@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { istAdmin } from "@/lib/admin";
@@ -12,7 +13,7 @@ type Einblicke = { pro_nutzer: { id: string; bewerbungen: number }[]; aktiv_7: n
 export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string }> }) {
   const n = await aktuellerNutzer();
   if (!n?.admin) notFound();
-  const { fehler } = await searchParams;
+  const fehler = meldungAusAdresse((await searchParams).fehler);
   const sb = createAdminClient();
   const users = [];
   for (let page = 1; ; page++) {

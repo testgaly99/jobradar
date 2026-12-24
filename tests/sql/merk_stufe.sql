@@ -1,8 +1,13 @@
 -- Nur isolierte lokale Testdatenbank. 026 vorher zweimal prüfen, niemals live ausführen.
--- Voraussetzung: Vor Migration 026 wurde (als Postgres-Admin) eine Altzeile angelegt:
---   insert into auth.users(id) values ('00000000-0000-0000-0000-0000000026a1');
---   insert into public.applications(id,owner_id,firma) values ('00000000-0000-0000-0000-000000002611','00000000-0000-0000-0000-0000000026a1','Altbestand');
+-- Das Gerüst spielt 001-048 vor dem Test ein, eine Altzeile "vor 026" gibt es dort nicht. Der Test baut sie selbst nach:
+-- Spalte merk_stufe entfernen, Altzeile anlegen, die Anweisungen aus 026 wiederholen (Rollback am Ende macht alles rückgängig).
 begin;
+insert into auth.users(id) values ('00000000-0000-0000-0000-0000000026a1') on conflict do nothing;
+alter table public.applications drop column merk_stufe;
+insert into public.applications(id,owner_id,firma) values ('00000000-0000-0000-0000-000000002611','00000000-0000-0000-0000-0000000026a1','Altbestand');
+-- Anweisungen aus 026 (Spalte füllt den Bestand mit 'gemerkt', danach Default 'neu')
+alter table public.applications add column if not exists merk_stufe text not null default 'gemerkt' check (merk_stufe in ('neu','gemerkt','spaeter'));
+alter table public.applications alter column merk_stufe set default 'neu';
 do $$ begin
   if current_setting('jobradar.offline_test',true) is distinct from 'rankings' then
     raise exception 'Lokale Offline-Testkennung fehlt';

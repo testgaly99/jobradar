@@ -7,6 +7,19 @@ do $$ begin
   end if;
 end $$;
 
+
+-- Lastfixture (früher vom Hilfseinstieg vor 037 angelegt; das Gerüst spielt 001-048 ohne Probedaten ein): als Admin, Rollback am Ende.
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000003701'),('00000000-0000-4000-8000-000000003702');
+insert into public.companies(name,aktiv,fuer_alle) values ('Security Artificial Company',true,true);
+insert into public.jobs(id,unternehmen,titel,status,sichtbar)
+  select 'security-test:'||n,'Security Artificial Company','T','offen',true from generate_series(1,10000) n;
+-- Alt-Ergebnis mit 501 Zeichen: nur ohne die (NOT VALID) Prüfung anlegbar, danach Prüfung wie in 037 wieder setzen.
+alter table public.cv_ergebnisse drop constraint cv_ergebnisse_groesse_check;
+insert into public.cv_ergebnisse(owner_id,job_id,weg,empfohlen,geprueft,anforderungen,anforderungs_hash,cv_hashes)
+  values('00000000-0000-4000-8000-000000003701','security-test:1','browser','{}','{}',jsonb_build_array(jsonb_build_object('je_cv',jsonb_build_object('cv',jsonb_build_object('begruendung',repeat('x',501))))),'artificial','{}');
+alter table public.cv_ergebnisse add constraint cv_ergebnisse_groesse_check check (
+  octet_length(anforderungen::text) <= 1048576 and public.cv_begruendungen_begrenzt(anforderungen)
+) not valid;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003701',true);
 insert into public.bewerberkonten(host,quelle) select 'probe'||n||'.example.invalid','hand' from generate_series(1,500) n;
