@@ -37,6 +37,8 @@ select pg_temp.pruefe((select array_agg(a.attname::text) from pg_attribute a whe
            'f_fuehrung', 'f_vertrieb', 'f_gehalt_max', 'f_schaetz_max', 'f_befristet', 'f_urlaubstage', 'f_variabel', 'f_buerotage',
            'f_remote_gebiet', 'f_workation', 'f_vermittler', 'f_ghost', 'f_kundenbranche'],
   'Index jobs_offen_zaehl_idx: eine Filter- oder Policy-Spalte fehlt');
+-- Zeitplan für die Sichtbarkeitskarte: ohne pg_cron (lokal) läuft der Ersatzzweig ohne Fehler durch und meldet das (live: Job jobs-sichtbarkeit).
+select pg_temp.pruefe(current_setting('jobradar.sichtbarkeit_zeitplan', true) = 'FEHLT: pg_cron nicht verfügbar', 'Zeitplan-Zweig ohne pg_cron nicht durchlaufen');
 -- 059 bleibt unangetastet.
 select pg_temp.pruefe(exists(select 1 from pg_indexes where schemaname = 'public' and indexname = 'jobs_offen_firma_idx'), 'Index jobs_offen_firma_idx (059) fehlt');
 

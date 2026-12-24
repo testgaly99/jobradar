@@ -6,9 +6,11 @@ Gerüst: `.pruefung/platz_pg_review.py tests/sql/zaehl_index.sql --wt <wt>` (wie
 
 Rot/Grün (24.12.2026, lokal): `GRÜN: zaehl_index.sql (0 Hinweise)`; 061 Lauf 1 ändert 3 Zeilen, Lauf 2 keine. Gegenprobe: `gruppe_remote` aus dem Index genommen (Testkopie mit 31 statt 32 Spalten) → ROT `Listenansicht-Aggregat ohne Index-Only-Scan`, Plan `Index Scan using jobs_offen_firma_idx`.
 
-Einspielen: nach 059, im Supabase SQL Editor, mehrfach ausführbar, außerhalb des Täglichen Laufs: `create index` sperrt Schreiber auf `jobs`, bis der Index steht (der Heap wird einmal gelesen); Leser sind nicht betroffen.
+Zeitplan: 061 richtet per pg_cron (Muster 048) den Job `jobs-sichtbarkeit` ein, stündlich Minute 20 `vacuum public.jobs`, damit die Sichtbarkeitskarte nach dem Täglichen Lauf wieder aktuell wird (live 24.12. 17:03Z nur 39,8 % markiert, Autovacuum erst ab ≈ 10.700 toten Zeilen); lokal ohne pg_cron prüft der Test nur den Ersatzzweig.
 
-Nicht geprüft: Planwahl, Dauer und Größe live (Schätzung ≈ 4,7 MB, 10–30 s), Kaltlast im Berlin-Fall danach (erwartet Index Only Scan, Heap Fetches ≈ 0), Facetten = Aggregat live.
+Einspielen: nach 059, im Supabase SQL Editor, mehrfach ausführbar, nicht zur Minute 20, außerhalb des Täglichen Laufs: `create index` sperrt Schreiber auf `jobs`, bis der Index steht (der Heap wird einmal gelesen); Leser sind nicht betroffen.
+
+Nicht geprüft: Zeitplan live (Job angelegt, Laufzeit des ersten Vacuums, `relallvisible/relpages` ≥ 0,9 danach), Planwahl, Dauer und Größe live (Schätzung ≈ 4,7 MB, 10–30 s), Kaltlast im Berlin-Fall danach (erwartet Index Only Scan, Heap Fetches ≈ 0), Facetten = Aggregat live.
 
 # Migration 059 – Ladezeiten (24.12.2026): lokal ausgeführt
 

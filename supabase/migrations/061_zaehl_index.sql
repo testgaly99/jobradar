@@ -1,5 +1,5 @@
 -- Migration 061: Zählindex für gefilterte Listen + Städte-Schreibweise (24.12.2026). Im Supabase SQL Editor ausführen (mehrfach ausführbar).
--- Erst nach 059. Außerhalb des Täglichen Laufs ausführen: create index sperrt Schreiber auf jobs, bis der Index steht (liest den Heap einmal,
+-- Erst nach 059. Nicht zur Minute 20 (stündliches VACUUM, unten). Außerhalb des Täglichen Laufs ausführen: create index sperrt Schreiber auf jobs, bis der Index steht (liest den Heap einmal,
 -- 86 MB; Schätzung 10-30 s auf Nano). Leser sind nicht betroffen. Platz: ≈ 4,7 MB (aus den echten Spaltenbreiten gerechnet, 25.343 Zeilen).
 -- Befund 24.12. 13:07Z (Browserprobe nach Hotfix #185, Postgres-Log 57014): Listenansicht „Nach Rangliste“ MIT Stadt-/Remote-Filter =
 --   Aggregat je Firma über jobs; kein Index deckt die Filterspalten, also Index Scan jobs_sichtbar_status_idx plus 10.800 Heap-Seiten
@@ -35,3 +35,27 @@ update public.jobs
 set gruppe_staedte = (select array_agg(case when s = upper(s) and s <> initcap(s) then initcap(s) else s end order by o)
                       from unnest(gruppe_staedte) with ordinality u(s, o))
 where exists (select 1 from unnest(gruppe_staedte) s where s = upper(s) and s <> initcap(s));
+
+-- Sichtbarkeitskarte aktuell halten (Nachmessung M8, 24.12.): Ein Index-Only-Scan liest jede Tabellenseite nach, die nicht als „alles sichtbar“
+-- markiert ist. Nach dem Täglichen Lauf waren live nur 39,8 % markiert (relallvisible 4.391/11.036, 17:03Z); Autovacuum springt erst ab
+-- ≈ 10.700 toten Zeilen an (Standard 50 + 20 %), lief zuletzt 13:04Z mitten im Lauf. Ohne frische Karte wirkt der Zählindex oben kaum.
+-- Deshalb stündlich ein normales VACUUM (Minute 20, nach dem Vorrat um 7): überspringt markierte Seiten (Sekunden), nach dem Lauf einmal
+-- ≈ 86 MB lesen. Sperre SHARE UPDATE EXCLUSIVE blockiert weder Lesen noch Schreiben, nur DDL (create index, vacuum full warten bis zum Ende).
+-- 0 MB. Bewusst nicht autovacuum_vacuum_scale_factor senken: im 3-h-Lauf gäbe es dann bis zu ein Vacuum je Minute samt Index-Durchlauf.
+-- Muster wie 048: pg_cron nur, wenn verfügbar (lokale Tests ohne pg_cron laufen trotzdem); ein Job gleichen Namens wird ersetzt.
+do $$ begin
+  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
+    begin
+      create extension if not exists pg_cron;
+      perform cron.unschedule(jobid) from cron.job where jobname = 'jobs-sichtbarkeit';
+      perform cron.schedule('jobs-sichtbarkeit', '20 * * * *', 'vacuum public.jobs');
+      perform set_config('jobradar.sichtbarkeit_zeitplan', 'stündlich eingerichtet', false);
+    exception when others then
+      raise warning 'pg_cron konnte nicht eingerichtet werden (%): vacuum public.jobs nach jedem Täglichen Lauf anders anstoßen', sqlerrm;
+      perform set_config('jobradar.sichtbarkeit_zeitplan', 'FEHLT: ' || sqlerrm, false);
+    end;
+  else
+    raise notice 'pg_cron nicht verfügbar: vacuum public.jobs nach jedem Täglichen Lauf von Hand';
+    perform set_config('jobradar.sichtbarkeit_zeitplan', 'FEHLT: pg_cron nicht verfügbar', false);
+  end if;
+end $$;
