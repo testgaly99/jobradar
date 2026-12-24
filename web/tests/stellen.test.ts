@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { leseFilter } from "../lib/filter.ts";
-import { PRO_SEITE, SPALTEN, stellenAbfrage, stellenFilter } from "../lib/stellen.ts";
+import { PRO_SEITE, SPALTEN, ladeLogos, stellenAbfrage, stellenFilter } from "../lib/stellen.ts";
 
 test("Standard- und Rankingabfrage behalten sichere Seitenbereiche und 50 Treffer pro Seite", async () => {
   assert.equal(PRO_SEITE, 50);
@@ -332,4 +332,18 @@ test("Sperrliste und ohne_firma: ein not.in, Kommas und Anführungszeichen im Na
 test("Ungültige neue Parameter ergeben keine Bedingung", async () => {
   const p = { gehalt_min: "viel", buero_max: "9", abschluss: "7", fuehrung: "?", vertrieb: "alles", eigentuemer: "mars" };
   for (const mitListe of [false, true]) assert.deepEqual(oders(await hole(p, mitListe)), []);
+});
+
+test("ladeLogos: nur die Firmen der Seite (einmalig) werden angefragt, Gäste lösen keine Abfrage aus", async () => {
+  const aufrufe: [string, unknown[]][] = [];
+  const q: Record<string, unknown> = {};
+  for (const m of ["select", "not", "in"]) q[m] = (...a: unknown[]) => { aufrufe.push([m, a]); return q; };
+  q.then = (res: (v: unknown) => unknown) => res({ data: [{ name: "A", logo_url: "x" }], error: null });
+  const sb = { from: (t: string) => { aufrufe.push(["from", [t]]); return q; } } as never;
+  const gast = await ladeLogos(sb, false, ["A"]);
+  assert.deepEqual(gast, { data: [], error: null });
+  assert.equal(aufrufe.length, 0);
+  const r = await ladeLogos(sb, true, ["A", "B", "A"]);
+  assert.deepEqual(r.data, [{ name: "A", logo_url: "x" }]);
+  assert.deepEqual(aufrufe.find(([m]) => m === "in"), ["in", ["name", ["A", "B"]]]);
 });

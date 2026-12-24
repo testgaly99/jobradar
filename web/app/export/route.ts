@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { bewerbungenCsv } from "@/lib/export";
+import { APPLICATIONS_SPALTEN, bewerbungenCsv } from "@/lib/export";
 
 export async function GET() {
   const sb = await createClient();
@@ -22,7 +22,7 @@ export async function GET() {
   };
   try {
     const csv = bewerbungenCsv(
-      await alle("applications", "*"),
+      await alle("applications", APPLICATIONS_SPALTEN),
       await alle("contacts", "application_id,name,rolle,email,telefon"),
       await alle("interviews", "application_id,datum,format,teilnehmer"),
       await alle("documents", "id,name"),

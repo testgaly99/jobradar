@@ -125,41 +125,51 @@ test("firmenStellen: ungültige Eingaben und Datenbankfehler ergeben Fehler", as
   assert.ok("fehler" in await firmenStellenMit(attrappe({ data: null, error: { code: "x" } }).sb, { admin: false }, "SAP", ""));
 });
 
-// Zählende Attrappe: Tabellen/RPCs werden gezählt, Zählseiten (order("id").range) liefern 1000 Zeilen je Seite bis "gesamt".
+// Zählende Attrappe: Tabellen/RPCs werden gezählt, Zählseiten (order("id").gt("id", letzte).limit) liefern 1000 Zeilen je Seite bis "gesamt".
+// mitCount: je Seitenabfrage, ob eine Zählung (count) angefordert wurde; gt: die Blätter-Marken.
 function zaehler(o: { gesamt?: number; fehlerSeite?: number } = {}) {
   const n: Record<string, number> = {};
-  const mk = (key: string) => {
+  const mitCount: boolean[] = []; const gt: unknown[][] = [];
+  const mk = (key: string, rpcOpt?: { count?: string }) => {
     n[key] = (n[key] ?? 0) + 1;
+    if (key === "rpc:ranking_stellen") mitCount.push(!!rpcOpt?.count);
     let von = 0;
     const kette: unknown = new Proxy({}, { get: (_t, name: string) => name === "then"
       ? (res: (v: unknown) => void) => {
         if (key === "from:jobs" || key === "rpc:ranking_stellen") {
           if (von === (o.fehlerSeite ?? -1) * 1000) return res({ data: null, error: { code: "x" } });
           const m = Math.max(0, Math.min(1000, (o.gesamt ?? 0) - von));
-          return res({ data: Array.from({ length: m }, (_, i) => ({ unternehmen: "F" + ((von + i) % 5), companies: { groesse_rang: 2, logo_url: "https://l/x.png" } })), error: null });
+          return res({ data: Array.from({ length: m }, (_, i) => ({ id: String(von + i).padStart(6, "0"), unternehmen: "F" + ((von + i) % 5), companies: { groesse_rang: 2, logo_url: "https://l/x.png" } })), error: null });
         }
         return res({ data: [], error: null });
       }
-      : (...a: unknown[]) => { if (name === "range") von = a[0] as number; return kette; } });
+      : (...a: unknown[]) => {
+        if (name === "select" && key === "from:jobs") mitCount.push(!!(a[1] as { count?: string } | undefined)?.count);
+        if (name === "gt") { gt.push(a); von = Number(a[1]) + 1; }
+        return kette;
+      } });
     return kette;
   };
-  return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string) => mk("rpc:" + r) } as never, n };
+  return { sb: { from: (t: string) => mk("from:" + t), rpc: (r: string, _a?: unknown, opt?: { count?: string }) => mk("rpc:" + r, opt) } as never, n, mitCount, gt };
 }
 
-test("ladeListenAnsicht: 2500 Stellen → 3 Zählseiten, keine companies-Abfrage auf dem Tabellenweg", async () => {
-  const { sb, n } = zaehler({ gesamt: 2500 });
+test("ladeListenAnsicht: 2500 Stellen → 3 Seiten ohne Zählung, geblättert über id, keine companies-Abfrage auf dem Tabellenweg", async () => {
+  const { sb, n, mitCount, gt } = zaehler({ gesamt: 2500 });
   const r = await ladeListenAnsicht(sb, leseFilter({}), "alle");
   assert.equal(r.fehler, null);
   assert.equal(n["from:jobs"], 3);
+  assert.deepEqual(mitCount, [false, false, false]);
+  assert.deepEqual(gt, [["id", "000999"], ["id", "001999"]]);
   assert.equal(n["from:companies"], undefined);
 });
 
 test("ladeListenAnsicht: Ranglisten-Filter → companies-Abfrage für Logos bleibt", async () => {
-  const { sb, n } = zaehler({ gesamt: 10 });
+  const { sb, n, mitCount } = zaehler({ gesamt: 10 });
   const r = await ladeListenAnsicht(sb, leseFilter({ liste: ["dax"] }), "alle");
   assert.equal(r.fehler, null);
   assert.equal(n["rpc:ranking_stellen"], 1);
   assert.equal(n["from:companies"], 1);
+  assert.deepEqual(mitCount, [false]);
 });
 
 test("ladeRankingZuordnungen: 120 Firmen → eine RPC", async () => {
