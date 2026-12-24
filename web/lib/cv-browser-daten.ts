@@ -16,18 +16,20 @@ export async function eingewilligt(sb: SupabaseClient, n: Konto) {
 export async function ladeBrowserStand(sb: SupabaseClient, n: Konto, ziel: Ziel): Promise<Stand> {
   if (!await eingewilligt(sb, n)) return { art: "ohne" };
   const felder = "anforderungsliste,anforderungs_hash";
-  const stelle = ziel.job_id !== undefined
-    ? await sb.from("jobs").select(felder).eq("id", ziel.job_id).maybeSingle()
-    : await sb.from("applications").select(felder).eq("owner_id", n.id).eq("id", ziel.application_id).is("job_id", null).maybeSingle();
-  if (stelle.error) return { art: "fehler" };
-  const anforderungen = stelle.data?.anforderungsliste, anforderungsHash = stelle.data?.anforderungs_hash;
-  if (!Array.isArray(anforderungen) || !anforderungen.length || !anforderungsHash) return { art: "ohne" };
-  const [docs, texte, erg] = await Promise.all([
+  // Nach der Einwilligung sind Stelle, CV-Liste, CV-Texte und Ergebnis voneinander unabhängig: eine Runde statt zwei.
+  // shortcut: bei einer Stelle ohne Anforderungsliste werden CV-Zeilen umsonst gelesen, wenn das häufig wird, wieder trennen.
+  const [stelle, docs, texte, erg] = await Promise.all([
+    ziel.job_id !== undefined
+      ? sb.from("jobs").select(felder).eq("id", ziel.job_id).maybeSingle()
+      : sb.from("applications").select(felder).eq("owner_id", n.id).eq("id", ziel.application_id).is("job_id", null).maybeSingle(),
     sb.from("documents").select("id,name,standard").eq("owner_id", n.id).eq("art", "cv").order("id"),
     sb.from("cv_texte").select("dokument_id,text,hash").eq("owner_id", n.id),
     sb.from("cv_ergebnisse").select("id,erstellt,weg,empfohlen,anforderungen,anforderungs_hash,cv_hashes")
       .eq("owner_id", n.id).eq(ziel.job_id !== undefined ? "job_id" : "application_id", ziel.job_id ?? ziel.application_id).maybeSingle(),
   ]);
+  if (stelle.error) return { art: "fehler" };
+  const anforderungen = stelle.data?.anforderungsliste, anforderungsHash = stelle.data?.anforderungs_hash;
+  if (!Array.isArray(anforderungen) || !anforderungen.length || !anforderungsHash) return { art: "ohne" };
   if (docs.error || texte.error || erg.error) return { art: "fehler" };
   if (!docs.data?.length) return { art: "ohne" };
   const versionen = new Map(texte.data?.map(t => [t.dokument_id, t]));
