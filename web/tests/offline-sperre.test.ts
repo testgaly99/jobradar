@@ -130,6 +130,7 @@ function stellen(sb: unknown) {
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/bewerbung-anlegen": { anlegenAusJob, aufBeworben },
     "@/lib/fehler": { fehlerText: () => "Allgemeiner Fehler" },
+    "@/lib/fehler-meldung": { fehlerAdresse: (basis: string, text: string) => `${basis}?fehler=${encodeURIComponent(text)}` }, // Attrappe: Text bleibt lesbar
     "@/lib/filter": { heuteLokal: () => "2026-11-25" },
     "@/lib/offline": offline, "@/lib/tracker-daten": trackerModul(),
     "@/lib/bewerbung-schutz": { entmerkenMit }, "@/lib/nutzer": {}, "@/lib/supabase/admin": {}, "@/lib/firmendaten-issue": {}, "@/lib/wunschfirmen": {}, "@/lib/nutzerfilter": {}, "@/lib/stellen": {}, "@/lib/pendel-daten": {}, "@/lib/ohne-volltext": {}, "@/lib/listen-ansicht": {}, "@/lib/anzeige": {}, "../cv-abgleich": {}, "react": {}, "./stellen-karten": {},

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { anlegenAusJob, aufBeworben } from "@/lib/bewerbung-anlegen";
 import { fehlerText } from "@/lib/fehler";
+import { fehlerAdresse } from "@/lib/fehler-meldung";
 import { heuteLokal, ID_FORM } from "@/lib/filter";
 import { leseAbschnitte, type Anzeigenteil } from "@/lib/anzeige";
 import type { Spalte } from "@/lib/cv-ergebnis";
@@ -34,7 +35,7 @@ export async function wunschfirmaUmschalten(form:FormData){
   revalidatePath('/konto');revalidatePath('/stellen');
   const id=String(form.get('job_id')??'');
   const ziel=id?'/stellen/'+encodeURIComponent(id):'/konto';
-  if(fehler)redirect(ziel+'?fehler='+encodeURIComponent(fehler));
+  if(fehler)redirect(fehlerAdresse(ziel,fehler));
 }
 
 export async function firmendatenPruefen(_alt:{meldung:string;link:string|null},form:FormData):Promise<{meldung:string;link:string|null}>{
@@ -72,7 +73,7 @@ export async function merken(jobId: string) {
     .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
-  if ("fehler" in r) redirect(`/stellen?fehler=${encodeURIComponent(fehlerText({}))}`);
+  if ("fehler" in r) redirect(fehlerAdresse("/stellen", fehlerText({})));
   if (r.manuelleBewerbung) redirect(`/bewerbung/${r.id}`);
   revalidatePath("/stellen");
 }
@@ -84,7 +85,7 @@ export async function bewerbungAnlegen(jobId:string){
   const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text').eq('id',jobId).maybeSingle();
   if(!job)redirect('/stellen');
   const r=await anlegenAusJob(sb,job,data.claims.sub);
-  if('fehler'in r)redirect('/stellen?fehler='+encodeURIComponent(fehlerText({})));
+  if('fehler'in r)redirect(fehlerAdresse('/stellen',fehlerText({})));
   revalidatePath('/stellen');
   redirect(`/bewerbung/${r.id}?vorbereiten=1`);
 }
@@ -98,14 +99,14 @@ export async function beworben(jobId: string, trotzdem = false) {
     .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
-  if ("fehler" in r) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(fehlerText({}))}`);
+  if ("fehler" in r) redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, fehlerText({})));
   if (!r.manuelleBewerbung) { // Sperre: gemerkt + Anzeige offline, außer "Trotzdem eintragen"
     const z = await ladeZugZeile(sb, r.id);
-    if (z.fehler || !z.alt) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(fehlerText({}))}`);
-    if (bewerbenGesperrt(z.alt.status, z.offline, trotzdem === true)) redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent(OFFLINE_GESPERRT)}`);
+    if (z.fehler || !z.alt) redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, fehlerText({})));
+    if (bewerbenGesperrt(z.alt.status, z.offline, trotzdem === true)) redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, OFFLINE_GESPERRT));
   }
   if (!r.manuelleBewerbung && !(await aufBeworben(sb, r.id, heuteLokal(),{quelle:'hand',start:null}))) {
-    redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent("Der Status konnte nicht gespeichert werden. Bitte erneut versuchen.")}`);
+    redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, "Der Status konnte nicht gespeichert werden. Bitte erneut versuchen."));
   }
   revalidatePath("/stellen");
   redirect(`/bewerbung/${r.id}`);
@@ -120,7 +121,7 @@ export async function entmerken(jobId: string) {
   if (r.art === "eigene_eingaben") {
     redirect(`/bewerbung/${r.id}?fehler=${encodeURIComponent("Diese gemerkte Stelle enthält schon deine Eingaben und wurde deshalb nicht gelöscht. Wenn du sie wirklich entfernen willst: unten „Bewerbung löschen“.")}`);
   }
-  if (r.art === "fehler") redirect(`/stellen/${encodeURIComponent(jobId)}?fehler=${encodeURIComponent("Das Merken konnte nicht zurückgenommen werden. Bitte erneut versuchen.")}`);
+  if (r.art === "fehler") redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, "Das Merken konnte nicht zurückgenommen werden. Bitte erneut versuchen."));
   revalidatePath("/stellen");
   revalidatePath(`/stellen/${jobId}`);
 }
@@ -173,7 +174,7 @@ export async function firmaSperren(name: string) {
   const n = await aktuellerNutzer(); if (!n) redirect("/login");
   const m = await firmaSperrenMit(await createClient(), n.id, name);
   revalidatePath("/stellen"); revalidatePath("/konto");
-  if (m) redirect(`/stellen?fehler=${encodeURIComponent(m)}`);
+  if (m) redirect(fehlerAdresse("/stellen", m));
 }
 
 // Speichert die aktuelle Suche; bei Fehler zurück auf dieselbe Suche (nur wenn die Adresse gültig ist) mit Meldung.
@@ -181,5 +182,5 @@ export async function sucheSpeichern(name: string, adresse: string) {
   const n = await aktuellerNutzer(); if (!n) redirect("/login");
   const m = await sucheSpeichernMit(await createClient(), n.id, name, adresse);
   revalidatePath("/stellen"); revalidatePath("/konto");
-  if (m) redirect(`${adresseGueltig(adresse) ? adresse + (adresse.includes("?") ? "&" : "?") : "/stellen?"}fehler=${encodeURIComponent(m)}`);
+  if (m) redirect(fehlerAdresse(adresseGueltig(adresse) ? adresse : "/stellen", m));
 }
