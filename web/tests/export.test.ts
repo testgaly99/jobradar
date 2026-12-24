@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPLICATIONS_SPALTEN, bewerbungenCsv, csvDatei, csvFeld, dateiname, interviewText, kontaktText, linkFeld } from "../lib/export.ts";
+import { APPLICATIONS_SPALTEN, bewerbungenCsv, csvDatei, csvFeld, dateiname, ladeExport, interviewText, kontaktText, linkFeld } from "../lib/export.ts";
 
 test("csvFeld: Quoting", () => {
   assert.equal(csvFeld("a"), "a");
@@ -123,4 +123,28 @@ test("APPLICATIONS_SPALTEN: genau die Felder, die die CSV liest (ohne snapshot_t
   bewerbungenCsv([zeile], [], [], []);
   assert.deepEqual([...gelesen].sort(), APPLICATIONS_SPALTEN.split(",").sort());
   assert.ok(!APPLICATIONS_SPALTEN.includes("snapshot_text"));
+});
+
+test("ladeExport: alle fünf Tabellen werden gleichzeitig angefordert, volle Seite holt die nächste", async () => {
+  const angefordert: string[] = [], offen: (() => void)[] = [], seiten: Record<string, number> = {};
+  const sb = { from: (t: string) => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "order"]) q[m] = () => q;
+    q.range = (von: number) => new Promise((res) => {
+      angefordert.push(t); seiten[t] = (seiten[t] ?? 0) + 1;
+      // documents liefert genau 1000 Zeilen auf Seite 1, sonst leer.
+      offen.push(() => res({ data: t === "documents" && von === 0 ? Array.from({ length: 1000 }, (_, i) => ({ id: String(i), name: "d" })) : [], error: null }));
+    });
+    return q;
+  } };
+  const lauf = ladeExport(sb as never, "o");
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(angefordert.sort(), ["applications", "bewerbung_anlagen", "contacts", "documents", "interviews"]); // alle, bevor eine Antwort kam
+  offen.splice(0).forEach((f) => f());
+  await new Promise((r) => setImmediate(r));
+  offen.splice(0).forEach((f) => f());
+  const csv = await lauf;
+  assert.equal(seiten.documents, 2);
+  assert.equal(seiten.applications, 1);
+  assert.ok(csv.startsWith("\uFEFF"));
 });

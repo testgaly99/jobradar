@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { ERGEBNIS_LABEL, STATUS_LABEL, datumDe } from "./bewerbung.ts";
 
 // CSV für Excel (Deutschland): UTF-8 mit BOM, Trennzeichen ";", CRLF.
@@ -84,4 +85,28 @@ export function bewerbungenCsv(apps: Zeile[], kontakte: Zeile[], interviews: Zei
 // Speicherpfad-tauglicher Dateiname: nur [A-Za-z0-9._-], höchstens 100 Zeichen.
 export function dateiname(name: string): string {
   return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "datei";
+}
+
+// Holt alle Tabellen des Exports gleichzeitig (eine Runde statt fünf); je Tabelle seitenweise.
+// PostgREST kappt bei 1000 Zeilen: seitenweise holen, stabil nach id sortiert. Ein Fehler wirft (Aufrufer antwortet 500).
+export async function ladeExport(sb: SupabaseClient, owner: string): Promise<string> {
+  const alle = async (tabelle: string, spalten: string, ordnung = ["id"]) => {
+    const zeilen: Record<string, unknown>[] = [];
+    for (let von = 0; ; von += 1000) {
+      let q = sb.from(tabelle).select(spalten).eq("owner_id", owner);
+      for (const o of ordnung) q = q.order(o);
+      const { data, error } = await q.range(von, von + 999);
+      if (error) throw error;
+      zeilen.push(...(data as unknown as Record<string, unknown>[]));
+      if (data.length < 1000) return zeilen;
+    }
+  };
+  const [apps, kontakte, interviews, dokumente, anlagen] = await Promise.all([
+    alle("applications", APPLICATIONS_SPALTEN),
+    alle("contacts", "application_id,name,rolle,email,telefon"),
+    alle("interviews", "application_id,datum,format,teilnehmer"),
+    alle("documents", "id,name"),
+    alle("bewerbung_anlagen", "application_id,document_id", ["application_id", "document_id"]),
+  ]);
+  return bewerbungenCsv(apps, kontakte, interviews, dokumente, anlagen);
 }
