@@ -112,6 +112,8 @@ test("firmenStellen: Filter aus der Adresse und die Firma werden angewendet, ohn
   assert.deepEqual(r.stellen, [{ id: "a:1", titel: "T", ort: "München", companies: {} }]);
   assert.deepEqual(r.f.modell, ["Remote"]);
   assert.ok(calls.some(([n, a]) => n === "select" && a[0] === SPALTEN));
+  // L5: die Zahl wird nie gelesen, also kein count: exact
+  assert.ok(calls.some(([n, a]) => n === "select" && a[1] === undefined));
   assert.ok(calls.some(([n, a]) => n === "in" && a[0] === "arbeitsmodell" && (a[1] as string[])[0] === "Remote"));
   assert.ok(calls.some(([n, a]) => n === "gte" && a[0] === "erstmals_gesehen"));
   assert.ok(calls.some(([n, a]) => n === "eq" && a[0] === "unternehmen" && a[1] === "SAP"));

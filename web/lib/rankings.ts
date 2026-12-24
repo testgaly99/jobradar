@@ -67,19 +67,25 @@ export async function ladeRankingKategorien(sb: SupabaseClient, angemeldet: bool
   const kategorien: RankingKategorie[] = [];
   if (!angemeldet) return { kategorien, fehler: null };
   const namen = [...new Set(firmen)].filter(Boolean);
-  for (let i = 0; i < namen.length; i += 40) {
-    const erlaubt = new Set(namen.slice(i, i + 40));
+  const portionen: Set<string>[] = [];
+  for (let i = 0; i < namen.length; i += 40) portionen.push(new Set(namen.slice(i, i + 40)));
+  // Portionen gleichzeitig; die Seiten innerhalb einer Portion bleiben nacheinander (ob es eine weitere gibt, zeigt erst die vorige).
+  const ergebnisse = await Promise.all(portionen.map(async (erlaubt) => {
+    const zeilen: RankingKategorie[] = [];
     for (let von = 0; ; von += SEITE) {
       const { data, error } = await sb.rpc("ranking_kategorien", { p_firmen: [...erlaubt] })
         .order("unternehmen").order("kategorie").range(von, von + SEITE - 1);
-      if (error) return { kategorien: [], fehler: fehlt(error.code) ? null : "Ranglisten-Kategorien konnten nicht geladen werden." };
+      if (error) return { fehlercode: error.code ?? "", zeilen };
       const teil = (data ?? []) as RankingKategorie[];
-      for (const z of teil) if (erlaubt.has(z.unternehmen) && RANKING_KATEGORIEN.includes(z.kategorie as typeof RANKING_KATEGORIEN[number])) {
-        if (!kategorien.some(k => k.unternehmen === z.unternehmen && k.kategorie === z.kategorie))
-          kategorien.push({ unternehmen: z.unternehmen, kategorie: z.kategorie });
-      }
-      if (teil.length < SEITE) break;
+      zeilen.push(...teil.filter(z => erlaubt.has(z.unternehmen)));
+      if (teil.length < SEITE) return { fehlercode: null, zeilen };
     }
+  }));
+  const kaputt = ergebnisse.find(e => e.fehlercode !== null);
+  if (kaputt) return { kategorien: [], fehler: fehlt(kaputt.fehlercode ?? undefined) ? null : "Ranglisten-Kategorien konnten nicht geladen werden." };
+  for (const { zeilen } of ergebnisse) for (const z of zeilen) if (RANKING_KATEGORIEN.includes(z.kategorie as typeof RANKING_KATEGORIEN[number])) {
+    if (!kategorien.some(k => k.unternehmen === z.unternehmen && k.kategorie === z.kategorie))
+      kategorien.push({ unternehmen: z.unternehmen, kategorie: z.kategorie });
   }
   return { kategorien, fehler: null };
 }

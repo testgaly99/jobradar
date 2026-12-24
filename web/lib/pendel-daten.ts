@@ -27,11 +27,12 @@ export async function ladePendelStand(sb: SupabaseClient): Promise<PendelStand> 
 
 export async function ladePendelzeiten(sb: SupabaseClient, ids: string[]): Promise<Map<string, Pendelzeit>> {
   const zeiten = new Map<string, Pendelzeit>();
-  for (let i = 0; i < ids.length; i += 40) {
-    const { data, error } = await sb.from('pendelzeiten').select('job_id,minuten,umstiege,ungefaehr,stadt').in('job_id', ids.slice(i, i + 40));
-    if (error) return new Map();
-    for (const z of data ?? []) zeiten.set(z.job_id, z as Pendelzeit);
-  }
+  const portionen: string[][] = [];
+  for (let i = 0; i < ids.length; i += 40) portionen.push(ids.slice(i, i + 40));
+  // Portionen gleichzeitig (unabhängig voneinander); ein Fehler in irgendeiner Portion ergibt wie bisher eine leere Karte.
+  const antworten = await Promise.all(portionen.map(p => sb.from('pendelzeiten').select('job_id,minuten,umstiege,ungefaehr,stadt').in('job_id', p)));
+  if (antworten.some(a => a.error)) return new Map();
+  for (const { data } of antworten) for (const z of data ?? []) zeiten.set(z.job_id, z as Pendelzeit);
   return zeiten;
 }
 
