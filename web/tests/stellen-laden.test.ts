@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { leseFilter } from "../lib/filter.ts";
 import { ladeStellen } from "../lib/stellen-laden.ts";
-import type { AbfrageOpt } from "../lib/stellen.ts";
+import { SPALTEN, SPALTEN_ANGEMELDET, type AbfrageOpt } from "../lib/stellen.ts";
 
 type Antwort = { data: unknown[] | null; count: number | null; error: { code?: string | null; message?: string } | null };
 type Abfrage = { quelle: string; selectOpt: { count?: string; head?: boolean } | undefined; calls: [string, unknown[]][] };
@@ -101,4 +101,177 @@ test("Passung ohne Filter mit Facetten: Gesamtzahl aus Facetten, keine Kopf-Zäh
   const r = await ladeStellen(sb, leseFilter({ sort: "passung" }), opt, { A: 70, B: 30 });
   assert.equal(r.count, 100);
   assert.ok(!abfragen.some(kopf));
+});
+
+// ---- Zwei-Schritt-Liste (Nachmessung M8, L2) und Volltext nur geschätzt (L3) ----
+// Spalten von jobs_offen_zaehl_idx (Migration 061, PR #191): Schlüssel unternehmen plus INCLUDE. Liest Schritt 1 in jobs nur diese,
+// kann Postgres die Treffer per Index-Only-Scan filtern, sortieren und blättern.
+const INDEX_061 = new Set(["unternehmen", "id", "status", "sichtbar", "dublette_von", "titel", "staedte", "gruppe_staedte", "remote", "gruppe_remote",
+  "land", "erfahrungslevel", "arbeitsmodell", "vertragsart", "abteilung", "deutsch_stufe", "erstmals_gesehen", "f_abschluss", "f_erfahrung",
+  "f_fuehrung", "f_vertrieb", "f_gehalt_max", "f_schaetz_max", "f_befristet", "f_urlaubstage", "f_variabel", "f_buerotage", "f_remote_gebiet",
+  "f_workation", "f_vermittler", "f_ghost", "f_kundenbranche"]);
+const auswahl = (q: Abfrage) => String(q.calls.find(([n]) => n === "select")?.[1][0] ?? "");
+const schritt1 = (q: Abfrage) => q.calls.some(([n]) => n === "range");
+const schritt2 = (q: Abfrage) => q.calls.some(([n, a]) => n === "in" && a[0] === "id");
+const reihe = (r: Antwort) => (r.data as { id: string }[]).map((z) => z.id);
+// Alle jobs-Spalten einer Abfrage: Auswahl ohne Firmen-Embed, Sortierung, Filter (auch in or(); Firmen-or mit referencedTable zählt nicht).
+function jobsSpalten(q: Abfrage): string[] {
+  const s = auswahl(q).replace(/companies!inner\([^)]*\)/, "").split(",");
+  for (const [n, a] of q.calls) {
+    if (n === "or" && !a[1]) s.push(...[...String(a[0]).matchAll(/(?:^|[,(])([a-z_]+)\.(?:not\.)?[a-z]+\./g)].map((m) => m[1]));
+    else if (["eq", "in", "is", "not", "gte", "lte", "overlaps", "order"].includes(n)) s.push(String(a[0]));
+  }
+  return s.filter((c) => c && !c.startsWith("companies"));
+}
+// Schritt 1 liefert ids (Reihenfolge der Seite), Schritt 2 die Zeilen umgekehrt, Kopf-Abfragen nur eine Zahl.
+const zweiSchritte = (ids: string[], count: number | null = 42, kopfZahl: number | null = null) => attrappe((q) =>
+  kopf(q) ? { data: null, count: kopfZahl, error: null }
+    : schritt2(q) ? { data: [...ids].reverse().map((id) => ({ id, zeile: true })), count: null, error: null }
+      : { data: ids.map((id) => ({ id })), count, error: null });
+
+test("Filter wirkt: Schritt 1 liest in jobs nur Spalten von jobs_offen_zaehl_idx (061), zählt exakt, sortiert und blättert", async () => {
+  const { sb, abfragen } = zweiSchritte(["c:1", "a:1", "b:1"]);
+  const f = { ...leseFilter({ q: "Data", ohne: "Praktikum", stadt: ["Berlin", "Remote"], level: "Senior", modell: "Hybrid", vertrag: "Festanstellung",
+    bereich: "IT", firma: ["A", "C"], land: "Deutschland", seit: "7", groesse: "1.000+", kategorie: "Software", ma_von: "50", eigentuemer: "familie",
+    geschaeft: "software", kunde: "Auto", erf_max: "5", fuehrung: "mit", vertrieb: "kein", gehalt_min: "60000", schaetzung: "1", befristet: "nein",
+    urlaub_min: "28", variabel: "1", buero_max: "2", remote_gebiet: "de", workation: "1", ohne_ghost: "1", ohne_vermittler: "1", ohne_firma: "B", seite: "3" }), deutsch: "B2" };
+  const r = await ladeStellen(sb, f, { ...opt, sperrliste: ["D"], synonyme: [["Data", "Daten"]], abschluss: 3 }, { A: 10 });
+  assert.equal(abfragen.length, 2);
+  const s1 = abfragen.find(schritt1)!;
+  assert.equal(s1.quelle, "from:jobs");
+  assert.equal(auswahl(s1), "id,companies!inner(aktiv)");
+  assert.deepEqual(jobsSpalten(s1).filter((c) => !INDEX_061.has(c)), []);
+  assert.ok(jobsSpalten(s1).includes("f_kundenbranche") && jobsSpalten(s1).includes("deutsch_stufe")); // Filter sind wirklich angekommen
+  assert.equal(s1.selectOpt?.count, "exact");
+  assert.ok(ist(s1, "order", "erstmals_gesehen", { ascending: false }) && ist(s1, "order", "id") && ist(s1, "range", 100, 149));
+  const s2 = abfragen.find(schritt2)!;
+  assert.equal(s2.quelle, "from:jobs");
+  assert.equal(auswahl(s2), SPALTEN_ANGEMELDET);
+  assert.ok(ist(s2, "in", "id", ["c:1", "a:1", "b:1"]));
+  assert.equal(s2.selectOpt?.count, undefined);
+  assert.ok(!s2.calls.some(([n]) => n === "range" || n === "order"));
+  assert.deepEqual(reihe(r), ["c:1", "a:1", "b:1"]);
+  assert.equal(r.count, 42);
+  assert.equal(r.error, null);
+});
+
+test("Schritt 2 liefert in eigener Reihenfolge und ohne eine inzwischen geschlossene Stelle: Reihenfolge aus Schritt 1 bleibt", async () => {
+  const { sb } = attrappe((q) => schritt2(q) ? { data: [{ id: "a:1", t: "A" }, { id: "c:1", t: "C" }], count: null, error: null }
+    : { data: [{ id: "c:1" }, { id: "b:1" }, { id: "a:1" }], count: 3, error: null });
+  const r = await ladeStellen(sb, leseFilter({ q: "Data" }), undefined, undefined);
+  assert.deepEqual(r.data, [{ id: "c:1", t: "C" }, { id: "a:1", t: "A" }]);
+  assert.equal(r.count, 3);
+});
+
+test("Schritt 1 ohne Treffer: keine zweite Abfrage, leere Liste, Zahl aus Schritt 1", async () => {
+  const { sb, abfragen } = attrappe(() => ({ data: [], count: 0, error: null }));
+  const r = await ladeStellen(sb, leseFilter({ q: "Seltenes" }), undefined, { A: 10 });
+  assert.deepEqual(r.data, []);
+  assert.equal(r.count, 0);
+  assert.equal(r.error, null);
+  assert.equal(abfragen.length, 1);
+});
+
+test("Fehler in Schritt 1 (z. B. 57014): wird durchgereicht, damit der Rückfall der Seite greift; keine zweite Abfrage", async () => {
+  const fehler = { code: "57014", message: "timeout" };
+  const { sb, abfragen } = attrappe(() => ({ data: null, count: null, error: fehler }));
+  const r = await ladeStellen(sb, leseFilter({ sort: "groesse", q: "Data" }), undefined, undefined);
+  assert.deepEqual(r.error, fehler);
+  assert.equal(r.data, null);
+  assert.equal(abfragen.length, 1);
+});
+
+test("Fehler in Schritt 2: wird durchgereicht, keine halbe Liste", async () => {
+  const fehler = { code: "57014", message: "timeout" };
+  const { sb } = attrappe((q) => schritt2(q) ? { data: null, count: null, error: fehler } : { data: zeilen(3), count: 3, error: null });
+  const r = await ladeStellen(sb, leseFilter({ q: "Data" }), undefined, undefined);
+  assert.deepEqual(r.error, fehler);
+  assert.equal(r.data, null);
+});
+
+test("ohne Filter auf Seite 1 (neueste und älteste zuerst): bleibt eine Abfrage mit den bisherigen Spalten", async () => {
+  for (const dir of ["ab", "auf"]) {
+    const { sb, abfragen } = attrappe(() => ({ data: zeilen(50), count: null, error: null }));
+    const r = await ladeStellen(sb, leseFilter({ dir }), undefined, { A: 10 });
+    assert.equal(abfragen.length, 1, dir);
+    assert.equal(auswahl(abfragen[0]), SPALTEN, dir);
+    assert.ok(!abfragen.some(schritt2), dir);
+    assert.equal(r.data?.length, 50);
+    assert.equal(r.count, 10);
+  }
+});
+
+test("Sortierung Größe ohne Filter: zwei Schritte, Schritt 1 mit groesse_sort im Firmen-Embed und ohne Zählung; Zahl aus den Facetten", async () => {
+  const { sb, abfragen } = zweiSchritte(["a:1", "b:1"], null);
+  const r = await ladeStellen(sb, leseFilter({ sort: "groesse" }), undefined, { A: 10, B: 5 });
+  const s1 = abfragen.find(schritt1)!;
+  assert.equal(auswahl(s1), "id,companies!inner(aktiv,groesse_sort)");
+  assert.ok(ist(s1, "order", "companies(groesse_sort)", { ascending: false, nullsFirst: false }));
+  assert.equal(s1.selectOpt?.count, undefined);
+  assert.equal(auswahl(abfragen.find(schritt2)!), SPALTEN.replace("groesse_rang,", "groesse_rang,groesse_sort,"));
+  assert.deepEqual(reihe(r), ["a:1", "b:1"]);
+  assert.equal(r.count, 15);
+});
+
+test("Seite 2 ohne Filter: zwei Schritte, Schritt 1 blättert (range 50–99) ohne Zählung", async () => {
+  const { sb, abfragen } = zweiSchritte(["a:1"], null);
+  const r = await ladeStellen(sb, leseFilter({ seite: "2" }), undefined, { A: 70 });
+  const s1 = abfragen.find(schritt1)!;
+  assert.ok(ist(s1, "range", 50, 99));
+  assert.equal(s1.selectOpt?.count, undefined);
+  assert.equal(abfragen.length, 2);
+  assert.equal(r.count, 70);
+});
+
+test("Listenfilter (ranking_stellen): Schritt 1 holt nur id aus der Funktion, Schritt 2 dieselbe Funktion per id=in", async () => {
+  const { sb, abfragen } = zweiSchritte(["a:1", "b:1"]);
+  const r = await ladeStellen(sb, leseFilter({ liste: "test-a", q: "Data" }), opt, undefined);
+  const s1 = abfragen.find(schritt1)!;
+  const s2 = abfragen.find(schritt2)!;
+  assert.equal(s1.quelle, "rpc:ranking_stellen");
+  assert.equal(auswahl(s1), "id");
+  assert.equal(s1.selectOpt?.count, "exact");
+  assert.equal(s2.quelle, "rpc:ranking_stellen");
+  assert.ok(auswahl(s2).endsWith(",companies"));
+  assert.equal(s2.selectOpt?.count, undefined);
+  assert.deepEqual(reihe(r), ["a:1", "b:1"]);
+});
+
+test("Volltext: keine exakte Zählung; Planer-Schätzung als eigene Kopf-Abfrage, nie unter den gezeigten Zeilen", async () => {
+  const { sb, abfragen } = zweiSchritte(zeilen(50).map((z) => z.id), null, 3);
+  const r = await ladeStellen(sb, leseFilter({ q: "Data", volltext: "1", seite: "2" }), opt, undefined);
+  assert.ok(!abfragen.some((q) => q.selectOpt?.count === "exact"));
+  assert.equal(abfragen.find(kopf)?.selectOpt?.count, "planned");
+  // limit 0: sonst rechnet PostgREST für page_total die Abfrage bis db-max-rows (1000) aus, die Schätzung wäre kaum billiger.
+  assert.ok(ist(abfragen.find(kopf)!, "limit", 0));
+  // An der Seitenabfrage selbst antwortete PostgREST mit 416 (PGRST103), sobald offset > Schätzung.
+  assert.equal(abfragen.find(schritt1)!.selectOpt?.count, undefined);
+  assert.equal(r.geschaetzt, true);
+  assert.equal(r.count, 100); // Seite 2 ist voll: mindestens 50 + 50
+  assert.equal(r.data?.length, 50);
+});
+
+test("Volltext mit großer Schätzung (auch nur Ausschluss): Zahl ist die Schätzung", async () => {
+  const { sb } = zweiSchritte(["a:1"], null, 900);
+  const r = await ladeStellen(sb, leseFilter({ ohne: "Praktikum", volltext: "1" }), opt, undefined);
+  assert.equal(r.count, 900);
+  assert.equal(r.geschaetzt, true);
+});
+
+test("Volltext-Haken ohne Suchwort und ohne gültiges Ausschlusswort: zählt exakt wie bisher, keine Schätzung", async () => {
+  const { sb, abfragen } = zweiSchritte(["a:1"], 7);
+  const r = await ladeStellen(sb, leseFilter({ volltext: "1", stadt: "Berlin", ohne: "x" }), opt, undefined);
+  assert.equal(abfragen.find(schritt1)!.selectOpt?.count, "exact");
+  assert.ok(!abfragen.some(kopf));
+  assert.equal(r.count, 7);
+  assert.ok(!r.geschaetzt);
+});
+
+test("Passung mit Volltext: Gesamtzahl als Planer-Schätzung (Kopf-Abfrage planned), nie unter den gezeigten Zeilen", async () => {
+  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: 12, error: null } : { data: zeilen(50), count: null, error: null });
+  const r = await ladeStellen(sb, passung({ volltext: "1" }), opt, undefined);
+  assert.equal(abfragen.find(kopf)?.selectOpt?.count, "planned");
+  assert.ok(ist(abfragen.find(kopf)!, "limit", 0));
+  assert.equal(r.geschaetzt, true);
+  assert.equal(r.count, 50);
 });
