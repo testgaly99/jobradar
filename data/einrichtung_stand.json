@@ -1524,10 +1524,6 @@
     "suche": 1,
     "korrektur_hash": "371d44bf38c745c0b699e0623f6e0a2556166c1687ca6d99a56540be621dbda9"
   },
-  "SIEMENS ENERGY AG": {
-    "datum": "2026-11-26",
-    "suche": 1
-  },
   "Zeppelin (Konzern)": {
     "datum": "2026-12-09",
     "suche": 2,
@@ -2685,5 +2681,14 @@
   "Axel Springer SE": {
     "datum": "2026-12-23",
     "suche": 2
+  },
+  "SIEMENS ENERGY AG": {
+    "datum": "2026-12-24",
+    "suche": 2
+  },
+  "MICROSOFT": {
+    "datum": "2026-12-24",
+    "suche": 2,
+    "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
   }
 }
