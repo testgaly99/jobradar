@@ -35,3 +35,6 @@ data/einrichtung_privat.md
 web/public/downloads/
 web/public/pdfjs/
 web/public/modell/onnx/
+
+# Versionscache der Supabase-CLI (cli-latest), kein Projektinhalt
+supabase/.temp/

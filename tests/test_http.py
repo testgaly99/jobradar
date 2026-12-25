@@ -153,12 +153,17 @@ def _gleichzeitig(monkeypatch, basen):
     import threading
     stand = {"jetzt": 0, "max": 0}
     sperre = threading.Lock()
+    alle_da = threading.Event()  # gesetzt, sobald alle Basen gleichzeitig in get sind
 
     def get(*a, **k):
         with sperre:
             stand["jetzt"] += 1
             stand["max"] = max(stand["max"], stand["jetzt"])
-        threading.Event().wait(0.1)  # time.sleep ist im Fixture abgeschaltet
+            if stand["jetzt"] == len(basen):
+                alle_da.set()
+        # parallel: weiter, sobald alle drin sind; seriell: läuft in die Frist. Eine feste Wartezeit (0,1 s)
+        # flackerte, wenn der zweite Faden unter Last später startete. time.sleep ist im Fixture abgeschaltet.
+        alle_da.wait(1.0)
         with sperre:
             stand["jetzt"] -= 1
     monkeypatch.setattr(http.requests, "get", get)

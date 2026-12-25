@@ -39,7 +39,9 @@ def test_admin_firma_nur_im_db_bericht(aufbau, monkeypatch, capsys):
     assert 'PrivateFirma' not in capsys.readouterr().out
 
 
-def test_db_einrichtung_schreibt_nie_oeffentlich(tmp_path,monkeypatch):
+def test_db_einrichtung_schreibt_nie_oeffentlich(tmp_path,monkeypatch,aufbau):
+    # aufbau hängt die FakeDB als db._req ein: allein lief der Test sonst bis zur echten Verbindung (KeyError Umgebungsvariable),
+    # in der vollen Suite rettete ihn nur der Zwischenspeicher db._herkunft eines früheren Tests.
     from scraper.ranglisten_holen import schreibe_firmen
     schreibe_firmen(tmp_path/'companies.csv',[])
     monkeypatch.setattr(db,'db_firmen',lambda status=None:[dict(name='GeheimFirma',website='',careers_url='',status='offen',herkunft='admin')],raising=False)
