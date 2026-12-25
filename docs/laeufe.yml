@@ -143,6 +143,10 @@ waechter:
   repo: privat
   umgebaut: false
   nachstart: ja
+"privat/erreichbarkeit-messung":
+  repo: privat
+  umgebaut: false
+  nachstart: ja  # nur Handstart, kein Zeitplan; Budget 80 min + 15 min Puffer = Zeitgrenze 95
 "privat/freigabe-anfrage":
   repo: privat
   umgebaut: true
