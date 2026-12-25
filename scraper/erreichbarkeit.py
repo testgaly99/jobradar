@@ -2,19 +2,25 @@
 
 Nur lesen: der Messlauf ändert weder Datenbank noch Firmeneinträge.
 """
+import argparse
 import gzip
 import json
 import posixpath
 import re
+import sys
 import time
 import xml.etree.ElementTree as ET
 import zlib
+from collections import Counter
+from datetime import date
 from html import unescape
+from pathlib import Path
 from urllib.parse import urldefrag, urljoin, urlsplit
 
 import requests
 
-from scraper import einrichtung, http
+from scraper import companies, einrichtung, http, run
+from scraper import db as datenbank
 from scraper.ats import liste, sitemap
 from scraper.nachruesten import pruefe_ziel
 
@@ -23,6 +29,7 @@ KLASSEN = {
     'E': 'jobposting_auf_liste', 'F': 'feed', 'G': 'anbieter_embed', 'H': 'js_vermutet',
     'K': 'stellenlinks_ohne_jobposting', 'I': 'erreichbar_ohne_stellen', 'J': 'fehler_neu',
 }
+GRUND = 'Karriereseite nicht gefunden'
 MAX_ANFRAGEN = 12
 MAX_SITEMAP_DATEIEN = 3
 MAX_LOCS = 5000
@@ -292,3 +299,98 @@ def klassifiziere(firma, holen=None):
     return {'name': firma.get('name'), 'klasse': klasse(belege), 'careers_url': firma.get('careers_url'),
             'seiten_url': seiten_url, 'belege': belege, 'anfragen': len(zustand),
             'dauer_s': round(time.monotonic() - start, 1)}
+
+
+def firmen_auswahl(oeffentlich, privat, db_namen):
+    """Offene Firmen ohne gefundene Karriereseite: öffentliche nur aus der DB-Liste, private nur außerhalb."""
+    kandidaten = ([f for f in oeffentlich if f.get('name') in db_namen]
+                  + [f for f in privat if f.get('name') not in db_namen])
+    je_name = {}
+    for f in kandidaten:
+        if f.get('status') == 'offen' and f.get('status_grund') == GRUND and f.get('careers_url'):
+            je_name.setdefault(f['name'], f)
+    return [je_name[name] for name in sorted(je_name)]
+
+
+def _firmen_laden(korrektur_pfad):
+    korrekturen = Path(korrektur_pfad)
+    oeffentlich = companies.lade_unternehmen(korrekturen.parent / 'companies.csv')
+    return (companies.wende_korrekturen_an(oeffentlich, korrekturen), datenbank.db_firmen('offen'),
+            set(datenbank.oeffentliche_firmennamen()))
+
+
+def zusammenfassung(ergebnisse, gesamt, ab):
+    """Markdown-Bericht zum Messlauf (enthält Firmennamen, gehört nicht ins Log)."""
+    zeilen = [f'# Erreichbarkeit – Messlauf {date.today().isoformat()}', '',
+              f'{len(ergebnisse)} von {gesamt} klassifiziert (ab {ab})', '',
+              '| Klasse | Bedeutung | Firmen | Anteil |', '|---|---|---|---|']
+    je_klasse = {k: [e for e in ergebnisse if e['klasse'] == k] for k in KLASSEN}
+    for k, faelle in je_klasse.items():
+        anteil = round(100 * len(faelle) / len(ergebnisse)) if ergebnisse else 0
+        zeilen.append(f'| {k} | {KLASSEN[k]} | {len(faelle)} | {anteil} % |')
+    for k, faelle in je_klasse.items():
+        if faelle:
+            zeilen += ['', f'## {k} {KLASSEN[k]}', '']
+            zeilen += [f"- {e['name']} – {e['careers_url']}" for e in faelle[:5]]
+    grenze = sum(e['belege']['anfragen_grenze'] for e in ergebnisse)
+    if grenze:
+        zeilen += ['', f'Anfragengrenze erreicht: {grenze} Firmen']
+    return '\n'.join(zeilen) + '\n'
+
+
+def _sicher_klassifiziere(firma, holen):
+    """Eine unerwartete Seite darf den langen Lauf nicht kosten; ohne Meldung, die Namen oder Adressen nennt."""
+    try:
+        return klassifiziere(firma, holen)
+    except Exception as exc:
+        return {'name': firma.get('name'), 'klasse': 'J', 'careers_url': firma.get('careers_url'), 'seiten_url': None,
+                'belege': {**LEERE_BELEGE, 'fehler': type(exc).__name__}, 'anfragen': 0, 'dauer_s': 0}
+
+
+def _zaehler(ergebnisse):
+    zahlen = Counter(e['klasse'] for e in ergebnisse)
+    return ', '.join(f'{k}={zahlen[k]}' for k in KLASSEN if zahlen[k]) or 'keine'
+
+
+def main(argv, holen=http.hole, firmen_laden=_firmen_laden, jetzt=time.monotonic,
+         korrektur_pfad='data/firmen_korrekturen.csv'):
+    parser = argparse.ArgumentParser(prog='erreichbarkeit')
+    messen = parser.add_subparsers(dest='befehl', required=True).add_parser('messen')
+    messen.add_argument('--ab', type=int, default=0)
+    messen.add_argument('--anzahl', type=int, default=0)
+    messen.add_argument('--ausgabe', required=True)
+    messen.add_argument('--budget-min', type=int, default=80)
+    args = parser.parse_args(argv)
+    start = jetzt()
+    try:
+        firmen = firmen_auswahl(*firmen_laden(korrektur_pfad))
+    except Exception:
+        print('Erreichbarkeit: Firmenliste nicht ladbar')
+        return 1
+    auswahl = firmen[args.ab:][:args.anzahl or None]
+    n, ergebnisse, abbruch = len(auswahl), [], False
+    print(f'Erreichbarkeit: {n} Firmen ausgewählt (ab {args.ab})', flush=True)
+    for firma in auswahl:
+        if jetzt() - start >= args.budget_min * 60 - 60:
+            abbruch = True
+            break
+        ergebnisse.append(_sicher_klassifiziere(firma, holen))
+        if len(ergebnisse) % 25 == 0:
+            print(f'Erreichbarkeit: {len(ergebnisse)}/{n}, Klassen {_zaehler(ergebnisse)}', flush=True)
+    bericht = zusammenfassung(ergebnisse, len(firmen), args.ab)
+    if abbruch:
+        i = len(ergebnisse)
+        bericht += f'\nabgebrochen nach {i} von {n}; Fortsetzung: --ab {args.ab + i}\n'
+    ziel = Path(args.ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    run._schreibe_text(ziel / 'ergebnisse.json', json.dumps(ergebnisse, ensure_ascii=False, indent=1))
+    run._schreibe_text(ziel / 'zusammenfassung.md', bericht)
+    if abbruch:
+        print(f'Erreichbarkeit: Budget erreicht nach {len(ergebnisse)}/{n}')
+    else:
+        print(f'Erreichbarkeit: fertig, Klassen {_zaehler(ergebnisse)}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(sys.argv[1:]))

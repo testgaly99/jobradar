@@ -247,3 +247,47 @@ def test_klassifiziere_grenze_beim_robots_abruf(monkeypatch):
     stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
     e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste(stellen), **{u: _jp() for u in stellen}}))
     assert e['klasse'] == 'C' and e['belege']['anfragen_grenze'] is True and e['anfragen'] == 3
+
+def test_firmen_auswahl_filter_und_dubletten():
+    oeff = [dict(name='A', status='offen', status_grund=m.GRUND, careers_url='https://a.example/jobs'), dict(name='B', status='offen', status_grund=m.GRUND, careers_url=''), dict(name='C', status='aktiv', status_grund='', careers_url='https://c.example')]
+    priv = [dict(name='D', status='offen', status_grund=m.GRUND, careers_url='https://d.example/k'), dict(name='A', status='offen', status_grund=m.GRUND, careers_url='https://a2.example')]
+    assert [f['name'] for f in m.firmen_auswahl(oeff, priv, {'A', 'B', 'C'})] == ['A', 'D']
+
+def test_main_schreibt_dateien_und_nennt_keine_namen(tmp_path, capsys):
+    firmen = [dict(name=f'Geheim{i}', status='offen', status_grund=m.GRUND, careers_url=f'https://g{i}.example/jobs') for i in range(3)]
+    seiten = {f'https://g{i}.example/jobs': _fehler(403) for i in range(3)}
+    rc = m.main(['messen', '--ausgabe', str(tmp_path), '--ab', '1'], holen=_web(seiten), firmen_laden=lambda pfad: ([], firmen, set()))
+    assert rc == 0
+    daten = json.loads((tmp_path / 'ergebnisse.json').read_text(encoding='utf-8'))
+    assert [d['name'] for d in daten] == ['Geheim1', 'Geheim2'] and all(d['klasse'] == 'J' for d in daten)
+    md = (tmp_path / 'zusammenfassung.md').read_text(encoding='utf-8')
+    assert '| J | fehler_neu | 2 |' in md and 'Geheim1' in md
+    out = capsys.readouterr().out
+    assert 'Geheim' not in out and 'Erreichbarkeit: 2 Firmen ausgewählt (ab 1)' in out
+
+def test_main_budget_ende_schreibt_fortsetzung(tmp_path):
+    firmen = [dict(name=f'F{i}', status='offen', status_grund=m.GRUND, careers_url=f'https://f{i}.example/jobs') for i in range(5)]
+    zeiten = iter([0, 0, 1, 2, 79 * 60 + 1, 79 * 60 + 2, 79 * 60 + 3, 79 * 60 + 4, 10_000, 10_001])
+    rc = m.main(['messen', '--ausgabe', str(tmp_path), '--budget-min', '80'], holen=_web({}), firmen_laden=lambda pfad: ([], firmen, set()), jetzt=lambda: next(zeiten))
+    assert rc == 0
+    md = (tmp_path / 'zusammenfassung.md').read_text(encoding='utf-8')
+    assert 'Fortsetzung: --ab' in md and len(json.loads((tmp_path / 'ergebnisse.json').read_text(encoding='utf-8'))) < 5
+
+def test_main_firmenliste_nicht_ladbar(tmp_path, capsys):
+    def kaputt(pfad):
+        raise RuntimeError('DB weg')
+    assert m.main(['messen', '--ausgabe', str(tmp_path)], firmen_laden=kaputt) == 1
+    assert 'Firmenliste nicht ladbar' in capsys.readouterr().out
+
+def test_main_ausnahme_einer_firma_bricht_den_lauf_nicht_ab(tmp_path, capsys):
+    firmen = [dict(name=f'Geheim{i}', status='offen', status_grund=m.GRUND, careers_url=f'https://g{i}.example/jobs') for i in range(3)]
+    def holen(url):
+        if 'g1.' in url:
+            raise RuntimeError('Geheim1 kaputt')
+        raise _fehler(403)
+    assert m.main(['messen', '--ausgabe', str(tmp_path)], holen=holen, firmen_laden=lambda pfad: ([], firmen, set())) == 0
+    daten = json.loads((tmp_path / 'ergebnisse.json').read_text(encoding='utf-8'))
+    assert [d['name'] for d in daten] == ['Geheim0', 'Geheim1', 'Geheim2']
+    assert daten[1]['klasse'] == 'J' and daten[1]['belege']['fehler'] == 'RuntimeError' and set(daten[1]) == set(daten[0])
+    ausgabe = capsys.readouterr()
+    assert 'Geheim' not in ausgabe.out + ausgabe.err
