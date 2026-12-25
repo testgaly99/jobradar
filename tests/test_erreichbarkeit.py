@@ -118,3 +118,17 @@ def test_sitemap_stellen_riesig_hoechstens_drei_dateien():
     e = m._sitemap_stellen([basis + '/sitemap.xml'], _web(seiten, aufrufe))
     assert e['sitemap_dateien'] == 3 and len([a for a in aufrufe if a.endswith('.xml')]) == 3
     assert e['sitemap_stellen'] == 0 and e['sitemap_bestaetigt'] == 0
+
+def test_sitemap_index_stellen_kind_zuerst_trotz_job_host():
+    basis = 'https://jobs.k.example'  # "job" im Host darf nicht jedes Kind bevorzugen
+    kinder = [f'{basis}/{n}.xml' for n in ('pages', 'news', 'jobs')]
+    index = '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<sitemap><loc>{u}</loc></sitemap>' for u in kinder) + '</sitemapindex>'
+    aufrufe = []
+    m._sitemap_stellen([basis + '/sitemap.xml'], _web({basis + '/sitemap.xml': index}, aufrufe))
+    assert aufrufe == [basis + '/sitemap.xml', kinder[2], kinder[0], kinder[1]]
+
+def test_sitemap_stellen_kappt_auf_max_locs():
+    basis = 'https://k.example'
+    seiten = {basis + '/sitemap.xml': _sitemap([f'{basis}/job/analyst-{i}' for i in range(6000)])}
+    e = m._sitemap_stellen([basis + '/sitemap.xml'], _web(seiten))
+    assert e['sitemap_stellen'] == 5000

@@ -130,7 +130,7 @@ def _sitemap_stellen(kandidaten, holen):
             geladen.append(ziel)
             adressen = [urljoin(ziel, e.text.strip()) for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
             if wurzel.tag.endswith('sitemapindex'):
-                ziele = sorted(adressen, key=lambda x: not _JOB_KARTE.search(x)) + ziele
+                ziele = sorted(adressen, key=lambda x: not _JOB_KARTE.search('?'.join(urlsplit(x)[2:4]))) + ziele
             else:
                 locs += adressen
         locs = locs[:MAX_LOCS]
