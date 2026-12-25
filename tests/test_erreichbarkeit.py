@@ -89,3 +89,32 @@ def test_js_hinweise():
 ])
 def test_klasse(b, erwartet):
     assert m.klasse({**m.LEERE_BELEGE, **b}) == erwartet
+
+
+def _sitemap(urls):
+    return '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{u}</loc></url>' for u in urls) + '</urlset>'
+
+def test_sitemap_kandidaten_robots_und_standardnamen():
+    robots = 'User-agent: *\nSitemap: https://jobs.k.example/sitemap-jobs.xml\nSitemap: https://fremd.example/s.xml\nSitemap: http://k.example/unsicher.xml'
+    k = m._sitemap_kandidaten('https://karriere.k.example', robots)
+    assert k[0] == 'https://jobs.k.example/sitemap-jobs.xml' and 'https://fremd.example/s.xml' not in k
+    assert k[1] == 'https://karriere.k.example/sitemap.xml' and len(k) == 1 + len(m.SITEMAP_NAMEN)
+
+def test_sitemap_stellen_fremder_host_und_stichprobe():
+    basis = 'https://jobs.fremdhost.example'  # Karriereseite auf fremdem Host: Kandidaten kommen von diesem Host
+    stellen = [f'{basis}/offer/{i}' for i in range(10)]
+    seiten = {basis + '/sitemap.xml': _sitemap(stellen), **{u: _jp() for u in stellen[:3]}}
+    aufrufe = []
+    e = m._sitemap_stellen(m._sitemap_kandidaten(basis, None), _web(seiten, aufrufe))
+    assert e['sitemap_stellen'] == 10 and e['sitemap_bestaetigt'] == 3 and e['sitemap_dateien'] == 1
+    assert len(aufrufe) == 4
+
+def test_sitemap_stellen_riesig_hoechstens_drei_dateien():
+    basis = 'https://k.example'
+    index = '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<sitemap><loc>{basis}/teil-{i}.xml</loc></sitemap>' for i in range(10)) + '</sitemapindex>'
+    gross = _sitemap([f'{basis}/seite-{i}' for i in range(6000)])
+    seiten = {basis + '/sitemap.xml': index, **{f'{basis}/teil-{i}.xml': gross for i in range(10)}}
+    aufrufe = []
+    e = m._sitemap_stellen([basis + '/sitemap.xml'], _web(seiten, aufrufe))
+    assert e['sitemap_dateien'] == 3 and len([a for a in aufrufe if a.endswith('.xml')]) == 3
+    assert e['sitemap_stellen'] == 0 and e['sitemap_bestaetigt'] == 0

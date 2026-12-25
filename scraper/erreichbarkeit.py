@@ -2,13 +2,18 @@
 
 Nur lesen: der Messlauf ändert weder Datenbank noch Firmeneinträge.
 """
+import gzip
 import json
 import posixpath
 import re
+import xml.etree.ElementTree as ET
+import zlib
 from html import unescape
 from urllib.parse import urldefrag, urljoin, urlsplit
 
-from scraper import einrichtung
+import requests
+
+from scraper import einrichtung, http
 from scraper.ats import sitemap
 
 KLASSEN = {
@@ -33,6 +38,10 @@ _LINK = re.compile(r'<link\b[^>]*>', re.I)
 _MEHR_LADEN = re.compile(r'mehr laden|load more|weitere stellen', re.I)
 _SPA = re.compile(r'id="root"|id="app"|data-reactroot|__NEXT_DATA__|ng-app|__nuxt')
 _NOSCRIPT = re.compile(r'<noscript\b[^>]*>(?:(?!</noscript).)*?JavaScript', re.S | re.I)
+_JOB_KARTE = re.compile(r'job|stelle|position|career|vacanc', re.I)
+# Was holen und sitemap.xml_aus beim Laden einer Datei werfen (ValueError: kein/kaputtes XML, zu große Antwort)
+_LADEFEHLER = (requests.RequestException, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, ValueError,
+               ET.ParseError, gzip.BadGzipFile, EOFError, zlib.error)
 
 
 def _verzeichnis(url):
@@ -93,6 +102,46 @@ def _js_hinweise(html, links_firma):
     hinweise = (('mehr-laden', _MEHR_LADEN.search(html)), ('spa-marker', _SPA.search(html)),
                 ('noscript', _NOSCRIPT.search(html)), ('wenige-links', links_firma < 3))
     return [name for name, da in hinweise if da]
+
+
+def _sitemap_kandidaten(basis, robots_text):
+    """Sitemap-Adressen eines Hosts: erst aus robots.txt (https, gleicher Host oder gleiche Firma), dann Standardnamen."""
+    host, karten = urlsplit(basis).hostname, []
+    for zeile in (robots_text or '').splitlines():
+        if zeile.lower().startswith('sitemap:'):
+            karte = zeile.split(':', 1)[1].strip()
+            teile = urlsplit(karte)
+            if teile.scheme == 'https' and (teile.hostname == host or einrichtung._gleiche_firma(teile.hostname, host)):
+                karten.append(karte)
+    return list(dict.fromkeys(karten + [basis + name for name in SITEMAP_NAMEN]))
+
+
+def _sitemap_stellen(kandidaten, holen):
+    """Erste Kandidatin mit Stellenadressen oder bestätigter Stellenseite; das Dateibudget gilt für alle zusammen."""
+    geladen, anzahl, bestaetigt = [], 0, 0
+    for kandidat in kandidaten:
+        ziele, locs = [kandidat], []
+        while ziele and len(geladen) < MAX_SITEMAP_DATEIEN:
+            ziel = ziele.pop(0)
+            try:
+                wurzel = sitemap.xml_aus(holen(ziel).content)
+            except _LADEFEHLER:
+                continue
+            geladen.append(ziel)
+            adressen = [urljoin(ziel, e.text.strip()) for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
+            if wurzel.tag.endswith('sitemapindex'):
+                ziele = sorted(adressen, key=lambda x: not _JOB_KARTE.search(x)) + ziele
+            else:
+                locs += adressen
+        locs = locs[:MAX_LOCS]
+        stellen = einrichtung._stellenadressen(locs)
+        tief = [u for u in stellen or locs if len(urlsplit(u).path.strip('/').split('/')) >= 2]
+        bestaetigt = sum(einrichtung._stellenseite(holen, u) for u in tief[:3])
+        if stellen or bestaetigt:
+            anzahl = len(stellen) or len(locs)
+            break
+    return {'sitemaps_gefunden': geladen, 'sitemap_stellen': anzahl, 'sitemap_bestaetigt': bestaetigt,
+            'sitemap_dateien': len(geladen)}
 
 
 def klasse(b):
