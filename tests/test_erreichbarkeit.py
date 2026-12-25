@@ -127,8 +127,10 @@ def test_sitemap_kandidaten_robots_und_standardnamen():
     robots = 'User-agent: *\nSitemap: https://jobs.k.example/sitemap-jobs.xml\nSitemap: https://fremd.example/s.xml\nSitemap: http://k.example/unsicher.xml'
     k = m._sitemap_kandidaten('https://karriere.k.example', robots)
     assert k[0] == 'https://jobs.k.example/sitemap-jobs.xml' and 'https://fremd.example/s.xml' not in k
-    assert k[1:4] == ['https://karriere.k.example' + n for n in ('/sitemap-jobs.xml', '/jobs/sitemap.xml', '/sitemap.xml')]
-    assert len(k) == 1 + len(m.SITEMAP_NAMEN)
+    assert k[1:] == ['https://karriere.k.example' + n for n in m.SITEMAP_NAMEN]
+    # nur robots-Zeilen nach Stellenwort sortiert; Geratenes immer dahinter, auch /sitemap-jobs.xml
+    k = m._sitemap_kandidaten('https://k.example', 'Sitemap: https://k.example/seiten.xml\nSitemap: https://k.example/stellen.xml')
+    assert k == ['https://k.example' + n for n in ('/stellen.xml', '/seiten.xml', *m.SITEMAP_NAMEN)]
 
 def test_sitemap_stellen_fremder_host_und_stichprobe():
     basis = 'https://jobs.fremdhost.example'  # Karriereseite auf fremdem Host: Kandidaten kommen von diesem Host
@@ -137,7 +139,7 @@ def test_sitemap_stellen_fremder_host_und_stichprobe():
     aufrufe = []
     e = m._sitemap_stellen(m._sitemap_kandidaten(basis, None), _web(seiten, aufrufe))
     assert e['sitemap_stellen'] == 10 and e['sitemap_bestaetigt'] == 3 and e['sitemap_dateien'] == 1
-    assert len(aufrufe) == 6  # zwei Standardnamen mit Stellenwort (404), Sitemap, drei Stichproben
+    assert len(aufrufe) == 4
 
 def test_sitemap_stellen_riesig_hoechstens_drei_dateien():
     basis = 'https://k.example'
@@ -236,6 +238,25 @@ def test_belege_gruppen_und_unterseite():
     assert b['unterseite'] == unterseite and unterseite not in aufrufe
     assert len(m.LEERE_BELEGE) == 20 and set(b) == set(m.LEERE_BELEGE) and m.LEERE_BELEGE['gruppen'] == []
 
+@pytest.mark.parametrize('link, erwartet', [
+    ('https://jobs.k.example/stellenangebote#top', 'https://jobs.k.example/stellenangebote'),  # andere Unteradresse, gleiche Firma
+    ('https://k.example/stellenangebote', 'https://k.example/stellenangebote'),
+    ('https://fremd.example/stellenangebote', None),
+])
+def test_belege_unterseite_auf_unteradresse_derselben_firma(link, erwartet):
+    seite = 'https://www.k.example/karriere'
+    b = m.klassifiziere(dict(firma, careers_url=seite), _web({seite: _liste(['https://www.k.example/kontakt', link])}))['belege']
+    assert b['unterseite'] == erwartet
+
+def test_zwei_robots_karten_stellen_in_der_zweiten_reichen_die_anfragen():
+    basis, stellen = 'https://k.example', [f'https://k.example/offer/{i}' for i in range(5)]
+    inhalte = [f'{basis}/inhalt/{i}' for i in range(3)]
+    menue = [f'{basis}/unternehmen/{i}' for i in range(7)]
+    seiten = _seite(NAV + menue, **{basis + '/robots.txt': f'Sitemap: {basis}/a.xml\nSitemap: {basis}/b.xml', basis + '/a.xml': _sitemap(inhalte),
+                                    basis + '/b.xml': _sitemap(stellen), **{u: 'x' for u in inhalte}, **{u: _jp() for u in stellen}})
+    e = m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(seiten))
+    assert e['klasse'] == 'A' and e['anfragen'] == m.MAX_ANFRAGEN
+
 def test_belege_gruppen_hoechstens_zehn_und_unterseite_nie_die_seite_selbst():
     seite = 'https://k.example/stellenangebote'
     links = [seite, *(f'https://k.example/bereich-{i}/{j}' for i in range(12) for j in range(3))]
@@ -307,8 +328,8 @@ def test_403_auf_robots_und_sitemap_dateien_ist_nur_ein_ladefehler():
     # manche Server melden fehlende Dateien mit 403; die Suche geht dann mit der nächsten Datei weiter
     basis, stellen = 'https://k.example', [f'https://k.example/job/analyst-{i}' for i in range(3)]
     index = f'<sitemapindex><sitemap><loc>{basis}/jobs-alt.xml</loc></sitemap><sitemap><loc>{basis}/jobs-neu.xml</loc></sitemap></sitemapindex>'
-    seiten = {basis + '/jobs': _liste([]), basis + '/sitemap.xml': index, basis + '/jobs-neu.xml': _sitemap(stellen),
-              **{basis + n: _fehler(403) for n in ('/robots.txt', '/sitemap-jobs.xml', '/jobs/sitemap.xml', '/jobs-alt.xml')},
+    seiten = {basis + '/jobs': _liste([]), basis + '/sitemap_index.xml': index, basis + '/jobs-neu.xml': _sitemap(stellen),
+              **{basis + n: _fehler(403) for n in ('/robots.txt', '/sitemap.xml', '/jobs-alt.xml')},
               **{u: _jp() for u in stellen}}
     aufrufe = []
     e = m.klassifiziere(firma, _web(seiten, aufrufe))
@@ -376,16 +397,14 @@ def test_kaputte_adresse_wird_einzeln_uebersprungen():
     assert m._feed(feed.format('https://[kaputt'), 'https://k.example/') is None
     assert m._feed(feed.format('https://[kaputt') + feed.format('/jobs.rss'), 'https://k.example/') == 'https://k.example/jobs.rss'
     k = m._sitemap_kandidaten('https://k.example', 'Sitemap: https://[kaputt\nSitemap: https://k.example/s.xml')
-    assert 'https://k.example/s.xml' in k and len(k) == 1 + len(m.SITEMAP_NAMEN)
+    assert k[0] == 'https://k.example/s.xml' and len(k) == 1 + len(m.SITEMAP_NAMEN)
 
 def test_sitemap_stellen_toter_host_probiert_standardnamen():
     basis, tot = 'https://k.example', 'https://tot.k.example/s.xml'
     aufrufe = []
     e = m._sitemap_stellen(m._sitemap_kandidaten(basis, 'Sitemap: ' + tot),
                            _web({tot: socket.gaierror('Name nicht auflösbar')}, aufrufe))
-    namen = ['/sitemap-jobs.xml', '/jobs/sitemap.xml']
-    rest = [n for n in m.SITEMAP_NAMEN if n not in namen]
-    assert aufrufe == [basis + n for n in namen] + [tot] + [basis + n for n in rest] and e['sitemap_dateien'] == 0
+    assert aufrufe == [tot] + [basis + n for n in m.SITEMAP_NAMEN] and e['sitemap_dateien'] == 0
 
 def test_klassifiziere_analyse_abbruch_wird_markiert(monkeypatch):
     def kaputt(*a):

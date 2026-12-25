@@ -126,20 +126,17 @@ def _host(url):
     return (urlsplit(url).hostname or '').removeprefix('www.')  # hostname ist schon kleingeschrieben
 
 
-def _eigene_links(links, seiten_url):
-    """Links desselben Hosts (mit oder ohne www.), ohne Fragment und ohne die Seite selbst."""
-    seite = urldefrag(seiten_url)[0]
-    eindeutig = dict.fromkeys(urldefrag(l)[0] for l in links if not _kaputt(l))
-    return [l for l in eindeutig if _host(l) == _host(seite) and l != seite]
-
-
 def _links_gruppen(links, seiten_url):
-    """Eigene Links je Verzeichnis (ab 3): Stellenwort im Präfix zuerst, dann Karrierewort, dann Größe."""
+    """Links desselben Hosts je Verzeichnis (ab 3): Stellenwort im Präfix zuerst, dann Karrierewort, dann Größe."""
+    seite = urldefrag(seiten_url)[0]
+    host = _host(seite)
     gruppen = {}
-    for link in _eigene_links(links, seiten_url):
-        pfad = urlsplit(link).path
-        if not einrichtung.LISTENENDE.search(pfad) and not einrichtung.NICHT_FOLGEN.search(pfad):
-            gruppen.setdefault(_verzeichnis(link), []).append(link)
+    for link in dict.fromkeys(urldefrag(l)[0] for l in links if not _kaputt(l)):
+        teile = urlsplit(link)
+        if (_host(link) != host or link == seite or einrichtung.LISTENENDE.search(teile.path)
+                or einrichtung.NICHT_FOLGEN.search(teile.path)):
+            continue
+        gruppen.setdefault(_verzeichnis(link), []).append(link)
     return sorted((g for g in gruppen.items() if len(g[1]) >= 3),
                   key=lambda g: (not einrichtung._merkmal(g[0]), not einrichtung.KARRIERE.search(g[0]), -len(g[1])))
 
@@ -189,8 +186,8 @@ def _js_hinweise(html, links_firma):
 
 
 def _sitemap_kandidaten(basis, robots_text):
-    """Sitemap-Adressen eines Hosts: robots.txt (https, gleicher Host oder gleiche Firma), dann Standardnamen;
-    beides mit Stellenwort zuerst, denn MAX_SITEMAP_DATEIEN reicht oft nicht für alle."""
+    """Sitemap-Adressen eines Hosts: erst aus robots.txt (https, gleicher Host oder gleiche Firma; Stellenwort zuerst,
+    denn MAX_SITEMAP_DATEIEN reicht oft nicht für alle), dann die geratenen Standardnamen."""
     host, karten = urlsplit(basis).hostname, []
     for zeile in (robots_text or '').splitlines():
         if zeile.lower().startswith('sitemap:'):
@@ -200,7 +197,7 @@ def _sitemap_kandidaten(basis, robots_text):
             teile = urlsplit(karte)
             if teile.scheme == 'https' and (teile.hostname == host or einrichtung._gleiche_firma(teile.hostname, host)):
                 karten.append(karte)
-    return _stellen_zuerst(dict.fromkeys(karten + [basis + name for name in SITEMAP_NAMEN]))
+    return list(dict.fromkeys(_stellen_zuerst(karten) + [basis + name for name in SITEMAP_NAMEN]))
 
 
 def _sitemap_stellen(kandidaten, holen, hole_datei=None):
@@ -276,15 +273,15 @@ def _erste_seite(holen, url, belege):
 
 
 def _seiten_belege(html, seiten_url, links, gruppen):
-    host = _host(seiten_url)
-    links_firma = sum(einrichtung._gleiche_firma(_host(l), host) for l in {urldefrag(l)[0] for l in links})
+    seite, host = urldefrag(seiten_url)[0], _host(seiten_url)
+    firmenlinks = [l for l in dict.fromkeys(urldefrag(l)[0] for l in links) if einrichtung._gleiche_firma(_host(l), host)]
     anbieter = einrichtung.anbieter_im_quelltext(html)
-    return {'links_gesamt': len(links), 'links_firma': links_firma, 'feed': _feed(html, seiten_url),
+    return {'links_gesamt': len(links), 'links_firma': len(firmenlinks), 'feed': _feed(html, seiten_url),
             'jobposting_auf_liste': _jobposting_auf_liste(html), 'anbieter': anbieter[0] if anbieter else None,
-            'js_hinweise': _js_hinweise(html, links_firma),
+            'js_hinweise': _js_hinweise(html, len(firmenlinks)),
             'gruppen': [{'praefix': p, 'groesse': len(g), 'beispiele': _proben(g)} for p, g in gruppen[:10]],
-            'unterseite': next((l for l in _eigene_links(links, seiten_url)
-                                if einrichtung._SUCHSEITE.search(urlsplit(l).path)), None)}
+            'unterseite': next((l for l in firmenlinks
+                                if l != seite and einrichtung._SUCHSEITE.search(urlsplit(l).path)), None)}
 
 
 def _gruppen_belege(gruppen, holen, zustand):
