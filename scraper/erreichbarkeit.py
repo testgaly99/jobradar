@@ -320,6 +320,9 @@ def _unterseite_ergaenzen(belege, bekannt, holen, zustand):
     """M2b (Q1026): Die Stellenliste liegt oft einen Klick tiefer; wertet belege['unterseite'] wie die erste Seite aus."""
     try:
         seite = holen(belege['unterseite'])
+    except http.Jobportal:
+        belege['js_hinweise'] = belege['js_hinweise'] + ['portal-weiterleitung']
+        return
     except (*_LADEFEHLER, AnfragenGrenze):
         return
     unten = dict(LEERE_BELEGE)
@@ -327,11 +330,12 @@ def _unterseite_ergaenzen(belege, bekannt, holen, zustand):
         _seite_auswerten(seite, unten, holen, zustand, bekannt)
         if unten['gruppe_bestaetigt'] or _stellenlinks(unten) > _stellenlinks(belege):
             belege.update({k: wert for k, wert in unten.items()
-                           if k.startswith(('gruppe', 'links_', 'blaettern', 'js_hinweise'))})
+                           if k.startswith(('gruppe', 'links_', 'blaettern'))})
         for k in ('jobposting_auf_liste', 'feed', 'anbieter'):
             belege[k] = belege[k] or unten[k]
     finally:
-        belege['js_hinweise'] = belege['js_hinweise'] + ['unterseite-geladen']
+        # JS-Hinweise beider Seiten: eine JavaScript-Liste unten darf H nicht zu I machen
+        belege['js_hinweise'] = list(dict.fromkeys(belege['js_hinweise'] + unten['js_hinweise'])) + ['unterseite-geladen']
 
 
 def _sitemap_belege(seiten_url, holen):
@@ -365,7 +369,7 @@ def klassifiziere(firma, holen=None):
                 seiten_url = seite.url
                 links = _seite_auswerten(seite, belege, holen, zustand)
                 if belege['unterseite'] and not belege['gruppe_bestaetigt']:
-                    _unterseite_ergaenzen(belege, {urldefrag(l)[0] for l in (seiten_url, *links)}, holen, zustand)
+                    _unterseite_ergaenzen(belege, {urldefrag(l)[0] for l in (seiten_url, *links) if _host(l) == _host(seiten_url)}, holen, zustand)
                 belege.update(_sitemap_belege(seiten_url, holen))
         except AnfragenGrenze:
             pass

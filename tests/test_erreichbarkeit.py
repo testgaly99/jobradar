@@ -323,6 +323,27 @@ def test_unterseite_belege_werden_zusammengefuehrt():
     e, _ = _miss(_mit_unterseite(stellen, '<button>Mehr laden</button>'))
     assert e['klasse'] == 'K' and e['belege']['js_hinweise'] == ['mehr-laden', 'unterseite-geladen']
 
+@pytest.mark.parametrize('oben, unten_stellen', [('', []), ('<button>Mehr laden</button>', [f'https://k.example/jobs/analyst-{i}' for i in range(5)])])
+def test_js_hinweise_beider_seiten_zaehlen(oben, unten_stellen):
+    """JavaScript-Liste auf der Unterseite, oder JS-Hinweis oben und mehr Stellenlinks unten, die nicht laden: H, nicht I."""
+    seiten = _mit_unterseite(unten_stellen, '' if oben else '<button>Mehr laden</button>',
+                             **{KARRIERESEITE: _liste(NAV + [UNTERSEITE], oben)}, **{u: _fehler(404) for u in unten_stellen})
+    e, _ = _miss(seiten)
+    assert e['klasse'] == 'H' and e['belege']['js_hinweise'] == ['mehr-laden', 'unterseite-geladen']
+
+def test_unterseite_auf_jobhost_prueft_dort_verlinkte_stellen():
+    """Seite 1 verlinkt Stellen auf jobs.k.example (fremder Host, nicht gruppiert); die Unterseite dort zeigt dieselben: C, nicht I."""
+    unter = 'https://jobs.k.example/stellenangebote'
+    stellen = [f'https://jobs.k.example/jobs/analyst-{i}' for i in range(5)]
+    seiten = {**_seite(NAV + [unter] + stellen), unter: _liste(stellen), **{u: _jp() for u in stellen}}
+    e, _ = _miss(seiten)
+    assert e['belege']['unterseite'] == unter and e['klasse'] == 'C' and e['belege']['gruppe_bestaetigt'] == 2
+
+def test_unterseite_auf_jobportal_wird_markiert():
+    e, aufrufe = _miss({**_mit_unterseite([], ''), UNTERSEITE: m.http.Jobportal('Weiterleitung auf Jobportal')})
+    assert e['klasse'] == 'I' and e['belege']['js_hinweise'] == ['portal-weiterleitung']
+    assert 'https://k.example/robots.txt' in aufrufe  # Sitemap-Suche läuft weiter
+
 def test_unterseite_mit_gleichem_menue_kostet_die_sitemap_nicht():
     menue = [f'https://k.example/unternehmen/{i}' for i in range(7)]
     stellen = [f'https://k.example/offer/{i}' for i in range(5)]
