@@ -38,6 +38,7 @@
 | Würth | https://www.wuerth.com/ | 38 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | INTERNATIONAL BUSINESS MACHINES CORP | https://www.ibm.com/ | 38 | Karriereseite nicht gefunden | kein_karriere_link |
 | Audi | https://www.audi.com | 39 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
+| AMD | https://www.amd.com/ | 40 | Karriereseite nicht gefunden | kein_karriere_link |
 | Arvato | https://www.arvato.com/ | 41 | Karriereseite nicht gefunden | kein_karriere_link |
 | TAIWAN SEMICONDUCTOR MANUFACTURING CO., LTD. | https://www.tsmc.com/english | 41 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | CHINA STATE CONSTRUCTION ENGINEERING CORPORATION LIMITED | https://english.cscec.com/ | 42 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -104,6 +105,7 @@
 | MEDTRONIC PUBLIC LIMITED COMPANY | https://www.medtronic.com/ | 97 | lehnt Abruf ab (403) |  |
 | ATLASSIAN CORPORATION | https://www.atlassian.com | 98 | Karriereseite nicht gefunden | kein_karriere_link |
 | WORKDAY, INC. | https://www.workday.com | 99 | mehrere Portale: workday | mehrere_portale |
+| INCYTE CORPORATION | https://www.incyte.com | 100 | Karriereseite nicht gefunden | kein_karriere_link |
 | Phoenix Contact | http://www.phoenixcontact.com/ | 102 | lehnt Abruf ab (403) |  |
 | GEELY SWEDEN HOLDINGS AB | https://geelyswedenholdings.com | 102 | Karriereseite nicht gefunden | kein_karriere_link |
 | CONTEMPORARY AMPEREX TECHNOLOGY CO., LTD. | https://www.catl.com/ | 103 | Website nicht erreichbar | nicht_erreichbar |
@@ -114,6 +116,7 @@
 | HSBC HOLDINGS PLC | https://hsbc.com | 107 | Karriereseite nicht gefunden | kein_karriere_link |
 | NETEASE, INC. | https://www.netease.com/ | 108 | Website nicht erreichbar | nicht_erreichbar |
 | Volkswagen Nutzfahrzeuge | https://www.volkswagen-nutzfahrzeuge.de/ | 109 | Karriereseite nicht gefunden | kein_karriere_link |
+| SCHNEIDER ELECTRIC SE | https://www.se.com | 110 | Karriereseite nicht gefunden | kein_karriere_link |
 | NXP SEMICONDUCTORS N.V | https://www.nxp.com | 111 | workday | anbieter_workday |
 | INFINEON TECHNOLOGIES AG | https://www.infineon.com | 113 | robots.txt verbietet Abruf |  |
 | Epcos | https://www.tdk-electronics.tdk.com/ | 114 | lehnt Abruf ab (403) |  |
@@ -193,6 +196,7 @@
 | CADENCE DESIGN SYSTEMS INC | https://www.cadence.com | 172 | lehnt Abruf ab (403) |  |
 | HAIER SMART HOME CO., LTD. | https://www.haier.net | 173 | Karriereseite nicht gefunden | kein_karriere_link |
 | Bartels-Langness | http://www.bela.de/ | 174 | robots.txt verbietet Abruf |  |
+| RIVIAN AUTOMOTIVE, INC. | https://rivian.com | 174 | lehnt Abruf ab (403) |  |
 | LexisNexis | https://www.lexisnexis.com/ | 175 | mehrere Portale: workday | mehrere_portale |
 | HONEYWELL INTERNATIONAL INC | https://www.honeywell.com | 175 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | Wilh. Werhahn KG | https://www.werhahn.de/ | 177 | keine passenden Stellen in DE/remote |  |
