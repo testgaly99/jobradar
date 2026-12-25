@@ -28,7 +28,7 @@ export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | nul
   const haupt: string = j.dublette_von ?? id;
   const leer = { data: null, error: null };
   const spalten = "id,ort,staedte,remote";
-  const [pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg, gleiche, kopf] = await Promise.all([
+  const [pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg, gk, gleiche, kopf] = await Promise.all([
     pendel?.start ? ladePendelzeiten(sb, [id]) : new Map(),
     nutzer && pendel?.verfuegbar && !pendel.fehler ? sb.from("firmen_standorte").select("stadt,adresse,lat,lon,quelle,quelle_url").eq("firma", firma).order("stadt") : { data: [], error: null },
     nutzer ? sb.from("companies").select("name,herkunft").eq("name", firma).maybeSingle() : leer,
@@ -39,7 +39,7 @@ export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | nul
     nutzer && !ohne ? sb.from("jobs").select("abschnitte").eq("id", id).maybeSingle() : leer,
     sb.from("jobs").select("steckbrief").eq("id", id).maybeSingle(),
     nutzer ? sb.from("wichtige_punkte").select("begriff") : { data: [], error: null },
-    nutzer ? sb.from("applications").select("id,status").eq("job_id", id).limit(1).maybeSingle() : leer,
+    nutzer ? sb.from("applications").select("id,status,snapshot_text,snapshot_abschnitte").eq("job_id", id).limit(1).maybeSingle() : leer,
     nutzer ? sb.rpc("firmen_verlauf", { p_firma: firma }) : { data: [], error: null },
     nutzer ? bewerbungenBei(sb, firma) : 0,
     // Gäste haben kein Leserecht auf ki (Migration 009); die Abfrage würde scheitern.
@@ -50,6 +50,8 @@ export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | nul
     nutzer ? sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", id).maybeSingle() : leer,
     // Gäste dürfen zuletzt_gesehen nicht lesen (Migration 007) und sehen geschlossene Stellen ohnehin nicht.
     nutzer ? sb.from("jobs").select("status,zuletzt_gesehen").eq("id", id).maybeSingle() : leer,
+    // shortcut: zweiter Select, bis 056 live ist; danach gekuerzt_am in den Hauptselect zurück
+    nutzer ? sb.from("jobs").select("gekuerzt_am").eq("id", id).maybeSingle() : leer,
     // Weitere Einträge derselben Stelle (Dubletten, Migration 033): Haupteintrag und seine übrigen Dubletten.
     sb.from("jobs").select(spalten).eq("dublette_von", haupt).eq("status", "offen").neq("id", id).order("id"),
     haupt !== id ? sb.from("jobs").select(spalten).eq("id", haupt).eq("status", "offen").maybeSingle() : leer,
@@ -60,5 +62,5 @@ export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | nul
     // bis 058 live: fehlt firmen_verlauf, der alte Weg (alle Laufberichte laden)
     lf.error ? sb.from("laeufe").select("datum,bericht").order("datum", { ascending: false }).limit(120).then((r) => r.data ?? []) : null,
   ]);
-  return { j, ohne, firma, pendel, pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, listenKategorien, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg, dubletten, cv, laeufe };
+  return { j, ohne, firma, pendel, pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, listenKategorien, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, al, zg, gk, dubletten, cv, laeufe };
 }

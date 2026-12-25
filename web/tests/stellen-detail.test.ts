@@ -63,6 +63,16 @@ test("dublette_von = X: Dubletten und Haupteintrag über X", async () => {
   assert.ok(jobs.some((q) => ist(q, "eq", "id", "X")));
 });
 
+// #180 (Text nur einmal): gekuerzt_am bleibt eine eigene Abfrage, sonst scheitert ohne Migration 056 die ganze Stelle; Bewerbung mit Snapshot für den Rückfall.
+test("gekuerzt_am eigene Abfrage, Bewerbung mit Snapshot-Spalten", async () => {
+  const { sb, abfragen } = attrappe(antwortStelle());
+  await ladeStellenDetail(sb, nutzer, "s:1", abgleich);
+  const spalten = (quelle: string) => von(abfragen, quelle).map((q) => String(q.calls.find(([n]) => n === "select")![1][0]));
+  assert.ok(!spalten("from:jobs")[0].includes("gekuerzt_am"));
+  assert.ok(spalten("from:jobs").includes("gekuerzt_am"));
+  assert.ok(spalten("from:applications").includes("id,status,snapshot_text,snapshot_abschnitte"));
+});
+
 test("Stelle fehlt: null", async () => {
   const { sb } = attrappe(() => ({ data: null, error: null }));
   assert.equal(await ladeStellenDetail(sb, nutzer, "s:1", abgleich), null);

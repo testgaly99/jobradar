@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from datetime import date
 
+from scraper.abschnitte import als_text
 from scraper.filter import erfahrungslevel
 from scraper.gehalt_schaetzung import schaetze
 from scraper.steckbrief import MAX_ERFAHRUNGSJAHRE, erfahrungsjahre
@@ -86,11 +87,13 @@ def ghost_gruende(stelle, geschlossene, heute):
 
 def filterwerte(stelle, heute, geschlossene):
     sb, ki = stelle.get("steckbrief") or {}, stelle.get("ki") or {}
-    text = stelle.get("text") or ""
+    text = stelle.get("text") or als_text(stelle.get("abschnitte"))
     g_min, g_max = jahresgehalt(sb.get("gehalt"))
     jahre = sb.get("erfahrung_jahre")
     korrektur = {}
-    if isinstance(jahre, (int, float)) and jahre > MAX_ERFAHRUNGSJAHRE:
+    if not text:  # offene Stelle ohne Inhalt (z. B. später gekürzt): gespeicherte Werte behalten statt aus "" neu zu rechnen
+        jahre = stelle.get("f_erfahrung")
+    elif isinstance(jahre, (int, float)) and jahre > MAX_ERFAHRUNGSJAHRE:
         # Bekannte Sitemap-Stellen werden nicht neu geladen. Ihren Steckbrief mit dem gespeicherten Text korrigieren.
         jahre = erfahrungsjahre(text)
         korrektur = {"steckbrief": {**sb, "erfahrung_jahre": jahre}, "erfahrungslevel": erfahrungslevel(stelle["titel"], jahre)}
@@ -99,7 +102,9 @@ def filterwerte(stelle, heute, geschlossene):
         "f_abschluss": abschluss_stufe(ki.get("abschluss")),
         "f_fuehrung": {"ja": True, "nein": False}.get(ki.get("fuehrung")), "f_vertrieb": ki.get("vertrieb"),
         "f_buerotage": ki.get("buerotage"), "f_remote_gebiet": ki.get("remote_gebiet"),
-        "f_workation": ki.get("workation"), "f_befristet": befristet(text, ki), "f_urlaubstage": urlaubstage(text),
+        "f_workation": ki.get("workation"),
+        "f_befristet": befristet(text, ki) if text else stelle.get("f_befristet"),
+        "f_urlaubstage": urlaubstage(text) if text else stelle.get("f_urlaubstage"),
         "f_variabel": ki.get("variabel"), "f_vermittler": ki.get("vermittler"),
         # [] (nicht zutreffend/unbekannt) = ohne Angabe; nur bei Beratung/Dienstleister (Anleitung), Groq hält sich nicht immer daran
         "f_kundenbranche": (ki.get("kundenbranche") or None) if ki.get("geschaeftsmodell") in ("beratung", "dienstleister") else None,

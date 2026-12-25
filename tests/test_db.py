@@ -301,9 +301,11 @@ def test_setze_firma_titel_ueberschreibt_getippten_titel_nicht(fake):
 def test_ki_kandidaten_und_lade_anzeige(fake):
     stelle(fake, "acme:1", abschnitte=[{"titel": "Aufgaben", "punkte": ["a"]}])
     stelle(fake, "acme:2", status="geschlossen")
-    stelle(fake, "acme:3", text=None)
-    stelle(fake, "acme:4", text="")  # leerer Text bliebe ewig wartend
-    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1"]
+    stelle(fake, "acme:3", text=None)  # weder Text noch Abschnitte: nichts zum Auswerten
+    stelle(fake, "acme:4", text=None, abschnitte=[{"titel": "A", "punkte": ["b"]}])  # Text liegt nur in den Abschnitten
+    stelle(fake, "acme:5", text="", abschnitte=[])  # echte Adapter-Form einer leeren Anzeige: bliebe ewig wartend
+    stelle(fake, "acme:6", text=None, abschnitte=[])
+    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1", "acme:4"]
     assert db.lade_anzeige("acme:1") == ("T", [{"titel": "Aufgaben", "punkte": ["a"]}])
     assert db.lade_anzeige("acme:2") == ("T", None)
     assert db.lade_anzeige("acme:9") == (None, None)
@@ -406,6 +408,29 @@ def test_speichere_ergebnis_ohne_spalte_zweiter_post(monkeypatch):
     assert len(posts) == 2 and 'passung_sortwert' in posts[0] and 'passung_sortwert' not in posts[1]
 
 
+def test_nein_loeschen_ruft_rpc(fake):
+    stelle(fake, "acme:1", studium="nein")
+    stelle(fake, "acme:2", studium="ja")
+    assert db.nein_loeschen() == 1
+    assert fake.rpc_loeschen == 1 and fake.rpc_nein == 0 and list(fake.t["jobs"]) == ["acme:2"]
+
+
+def test_nein_loeschen_rueckfall_ohne_migration(fake, capsys):
+    fake.ohne_nein_loeschen = True
+    stelle(fake, "acme:1", studium="nein")
+    assert db.nein_loeschen() == 1  # Rückfall: ausgeblendet statt gelöscht
+    assert fake.rpc_nein == 1 and fake.t["jobs"]["acme:1"]["sichtbar"] is False
+    assert "Migration 053 offen" in capsys.readouterr().out
+
+
+def test_nein_loeschen_fehler_blendet_trotzdem_aus(fake):
+    fake.fehler_nein_loeschen = True  # z. B. Zeitlimit beim Löschen: das Ausblenden darf nie ausfallen
+    stelle(fake, "acme:1", studium="nein")
+    with pytest.raises(RuntimeError, match="57014"):
+        db.nein_loeschen()
+    assert fake.rpc_nein == 1 and fake.t["jobs"]["acme:1"]["sichtbar"] is False
+
+
 def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
     stelle(fake, "acme:1", titel="A")
     stelle(fake, "acme:2", titel="B", studium="ja")
@@ -416,15 +441,36 @@ def test_titel_kandidaten_nur_ungepruefte_sichtbare(fake):
 
 def _verworfen(fake, *zeilen):
     for firma, ext_id, datum in zeilen:
-        fake.t["verworfene_stellen"][(firma, ext_id)] = {"firma": firma, "ext_id": ext_id, "verworfen_am": datum}
+        k = db.abdruck(ext_id)
+        fake.t["verworfene_seiten"][(firma, k)] = {"firma": firma, "schluessel": k, "verworfen_am": datum}
 
 
 def test_merke_verworfene_dedupliziert(fake):
     assert db.merke_verworfene("A", ["x", "x", "y"], "2026-12-05") == 2
-    t = fake.t["verworfene_stellen"]
-    assert {k: z["verworfen_am"] for k, z in t.items()} == {("A", "x"): "2026-12-05", ("A", "y"): "2026-12-05"}
+    t = fake.t["verworfene_seiten"]
+    x, y = db.abdruck("x"), db.abdruck("y")
+    assert {k: z["verworfen_am"] for k, z in t.items()} == {("A", x): "2026-12-05", ("A", y): "2026-12-05"}
     db.merke_verworfene("A", ["x"], "2026-12-06")
-    assert t[("A", "x")]["verworfen_am"] == "2026-12-06" and t[("A", "y")]["verworfen_am"] == "2026-12-05"
+    assert t[("A", x)]["verworfen_am"] == "2026-12-06" and t[("A", y)]["verworfen_am"] == "2026-12-05"
+
+
+def test_merke_verworfene_schluessel(fake):
+    db.merke_verworfene("A", ["x/2"], "2026-12-05")
+    assert fake.t["verworfene_seiten"][("A", -8143269266934118851)] == {
+        "firma": "A", "schluessel": -8143269266934118851, "verworfen_am": "2026-12-05"}  # nur der Fingerabdruck, nie die Adresse
+
+
+def test_abdruck_wie_sql():
+    # dieselben Werte prüft tests/sql/nein_loeschen.sql gegen public.abdruck
+    assert db.abdruck("beispiel/123") == 1621676215457214811
+    assert db.abdruck("stelle-ä-ß/9") == 100996587435297642
+    assert db.abdruck("x/2") == -8143269266934118851
+
+
+def test_abdruecke_in():
+    assert "x/2" in db.Abdruecke({db.abdruck("x/2")})
+    assert "x/3" not in db.Abdruecke({db.abdruck("x/2")})
+    assert "x/2" not in db.Abdruecke()
 
 
 def test_merke_verworfene_leer_ohne_aufruf(monkeypatch):
@@ -438,13 +484,23 @@ def test_lade_verworfene_nur_firma_und_frisch(fake, monkeypatch):
     _verworfen(fake, ("A, GmbH", "x", "2026-11-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
                ("B", "z", "2026-12-01"))
     monkeypatch.setattr(db, "SEITE", 1)  # erzwingt mehrere Seiten
-    assert db.lade_verworfene("A, GmbH", "2026-11-05") == frozenset({"y", "w"})
+    erg = db.lade_verworfene("A, GmbH", "2026-11-05")
+    assert isinstance(erg, db.Abdruecke) and len(erg) == 2 and "y" in erg and "w" in erg and "x" not in erg and "z" not in erg
+
+
+def test_lade_verworfene_schluessel(fake, monkeypatch):
+    _verworfen(fake, ("A", "y", "2026-12-01"))
+    aufrufe = []
+    orig = db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append((p, k["params"]["select"])) or orig(m, p, *a, **k))
+    assert "y" in db.lade_verworfene("A", "2026-11-05")
+    assert aufrufe == [("verworfene_seiten", "schluessel")]
 
 
 def test_bereinige_verworfene(fake):
     _verworfen(fake, ("A", "x", "2026-11-01"), ("A", "y", "2026-12-01"))
     db.bereinige_verworfene("2026-11-05")
-    assert list(fake.t["verworfene_stellen"]) == [("A", "y")]
+    assert list(fake.t["verworfene_seiten"]) == [("A", db.abdruck("y"))]
 
 
 def test_verworfene_da_ohne_tabelle(fake, monkeypatch):
@@ -453,3 +509,116 @@ def test_verworfene_da_ohne_tabelle(fake, monkeypatch):
     monkeypatch.setattr(db, "_verworfene", None)
     fake.ohne_verworfene = True
     assert db.verworfene_da() is False
+
+
+ABSCHN = [{"titel": "Aufgaben", "punkte": ["A"]}]
+
+
+def test_schreibe_text_nur_ohne_abschnitte(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2"), job("3", text="", abschnitte=[])], "2026-11-08")
+    a, b, c = (fake.t["jobs"][f"acme:{i}"] for i in "123")
+    assert a["text"] is None and a["abschnitte"] == ABSCHN and a["text_hash"] == hashlib.sha256(b"Text").hexdigest()
+    assert b["text"] == "Text"
+    assert c["text"] is None  # leerer Text → NULL
+
+
+def test_schreibe_ohne_abschnitt_spalte_behaelt_text(fake, monkeypatch):
+    fake.ohne_spalten = True  # Spalte abschnitte fehlt: dann darf der Text nicht entfallen
+    monkeypatch.setattr(db, "_spalten", None)
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN)], "2026-11-08")
+    assert fake.t["jobs"]["acme:1"]["text"] == "Text"
+
+
+def test_schliessen_mini_notiz(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN, steckbrief={"x": 1}), job("2", abschnitte=ABSCHN), job("3")], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(ki={"k": 1}, ki_hash="h", studium="ja", anforderungs_hash="a", arbeitsorte=["Berlin"])
+    fake.t["applications"].append("acme:2")
+    db.schreibe("acme", [], "2026-11-08")
+    s, mit, ohne = (fake.t["jobs"][f"acme:{i}"] for i in "123")
+    assert (s["status"], s["sichtbar"]) == ("geschlossen", False)
+    assert all(s[k] == v for k, v in db.MINI_NOTIZ.items()) and ohne["text"] is None
+    assert set(db.MINI_NOTIZ) == {"text", "abschnitte", "steckbrief", "anforderungsliste", "anforderungs_hash",
+                                  "beschreibung_kurz", "arbeitsorte"} and db.MINI_NOTIZ["arbeitsorte"] == []
+    assert (s["ki"], s["ki_hash"], s["studium"], s["text_hash"]) == ({"k": 1}, "h", "ja", hashlib.sha256(b"Text").hexdigest())
+    assert (mit["status"], mit["sichtbar"], mit["abschnitte"]) == ("geschlossen", True, ABSCHN)  # Bewerbung: nichts leeren
+
+
+def test_wieder_geoeffnet_fuellt_inhalt(fake, monkeypatch):
+    db.schreibe("acme", [job("1")], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(ki={"k": 1}, ki_hash="h", ki_modell="m")
+    db.schreibe("acme", [], "2026-11-08")
+    posts = []
+    echt = fake.__call__
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, headers=None:
+                        (posts.extend(json) if m == "POST" else None, echt(m, p, params, json, headers))[1])
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN, steckbrief={"x": 1})], "2026-11-09")
+    z = fake.t["jobs"]["acme:1"]
+    assert (z["status"], z["abschnitte"], z["steckbrief"], z["text"]) == ("offen", ABSCHN, {"x": 1}, None)
+    assert (z["ki"], z["ki_hash"], z["ki_modell"]) == ({"k": 1}, "h", "m")
+    assert z["text_hash"] == hashlib.sha256(b"Text").hexdigest()
+    assert not {"ki", "ki_hash", "ki_modell"} & set(posts[0])
+
+
+def test_warteschlangen_inhalt(fake, monkeypatch):
+    gesehen = []
+    echt = fake.__call__
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, **kw: (gesehen.append(params), echt(m, p, params, **kw))[1])
+    stelle(fake, "acme:1", text=None, abschnitte=ABSCHN)
+    stelle(fake, "acme:2", text=None)  # Mini-Notiz-artig: weder Text noch Abschnitte
+    stelle(fake, "acme:3", text="", abschnitte=[])  # leere Anzeige aus dem Adapter
+    db.ki_kandidaten()
+    db.stellen_ohne_deutsch()
+    db.titel_kandidaten()
+    ki, deutsch, titel = (p for p in gesehen if p and p.get("select", "").startswith(("id,text_hash", "id,text,", "id,titel,unternehmen")))
+    for p in (ki, deutsch):
+        assert p["or"] == db._MIT_INHALT["or"] == "(abschnitte.neq.[],text.neq.)" and "text" not in p
+    assert "text" not in titel and "or" not in titel
+    assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1"]
+    assert [z["id"] for z in db.titel_kandidaten()] == ["acme:1", "acme:2", "acme:3"]
+
+
+def test_lade_anzeige_rueckfall(fake):
+    stelle(fake, "acme:1", text=None, abschnitte=ABSCHN)
+    stelle(fake, "acme:2", text=None)
+    assert db.lade_anzeige("acme:1") == ("Aufgaben\nA", ABSCHN)
+    assert db.lade_anzeige("acme:2") == (None, None)
+
+
+def test_schreibe_gekuerzt_bleibt_leer(fake):
+    db.schreibe("acme", [job("1", abschnitte=ABSCHN), job("2", abschnitte=ABSCHN)], "2026-11-07")
+    fake.t["jobs"]["acme:1"].update(text=None, abschnitte=None, gekuerzt_am="2026-11-07")  # vom Platzwart gekürzt
+    db.schreibe("acme", [job("1", text="Neuer Text", abschnitte=ABSCHN, titel="Neu"), job("2", abschnitte=ABSCHN)], "2026-11-08")
+    a, b = fake.t["jobs"]["acme:1"], fake.t["jobs"]["acme:2"]
+    assert a["text"] is None and a["abschnitte"] is None  # API liefert den Text neu, er bleibt trotzdem leer
+    assert a["text_hash"] == hashlib.sha256(b"Neuer Text").hexdigest() and a["titel"] == "Neu" and a["zuletzt_gesehen"] == "2026-11-08"
+    assert b["abschnitte"] == ABSCHN  # ungekürzte Stelle wie bisher
+
+
+def test_schreibe_ortswechsel_setzt_entfernung_zurueck(fake, monkeypatch):
+    # Final-Review M1: _entfernung_nachruesten liest nur entfernung_km is.null; ein neuer Ort muss neu gerechnet werden
+    monkeypatch.setattr(db, "_rollieren", None)
+    db.schreibe("acme", [job("1"), job("2"), job("3", arbeitsorte=[{"addressLocality": "Berlin"}])], "2026-11-07")
+    for z in fake.t["jobs"].values():
+        z["entfernung_km"] = 500
+    aufrufe = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, headers=None:
+                        (aufrufe.append((m, params, json)), fake(m, p, params, json, headers))[1])
+    db.schreibe("acme", [job("1", ort="München", staedte=["München"]), job("2"),
+                         job("3", arbeitsorte=[{"addressLocality": "München"}])], "2026-11-08")
+    t = fake.t["jobs"]
+    assert (t["acme:1"]["entfernung_km"], t["acme:2"]["entfernung_km"], t["acme:3"]["entfernung_km"]) == (None, 500, None)
+    assert [p["id"] for m, p, j in aufrufe if m == "PATCH" and "entfernung_km" in j] == ['in.("acme:1","acme:3")']
+    assert not any("entfernung_km" in z for m, p, j in aufrufe if m == "POST" for z in j)  # Sammel-Upsert: gleiche Felder je Zeile
+
+
+def test_anforderungen_ohne_abschnitte_uebersprungen(monkeypatch):
+    params = []
+    monkeypatch.setattr(db, "_alle_zeilen", lambda tabelle, p: params.append(p) or [])
+    db.anforderungen_stellen()
+    assert params[0]["abschnitte"] == "not.is.null"  # gekürzte Stellen (abschnitte NULL) nicht jede Nacht neu ausrechnen
+
+
+def test_platzwart_ruft_die_funktion(fake):
+    fake.platzwart.append({"gekuerzt": 4})
+    assert db.platzwart(True) == {"gekuerzt": 4}
+    assert fake.platzwart_aufrufe == [{"p_weiter": True}]

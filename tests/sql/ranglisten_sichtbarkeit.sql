@@ -4,7 +4,7 @@ do $$ begin
   if current_setting('jobradar.offline_test', true) is distinct from 'rankings' then
     raise exception 'Lokale Offline-Testkennung fehlt';
   end if;
-  if has_function_privilege('anon','public.ranking_stellen(text[],text[])','EXECUTE')
+  if has_function_privilege('anon','public.ranking_stellen(text[],text[],boolean)','EXECUTE')
     or has_function_privilege('anon','public.ranking_kategorien(text[])','EXECUTE')
     or has_function_privilege('authenticated','public.speichere_handliste(jsonb)','EXECUTE')
     or has_table_privilege('authenticated','public.admins','SELECT') then

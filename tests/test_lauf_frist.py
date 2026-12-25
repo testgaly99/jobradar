@@ -63,7 +63,7 @@ def test_ki_frist_s_ist_der_kleinere_wert(monkeypatch):
     monkeypatch.setattr(db, "ki_spalten_da", lambda: True)
     monkeypatch.setattr(db, "ki_version_da", lambda: False)
     monkeypatch.setattr(db, "titel_ausblenden", lambda f: 0)
-    monkeypatch.setattr(db, "nein_ausblenden", lambda: 0)
+    monkeypatch.setattr(db, "nein_loeschen", lambda: 0)
     monkeypatch.setattr(ki, "titel_vorpruefung", lambda **k: {})
     frists = []
     monkeypatch.setattr(ki, "auswerten", lambda heute, frist_s, gemerkt: frists.append(("a", frist_s)) or {})
@@ -83,7 +83,7 @@ def test_ki_nach_der_frist_wird_nichts_gestartet(monkeypatch):
     monkeypatch.setattr(db, "ki_spalten_da", lambda: True)
     monkeypatch.setattr(db, "ki_version_da", lambda: False)
     monkeypatch.setattr(db, "titel_ausblenden", lambda f: 0)
-    monkeypatch.setattr(db, "nein_ausblenden", lambda: 0)
+    monkeypatch.setattr(db, "nein_loeschen", lambda: 0)
     monkeypatch.setattr(ki, "titel_vorpruefung", lambda stopp, **k: {"titel_geprueft": 0, "gestoppt": stopp()})
     monkeypatch.setattr(ki, "auswerten", lambda *a, **k: pytest.fail("Auswertung nach der Frist"))
     monkeypatch.setattr(ki, "nachfuellen", lambda *a, **k: pytest.fail("Nachfüllen nach der Frist"))

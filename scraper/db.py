@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from scraper.abschnitte import als_text
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.sprachniveau import rang
 
@@ -89,11 +90,21 @@ def deutsch_spalte_da():
     return _deutsch
 
 
+# Anzeigentext liegt nur noch in den Abschnitten, wenn es welche gibt (Design 6.1): Warteschlangen fragen nach "irgendein Inhalt".
+# Leere Anzeigen (abschnitte = [] bzw. text = '') zählen nicht, sonst bliebe die Stelle jede Nacht in der KI-Warteschlange (R7).
+_MIT_INHALT = {"or": "(abschnitte.neq.[],text.neq.)"}
+
+# Beim Schließen ohne Bewerbung geleert; gleiche Spaltenliste wie Migration 050. KI-Spalten, text_hash, dublette_von bleiben.
+# Nebenwirkung (gewollt): anforderungs_hash → null löst Trigger 018 aus, der die cv_ergebnisse dieser Stelle löscht.
+MINI_NOTIZ = {"text": None, "abschnitte": None, "steckbrief": None, "anforderungsliste": None, "anforderungs_hash": None,
+              "beschreibung_kurz": None, "arbeitsorte": []}
+
+
 def stellen_ohne_deutsch(limit=2000):
-    """Offene Stellen mit Text, deren Steckbrief noch kein Deutschniveau hat (alle wurden vor dem Lesen geholt, dann geschrieben)."""
+    """Offene Stellen mit Inhalt (Text oder Abschnitte), deren Steckbrief noch kein Deutschniveau hat (alle wurden vor dem Lesen geholt, dann geschrieben)."""
     zeilen = []
     while len(zeilen) < limit:
-        teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", "text": "neq.",
+        teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", **_MIT_INHALT,
                                            "steckbrief->deutsch": "is.null", "order": "id",
                                            "limit": min(SEITE, limit - len(zeilen)), "offset": len(zeilen)})
         zeilen += teil
@@ -126,7 +137,8 @@ def anforderung_spalte_da():
 
 
 def anforderungen_stellen():
-    return _alle_zeilen('jobs', {'select': 'id,abschnitte,anforderungs_hash', 'status': 'eq.offen', 'order': 'id'})
+    # abschnitte NULL = vom Platzwart gekürzt: aus nichts keine Liste berechnen (sonst Hash-Wechsel und Neuberechnung jede Nacht)
+    return _alle_zeilen('jobs', {'select': 'id,abschnitte,anforderungs_hash', 'status': 'eq.offen', 'abschnitte': 'not.is.null', 'order': 'id'})
 
 
 def anforderungen_bewerbungen():
@@ -312,21 +324,23 @@ def ki_version_da():
 
 
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit nicht-leerem Text, seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
-    zeilen, spalten = [], "id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+    zeilen, spalten = [], ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+                           + (",entfernung_km" if rollieren_da() else ""))
     while True:
         teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", "text": "neq.", "order": "id", "limit": SEITE, "offset": len(zeilen)})
+                                           "status": "eq.offen", "sichtbar": "eq.true", **_MIT_INHALT, "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
 
 
 def lade_anzeige(job_id):
-    """(text, abschnitte) einer Stelle; (None, None), wenn es sie nicht gibt."""
+    """(text, abschnitte) einer Stelle; (None, None), wenn es sie nicht gibt. Ohne gespeicherten Text (nur Abschnitte)
+    kommt der Text aus den Abschnitten."""
     z = _req("GET", "jobs", params={"select": "text,abschnitte", "id": f"eq.{job_id}"})
-    return (z[0]["text"], z[0]["abschnitte"]) if z else (None, None)
+    return (z[0]["text"] or als_text(z[0]["abschnitte"]) or None, z[0]["abschnitte"]) if z else (None, None)
 
 
 def speichere_ki(job_id, ergebnis, modell, text_hash, version):
@@ -343,9 +357,9 @@ def speichere_ki(job_id, ergebnis, modell, text_hash, version):
 
 
 def titel_kandidaten():
-    """Offene, sichtbare Stellen mit Text, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
+    """Offene, sichtbare Stellen, die weder Titel-Vorprüfung noch volle KI-Auswertung hatten (Plan 2026-12-03)."""
     return _alle_zeilen("jobs", {"select": "id,titel,unternehmen", "status": "eq.offen", "sichtbar": "eq.true",
-                                 "studium": "is.null", "ki_modell": "is.null", "text": "neq.", "order": "id"})
+                                 "studium": "is.null", "ki_modell": "is.null", "order": "id"})
 
 
 def speichere_titel(ids, nein):
@@ -402,6 +416,21 @@ def nein_ausblenden():
     return len(r or [])
 
 
+def nein_loeschen():
+    """Löscht offene „nein“-Stellen ohne Bewerbung (außer Whitelist) und merkt ihre Seiten als verworfen (Migration 053);
+    übrige „nein“ werden ausgeblendet. Gibt die Anzahl gelöschter Stellen zurück. Ohne Migration 053: nur ausblenden."""
+    try:
+        return _req("POST", "rpc/nein_loeschen", json={}) or 0
+    except RuntimeError as e:
+        fehlt = ": 404 " in str(e) or "PGRST202" in str(e)
+        if fehlt:
+            print("Hinweis: nein_loeschen fehlt (Migration 053 offen), „nein“ wird nur ausgeblendet.")
+        ausgeblendet = nein_ausblenden()  # bei jedem Fehler (z. B. Zeitlimit): Ausblenden fällt nie aus
+        if not fehlt:
+            raise
+        return ausgeblendet
+
+
 def bewerbungen_ohne_firma():
     z = _req("GET", "applications", params={"select": "id,snapshot_text", "firma": "is.null", "titel": "is.null"})
     return [a for a in z if a["snapshot_text"]]
@@ -438,11 +467,14 @@ def _objektliste(antwort, kontext):
     return antwort
 
 
+ORT_FELDER = ("ort", "staedte", "arbeitsorte")  # Grundlage von entfernung_km (scraper/entfernung.py); mit Migration 056 im Bestand gelesen
+
+
 def _bestand(firma):
     bestand = {}
     while True:
         teil = _objektliste(_req("GET", "jobs", params={
-            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel",
+            "unternehmen": f"eq.{firma}", "select": "id,status,erstmals_gesehen,sichtbar,titel" + (",gekuerzt_am," + ",".join(ORT_FELDER) if rollieren_da() else ""),
             "order": "id", "limit": SEITE, "offset": len(bestand),
         }), "Bestandsantwort")
         for z in teil:
@@ -512,12 +544,24 @@ def zusatzfirmen_da():
 _verworfene = None
 
 
+def abdruck(ext_id):
+    """Kurzer Schlüssel einer Seite: erste 8 Byte von sha256, vorzeichenbehaftet (gleich wie public.abdruck, Migration 053)."""
+    return int.from_bytes(hashlib.sha256(ext_id.encode("utf-8")).digest()[:8], "big", signed=True)
+
+
+class Abdruecke(frozenset):
+    """Menge von Fingerabdrücken; `ext_id in menge` vergleicht abdruck(ext_id), damit Adapter unverändert bleiben."""
+
+    def __contains__(self, ext_id):
+        return isinstance(ext_id, str) and super().__contains__(abdruck(ext_id))
+
+
 def verworfene_da():
-    """Einmal pro Lauf: gibt es verworfene_stellen schon (Migration 034)? PostgREST meldet eine fehlende Tabelle mit 404 (PGRST205)."""
+    """Einmal pro Lauf: gibt es verworfene_seiten schon (Migration 053)? PostgREST meldet eine fehlende Tabelle mit 404 (PGRST205)."""
     global _verworfene
     if _verworfene is None:
         try:
-            _req("GET", "verworfene_stellen", params={"select": "ext_id", "limit": 0})
+            _req("GET", "verworfene_seiten", params={"select": "schluessel", "limit": 0})
             _verworfene = True
         except RuntimeError as e:
             if ": 400 " not in str(e) and ": 404 " not in str(e):
@@ -529,24 +573,24 @@ def verworfene_da():
 def lade_verworfene(firma, seit):
     ids = []
     while True:
-        teil = _objektliste(_req("GET", "verworfene_stellen", params={
-            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "ext_id",
-            "order": "ext_id", "limit": SEITE, "offset": len(ids),
+        teil = _objektliste(_req("GET", "verworfene_seiten", params={
+            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "schluessel",
+            "order": "schluessel", "limit": SEITE, "offset": len(ids),
         }), "Verworfene-Antwort")
-        ids += [z["ext_id"] for z in teil]
+        ids += [z["schluessel"] for z in teil]
         if len(teil) < SEITE:
-            return frozenset(ids)
+            return Abdruecke(ids)
 
 
 def merke_verworfene(firma, ext_ids, heute):
-    ids = sorted(set(ext_ids))
+    ids = sorted({abdruck(i) for i in ext_ids})
     if ids:
-        _upsert("verworfene_stellen", [{"firma": firma, "ext_id": i, "verworfen_am": heute} for i in ids], "firma,ext_id")
+        _upsert("verworfene_seiten", [{"firma": firma, "schluessel": i, "verworfen_am": heute} for i in ids], "firma,schluessel")
     return len(ids)
 
 
 def bereinige_verworfene(vor):
-    _req("DELETE", "verworfene_stellen", params={"verworfen_am": f"lt.{vor}"})
+    _req("DELETE", "verworfene_seiten", params={"verworfen_am": f"lt.{vor}"})
 
 
 def privatisiere_bestand(namen):
@@ -847,7 +891,9 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
         zeilen.append({
             "id": id_, "unternehmen": firma,
             **{k: n[k] for k in ("titel", "ort", "staedte", "remote", "arbeitsmodell", "vertragsart", "abteilung",
-                                 "erfahrungslevel", "url", "beschreibung_kurz", "text")},
+                                 "erfahrungslevel", "url", "beschreibung_kurz")},
+            # Text nur ohne Abschnitte speichern (sonst doppelt); ohne Abschnitt-Spalte (Migration 005) bleibt er erhalten.
+            "text": None if neue_spalten and n.get("abschnitte") else (n["text"] or None),
             "text_hash": hashlib.sha256(n["text"].encode("utf-8")).hexdigest(),
             "erstmals_gesehen": alt[id_]["erstmals_gesehen"] if id_ in alt else heute,
             "zuletzt_gesehen": heute, "status": "offen",
@@ -860,17 +906,27 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
             **({"deutsch_stufe": rang((sbr or {}).get("deutsch"))} if mit_deutsch else {}),
             **({'arbeitsorte': n.get('arbeitsorte', [])} if mit_arbeitsorten else {}),  # Sammel-Upsert: gleiche Felder je Zeile
         })
+        if (alt.get(id_) or {}).get("gekuerzt_am"):  # vom Platzwart gekürzt: Text bleibt leer, text_hash bleibt neu
+            zeilen[-1].update(text=None, abschnitte=None)
     gesehen = {z["id"] for z in zeilen}
+    # Ort geändert: entfernung_km leeren, damit _entfernung_nachruesten (liest nur is.null) neu rechnet (Final-Review M1).
+    # Eigener PATCH statt Feld im Upsert: der Sammel-Upsert braucht gleiche Felder je Zeile.
+    umgezogen = [z["id"] for z in zeilen if z["id"] in alt
+                 and any(k in z and z[k] != alt[z["id"]].get(k) for k in ORT_FELDER)] if rollieren_da() else []
     unv = [i for i in (f"{firma}:{e}" for e in unveraendert) if i in alt]
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
     mit_bewerbung = _mit_bewerbung(fehlend)
+    # shortcut: setzt die Spalten der Migrationen 018/036 voraus, sobald Migration 005 da ist (ist live lange so); sonst nur der Text
+    mini = MINI_NOTIZ if neue_spalten else {"text": None}
     # Erst nach allen kritischen Schutzlesungen schreiben; keine HTTP-Transaktion behaupten.
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(unv[i:i + CHUNK])}, json={"zuletzt_gesehen": heute})
+    for i in range(0, len(umgezogen), CHUNK):
+        _req("PATCH", "jobs", params={"id": _in(umgezogen[i:i + CHUNK])}, json={"entfernung_km": None})
     for liste, patch in (([i for i in fehlend if i not in mit_bewerbung],
-                          {"status": "geschlossen", "text": None, "sichtbar": False}),
+                          {"status": "geschlossen", "sichtbar": False, **mini}),
                          ([i for i in fehlend if i in mit_bewerbung], {"status": "geschlossen"})):
         for i in range(0, len(liste), CHUNK):
             _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
@@ -1003,7 +1059,7 @@ def filter_stellen(spalten):
     Filterspalten zum Vergleich (Migration 033). Ausgeblendete zählen nirgends mit, auch nicht als Dublette.
     shortcut: liest jede Nacht alle Anzeigentexte (wie anforderungen_stellen); Upgrade: Prüfsummen-Spalte, wenn der Datenverkehr knapp wird."""
     return _alle_zeilen("jobs", {"select": ",".join(("id,unternehmen,titel,status,erstmals_gesehen,staedte,remote,"
-                                                      "erfahrungslevel,land,steckbrief,ki,text", *spalten)),
+                                                      "erfahrungslevel,land,steckbrief,ki,text,abschnitte", *spalten)),
                                  "status": "eq.offen", "sichtbar": "eq.true", "order": "id"})
 
 
@@ -1152,6 +1208,44 @@ def arbeitsorte_spalte_da():
     return _arbeitsorte
 
 
+_rollieren = None
+
+
+def rollieren_da():
+    """Einmal pro Lauf: gibt es jobs.gekuerzt_am / entfernung_km schon (Migration 056)?"""
+    global _rollieren
+    if _rollieren is None:
+        try:
+            _req('GET', 'jobs', params={'select': 'gekuerzt_am', 'limit': 0})
+            _rollieren = True
+        except DatenbankFehler as e:
+            if e.code not in ('42703', 'PGRST204'):
+                raise
+            _rollieren = False
+    return _rollieren
+
+
+def platzwart(weiter):
+    """Platzwart (Migration 056): kürzt bei Platznot den Text der am weitesten entfernten Stellen; Antwort als dict."""
+    return _req('POST', 'rpc/platzwart', json={'p_weiter': weiter})
+
+
+def ortsverzeichnis():
+    return {z['ort']: (z['lat'], z['lon']) for z in _alle_zeilen('ortsverzeichnis', {'select': 'ort,lat,lon', 'order': 'ort'})}
+
+
+def ohne_entfernung():
+    return _alle_zeilen('jobs', {'select': 'id,ort,staedte,arbeitsorte', 'status': 'eq.offen', 'entfernung_km': 'is.null', 'order': 'id'})
+
+
+def setze_entfernungen(je_km):
+    """{km: [ids]} → ein PATCH je km-Wert und CHUNK ids; Anzahl der Stellen."""
+    for km, ids in je_km.items():
+        for i in range(0, len(ids), CHUNK):
+            _req('PATCH', 'jobs', params={'id': _in(ids[i:i + CHUNK])}, json={'entfernung_km': km})
+    return sum(len(ids) for ids in je_km.values())
+
+
 def pendel_daten():
     try:
         _req('GET', 'pendelzeiten', params={'select': 'stadt,eingaben_hash', 'limit': 0})
@@ -1178,6 +1272,10 @@ def schreibe_haltestellen(zeilen):
     weg = sorted(alt - {z['id'] for z in zeilen})
     for i in range(0, len(weg), CHUNK):
         _req('DELETE', 'pendel_haltestellen', params={'id': _in(weg[i:i + CHUNK])})
+
+
+def pendel_start_ids():
+    return {z['haltestelle_id'] for z in _alle_zeilen('pendel_start', {'select': 'haltestelle_id', 'order': 'haltestelle_id'})}
 
 
 def pendel_haltestellen_da():

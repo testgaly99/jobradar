@@ -6,7 +6,7 @@ import { anlegenAusJob, aufBeworben } from "@/lib/bewerbung-anlegen";
 import { fehlerText } from "@/lib/fehler";
 import { fehlerAdresse } from "@/lib/fehler-meldung";
 import { heuteLokal, ID_FORM } from "@/lib/filter";
-import { leseAbschnitte, type Anzeigenteil } from "@/lib/anzeige";
+import { anzeigeHinweis, leseAbschnitte, waehleAnzeige, type Anzeigenteil } from "@/lib/anzeige";
 import type { Spalte } from "@/lib/cv-ergebnis";
 import { ladeAbgleich } from "../cv-abgleich";
 import { ladeZugZeile } from "@/lib/tracker-daten";
@@ -70,7 +70,7 @@ export async function merken(jobId: string) {
   const { data: claims } = await sb.auth.getClaims();
   if (!claims?.claims) redirect("/login");
   const { data: job } = await sb.from("jobs")
-    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
+    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
   if ("fehler" in r) redirect(fehlerAdresse("/stellen", fehlerText({})));
@@ -82,7 +82,7 @@ export async function bewerbungAnlegen(jobId:string){
   if(typeof jobId!=='string'||!ID_FORM.test(jobId))redirect('/stellen');
   const sb=await createClient(),{data,error}=await sb.auth.getClaims();
   if(error||!data?.claims)redirect('/login');
-  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text').eq('id',jobId).maybeSingle();
+  const {data:job}=await sb.from('jobs').select('id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte').eq('id',jobId).maybeSingle();
   if(!job)redirect('/stellen');
   const r=await anlegenAusJob(sb,job,data.claims.sub);
   if('fehler'in r)redirect(fehlerAdresse('/stellen',fehlerText({})));
@@ -96,7 +96,7 @@ export async function beworben(jobId: string, trotzdem = false) {
   const { data: claims } = await sb.auth.getClaims();
   if (!claims?.claims) redirect("/login");
   const { data: job } = await sb.from("jobs")
-    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", jobId).maybeSingle();
+    .select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("id", jobId).maybeSingle();
   if (!job) redirect("/stellen");
   const r = await anlegenAusJob(sb, job, claims.claims.sub);
   if ("fehler" in r) redirect(fehlerAdresse(`/stellen/${encodeURIComponent(jobId)}`, fehlerText({})));
@@ -129,15 +129,17 @@ export async function entmerken(jobId: string) {
 
 // Lädt die gegliederte Anzeige für das Aufklappen in der Liste (nur Angemeldete; Gäste dürfen text/abschnitte nicht lesen).
 // geschaetzt: das gezeigte Ergebnis ist die Nachtschätzung (weg = schaetzung). abgleich: es gibt einen Abgleich-Block (CvAbgleichStart wird eingebunden; der Server entscheidet, ob gerechnet wird).
-export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean; ohneVolltext?: { url: string | null; zaehlung: Zaehlung[] } } | { fehler: string }> {
+export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeigenteil[] | null; text: string | null; begriffe: string[]; spalten: Spalte[]; geschaetzt: boolean; abgleich: boolean; kuerzHinweis?: string | null; ohneVolltext?: { url: string | null; zaehlung: Zaehlung[] } } | { fehler: string }> {
   if (!(await aktuellerNutzer())) return { fehler: "Bitte anmelden." };
   if (typeof jobId !== "string" || !ID_FORM.test(jobId)) return { fehler: "Ungültige Stelle." };
   const sb = await createClient();
-  const [j, wp, al] = await Promise.all([
+  const [j, wp, al, gk] = await Promise.all([
     sb.from("jobs").select("url,abschnitte,text").eq("id", jobId).maybeSingle(),
     sb.from("wichtige_punkte").select("begriff"),
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich (wie auf der Detailseite).
     sb.from("jobs").select("anforderungsliste,anforderungs_hash").eq("id", jobId).maybeSingle(),
+    // shortcut: zweiter Select, bis 056 live ist; danach gekuerzt_am in den Hauptselect zurück
+    sb.from("jobs").select("gekuerzt_am").eq("id", jobId).maybeSingle(),
   ]);
   if (j.error || !j.data) return { fehler: "Anzeige konnte nicht geladen werden." };
   const cv = al.error || !al.data ? null : await ladeAbgleich(sb, { job_id: jobId }, al.data.anforderungsliste, al.data.anforderungs_hash);
@@ -145,7 +147,7 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
   const abgleich = !!cv && cv.zustand !== "kein_abschnitt";
   if (ohne) return { abschnitte: null, text: null, begriffe: [], spalten: [], geschaetzt: false, abgleich, ohneVolltext: { url: j.data.url ?? null, zaehlung: zaehleAbgleich(cv) } };
   return {
-    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null,
+    abschnitte: leseAbschnitte(j.data.abschnitte), text: j.data.text ?? null, kuerzHinweis: anzeigeHinweis(gk.data?.gekuerzt_am ?? null, waehleAnzeige(j.data, {}).quelle),
     begriffe: wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff),
     spalten: cv?.zustand === "fertig" ? cv.spalten : [], geschaetzt: cv?.zustand === "fertig" && cv.geschaetzt === true, abgleich: !!cv && cv.zustand !== "kein_abschnitt",
   };

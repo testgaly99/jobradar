@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markiere, zaehleTreffer, leseAbschnitte, anzeigePunkte } from "../lib/anzeige.ts";
+import { markiere, zaehleTreffer, leseAbschnitte, anzeigePunkte, anzeigeHinweis } from "../lib/anzeige.ts";
 
 const treffer = (t: string, b: string[]) => markiere(t, b).filter((s) => s.treffer).map((s) => s.text);
 
@@ -135,4 +135,27 @@ test("waehleAnzeige: Stelle vor Snapshot, sonst Rückfall, sonst leer", () => {
   assert.equal(waehleAnzeige({ text: "  ", abschnitte: [] }, { text: "Snap" }).text, "Snap");
   assert.deepEqual(waehleAnzeige(null, { abschnitte: ab }).abschnitte, ab);
   assert.equal(waehleAnzeige(null, {}).quelle, "leer");
+});
+
+import { jobText } from "../lib/anzeige.ts";
+test("jobText: nicht leerer text gewinnt", () => {
+  assert.equal(jobText({ text: "T", abschnitte: [{ titel: "X", punkte: ["Y"] }] }), "T");
+});
+test("jobText: ohne text aus Abschnitten (Format als_text)", () => {
+  assert.equal(jobText({ text: null, abschnitte: [{ titel: "Aufgaben", punkte: ["A"] }] }), "Aufgaben\nA");
+  assert.equal(jobText({ text: "", abschnitte: [{ titel: "A", punkte: ["1", "2"] }, { titel: "", punkte: [] }, { titel: "", punkte: ["3"] }, { titel: "B", punkte: [] }] }), "A\n1\n2\n\n3\n\nB");
+});
+test("jobText: beides leer oder kein Array → leer", () => {
+  assert.equal(jobText({ text: null, abschnitte: [] }), "");
+  assert.equal(jobText({}), "");
+  assert.equal(jobText({ text: null, abschnitte: "x" }), "");
+  assert.equal(jobText({ abschnitte: [null, 5, { titel: 3, punkte: "p" }] }), "");
+});
+
+test("anzeigeHinweis: nur bei gekürzter Stelle ohne eigenen Text, Snapshot-Zusatz", () => {
+  const basis = "Anzeigentext aus Platzgründen nicht gespeichert – bitte die Original-Anzeige öffnen.";
+  assert.equal(anzeigeHinweis("2026-12-01", "leer"), basis);
+  assert.equal(anzeigeHinweis("2026-12-01", "snapshot"), `${basis} Angezeigt wird deine gespeicherte Fassung.`);
+  assert.equal(anzeigeHinweis("2026-12-01", "stelle"), null);
+  assert.equal(anzeigeHinweis(null, "leer"), null);
 });

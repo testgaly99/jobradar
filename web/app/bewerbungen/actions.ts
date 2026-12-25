@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { analysiereLink, firmaPasst, hostOhneWww, normFirma, normTitel, slugAusFirma, wort } from "@/lib/link-import";
 import { aufBeworben, type JobZeile } from "@/lib/bewerbung-anlegen";
-import { istUuid } from "@/lib/bewerbung";
+import { jobText } from "@/lib/anzeige";
+import { escapeLike, istUuid } from "@/lib/bewerbung";
 import { heuteLokal } from "@/lib/filter";
 import { holeStelle, sucheTitel, type Stelle } from "@/lib/ats-abruf";
 import { textZuLang } from "@/lib/uebernahme";
@@ -152,7 +153,7 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
   const ausStelle = async (s: Stelle, typ: string, boardId: string): Promise<Ziel> => {
     const { data: fz } = await sb.from("companies").select("name").eq("ats_typ", typ).eq("ats_id", boardId).limit(1).maybeSingle();
     const job = fz
-      ? (await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("id", `${fz.name}:${s.extId}`).limit(1).maybeSingle()).data
+      ? (await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("id", `${fz.name}:${s.extId}`).limit(1).maybeSingle()).data
       : null;
     if (job) return { firma: job.unternehmen ?? firma, link, quelle: a.quelle, job };
     return { firma, titel: s.titel, ort: s.ort, link, quelle: a.quelle, text: s.text };
@@ -166,8 +167,8 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
 
   // Schritt 1b: nur Job-Nummer (z. B. ?gh_jid=): in der eigenen Stellenliste nach id "<firma>:<nummer>" suchen; nur bei genau einem Treffer.
   if (!ziel && a.ats?.jobId && /^[A-Za-z0-9._-]{1,200}$/.test(a.ats.jobId)) {
-    // "_" ist im like-Muster ein Platzhalter, deshalb escapen.
-    const { data: tr } = await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("sichtbar", true).like("id", `%:${a.ats.jobId.replace(/_/g, "\\_")}`).limit(2);
+    // "_" ist im like-Muster ein Platzhalter, deshalb escapen (escapeLike auch "%" und "\", CodeQL PR #180).
+    const { data: tr } = await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("sichtbar", true).like("id", `%:${escapeLike(a.ats.jobId)}`).limit(2);
     if (tr?.length === 1) ziel = { link, quelle: a.quelle, job: tr[0] };
   }
 
@@ -197,7 +198,7 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
   if (!ziel && firma && titel) {
     const erstes = normFirma(firma).split(" ")[0].replace(/[\\%_]/g, "");
     const { data: kand } = erstes
-      ? await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text").eq("sichtbar", true).ilike("unternehmen", `%${erstes}%`).limit(500)
+      ? await sb.from("jobs").select("id,unternehmen,titel,url,ort,arbeitsmodell,text,abschnitte").eq("sichtbar", true).ilike("unternehmen", `%${erstes}%`).limit(500)
       : { data: null };
     const t = normTitel(titel);
     const job = kand?.find((j) => j.unternehmen && j.titel && firmaPasst(j.unternehmen, firma!) && normTitel(j.titel) === t);
@@ -228,7 +229,7 @@ async function vervollstaendigen(sb: Sb, id: string, k: Kontext) {
     const abschnitte = (await sb.from("jobs").select("abschnitte").eq("id", job.id).maybeSingle()).data?.abschnitte ?? null;
     await sb.from("applications").update({ job_id: job.id }).eq("id", id);
     await fuelleLeere(sb, id, { firma: job.unternehmen, titel: job.titel, standort: job.ort, praesenzmodell: job.arbeitsmodell,
-      snapshot_text: job.text, snapshot_abschnitte: abschnitte });
+      snapshot_text: jobText(job), snapshot_abschnitte: abschnitte });
     return;
   }
 

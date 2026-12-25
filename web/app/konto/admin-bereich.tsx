@@ -15,7 +15,7 @@ export default async function AdminBereich() {
         try {
           const [offen, weg, anzahl] = await Promise.all([
             ladeAlleNachId(async (nachId) => {
-              let q = a.from("jobs").select("id,text_hash,ki_hash,ki_modell").eq("status", "offen").eq("sichtbar", true).neq("text", "").order("id").limit(1000);
+              let q = a.from("jobs").select("id,text_hash,ki_hash,ki_modell").eq("status", "offen").eq("sichtbar", true).or("abschnitte.neq.[],text.neq.").order("id").limit(1000);
               if (nachId !== null) q = q.gt("id", nachId);
               const r = await q;
               if (r.error) throw r.error;

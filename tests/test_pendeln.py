@@ -50,6 +50,8 @@ class DB:
         self.katalog = rows
     def pendel_haltestellen_da(self):
         return bool(self.katalog)
+    def pendel_start_ids(self):
+        return {s['haltestelle_id'] for s in self.daten['starts']}
     def speichere_pendelzeiten(self, owner, start, standorte, rows):
         self.zeiten += deepcopy(rows)
         self.daten['zeiten'] = [{'owner_id': owner, **r} for r in rows]
@@ -488,3 +490,33 @@ def test_unbedienter_start_nutzt_fussweg_zu_nachbarhalt(tmp_path):
     daten.daten['starts'][0].update(haltestelle_id='S8', lat=48.1013)
     p.rechne_alle(daten, f, HEUTE)
     assert 20 < daten.zeiten[0]['minuten'] <= 25 and daten.zeiten[0]['umstiege'] == 0
+
+
+def _h(id, name='Markt', ort='München', lat=48.0010, lon=11.0010):
+    return {'id': id, 'name': name, 'ort': ort, 'lat': lat, 'lon': lon}
+
+
+def test_zusammenfassen_wie_migration_051():
+    stops = [
+        _h('b0', 'Markt'), _h('a1', 'Markt', lat=48.0020, lon=11.0020),  # G1: kleinere ID
+        _h('c1', 'Platz'), _h('d0', 'Platz', lat=48.0020, lon=11.0020),  # G2: benutzte ID bleibt
+        _h('e1', 'Ring', 'Augsburg'), _h('e2', 'Ring', 'Ulm'),  # G3: anderer Ort
+        _h('f1', 'Tor'), _h('f2', 'Tor', lat=48.0110), _h('f3', 'Tor', lon=11.0110),  # G4: andere Zellen
+        _h('h2', 'Bahnhof', None), _h('h1', 'Bahnhof', '', 48.0020, 11.0020),  # G5: None wie ''
+        _h('i0', 'Allee'), _h('i1', 'Allee'), _h('i2', 'Allee'),  # G6: zwei benutzte bleiben
+        _h('a9', 'Weg'), _h('Z9', 'Weg'),  # G7: Bytereihenfolge
+    ]
+    ids = {z['id'] for z in p.zusammenfassen(stops, {'d0', 'i1', 'i2'})}
+    assert ids == {'Z9', 'a1', 'd0', 'e1', 'e2', 'f1', 'f2', 'f3', 'h1', 'i1', 'i2'}
+
+
+def test_katalog_wird_zusammengefasst_geschrieben_gruppen_bekommen_alle(feed, monkeypatch):
+    daten, gesehen = DB(), []
+    echt = p._gruppen
+    monkeypatch.setattr(p, '_gruppen', lambda stops, starts: gesehen.append(len(stops)) or echt(stops, starts))
+    monkeypatch.setattr(p, 'zusammenfassen', lambda stops, behalten: stops[:1])
+    p.rechne_alle(daten, feed, HEUTE)
+    assert len(daten.katalog) == 1 and gesehen[0] > 1
+    daten.katalog = []
+    p.aktualisiere_haltestellen(daten, feed)
+    assert len(daten.katalog) == 1

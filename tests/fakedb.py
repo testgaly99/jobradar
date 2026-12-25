@@ -1,4 +1,12 @@
 """In-Memory-Ersatz fuer db._req (PostgREST), nur so viel wie der Scraper braucht."""
+from scraper.fehler import DatenbankFehler
+
+
+MIT_INHALT = "(abschnitte.neq.[],text.neq.)"
+
+
+def _mit_inhalt(z):  # SQL: abschnitte <> '[]' or text <> ''; NULL fällt von selbst heraus
+    return bool(z.get("abschnitte")) or bool(z.get("text"))
 
 
 def _in(p):
@@ -33,14 +41,20 @@ class FakeDB:
         self.ohne_ki_version = False
         self.pruefungen_ki_version = 0
         self.ohne_verworfene = False
+        self.ohne_nein_loeschen = False
+        self.fehler_nein_loeschen = False
+        self.rpc_loeschen = 0
         self.rpc_nein = 0
         self.nachgeruestet = 0
         self.pruefungen = 0
-        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_stellen": {}}
+        self.platzwart = []  # Antworten von rpc/platzwart nacheinander; leer = nichts zu kürzen
+        self.platzwart_aufrufe = []
+        self.fehler_platzwart = False
+        self.t = {"companies": {}, "jobs": {}, "laeufe": [], "applications": [], "verworfene_seiten": {}}
 
     def __call__(self, method, pfad, params=None, json=None, headers=None):
         params = params or {}
-        if pfad == "verworfene_stellen":
+        if pfad == "verworfene_seiten":
             return self._verworfene(method, params, json)
         if method == 'GET' and pfad == 'jobs' and params.get('select') == 'anforderungs_hash':
             raise RuntimeError('Supabase GET jobs: 400 column anforderungs_hash does not exist')
@@ -61,6 +75,22 @@ class FakeDB:
             for z in treffer:
                 z["sichtbar"] = False
             return len(treffer)
+        elif method == "POST" and pfad == "rpc/nein_loeschen":
+            self.rpc_loeschen += 1
+            if self.fehler_nein_loeschen:
+                raise RuntimeError("Supabase POST rpc/nein_loeschen: 500 57014 statement timeout")
+            if self.ohne_nein_loeschen:
+                raise RuntimeError("Supabase POST rpc/nein_loeschen: 404 PGRST202")
+            weg = [i for i, z in self.t["jobs"].items() if z.get("studium") == "nein" and z["status"] == "offen"]
+            for i in weg:
+                del self.t["jobs"][i]
+            return len(weg)
+        elif method == "POST" and pfad == "rpc/platzwart":
+            self.platzwart_aufrufe.append(json)
+            if self.fehler_platzwart:
+                raise DatenbankFehler("POST", "rpc/platzwart", status=500)
+            return self.platzwart.pop(0) if self.platzwart else {"physisch": 0, "belegt": 0, "gekuerzt": 0, "gekuerzt_bytes": 0,
+                                                                  "grenze_km": None, "weiter": False, "nichts_mehr": False}
         elif method == "POST" and pfad == "laeufe":
             self.t["laeufe"].append(json)
             return [{"id": len(self.t["laeufe"])}]  # return=representation wie PostgREST
@@ -82,13 +112,19 @@ class FakeDB:
                 self.t[pfad].setdefault(z[key], {}).update(z)  # merge wie PostgREST
         elif method == "GET" and pfad == "jobs" and params.get("select") == "arbeitsorte":
             return []  # Migration 036 vorhanden
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "gekuerzt_am":
+            return []  # Migration 056 vorhanden
+        elif method == "GET" and pfad == "ortsverzeichnis":
+            return []
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,ort,staedte,arbeitsorte":
+            return []  # nichts ohne Entfernung
         elif method == "GET" and pfad == "jobs" and params.get("select") == "deutsch_stufe":
             if self.ohne_deutsch:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.deutsch_stufe does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select") == "id,text,abschnitte,steckbrief":
-            assert params["status"] == "eq.offen" and params["text"] == "neq." and params["steckbrief->deutsch"] == "is.null"
-            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text")
+            assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params and params["steckbrief->deutsch"] == "is.null"
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
@@ -115,8 +151,8 @@ class FakeDB:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.ki does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,text_hash"):
-            assert params["status"] == "eq.offen" and params["text"] == "neq."
-            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("text") not in (None, "")
+            assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params
+            rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
                     and (params.get("sichtbar") != "eq.true" or z["sichtbar"])]
             rows.sort(key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
@@ -167,9 +203,10 @@ class FakeDB:
                 raise RuntimeError("Supabase GET jobs: 400 column jobs.abschnitte does not exist")
             return []
         elif method == "GET" and pfad == "jobs" and params.get("select") == "id,titel,unternehmen":
-            assert (params["status"], params["sichtbar"], params["studium"], params["ki_modell"], params["text"]) == (
-                "eq.offen", "eq.true", "is.null", "is.null", "neq.")
-            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"] and z.get("text")
+            assert (params["status"], params["sichtbar"], params["studium"], params["ki_modell"]) == (
+                "eq.offen", "eq.true", "is.null", "is.null")
+            assert "text" not in params and "or" not in params  # Titelprüfung braucht keinen Anzeigentext
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]
                            and z.get("studium") is None and z.get("ki_modell") is None), key=lambda z: z["id"])
             return [{k: z.get(k) for k in ("id", "titel", "unternehmen")}
                     for z in rows[params["offset"]:params["offset"] + params["limit"]]]
@@ -180,7 +217,7 @@ class FakeDB:
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])
-            return rows[params["offset"]:params["offset"] + params["limit"]]
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "companies" and params.get("select") == "name,logo_url":
             if self.ohne_logo_spalte:
                 raise RuntimeError("Supabase GET companies: 400 column companies.logo_url does not exist")
@@ -203,13 +240,13 @@ class FakeDB:
 
     def _verworfene(self, method, params, json):
         if self.ohne_verworfene:
-            raise RuntimeError(f"Supabase {method} verworfene_stellen: 404 PGRST205")
-        t = self.t["verworfene_stellen"]
+            raise RuntimeError(f"Supabase {method} verworfene_seiten: 404 PGRST205")
+        t = self.t["verworfene_seiten"]
         if method == "POST":
-            assert params["on_conflict"] == "firma,ext_id"
-            schluessel = [(z["firma"], z["ext_id"]) for z in json]
+            assert params["on_conflict"] == "firma,schluessel"
+            schluessel = [(z["firma"], z["schluessel"]) for z in json]
             if len(set(schluessel)) < len(schluessel):  # wie PostgREST: ON CONFLICT trifft eine Zeile zweimal
-                raise RuntimeError("Supabase POST verworfene_stellen: 500 21000")
+                raise RuntimeError("Supabase POST verworfene_seiten: 500 21000")
             for k, z in zip(schluessel, json):
                 t[k] = dict(z)
         elif method == "DELETE":
@@ -219,6 +256,6 @@ class FakeDB:
         else:
             rows = [z for z in t.values() if z["firma"] == params.get("firma", "eq." + z["firma"])[3:]
                     and z["verworfen_am"] >= params.get("verworfen_am", "gte.").removeprefix("gte.")]
-            rows.sort(key=lambda z: z["ext_id"])
+            rows.sort(key=lambda z: z["schluessel"])
             o = params.get("offset", 0)
-            return [{"ext_id": z["ext_id"]} for z in rows[o:o + params.get("limit", len(rows))]]
+            return [{"schluessel": z["schluessel"]} for z in rows[o:o + params.get("limit", len(rows))]]

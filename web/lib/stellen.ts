@@ -52,7 +52,7 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
   // Die Funktion liefert eine Zeile je Stelle. PostgREST filtert, zählt und sortiert global, erst dann folgt range().
   // count exact: estimated (#162) zeigte über 1000 Treffern die Planer-Schätzung (live ~1.100 statt ~22.400, Seiten endeten bei 23).
   let q = mitListe
-    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}) }, zaehlung)
+    ? sb.rpc(pendel ? 'ranking_pendel_stellen' : 'ranking_stellen', { p_listen: f.liste, ...(f.rangkategorie.length || pendel ? { p_kategorien: f.rangkategorie } : {}), ...(pendel ? { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt } : {}), ...(f.volltext && (f.q || ausschlussWoerter(f.ohne).length) ? { p_volltext: true } : {}) }, zaehlung)
       .select(spalten?.rpc ?? basis.slice(0, basis.indexOf("companies!inner")) + "companies")
     // Die View gibt es nur für Angemeldete; die Seite lässt sort=passung nur für Konten mit Passung zu.
     : (pendel ? sb.rpc('pendel_stellen', { p_max: f.pendel_max, p_nur_bekannt: f.pendel_bekannt }, zaehlung) : sb.from(f.sort === "passung" ? "stellen_passung" : "jobs")).select(spalten?.tabelle ?? (f.sort === "groesse" ? basis.replace("groesse_rang,", "groesse_rang,groesse_sort,") : basis), zaehlung)
@@ -74,11 +74,12 @@ export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle
     q = q.or(teile.join(","));
   }
   if (f.land.length) q = q.in("land", f.land); // Spalte erst nach Migration 005; ohne sie gibt es in der Oberfläche keinen Land-Filter
+  const feld = mitListe ? "text" : "volltext"; // Ranking-Funktionen (anonymer Rückgabetyp) haben kein volltext(); ihre Spalte text enthält seit Migration 052 den Volltext (Text oder Abschnitte)
   if (f.q) {
     const suchwort = f.q.trimEnd();
-    q = q.or(begriffe(suchwort, opt.angemeldet ? opt.synonyme : []).map((b) => suchBedingung(b, f.volltext, suchwort !== f.q)).join(","));
+    q = q.or(suchBedingung(begriffe(suchwort, opt.angemeldet ? opt.synonyme : []), f.volltext, suchwort !== f.q, feld));
   }
-  for (const b of ausschlussBedingungen(ausschlussWoerter(f.ohne), f.volltext)) q = q.or(b);
+  for (const b of ausschlussBedingungen(ausschlussWoerter(f.ohne), f.volltext, feld)) q = q.or(b);
   // Stellen ohne Pflicht-Stufe (kein Deutsch, nur von Vorteil, ohne Niveau, noch nicht nachgerüstet) bleiben sichtbar.
   const de = stufenRang(f.deutsch);
   if (de !== null) q = q.or(`deutsch_stufe.is.null,deutsch_stufe.lte.${de}`);

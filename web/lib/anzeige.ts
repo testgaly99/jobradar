@@ -52,3 +52,24 @@ export function waehleAnzeige(
   if (sa || t(snap.text).trim()) return { abschnitte: sa, text: t(snap.text), quelle: "snapshot" };
   return { abschnitte: null, text: "", quelle: "leer" };
 }
+
+// Anzeigentext einer Stelle: nicht leerer text, sonst die Abschnitte im Format von Python als_text (je Zeile Titel/Punkt, Abschnitte durch Leerzeile).
+export function jobText(job: { text?: unknown; abschnitte?: unknown }): string {
+  if (typeof job.text === "string" && job.text.length > 0) return job.text;
+  if (!Array.isArray(job.abschnitte)) return "";
+  const str = (x: unknown) => (typeof x === "string" ? x : "");
+  return job.abschnitte
+    .map((a) => {
+      if (!a || typeof a !== "object") return "";
+      const { titel, punkte } = a as Record<string, unknown>;
+      return [str(titel), ...(Array.isArray(punkte) ? punkte.map(str) : [])].filter((_, i) => i > 0 || str(titel)).join("\n");
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+// Hinweiszeile, wenn der Anzeigentext der Stelle aus Platzgründen gekürzt wurde (Design 6.7); sonst null.
+export function anzeigeHinweis(gekuerztAm: string | null, quelle: "stelle" | "snapshot" | "leer"): string | null {
+  if (!gekuerztAm || quelle === "stelle") return null;
+  return "Anzeigentext aus Platzgründen nicht gespeichert – bitte die Original-Anzeige öffnen." + (quelle === "snapshot" ? " Angezeigt wird deine gespeicherte Fassung." : "");
+}

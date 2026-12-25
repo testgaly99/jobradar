@@ -1,4 +1,5 @@
 """Echte Adapterkette mit künstlichen Antworten: kaputte Flags werden übersprungen, gültige Stellen übernommen, nichts geschlossen."""
+import hashlib
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -36,7 +37,8 @@ def pruefe_uebersprungen(firma, fake, daten, kaputt, teilweise, grund):
     assert bericht["geschlossen"] == bericht["neu"] == 0
     assert fake.t["jobs"]["Testfirma:2"] == bestand["Testfirma:2"]  # nicht geschlossen, Text bleibt
     if teilweise:
-        assert fake.t["jobs"]["Testfirma:1"]["text"] == "Geänderter Text"
+        # Text steckt jetzt in den Abschnitten (text None); der Hash belegt den neuen Abruf
+        assert fake.t["jobs"]["Testfirma:1"]["text_hash"] == hashlib.sha256("Geänderter Text".encode()).hexdigest()
         assert fake.t["jobs"]["Testfirma:1"]["zuletzt_gesehen"] == "2026-11-16"
     else:
         assert fake.t["jobs"] == bestand

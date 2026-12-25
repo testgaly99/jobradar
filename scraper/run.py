@@ -15,7 +15,7 @@ from pathlib import Path
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
-from scraper import db, filterwerte, http, ki, nachruesten, telegram
+from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
@@ -72,6 +72,10 @@ RESERVE_MIN = 10  # am Ende für Bericht + Speichern
 NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501; Q850: 90 statt 30, sonst läuft eine Welle gemerkter Seiten auf einmal ab)
+MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
+ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
+ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
+ALARM_BELEGT = 450_000_000
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
 
 
@@ -127,18 +131,16 @@ def _firma(f, heute):
         bekannte = frozenset(i[len(name) + 1:] for i in db.lade_offene(name))
         schritt = "Abruf"
         verworfen = frozenset()
-        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
+        seiten = f["ats_typ"] in ("sitemap", "liste")  # nur diese Adapter laden Einzelseiten und bekommen die Menge
+        if db.verworfene_da():
             grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
                 _fange("verworfene", e)
-            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
-                stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen)
-        else:
-            with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
-                stellen = adapter(f["ats_id"], bekannte=bekannte)
+        with http.zielschutz(nachruesten.pruefe_ziel, gepinnt=True):
+            stellen = adapter(f["ats_id"], bekannte=bekannte, verworfen=verworfen) if seiten else adapter(f["ats_id"], bekannte=bekannte)
         schritt = "Antwortprüfung"
         # Marker verworfener Seiten sind keine Stellen: vor der Prüfung heraus, damit sie nicht als „übersprungen“ zählen
         ist_marker = lambda s: isinstance(s, dict) and s.get("verworfen") is True and isinstance(s.get("ext_id"), str)
@@ -149,6 +151,10 @@ def _firma(f, heute):
         # nicht neu gemerkt: sonst liefe die Frist nie ab
         bereits = sum(i in verworfen for i in marker)
         neu_verworfen = [i for i in marker if i not in verworfen]
+        if not seiten and verworfen and isinstance(stellen, list):  # API-Adapter liefern verworfene Stellen jede Nacht wieder
+            rest = [s for s in stellen if not (isinstance(s, dict) and s.get("ext_id") in verworfen)]
+            bereits += len(stellen) - len(rest)
+            stellen = rest
         gueltig, uebersprungen = _pruefe_stellen(stellen, bekannte)
         # alles kaputt: eher Formatwechsel beim ATS als Einzelfehler; „vertagt“/„unvollstaendig“ (Tagesgrenze, 429,
         # Liste nicht ganz gelesen) sind keiner
@@ -181,7 +187,7 @@ def _firma(f, heute):
                                        schliessen=not (set(uebersprungen) - {"vertagt"}))
         zeile.update(gefunden=len(stellen) + bereits, gefiltert=sum(gruende.values()), gruende=dict(gruende),
                      uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
-        if f["ats_typ"] in ("sitemap", "liste") and db.verworfene_da():
+        if seiten and db.verworfene_da():
             try:
                 zeile["verworfen"] = db.merke_verworfene(name, neu_verworfen, heute)
             except Exception as e:  # nur ein Zeitgewinn für morgen, kein Firmenfehler
@@ -264,6 +270,10 @@ def _markdown(bericht):
         z.append("- KI: " + ", ".join(f"{k}: {v}" for k, v in bericht["ki"].items()))
     if bericht.get("nachruesten"):
         z.append("- Bewerbungen nachgerüstet: " + ", ".join(f"{k}: {v}" for k, v in bericht["nachruesten"].items()))
+    if bericht.get("platz"):
+        p = bericht["platz"]
+        z.append(f"- Platzwart: physisch {p['physisch_mb']} MB, belegt {p['belegt_mb'] if p['belegt_mb'] is not None else '–'} MB, {p['gekuerzt']} Stellen gekürzt "
+                 f"({p['gekuerzt_mb']} MB), Grenze {p['grenze_km'] if p['grenze_km'] is not None else '–'} km")
     z.extend('- ' + s for s in bericht.get('ranglisten_hinweise', []))
     if 'laufzeit_min' in bericht:
         z.append(f"- Laufzeit: {bericht['laufzeit_min']} min")
@@ -294,7 +304,7 @@ def _ki(heute, rest=lambda: 3600, stopp=lambda phase: False):
         if not db.ki_spalten_da():
             return {"hinweis": "Migration 009 fehlt, KI übersprungen"}
         def ausblenden():
-            erg["ausgeblendet"] = erg.get("ausgeblendet", 0) + db.nein_ausblenden()
+            erg["nein_geloescht"] = erg.get("nein_geloescht", 0) + db.nein_loeschen()
         def gemerkt():  # Reihenfolge beim Nachholen; fehlt sie, wird trotzdem ausgewertet
             try:
                 return db.gemerkte_job_ids() if db.ki_version_da() else frozenset()
@@ -393,6 +403,26 @@ def _deutsch_nachruesten(stopp=lambda phase: False):
     return n
 
 
+def _entfernung_nachruesten(stopp=lambda phase: False):
+    """Task 12: Luftlinie zu München für offene Stellen ohne Wert, gebündelt je km; unbekannte Orte bleiben offen.
+    Darf den Lauf nie kippen."""
+    try:
+        offen = db.ohne_entfernung() if db.rollieren_da() else []
+        if not offen or stopp("entfernung"):
+            return 0
+        verzeichnis = db.ortsverzeichnis()
+        je_km = {}
+        for s in offen:
+            km = entfernung.entfernung_km(s, verzeichnis)
+            if km is not None:
+                je_km.setdefault(km, []).append(s["id"])
+        return db.setze_entfernungen(je_km)
+    except Exception as e:
+        print(f"Hinweis: Entfernung nachrüsten fehlgeschlagen: {kurzfehler(e)}")
+        _fange("entfernung", e)
+        return 0
+
+
 def _anforderungen_nachruesten(grenze=2000, stopp=lambda phase: False):
     """Plan 6a, Task 1: Anforderungsliste je offener Stelle und je Bewerbung ohne Stelle (Q111) neu berechnen, wenn
     die Prüfsumme fehlt oder nicht mehr passt; darf den Lauf nie kippen."""
@@ -450,6 +480,40 @@ def _original_suche(stopp=lambda: False):
         return {}
 
 
+def _platzwart(senden=telegram.sende):
+    """Platzwart (Task 13): kürzt bei Platznot den Anzeigentext der am weitesten entfernten Stellen (erst Auslöser, dann
+    Folgeaufrufe bis Ziel, höchstens MAX_KUERZEN_AUFRUFE) und warnt per Telegram. Darf den Lauf nie kippen."""
+    try:
+        if not db.rollieren_da():
+            print("Hinweis: Migration 056 offen, Platzwart übersprungen.")
+            return {}
+        antworten = [db.platzwart(False)]
+        while antworten[-1].get("weiter") and len(antworten) < MAX_KUERZEN_AUFRUFE:
+            antworten.append(db.platzwart(True))
+        a = antworten[-1]
+        if a.get("fehler"):
+            print(f"Hinweis: Platzwart ohne Messung ({a['fehler']}), nichts gekürzt.")
+        mb = lambda x: round(x / 1e6, 1) if x is not None else None
+        platz = {"physisch_mb": mb(a.get("physisch")), "belegt_mb": mb(a.get("belegt")),
+                 "gekuerzt": sum(x.get("gekuerzt", 0) for x in antworten),
+                 "gekuerzt_mb": mb(sum(x.get("gekuerzt_bytes", 0) for x in antworten)), "grenze_km": a.get("grenze_km")}
+        grund = []
+        if platz["grenze_km"] is not None and platz["grenze_km"] < ALARM_KM:
+            grund.append(f"Kürzgrenze unter {ALARM_KM} km")
+        if (a.get("physisch") or 0) > ALARM_PHYSISCH:
+            grund.append(f"Datenbank größer als {ALARM_PHYSISCH // 1_000_000} MB")
+        if (a.get("belegt") or 0) > ALARM_BELEGT and any(x.get("nichts_mehr") for x in antworten):
+            grund.append("belegt über Grenze, aber nichts mehr zu kürzen")
+        if grund:
+            senden(f"Datenbank-Platz: {'; '.join(grund)}. physisch {platz['physisch_mb']} MB, belegt {platz['belegt_mb'] if platz['belegt_mb'] is not None else '–'} MB, "
+                   f"Grenze {platz['grenze_km'] if platz['grenze_km'] is not None else 'noch keine'} km. Bitte Claude fragen.")
+        return platz
+    except Exception as e:
+        print(f"Hinweis: Platzwart fehlgeschlagen: {kurzfehler(e)}")
+        _fange("platzwart", e)
+        return {}
+
+
 def lauf(heute, datenordner="data", uhr=time.monotonic):
     start = uhr()
     LAUFSTAND.clear()
@@ -468,7 +532,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         except Exception as e:
             hinweise.append(f'Ranglisten-Import {pfad.name}: {kurzfehler(e)}')
             _fange("ranglisten", e)
-    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036) einmal pro Lauf neu
+    db._spalten = db._deutsch = db._anforderung = db._ki_version = db._verworfene = db._arbeitsorte = db._rollieren = None  # Spalten-Pruefungen (Migration 005, 013, 033, 034, 036, 056) einmal pro Lauf neu
     db._firmen_quellen = None
     db._herkunft = None
     db._zusatzfirmen = None
@@ -497,10 +561,10 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         if db.verworfene_da():
             db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
         else:
-            hinweise.append('Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.')
+            hinweise.append('Migration 053 offen; verworfene Seiten werden nicht gemerkt.')
     except Exception as e:  # Nebenfunktion: nie den Lauf kippen; für heute aus, keine Wiederholung je Firma
         db._verworfene = False
-        hinweise.append(f'Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
+        hinweise.append(f'Verworfene Seiten: Prüfung/Bereinigung fehlgeschlagen ({kurzfehler(e)}), heute nicht genutzt.')
         _fange("verworfene", e)
     aktive = [f for f in firmen if f['aktiv'] == 'ja' and f.get('status', 'aktiv') == 'aktiv']
     _logos(aktive)
@@ -572,12 +636,14 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
     try:
         db.snapshot_nachruesten()  # nach allen Firmen
+        bericht["entfernung"] = _entfernung_nachruesten(stopp)  # vor der KI: die Reihenfolge der Warteschlange nutzt sie
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
         bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
         bericht["ki"] = _ki(heute, rest, stopp)
         bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
+        bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
     finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
         bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
         LAUFSTAND["frist"] = gestoppt

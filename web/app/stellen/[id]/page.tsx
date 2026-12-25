@@ -9,7 +9,7 @@ import { bewerbungenLink } from "@/lib/bewerbung-anlegen";
 import { firmenTrend, verlaufAlsLaeufe } from "@/lib/firmentrend";
 import { modellText, FELDER, kurzzeile, leseSteckbrief } from "@/lib/steckbrief";
 import { firmenFarbe } from "@/lib/farbe";
-import { leseAbschnitte, zaehleTreffer } from "@/lib/anzeige";
+import { anzeigeHinweis, waehleAnzeige, zaehleTreffer } from "@/lib/anzeige";
 import { leseKi } from "@/lib/zusammenfassung";
 import { SteckbriefKarte, Ueberblick } from "../../anzeige-bloecke";
 import { sprachenZeigen, sprachzeilen } from "@/lib/sprachniveau";
@@ -43,19 +43,22 @@ export default async function Seite({ params, searchParams }: { params: Promise<
   if (!d) notFound();
   // Alles Folgende toleriert fehlende Migration 005: Fehler ergibt leere Daten statt Absturz.
   // Anzeigentext, wichtige Punkte, Merk-Status und "Über <Firma>" nur für Angemeldete.
-  const { j, ohne, firma, pendel, pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, listenKategorien, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, zg, dubletten, cv } = d;
+  const { j, ohne, firma, pendel, pendelzeiten, standorte, firmaMeta, wunsch, ranglisten, listenKategorien, tx, ab, sbr, wp, app, lf, schonBeworben, kr, se, zg, gk, dubletten, cv } = d;
   const staedte = [...new Set<string>((j.staedte?.length ? j.staedte : j.ort ? [j.ort] : []).filter((s: unknown): s is string => typeof s === 'string' && !!s.trim()))];
   const passendeStandorte = (standorte.data ?? []).filter(s => staedte.includes(s.stadt));
   const zeit = pendelzeiten.get(id) ?? null;
   const mehrereStaedte = new Set([...staedte, ...dubletten.flatMap(d => d.staedte ?? [])]).size > 1;
   const pendelZeile = pendel?.start ? pendelText(zeit ? { ...zeit, stadt: mehrereStaedte ? zeit.stadt : null } : null, !!j.remote) : null;
-  const text: string | null = tx.data?.text ?? null;
+  // Stelle vor eigener Bewerbungs-Fassung; gekürzte Stellen zeigen den Snapshot (Design 6.7).
+  const anzeige = ohne ? { abschnitte: null, text: "", quelle: "leer" as const } : waehleAnzeige({ text: tx.data?.text, abschnitte: ab.data?.abschnitte }, { text: app.data?.snapshot_text, abschnitte: app.data?.snapshot_abschnitte }); // Kopierklausel: auch kein Snapshot
+  const text: string | null = anzeige.text || null;
+  const kuerzHinweis = anzeigeHinweis(gk.data?.gekuerzt_am ?? null, anzeige.quelle); // Fehler (056 fehlt): data null, kein Hinweis
   const heute = heuteLokal();
   const laeufe = d.laeufe ?? verlaufAlsLaeufe(lf.data ?? []);
   const trend = firmenTrend(laeufe, firma, heute);
   const maxOffen = Math.max(1, ...trend.punkte.map((p) => p.offen));
   const q = encodeURIComponent(firma);
-  const abschnitte = leseAbschnitte(ab.data?.abschnitte);
+  const abschnitte = anzeige.abschnitte;
   const begriffe = wp.error ? [] : (wp.data ?? []).map((p: { begriff: string }) => p.begriff);
   const alleText = abschnitte ? abschnitte.flatMap((a) => [a.titel, ...a.punkte]).join("\n") : (text ?? "");
   const n = zaehleTreffer(alleText, begriffe);
@@ -172,6 +175,7 @@ export default async function Seite({ params, searchParams }: { params: Promise<
         <div className="cv-abgleich">
           {hatAbgleich(cv) && <CvAbgleichStart ziel={{ job_id: id }} />}
           {ohne ? <OhneVolltextHinweis url={link} zaehlung={zaehleAbgleich(cv)} /> : <>
+          {kuerzHinweis && <p className="meldung hinweis" role="status">{kuerzHinweis}</p>}
           {cv && <AbgleichKopf a={cv} />}
           <details className="karte" open={cv?.zustand === "fertig"}>
             <summary>Ganze Anzeige lesen</summary>

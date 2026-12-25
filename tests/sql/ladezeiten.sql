@@ -1,4 +1,5 @@
 -- Migration 059 (Ladezeiten): nur isolierte lokale Testdatenbank (Helfer .pruefung/platz_pg_review.py spielt 001-048 einmal, >= 049 zweimal ein).
+-- Nach 060 (Integration mit db-verkleinern): ranking_stellen/ranking_pendel_stellen haben die Signaturen mit p_volltext (3 bzw. 5 Parameter), bleiben aber inlinefähig; ohne 060 prüft diese Datei die 2-/4-Parameter-Fassungen aus 059.
 -- Niemals mit der Live-Datenbank verbinden. Alles wird zurückgerollt. Probedaten legt der Test selbst an.
 \set ON_ERROR_STOP on
 begin;
@@ -26,10 +27,10 @@ select pg_temp.pruefe(pg_get_viewdef('public.stellen_passung'::regclass) ilike '
 select pg_temp.pruefe((select array_to_string(reloptions, ',') from pg_class where oid = 'public.stellen_passung'::regclass) like '%security_invoker=true%',
   'stellen_passung ohne security_invoker');
 select pg_temp.pruefe((select l.lanname = 'sql' and p.proconfig is null and not p.prosecdef and not p.proisstrict and p.provolatile = 's'
-  from pg_proc p join pg_language l on l.oid = p.prolang where p.oid = 'public.ranking_stellen(text[],text[])'::regprocedure),
+  from pg_proc p join pg_language l on l.oid = p.prolang where p.oid = 'public.ranking_stellen(text[],text[],boolean)'::regprocedure),
   'ranking_stellen nicht inlinefähig (SQL, ohne SET, invoker, stable)');
 select pg_temp.pruefe((select l.lanname = 'sql' and p.proconfig is null and not p.prosecdef
-  from pg_proc p join pg_language l on l.oid = p.prolang where p.oid = 'public.ranking_pendel_stellen(text[],text[],integer,boolean)'::regprocedure),
+  from pg_proc p join pg_language l on l.oid = p.prolang where p.oid = 'public.ranking_pendel_stellen(text[],text[],integer,boolean,boolean)'::regprocedure),
   'ranking_pendel_stellen nicht inlinefähig');
 select pg_temp.pruefe((select qual not ilike '%exists%' and qual ilike '%fuer_alle%' from pg_policies
   where schemaname = 'public' and tablename = 'jobs' and policyname = 'jobs_select_anon'), 'Gast-Policy weiter mit korreliertem exists');
@@ -38,8 +39,8 @@ select pg_temp.pruefe((select qual ilike '%ranking_ausgaben_aktuell()%' from pg_
 select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_ausgaben_aktuell()', 'EXECUTE')
   and has_function_privilege('authenticated', 'public.ranking_ausgaben_aktuell()', 'EXECUTE'), 'Rechte ranking_ausgaben_aktuell');
 select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_filter_gueltig(text[],text[])', 'EXECUTE'), 'Gast darf ranking_filter_gueltig');
-select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_stellen(text[],text[])', 'EXECUTE')
-  and has_function_privilege('authenticated', 'public.ranking_stellen(text[],text[])', 'EXECUTE'), 'Rechte ranking_stellen');
+select pg_temp.pruefe(not has_function_privilege('anon', 'public.ranking_stellen(text[],text[],boolean)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.ranking_stellen(text[],text[],boolean)', 'EXECUTE'), 'Rechte ranking_stellen');
 
 -- ---------- 2. Probedaten ----------
 insert into auth.users(id) values ('00000000-0000-0000-0000-00000000a001'), ('00000000-0000-0000-0000-00000000a002');

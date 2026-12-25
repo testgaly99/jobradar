@@ -196,7 +196,7 @@ do $$ declare t text; op text; begin
      or has_function_privilege('anon','public.pendel_start_setzen(text,integer)','EXECUTE')
      or has_function_privilege('anon','public.pendel_standort_setzen(text,text,text)','EXECUTE')
      or has_function_privilege('anon','public.pendel_stellen(integer,boolean)','EXECUTE')
-     or has_function_privilege('anon','public.ranking_pendel_stellen(text[],text[],integer,boolean)','EXECUTE') then
+     or has_function_privilege('anon','public.ranking_pendel_stellen(text[],text[],integer,boolean,boolean)','EXECUTE') then
     raise exception 'Pendel-RPC unberechtigt ausführbar';
   end if;
 end $$;

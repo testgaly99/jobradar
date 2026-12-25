@@ -167,3 +167,38 @@ test("Anrede am Kontakt: nur Frau, Herr, ohne", () => {
   const r = parseAbschnitt("person", fd({ name: "Eva Muster", anrede: "frau" }));
   assert.ok("daten" in r && r.daten.anrede === "frau");
 });
+
+test("snapshotAusJob: text null + Abschnitte → snapshot_text aus jobText", async () => {
+  const { snapshotAusJob } = await import("../lib/bewerbung-anlegen.ts");
+  const { jobText } = await import("../lib/anzeige.ts");
+  const abschnitte = [{ titel: "Aufgaben", punkte: ["A", "B"] }];
+  const s = snapshotAusJob({ id: "f:1", unternehmen: "F", titel: "T", url: null, ort: null, arbeitsmodell: null, text: null, abschnitte });
+  assert.equal(s.snapshot_text, jobText({ text: null, abschnitte }));
+  assert.equal(s.snapshot_text, "Aufgaben\nA\nB");
+});
+
+test("snapshotAusJob: nachruesten nur ohne Text und Abschnitte, aber mit Link", async () => {
+  const { snapshotAusJob } = await import("../lib/bewerbung-anlegen.ts");
+  const basis = { id: "f:1", unternehmen: "F", titel: "T", ort: null, arbeitsmodell: null };
+  assert.equal(snapshotAusJob({ ...basis, url: "https://f.de/1", text: "", abschnitte: [] }).nachruesten, true);
+  assert.equal(snapshotAusJob({ ...basis, url: null, text: "", abschnitte: [] }).nachruesten, undefined);
+  assert.equal(snapshotAusJob({ ...basis, url: "https://f.de/1", text: "Anzeige", abschnitte: [] }).nachruesten, undefined);
+  assert.equal(snapshotAusJob({ ...basis, url: "https://f.de/1", text: "", abschnitte: [{ titel: "A", punkte: ["x"] }] }).nachruesten, undefined);
+});
+
+test("anlegenAusJob: nachgeladene Abschnitte landen in snapshot_text und snapshot_abschnitte", async () => {
+  const { anlegenAusJob } = await import("../lib/bewerbung-anlegen.ts");
+  const abschnitte = [{ titel: "Aufgaben", punkte: ["A", "B"] }];
+  let eingefuegt: Record<string, unknown> | null = null;
+  const kette = (data: unknown): Record<string, unknown> => new Proxy({}, {
+    get: (_, k) => k === "then" ? undefined : k === "maybeSingle" || k === "single" ? () => Promise.resolve({ data, error: null }) : () => kette(data),
+  });
+  const sb = { from: (t: string) => t === "jobs" ? kette({ abschnitte }) : {
+    select: () => kette(null),
+    insert: (z: Record<string, unknown>) => { eingefuegt = z; return kette({ id: "neu" }); },
+  } } as never;
+  const r = await anlegenAusJob(sb, { id: "f:1", unternehmen: "F", titel: "T", url: null, ort: null, arbeitsmodell: null, text: "" }, "u1");
+  assert.deepEqual(r, { id: "neu" });
+  assert.equal(eingefuegt!.snapshot_text, "Aufgaben\nA\nB");
+  assert.deepEqual(eingefuegt!.snapshot_abschnitte, abschnitte);
+});

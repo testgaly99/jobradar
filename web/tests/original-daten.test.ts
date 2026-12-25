@@ -8,6 +8,7 @@ import { ordneOriginalZu, originalWaehlenMit, keinOriginalMit } from "../lib/ori
 import { importiereStelle, pruefeImportDaten } from "../lib/stellen-import.ts";
 import { analysiereLink } from "../lib/link-import.ts";
 import { istPortal } from "../lib/jobportale.ts";
+import { jobText } from "../lib/anzeige.ts";
 
 const owner = "11111111-1111-4111-8111-111111111111";
 const id = "22222222-2222-4222-8222-222222222222";
@@ -289,6 +290,7 @@ function linkAction(sb: ReturnType<typeof anlageDb>["sb"], nachSuche: () => void
     "@/lib/supabase/server": { createClient: async () => sb },
     "@/lib/link-import": { analysiereLink },
     "@/lib/bewerbung-anlegen": { aufBeworben: verboten },
+    "@/lib/anzeige": { jobText },
     "@/lib/filter": { heuteLokal: () => "2026-11-21" },
     "@/lib/ats-abruf": { holeStelle: verboten, sucheTitel: verboten },
     "@/lib/groq": { erkenneFirmaTitel: verboten },
@@ -356,4 +358,11 @@ test("Portal-Anlage und Portal-Import finden umgeschriebene Links und bleiben vo
     assert.equal(gespeichert.length, option.vorhanden ? 0 : 4);
     if (option.migrationFehlt) assert.equal(gespeichert.at(-1)?.body?.status, "gemerkt");
   }
+});
+
+test("Gekürzte Stelle (kein Text, keine Abschnitte, mit Link): Patch setzt kein nachruesten", async () => {
+  const d = datenbank({ jobs: [{ ...job, text: "", abschnitte: [] as never }] });
+  assert.equal(await ordneOriginalZu(d.sb, id, owner), "gefunden");
+  assert.equal(d.patches[0].job_id, job.id);
+  assert.equal("nachruesten" in d.patches[0], false);
 });

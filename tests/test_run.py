@@ -2,6 +2,7 @@ import pytest
 import copy
 
 from scraper import db, run
+from scraper.fehler import DatenbankFehler
 from tests.fakedb import FakeDB
 
 
@@ -282,16 +283,25 @@ def test_lauf_ohne_key_blendet_trotzdem_aus(aufbau, monkeypatch):
     t["jobs"]["X:1"] = {"id": "X:1", "unternehmen": "X", "status": "offen", "sichtbar": True, "studium": "nein"}
     monkeypatch.setattr(run.ki, "auswerten", lambda *a, **k: 1 / 0)
     bericht = run.lauf("2026-11-07", d)
-    assert t["jobs"]["X:1"]["sichtbar"] is False
-    assert "GROQ_API_KEY" in bericht["ki"]["hinweis"] and bericht["ki"]["ausgeblendet"] == 1
+    assert "X:1" not in t["jobs"]  # „nein“ wird gelöscht, nicht mehr nur ausgeblendet (Q984)
+    assert "GROQ_API_KEY" in bericht["ki"]["hinweis"] and bericht["ki"]["nein_geloescht"] == 1
     assert "KI:" in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_ki_loescht_nein(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
+    aufrufe = []
+    monkeypatch.setattr(db, "nein_loeschen", lambda: aufrufe.append(1) or 4)
+    monkeypatch.setattr(db, "nein_ausblenden", lambda: 1 / 0)  # der alte Weg wird nicht mehr direkt gerufen
+    ki_ = run.lauf("2026-11-07", d)["ki"]
+    assert len(aufrufe) == 1 and ki_["nein_geloescht"] == 4 and "ausgeblendet" not in ki_  # ohne Groq-Schlüssel nur der erste Schritt
 
 
 def test_ausblenden_vor_der_ki(aufbau, monkeypatch):
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: []})
     monkeypatch.setenv("GROQ_API_KEY", "k")
     reihe = []
-    monkeypatch.setattr(db, "nein_ausblenden", lambda: reihe.append("aus") or 0)
+    monkeypatch.setattr(db, "nein_loeschen", lambda: reihe.append("aus") or 0)
     monkeypatch.setattr(run.ki, "auswerten", lambda *a, **k: reihe.append("auswerten") or {})
     monkeypatch.setattr(run.ki, "nachfuellen", lambda **kw: reihe.append("nachfuellen") or 0)
     monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda **k: reihe.append("vorpruefung") or {})
@@ -308,7 +318,7 @@ def test_lauf_mit_key_wertet_aus(aufbau, monkeypatch):
     monkeypatch.setattr(run.ki, "titel_vorpruefung", lambda **k: {"titel_geprueft": 3, "titel_nein": 1})
     ki_ = run.lauf("2026-11-07", d)["ki"]
     assert fristen == [("auswerten", 3600), ("nachfuellen", 3600)]  # vorhandenes Schrittbudget auch beim Nachfüllen
-    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "ausgeblendet": 0, "titel_ausgeblendet": 0,
+    assert ki_ == {"ausgewertet": 2, "fehler": 0, "wartend": 5, "nachgefuellt": 1, "nein_geloescht": 0, "titel_ausgeblendet": 0,
                    "titel_geprueft": 3, "titel_nein": 1}
     assert "ausgewertet: 2" in (d / "bericht.md").read_text(encoding="utf-8")
 
@@ -341,7 +351,7 @@ def test_ki_fehler_kippt_lauf_nicht(aufbau, monkeypatch, capsys):
         raise RuntimeError("boom")
     monkeypatch.setattr(run.ki, "auswerten", kaputt)
     monkeypatch.setattr(run.ki, "nachfuellen", kaputt)
-    monkeypatch.setattr(db, "nein_ausblenden", kaputt)
+    monkeypatch.setattr(db, "nein_loeschen", kaputt)
     monkeypatch.setattr(run.ki, "titel_vorpruefung", kaputt)
     bericht = run.lauf("2026-11-07", d)
     assert bericht["firmen"][0]["fehler"] == "" and "A:1" in t["jobs"] and t["laeufe"]
@@ -567,8 +577,9 @@ def _spion(ergebnis):
 
 
 def _alt_uralt(t):
-    t["verworfene_stellen"][("Firma", "alt")] = {"firma": "Firma", "ext_id": "alt", "verworfen_am": "2026-11-27"}
-    t["verworfene_stellen"][("Firma", "uralt")] = {"firma": "Firma", "ext_id": "uralt", "verworfen_am": "2026-08-01"}  # älter als VERWORFEN_TAGE (90, Q850)
+    for ext_id, am in (("alt", "2026-11-27"), ("uralt", "2026-08-01")):  # uralt: älter als VERWORFEN_TAGE (90, Q850)
+        k = db.abdruck(ext_id)
+        t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
 
 
 def test_firma_sitemap_reicht_verworfene_durch(aufbau):
@@ -576,14 +587,14 @@ def test_firma_sitemap_reicht_verworfene_durch(aufbau):
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
     _alt_uralt(t)
     run.lauf("2026-12-07", d)
-    assert gesehen == [frozenset({"alt"})]
+    assert len(gesehen) == 1 and len(gesehen[0]) == 1 and "alt" in gesehen[0] and "uralt" not in gesehen[0]
 
 
 def test_firma_merkt_filter_und_adapter_verworfene(aufbau):
     adapter, _ = _spion([stelle("gut"), stelle("aus", ort="Austin, TX"), {"ext_id": "weg", "verworfen": True}])
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
     f = run.lauf("2026-12-07", d)["firmen"][0]
-    assert set(t["verworfene_stellen"]) == {("Firma", "aus"), ("Firma", "weg")}
+    assert set(t["verworfene_seiten"]) == {("Firma", db.abdruck("aus")), ("Firma", db.abdruck("weg"))}
     assert f["verworfen"] == 2 and f["fehler"] == "" and f["gefunden"] == 2
     assert "Firma:gut" in t["jobs"] and f["geschlossen"] == 0 and f["uebersprungen"] == {}
 
@@ -597,6 +608,17 @@ def test_marker_kippt_schliessen_nicht(aufbau):
     assert f["geschlossen"] == 1 and f["fehler"] == ""
 
 
+def test_run_api_ueberspringt_verworfene(aufbau):
+    k = db.abdruck("2")
+    aufbau_ = aufbau([firma("Firma", "greenhouse")], {"greenhouse": lambda _, bekannte=frozenset(): [stelle("1"), stelle("2")]})
+    d, t = aufbau_
+    t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": "2026-12-01"}
+    f = run.lauf("2026-12-07", d)["firmen"][0]
+    assert list(t["jobs"]) == ["Firma:1"] and f["fehler"] == ""
+    assert f["gefunden"] == 2 and f["gruende"]["bereits verworfen"] == 1
+    assert set(t["verworfene_seiten"]) == {("Firma", k)} and t["verworfene_seiten"][("Firma", k)]["verworfen_am"] == "2026-12-01"  # nichts neu gemerkt
+
+
 def test_nicht_sitemap_ohne_verworfene(aufbau, monkeypatch):
     aufrufe = []
     d, t = aufbau([firma("A", "greenhouse")], {"greenhouse": lambda _, bekannte=frozenset(): [stelle("1")]})
@@ -604,17 +626,17 @@ def test_nicht_sitemap_ohne_verworfene(aufbau, monkeypatch):
     monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append(p) or orig(m, p, *a, **k))
     f = run.lauf("2026-12-07", d)["firmen"][0]
     assert f["fehler"] == "" and f["verworfen"] == 0
-    assert aufrufe.count("verworfene_stellen") == 2  # nur die einmalige Prüfung und Bereinigung des Laufs
+    assert aufrufe.count("verworfene_seiten") == 3  # Prüfung und Bereinigung des Laufs, dazu Laden der Firma (jetzt für jeden Abrufweg)
 
 
-def test_ohne_migration_034(aufbau, monkeypatch):
+def test_ohne_migration_053(aufbau, monkeypatch):
     adapter, gesehen = _spion([stelle("1")])
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
     monkeypatch.setattr(db, "_req", fake := FakeDB())
     fake.ohne_verworfene = True
     bericht = run.lauf("2026-12-07", d)
     assert bericht["firmen"][0]["fehler"] == "" and gesehen == [frozenset()]
-    assert bericht["ranglisten_hinweise"].count("Migration 034 offen; verworfene Sitemap-Seiten werden nicht gemerkt.") == 1
+    assert bericht["ranglisten_hinweise"].count("Migration 053 offen; verworfene Seiten werden nicht gemerkt.") == 1
 
 
 def test_merken_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
@@ -622,7 +644,7 @@ def test_merken_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
 
     def kaputt(*a):
-        raise db.DatenbankFehler("POST", "verworfene_stellen", 503)
+        raise db.DatenbankFehler("POST", "verworfene_seiten", 503)
     monkeypatch.setattr(db, "merke_verworfene", kaputt)
     f = run.lauf("2026-12-07", d)["firmen"][0]
     assert f["fehler"] == "" and "Firma:1" in t["jobs"]
@@ -634,7 +656,7 @@ def test_lauf_bereinigt_einmal(aufbau):
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
     _alt_uralt(t)
     run.lauf("2026-12-07", d)
-    assert set(t["verworfene_stellen"]) == {("Firma", "alt")}
+    assert set(t["verworfene_seiten"]) == {("Firma", db.abdruck("alt"))}
 
 
 def test_verworfene_pruefung_5xx_kippt_lauf_nicht(aufbau, monkeypatch):
@@ -643,15 +665,15 @@ def test_verworfene_pruefung_5xx_kippt_lauf_nicht(aufbau, monkeypatch):
     orig, aufrufe = db._req, []
 
     def req(m, p, *a, **k):
-        if p == "verworfene_stellen":
+        if p == "verworfene_seiten":
             aufrufe.append(m)
-            raise RuntimeError("Supabase GET verworfene_stellen: 503")
+            raise RuntimeError("Supabase GET verworfene_seiten: 503")
         return orig(m, p, *a, **k)
     monkeypatch.setattr(db, "_req", req)
     bericht = run.lauf("2026-12-07", d)
     assert [z["fehler"] for z in bericht["firmen"]] == ["", ""] and "Firma:1" in t["jobs"]
     assert gesehen == [frozenset(), frozenset()] and aufrufe == ["GET"]
-    assert sum(h.startswith("Verworfene Sitemap-Seiten: Prüfung/Bereinigung fehlgeschlagen (") and h.endswith("), heute nicht genutzt.")
+    assert sum(h.startswith("Verworfene Seiten: Prüfung/Bereinigung fehlgeschlagen (") and h.endswith("), heute nicht genutzt.")
                for h in bericht["ranglisten_hinweise"]) == 1
     assert not any("Firma" in h or "Zwei" in h for h in bericht["ranglisten_hinweise"])
 
@@ -668,7 +690,7 @@ def test_bereits_verworfene_zaehlen_gleich_und_werden_nicht_neu_gemerkt(aufbau):
     assert (f1["gefunden"], f1["gefiltert"]) == (f2["gefunden"], f2["gefiltert"]) == (2, 1)
     assert f2["gruende"] == {"bereits verworfen": 1} and f2["verworfen"] == 0 and f2["fehler"] == ""
     # nicht neu gemerkt: sonst liefe die 30-Tage-Frist nie ab
-    assert t["verworfene_stellen"][("Firma", "aus")]["verworfen_am"] == "2026-12-06"
+    assert t["verworfene_seiten"][("Firma", db.abdruck("aus"))]["verworfen_am"] == "2026-12-06"
 
 
 def test_verworfene_laden_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, capsys):
@@ -676,7 +698,7 @@ def test_verworfene_laden_fehlschlag_kein_firmenfehler(aufbau, monkeypatch, caps
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})
 
     def kaputt(*a):
-        raise db.DatenbankFehler("GET", "verworfene_stellen", 503)
+        raise db.DatenbankFehler("GET", "verworfene_seiten", 503)
     monkeypatch.setattr(db, "lade_verworfene", kaputt)
     f = run.lauf("2026-12-07", d)["firmen"][0]
     assert f["fehler"] == "" and gesehen == [frozenset()] and "Firma:1" in t["jobs"]
@@ -689,8 +711,8 @@ def test_firma_liste_reicht_verworfene_durch_und_merkt_sie(aufbau):
     d, t = aufbau([firma("Firma", "liste")], {"liste": adapter})
     _alt_uralt(t)
     f = run.lauf("2026-12-07", d)["firmen"][0]
-    assert gesehen == [frozenset({"alt"})]
-    assert ("Firma", "weg") in t["verworfene_stellen"] and f["verworfen"] == 1 and f["fehler"] == ""
+    assert len(gesehen) == 1 and "alt" in gesehen[0] and "uralt" not in gesehen[0]
+    assert ("Firma", db.abdruck("weg")) in t["verworfene_seiten"] and f["verworfen"] == 1 and f["fehler"] == ""
 
 
 def test_firmen_laufen_parallel(aufbau):
@@ -704,3 +726,116 @@ def test_firmen_laufen_parallel(aufbau):
 def test_verworfene_seiten_90_tage():
     # Q850 (15.12.2026): 90 statt 30 Tage, damit gemerkte Seiten nicht in einer Welle neu geladen werden (Abruf-Bericht 14.12.)
     assert run.VERWORFEN_TAGE == 90
+
+
+def _entfernung_db(monkeypatch, verzeichnis, offen):
+    gesetzt = []
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    monkeypatch.setattr(db, "ortsverzeichnis", verzeichnis)
+    monkeypatch.setattr(db, "ohne_entfernung", lambda: offen)
+    monkeypatch.setattr(db, "setze_entfernungen", lambda je_km: gesetzt.append(je_km) or sum(map(len, je_km.values())))
+    return gesetzt
+
+
+def test_entfernung_nachruesten_buendelt_je_km(monkeypatch):
+    offen = [{"id": "A:1", "ort": "München"}, {"id": "A:2", "ort": "Munich, Germany"}, {"id": "A:3", "ort": "Garching"},
+             {"id": "A:4", "ort": "Mehrere Standorte"}]
+    gesetzt = _entfernung_db(monkeypatch, lambda: {"münchen": (48.137, 11.575), "garching": (48.249, 11.651)}, offen)
+    assert run._entfernung_nachruesten() == 3
+    assert gesetzt == [{0: ["A:1", "A:2"], 14: ["A:3"]}]  # A:4 unbekannt → bleibt offen
+
+
+def test_entfernung_fehler_stoppt_den_lauf_nicht(aufbau, monkeypatch):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    def kaputt():
+        raise DatenbankFehler("GET", "jobs", status=503)
+    _entfernung_db(monkeypatch, kaputt, [{"id": "A:1", "ort": "München"}])
+    bericht = run.lauf("2026-11-20", d)
+    assert bericht["entfernung"] == 0 and t["jobs"]["A:1"]["status"] == "offen"
+    assert any(x.startswith("entfernung:") for x in run.LAUFSTAND["fremd"])
+
+
+def test_setze_entfernungen_ein_patch_je_km_in_stuecken(monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params=None, json=None, **k: aufrufe.append((m, p, params["id"].count(","), json)))
+    ids = [f"A:{i}" for i in range(db.CHUNK + 1)]
+    assert db.setze_entfernungen({7: ids, 9: ["B:1"]}) == db.CHUNK + 2
+    assert [(a[3], a[2]) for a in aufrufe] == [({"entfernung_km": 7}, db.CHUNK - 1), ({"entfernung_km": 7}, 0), ({"entfernung_km": 9}, 0)]
+
+
+def _platz(**kw):
+    return {"physisch": 300_000_000, "belegt": 280_000_000, "gekuerzt": 0, "gekuerzt_bytes": 0, "grenze_km": None,
+            "weiter": False, "nichts_mehr": False, **kw}
+
+
+def _platzwart_db(monkeypatch, antworten):
+    """Gibt die Liste der Aufrufe (p_weiter) zurück; die Antworten kommen der Reihe nach, die letzte wiederholt sich."""
+    aufrufe = []
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    monkeypatch.setattr(db, "platzwart", lambda weiter: aufrufe.append(weiter) or antworten[min(len(aufrufe), len(antworten)) - 1])
+    return aufrufe
+
+
+def test_platzwart_schleife(monkeypatch):
+    aufrufe = _platzwart_db(monkeypatch, [_platz(gekuerzt=10, gekuerzt_bytes=2_000_000, weiter=True),
+                                          _platz(gekuerzt=5, gekuerzt_bytes=1_000_000, weiter=True),
+                                          _platz(gekuerzt=1, gekuerzt_bytes=500_000)])
+    platz = run._platzwart(senden=lambda t: pytest.fail("kein Alarm"))
+    assert aufrufe == [False, True, True]  # nur der erste Aufruf wartet auf den Auslöser
+    assert (platz["gekuerzt"], platz["gekuerzt_mb"]) == (16, 3.5)
+    aufrufe = _platzwart_db(monkeypatch, [_platz(weiter=True)])  # immer „weiter“
+    run._platzwart(senden=lambda t: None)
+    assert len(aufrufe) == run.MAX_KUERZEN_AUFRUFE == 5
+
+
+@pytest.mark.parametrize("antwort", [_platz(grenze_km=99), _platz(physisch=470_000_001),
+                                     _platz(belegt=450_000_001, nichts_mehr=True)])
+def test_platzwart_alarm(monkeypatch, antwort):
+    _platzwart_db(monkeypatch, [antwort])
+    gesendet = []
+    platz = run._platzwart(senden=gesendet.append)
+    assert len(gesendet) == 1 and "Bitte Claude fragen" in gesendet[0]
+    assert all(w in gesendet[0] for w in ("physisch", "belegt", "Grenze"))
+    assert platz["grenze_km"] == antwort["grenze_km"]
+
+
+@pytest.mark.parametrize("antwort", [_platz(), _platz(grenze_km=100), _platz(physisch=470_000_000),
+                                     _platz(belegt=450_000_001), _platz(belegt=450_000_000, nichts_mehr=True)])
+def test_platzwart_ohne_bedingung_kein_alarm(monkeypatch, antwort):
+    _platzwart_db(monkeypatch, [antwort])
+    run._platzwart(senden=lambda t: pytest.fail("kein Alarm"))
+
+
+def test_platzwart_ohne_messung(monkeypatch, capsys):
+    # frei null (Plan A greift nicht): belegt fehlt, nur die physische Größe kann noch warnen
+    ohne = {"physisch": 300_000_000, "frei": None, "belegt": None, "gekuerzt": 0, "weiter": False, "fehler": "keine Messung"}
+    _platzwart_db(monkeypatch, [ohne])
+    run._platzwart(senden=lambda t: pytest.fail("kein Alarm ohne Messung"))
+    _platzwart_db(monkeypatch, [{**ohne, "physisch": 471_000_000}])
+    gesendet = []
+    platz = run._platzwart(senden=gesendet.append)
+    assert len(gesendet) == 1 and platz["belegt_mb"] is None and "belegt – MB" in gesendet[0]
+    assert "Platzwart ohne Messung (keine Messung)" in capsys.readouterr().out
+
+
+def test_platzwart_ohne_migration_056_tut_nichts(monkeypatch, capsys):
+    monkeypatch.setattr(db, "rollieren_da", lambda: False)
+    monkeypatch.setattr(db, "platzwart", lambda weiter: pytest.fail("ohne 056 kein Aufruf"))
+    assert run._platzwart() == {}
+    assert "Migration 056 offen, Platzwart übersprungen" in capsys.readouterr().out
+
+
+def test_markdown_zeile_platzwart():
+    b = {"stand": "2026-12-22", "firmen": [], "platz": {"physisch_mb": 312.4, "belegt_mb": 280.1, "gekuerzt": 16,
+                                                          "gekuerzt_mb": 3.5, "grenze_km": 140}}
+    assert "- Platzwart: physisch 312.4 MB, belegt 280.1 MB, 16 Stellen gekürzt (3.5 MB), Grenze 140 km\n" in run._markdown(b)
+
+
+def test_lauf_platzwart_fehler(aufbau, monkeypatch):
+    # ausfall("supabase", "platzwart")
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    db._req.fehler_platzwart = True  # echter Weg db.platzwart → _req → RPC 500
+    bericht = run.lauf("2026-11-20", d)
+    assert db._req.platzwart_aufrufe == [{"p_weiter": False}]
+    assert bericht["platz"] == {} and t["jobs"]["A:1"]["status"] == "offen"  # Lauf endet, Stelle unberührt
+    assert any(x.startswith("platzwart:") for x in run.LAUFSTAND["fremd"]) and not run.LAUFSTAND["eigene"]  # teilweise, nicht rot
