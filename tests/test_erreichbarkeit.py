@@ -225,6 +225,23 @@ def test_untermenue_der_karriereseite_verdeckt_stellenliste_nicht():
     e = m.klassifiziere(f, _web(_seite(menue + [f'https://k.example/jobs/stelle-{i}' for i in range(3)])))
     assert e['klasse'] == 'K' and e['belege']['gruppe_praefix'] == '/jobs/'
 
+def test_belege_gruppen_und_unterseite():
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(4)]
+    unterseite = 'https://www.k.example/karriere/stellenangebote'
+    links = [KARRIERESEITE + '#oben', 'https://fremd.example/stellenangebote', *NAV, unterseite, *stellen]
+    aufrufe = []
+    b = m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(_seite(links), aufrufe))['belege']
+    assert b['gruppen'] == [{'praefix': '/jobs/', 'groesse': 4, 'beispiele': stellen[2:]},
+                            {'praefix': '/', 'groesse': 6, 'beispiele': [NAV[3], NAV[4]]}]
+    assert b['unterseite'] == unterseite and unterseite not in aufrufe
+    assert len(m.LEERE_BELEGE) == 20 and set(b) == set(m.LEERE_BELEGE) and m.LEERE_BELEGE['gruppen'] == []
+
+def test_belege_gruppen_hoechstens_zehn_und_unterseite_nie_die_seite_selbst():
+    seite = 'https://k.example/stellenangebote'
+    links = [seite, *(f'https://k.example/bereich-{i}/{j}' for i in range(12) for j in range(3))]
+    b = m.klassifiziere(dict(firma, careers_url=seite), _web({seite: _liste(links)}))['belege']
+    assert len(b['gruppen']) == 10 and b['unterseite'] is None
+
 def test_nicht_geladene_stichproben_sind_kein_k():
     stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(5)]
     e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste(stellen)}))  # alle Stichproben 404

@@ -42,6 +42,7 @@ LEERE_BELEGE = {
     'gruppe_bestaetigt': 0, 'gruppe_stellenwort': False, 'blaettern': False, 'sitemaps_gefunden': [],
     'sitemap_stellen': 0, 'sitemap_bestaetigt': 0, 'sitemap_dateien': 0, 'jobposting_auf_liste': 0, 'feed': None,
     'anbieter': None, 'js_hinweise': [], 'fehler': None, 'anfragen_grenze': False,
+    'gruppen': [], 'unterseite': None,  # nur für spätere Auswertung ohne neuen Abruf, klasse() liest sie nicht
 }
 
 _LINK = re.compile(r'<link\b[^>]*>', re.I)
@@ -123,17 +124,20 @@ def _host(url):
     return (urlsplit(url).hostname or '').removeprefix('www.')  # hostname ist schon kleingeschrieben
 
 
-def _links_gruppen(links, seiten_url):
-    """Links desselben Hosts je Verzeichnis (ab 3): Stellenwort im Präfix zuerst, dann Karrierewort, dann Größe."""
+def _eigene_links(links, seiten_url):
+    """Links desselben Hosts (mit oder ohne www.), ohne Fragment und ohne die Seite selbst."""
     seite = urldefrag(seiten_url)[0]
-    host = _host(seite)
+    eindeutig = dict.fromkeys(urldefrag(l)[0] for l in links if not _kaputt(l))
+    return [l for l in eindeutig if _host(l) == _host(seite) and l != seite]
+
+
+def _links_gruppen(links, seiten_url):
+    """Eigene Links je Verzeichnis (ab 3): Stellenwort im Präfix zuerst, dann Karrierewort, dann Größe."""
     gruppen = {}
-    for link in dict.fromkeys(urldefrag(l)[0] for l in links if not _kaputt(l)):
-        teile = urlsplit(link)
-        if (_host(link) != host or link == seite or einrichtung.LISTENENDE.search(teile.path)
-                or einrichtung.NICHT_FOLGEN.search(teile.path)):
-            continue
-        gruppen.setdefault(_verzeichnis(link), []).append(link)
+    for link in _eigene_links(links, seiten_url):
+        pfad = urlsplit(link).path
+        if not einrichtung.LISTENENDE.search(pfad) and not einrichtung.NICHT_FOLGEN.search(pfad):
+            gruppen.setdefault(_verzeichnis(link), []).append(link)
     return sorted((g for g in gruppen.items() if len(g[1]) >= 3),
                   key=lambda g: (not einrichtung._merkmal(g[0]), not einrichtung.KARRIERE.search(g[0]), -len(g[1])))
 
@@ -268,19 +272,22 @@ def _erste_seite(holen, url, belege):
     return None
 
 
-def _seiten_belege(html, seiten_url, links):
+def _seiten_belege(html, seiten_url, links, gruppen):
     host = _host(seiten_url)
     links_firma = sum(einrichtung._gleiche_firma(_host(l), host) for l in {urldefrag(l)[0] for l in links})
     anbieter = einrichtung.anbieter_im_quelltext(html)
     return {'links_gesamt': len(links), 'links_firma': links_firma, 'feed': _feed(html, seiten_url),
             'jobposting_auf_liste': _jobposting_auf_liste(html), 'anbieter': anbieter[0] if anbieter else None,
-            'js_hinweise': _js_hinweise(html, links_firma)}
+            'js_hinweise': _js_hinweise(html, links_firma),
+            'gruppen': [{'praefix': p, 'groesse': len(g), 'beispiele': _proben(g)} for p, g in gruppen[:10]],
+            'unterseite': next((l for l in _eigene_links(links, seiten_url)
+                                if einrichtung._SUCHSEITE.search(urlsplit(l).path)), None)}
 
 
-def _gruppen_belege(links, seiten_url, holen, zustand):
+def _gruppen_belege(gruppen, holen, zustand):
     """M2: höchstens 2 Gruppen mit je 2 Stichproben; berichtet die bestätigte, sonst die erste Gruppe."""
     erste = {}
-    for praefix, gruppe in _links_gruppen(links, seiten_url)[:2]:
+    for praefix, gruppe in gruppen[:2]:
         vorher = zustand.geladen  # nur Geladenes zählt als Stichprobe; _stellenseite verschluckt Fehler und Grenze
         bestaetigt = sum(einrichtung._stellenseite(holen, url) for url in _proben(gruppe))
         befund = {'gruppe_praefix': praefix, 'gruppe_groesse': len(gruppe),
@@ -321,8 +328,9 @@ def klassifiziere(firma, holen=None):
             if seite is not None:
                 seiten_url = seite.url
                 links = einrichtung._Links(seite.text, seiten_url).links
-                belege.update(_seiten_belege(seite.text, seiten_url, links))
-                belege.update(_gruppen_belege(links, seiten_url, holen, zustand))
+                gruppen = _links_gruppen(links, seiten_url)
+                belege.update(_seiten_belege(seite.text, seiten_url, links, gruppen))
+                belege.update(_gruppen_belege(gruppen, holen, zustand))
                 belege['blaettern'] = any(liste._blaetterseite(l, seiten_url) for l in links)
                 belege.update(_sitemap_belege(seiten_url, holen))
         except AnfragenGrenze:
