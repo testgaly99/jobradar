@@ -1,5 +1,6 @@
 """Messlauf Erreichbarkeit (Plan docs/superpowers/plans/2026-12-25-erreichbarkeit-teil1-messlauf.md), nur gespeicherte Antworten."""
 import json
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -208,8 +209,34 @@ def test_klassifiziere_grenze_waehrend_stichprobe(monkeypatch):
 def test_klassifiziere_kaputte_antwort_bricht_nicht_ab():
     basis, stellen = 'https://k.example', [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
     seiten = {basis + '/jobs': _liste(stellen), **{u: _jp() for u in stellen}, basis + '/robots.txt': _fehler(404)}
-    for sitemap_xml in (_sitemap(['https://[kaputt']), '<?xml version="1.0" encoding="gibtsnicht"?><urlset/>'):
-        e = m.klassifiziere(firma, _web({**seiten, basis + '/sitemap.xml': sitemap_xml}))
-        assert e['klasse'] == 'C' and e['belege']['fehler'] is None
+    e = m.klassifiziere(firma, _web({**seiten, basis + '/sitemap.xml': _sitemap(['https://[kaputt', *stellen])}))
+    assert e['klasse'] == 'A' and e['belege']['sitemap_stellen'] == 3  # übrige <loc> zählen weiter
+    unbekannt = '<?xml version="1.0" encoding="gibtsnicht"?><urlset/>'
+    e = m.klassifiziere(firma, _web({**seiten, basis + '/sitemap.xml': unbekannt}))
+    assert e['klasse'] == 'C' and e['belege']['js_hinweise'] == []
     e = m.klassifiziere(firma, _web({basis + '/jobs': OSError('Name nicht auflösbar')}))
     assert e['klasse'] == 'J' and e['belege']['fehler'] == 'OSError' and e['seiten_url'] is None
+
+def test_kaputte_adresse_wird_einzeln_uebersprungen():
+    links = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    assert m._links_gruppen([links[0], 'https://[kaputt', *links[1:]], 'https://k.example/jobs') == [('/jobs/', links)]
+    feed = '<link rel="alternate" type="application/rss+xml" href="{}">'
+    assert m._feed(feed.format('https://[kaputt'), 'https://k.example/') is None
+    assert m._feed(feed.format('https://[kaputt') + feed.format('/a.rss'), 'https://k.example/') == 'https://k.example/a.rss'
+    k = m._sitemap_kandidaten('https://k.example', 'Sitemap: https://[kaputt\nSitemap: https://k.example/s.xml')
+    assert k[0] == 'https://k.example/s.xml' and len(k) == 1 + len(m.SITEMAP_NAMEN)
+
+def test_sitemap_stellen_toter_host_probiert_standardnamen():
+    basis, tot = 'https://k.example', 'https://tot.k.example/s.xml'
+    aufrufe = []
+    e = m._sitemap_stellen(m._sitemap_kandidaten(basis, 'Sitemap: ' + tot),
+                           _web({tot: socket.gaierror('Name nicht auflösbar')}, aufrufe))
+    assert aufrufe == [tot] + [basis + n for n in m.SITEMAP_NAMEN] and e['sitemap_dateien'] == 0
+
+def test_klassifiziere_analyse_abbruch_wird_markiert(monkeypatch):
+    def kaputt(*a):
+        raise ValueError('Programmfehler')
+    monkeypatch.setattr(m, '_js_hinweise', kaputt)
+    e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste([])}))
+    assert e['belege']['js_hinweise'] == ['analyse-abbruch'] and m.LEERE_BELEGE['js_hinweise'] == []
+    assert e['klasse'] == 'I' and e['anfragen'] == 1 and set(e['belege']) == set(m.LEERE_BELEGE)

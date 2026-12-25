@@ -41,8 +41,9 @@ _MEHR_LADEN = re.compile(r'mehr laden|load more|weitere stellen', re.I)
 _SPA = re.compile(r'id="root"|id="app"|data-reactroot|__NEXT_DATA__|ng-app|__nuxt')
 _NOSCRIPT = re.compile(r'<noscript\b[^>]*>(?:(?!</noscript).)*?JavaScript', re.S | re.I)
 _JOB_KARTE = re.compile(r'job|stelle|position|career|vacanc', re.I)
-# Was holen und sitemap.xml_aus beim Laden einer Datei werfen (ValueError: kein/kaputtes XML, zu große Antwort)
-_LADEFEHLER = (requests.RequestException, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, ValueError,
+# Was holen und sitemap.xml_aus beim Laden einer Datei werfen (ValueError: kein/kaputtes XML, zu große Antwort;
+# OSError: auch RequestException und DNS-Fehler; LookupError: unbekannte XML-Kodierung)
+_LADEFEHLER = (OSError, LookupError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, ValueError,
                ET.ParseError, gzip.BadGzipFile, EOFError, zlib.error)
 
 
@@ -68,6 +69,15 @@ def _zaehlend(holen, grenze=None):
     return zaehlen, zustand
 
 
+def _kaputt(url):
+    """Adresse, an der urlsplit/urljoin scheitern („https://[kaputt“): nur sie überspringen."""
+    try:
+        urlsplit(url)
+    except ValueError:
+        return True
+    return False
+
+
 def _verzeichnis(url):
     """Elternverzeichnis mit Schluss-/; ein Schluss-/ der Adresse selbst zählt nicht („/job/titel/“ -> „/job/“)."""
     return posixpath.dirname(urlsplit(url).path.rstrip('/')).rstrip('/') + '/'
@@ -88,7 +98,7 @@ def _links_gruppen(links, seiten_url):
     seite = urldefrag(seiten_url)[0]
     host = _host(seite)
     gruppen = {}
-    for link in dict.fromkeys(urldefrag(l)[0] for l in links):
+    for link in dict.fromkeys(urldefrag(l)[0] for l in links if not _kaputt(l)):
         teile = urlsplit(link)
         if (_host(link) != host or link == seite or einrichtung.LISTENENDE.search(teile.path)
                 or einrichtung.NICHT_FOLGEN.search(teile.path)):
@@ -102,7 +112,9 @@ def _feed(html, seiten_url):
         a = {k.lower(): v for k, v in sitemap._ATTR.findall(m.group(0))}
         if (a.get('rel', '').lower() == 'alternate' and a.get('href')
                 and a.get('type', '').lower() in ('application/rss+xml', 'application/atom+xml')):
-            return urljoin(seiten_url, unescape(a['href']))
+            ziel = unescape(a['href'])
+            if not _kaputt(ziel):
+                return urljoin(seiten_url, ziel)
     return None
 
 
@@ -134,6 +146,8 @@ def _sitemap_kandidaten(basis, robots_text):
     for zeile in (robots_text or '').splitlines():
         if zeile.lower().startswith('sitemap:'):
             karte = zeile.split(':', 1)[1].strip()
+            if _kaputt(karte):
+                continue
             teile = urlsplit(karte)
             if teile.scheme == 'https' and (teile.hostname == host or einrichtung._gleiche_firma(teile.hostname, host)):
                 karten.append(karte)
@@ -152,7 +166,8 @@ def _sitemap_stellen(kandidaten, holen):
             except _LADEFEHLER:
                 continue
             geladen.append(ziel)
-            adressen = [urljoin(ziel, e.text.strip()) for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
+            texte = [e.text.strip() for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
+            adressen = [urljoin(ziel, t) for t in texte if not _kaputt(t)]
             if wurzel.tag.endswith('sitemapindex'):
                 ziele = sorted(adressen, key=lambda x: not _JOB_KARTE.search('?'.join(urlsplit(x)[2:4]))) + ziele
             else:
@@ -186,7 +201,7 @@ def klasse(b):
         return 'G'
     if b['gruppe_groesse'] >= 3 and b['gruppe_bestaetigt'] == 0 and b['gruppe_stichproben'] >= 1:
         return 'K'
-    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung'} else 'I'
+    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung', 'analyse-abbruch'} else 'I'
 
 
 def _erste_seite(holen, url, belege):
@@ -271,9 +286,10 @@ def klassifiziere(firma, holen=None):
         except AnfragenGrenze:
             pass
         except (OSError, ValueError, LookupError) as exc:
-            # Kaputter Link/<loc> oder unbekannte XML-Kodierung: eine Firma darf den Lauf nicht abbrechen.
+            # Netz für Unvorhergesehenes: eine Firma darf den Lauf nicht abbrechen, bleibt aber sichtbar markiert.
             if isinstance(exc, (KeyError, IndexError)):  # das wären Programmfehler
                 raise
+            belege['js_hinweise'] = belege['js_hinweise'] + ['analyse-abbruch']
     belege['anfragen_grenze'] = zustand.grenze_erreicht
     return {'name': firma.get('name'), 'klasse': klasse(belege), 'careers_url': firma.get('careers_url'),
             'seiten_url': seiten_url, 'belege': belege, 'anfragen': len(zustand),
