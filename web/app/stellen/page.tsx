@@ -106,7 +106,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const ersterLauf: string | null = erster.data?.datum ?? null;
   const jobs = (ergebnis.data ?? []) as unknown as Job[];
   const facettenZahl = zeitRueckfall && !ergebnis.error ? trefferOhneFilter({ ...f, deutsch }, opt, fa.firma) : null;
-  const geschaetzt = zeitRueckfall && facettenZahl === null;
+  // Geschätzt (Rückfall ohne Facetten-Zahl oder Volltext, ladeStellen): „ca.“ vor der Zahl, „Weiter“ nur nach voller Seite, nie nach der Schätzung.
+  const geschaetzt = zeitRueckfall ? facettenZahl === null : "geschaetzt" in ergebnis && ergebnis.geschaetzt === true;
   const gesamt = facettenZahl ?? ergebnis.count ?? 0;
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
@@ -122,7 +123,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       <div className="seitenkopf">
         <h1>Stellen</h1>
         <p className="gedaempft">
-          {listenAnsicht ? (letzterLauf && `Stand ${datumDe(letzterLauf)}`) : <><span className="num">{gesamt}</span> Treffer{letzterLauf && `, Stand ${datumDe(letzterLauf)}`}</>}
+          {listenAnsicht ? (letzterLauf && `Stand ${datumDe(letzterLauf)}`) : <>{geschaetzt && "ca. "}<span className="num">{gesamt}</span> Treffer{letzterLauf && `, Stand ${datumDe(letzterLauf)}`}</>}
         </p>
       </div>
       {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert{geschaetzt && ", die Trefferzahl ist geschätzt"}.</p>}
@@ -348,7 +349,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {!listenAnsicht && <nav className="seiten" aria-label="Seiten">
             {f.seite > 1 ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite - 1 })}>Zurück</Link> : <span />}
             <span className="gedaempft">Seite {f.seite}{!geschaetzt && ` von ${seiten}`}</span>
-            {f.seite < seiten || (zeitRueckfall && jobs.length === PRO_SEITE) ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
+            {(geschaetzt ? jobs.length === PRO_SEITE : f.seite < seiten || (zeitRueckfall && jobs.length === PRO_SEITE)) ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
           </nav>}
         </section>
       </div>

@@ -42,9 +42,10 @@ const begriffe = (q: string, gruppen: string[][]) => [q, ...gruppen.filter((g) =
 
 // Eine Abfrage aus dem Filter. companies!inner + aktiv=true blendet Stellen inaktiver Firmen aus.
 // spalten: tabelle/rpc ersetzen die Auswahl (Listenansicht), fehlen sie, gelten die Standardspalten; die Filter bleiben dieselben.
-// ohneZaehlung: kein count (Seiten werden nur durchgeblättert). nurZaehlung: nur die exakte Zahl, keine Zeilen (head).
-export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle?: string; rpc?: string; ohneZaehlung?: boolean; nurZaehlung?: boolean }, opt: AbfrageOpt = GAST) {
-  const zaehlung = spalten?.nurZaehlung ? { count: "exact" as const, head: true as const } : spalten?.ohneZaehlung ? undefined : { count: "exact" as const };
+// ohneZaehlung: kein count (Seiten werden nur durchgeblättert). nurZaehlung: nur die Zahl, keine Zeilen (head). geschaetzt: Planer-Schätzung (count=planned) statt exakt.
+export function stellenFilter(sb: SupabaseClient, f: Filter, spalten?: { tabelle?: string; rpc?: string; ohneZaehlung?: boolean; nurZaehlung?: boolean; geschaetzt?: boolean }, opt: AbfrageOpt = GAST) {
+  const count = spalten?.geschaetzt ? "planned" as const : "exact" as const;
+  const zaehlung = spalten?.nurZaehlung ? { count, head: true as const } : spalten?.ohneZaehlung ? undefined : { count };
   const basis = opt.angemeldet ? SPALTEN_ANGEMELDET : SPALTEN;
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
   const pendel = opt.pendel && (f.pendel_max !== null || f.pendel_bekannt);
@@ -118,10 +119,10 @@ function neueFilter<T extends { or: (s: string, o?: { referencedTable: string })
   return q;
 }
 
-// opt fehlt = Gast (alte Aufrufer und Tests unverändert).
-export function stellenAbfrage(sb: SupabaseClient, f: Filter, opt: AbfrageOpt = GAST, ohneZaehlung = false) {
+// opt fehlt = Gast (alte Aufrufer und Tests unverändert). spalten wie bei stellenFilter (Auswahl, Zählung).
+export function stellenAbfrage(sb: SupabaseClient, f: Filter, opt: AbfrageOpt = GAST, spalten: Parameters<typeof stellenFilter>[2] = {}) {
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;
-  const q = stellenFilter(sb, f, { ohneZaehlung }, opt);
+  const q = stellenFilter(sb, f, spalten, opt);
   const { von, bis } = seitenBereich(f.seite);
   // Standardrichtung: passung kleinster Sortwert zuerst, groesse größte zuerst, neu/rangliste neueste zuerst
   // (rangliste sortiert bis zur Listenansicht wie neu); "auf" kehrt um. Ohne Ergebnis/Größenangabe immer am Ende (nullsFirst: false).
