@@ -365,6 +365,26 @@ def test_firmen_auswahl_filter_und_dubletten():
     priv = [dict(name='D', status='offen', status_grund=m.GRUND, careers_url='https://d.example/k'), dict(name='A', status='offen', status_grund=m.GRUND, careers_url='https://a2.example')]
     assert [f['name'] for f in m.firmen_auswahl(oeff, priv, {'A', 'B', 'C'})] == ['A', 'D']
 
+def test_firmen_laden_haengt_suchstand_an_beide_listen(monkeypatch):
+    stand = {'gesperrte_hosts': ['k.example']}
+    monkeypatch.setattr(m.companies, 'lade_unternehmen', lambda pfad: [dict(firma, name='A'), dict(firma, name='B')])
+    monkeypatch.setattr(m.companies, 'wende_korrekturen_an', lambda firmen, pfad: firmen)
+    monkeypatch.setattr(m.datenbank, 'db_firmen', lambda status: [dict(firma, name='P')])
+    monkeypatch.setattr(m.datenbank, 'oeffentliche_firmennamen', lambda: {'A', 'B'})
+    monkeypatch.setattr(m.datenbank, 'suchstaende', lambda: {'A': stand, 'P': stand})
+    oeffentlich, privat, namen = m._firmen_laden('data/firmen_korrekturen.csv')
+    assert [f['_suchstand'] for f in oeffentlich + privat] == [stand, {}, stand] and namen == {'A', 'B'}
+    for f in m.firmen_auswahl(oeffentlich, privat, namen):
+        aufrufe = []
+        e = m.klassifiziere(f, _web({}, aufrufe))
+        if f['name'] == 'B':
+            assert e['belege']['fehler'] == 'HTTP 404' and len(aufrufe) == 1
+        else:  # gespeicherte Hostsperre: keine echte Anfrage
+            assert e['klasse'] == 'J' and e['belege']['fehler'] == 'robots' and aufrufe == []
+    monkeypatch.setattr(m.datenbank, 'suchstaende', lambda: None)  # Sperren unbekannt: nicht blind abrufen
+    with pytest.raises(ValueError):
+        m._firmen_laden('data/firmen_korrekturen.csv')
+
 def test_main_schreibt_dateien_und_nennt_keine_namen(tmp_path, capsys):
     firmen = [dict(name=f'Geheim{i}', status='offen', status_grund=m.GRUND, careers_url=f'https://g{i}.example/jobs') for i in range(3)]
     seiten = {f'https://g{i}.example/jobs': _fehler(403) for i in range(3)}
@@ -383,13 +403,28 @@ def test_main_budget_ende_schreibt_fortsetzung(tmp_path):
     rc = m.main(['messen', '--ausgabe', str(tmp_path), '--budget-min', '80'], holen=_web({}), firmen_laden=lambda pfad: ([], firmen, set()), jetzt=lambda: next(zeiten))
     assert rc == 0
     md = (tmp_path / 'zusammenfassung.md').read_text(encoding='utf-8')
-    assert 'Fortsetzung: --ab' in md and len(json.loads((tmp_path / 'ergebnisse.json').read_text(encoding='utf-8'))) < 5
+    assert 'abgebrochen nach 3 von 5; Fortsetzung: --ab 3\n' in md
+    assert len(json.loads((tmp_path / 'ergebnisse.json').read_text(encoding='utf-8'))) == 3
+
+def test_main_sichert_zwischenstand(tmp_path):
+    firmen = [dict(name=f'F{i:02}', status='offen', status_grund=m.GRUND, careers_url=f'https://f{i:02}.example/jobs') for i in range(30)]
+    def holen(url):
+        if 'f27.' in url:
+            raise KeyboardInterrupt  # Lauf wird von außen beendet
+        raise _fehler(404)
+    ziel = tmp_path / 'neu' / 'ausgabe'
+    with pytest.raises(KeyboardInterrupt):
+        m.main(['messen', '--ausgabe', str(ziel)], holen=holen, firmen_laden=lambda pfad: ([], firmen, set()))
+    daten = json.loads((ziel / 'ergebnisse.json').read_text(encoding='utf-8'))
+    assert [d['name'] for d in daten] == [f'F{i:02}' for i in range(m.SCHREIB_ALLE)] and m.SCHREIB_ALLE == 25
+    assert not (ziel / 'zusammenfassung.md').exists()
 
 def test_main_firmenliste_nicht_ladbar(tmp_path, capsys):
     def kaputt(pfad):
         raise RuntimeError('DB weg')
     assert m.main(['messen', '--ausgabe', str(tmp_path)], firmen_laden=kaputt) == 1
-    assert 'Firmenliste nicht ladbar' in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert 'Firmenliste nicht ladbar (RuntimeError)' in out and 'DB weg' not in out
 
 def test_main_ausnahme_einer_firma_bricht_den_lauf_nicht_ab(tmp_path, capsys):
     firmen = [dict(name=f'Geheim{i}', status='offen', status_grund=m.GRUND, careers_url=f'https://g{i}.example/jobs') for i in range(3)]

@@ -33,6 +33,7 @@ GRUND = 'Karriereseite nicht gefunden'
 MAX_ANFRAGEN = 12
 MAX_SITEMAP_DATEIEN = 3
 MAX_LOCS = 5000
+SCHREIB_ALLE = 25  # Firmen je Zwischenstand: ein Abbruch von außen kostet höchstens so viele Ergebnisse
 SITEMAP_NAMEN = ('/sitemap.xml', '/sitemap_index.xml', '/sitemap-index.xml', '/sitemaps.xml', '/sitemap-jobs.xml',
                  '/jobs/sitemap.xml', '/karriere/sitemap.xml')
 # Vorlage für {**LEERE_BELEGE, **belege}: die Kopie ist flach, Listen also neu zuweisen, nie per append ändern.
@@ -351,8 +352,15 @@ def firmen_auswahl(oeffentlich, privat, db_namen):
 def _firmen_laden(korrektur_pfad):
     korrekturen = Path(korrektur_pfad)
     oeffentlich = companies.lade_unternehmen(korrekturen.parent / 'companies.csv')
-    return (companies.wende_korrekturen_an(oeffentlich, korrekturen), datenbank.db_firmen('offen'),
-            set(datenbank.oeffentliche_firmennamen()))
+    staende = datenbank.suchstaende()  # trägt die gespeicherten Hostsperren für einrichtung.sperrhosts
+    if staende is None:
+        raise ValueError('Migration 040 erforderlich')
+
+    def mit_stand(firmen):
+        return [dict(f, _suchstand=staende.get(f['name'], {})) for f in firmen]
+
+    return (mit_stand(companies.wende_korrekturen_an(oeffentlich, korrekturen)),
+            mit_stand(datenbank.db_firmen('offen')), set(datenbank.oeffentliche_firmennamen()))
 
 
 def zusammenfassung(ergebnisse, gesamt, ab):
@@ -400,26 +408,31 @@ def main(argv, holen=http.hole, firmen_laden=_firmen_laden, jetzt=time.monotonic
     start = jetzt()
     try:
         firmen = firmen_auswahl(*firmen_laden(korrektur_pfad))
-    except Exception:
-        print('Erreichbarkeit: Firmenliste nicht ladbar')
+    except Exception as exc:
+        print(f'Erreichbarkeit: Firmenliste nicht ladbar ({type(exc).__name__})')
         return 1
     auswahl = firmen[args.ab:][:args.anzahl or None]
     n, ergebnisse, abbruch = len(auswahl), [], False
+    ziel = Path(args.ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+
+    def sichern():
+        run._schreibe_text(ziel / 'ergebnisse.json', json.dumps(ergebnisse, ensure_ascii=False, indent=1))
+
     print(f'Erreichbarkeit: {n} Firmen ausgewählt (ab {args.ab})', flush=True)
     for firma in auswahl:
         if jetzt() - start >= args.budget_min * 60 - 60:
             abbruch = True
             break
         ergebnisse.append(_sicher_klassifiziere(firma, holen))
-        if len(ergebnisse) % 25 == 0:
+        if len(ergebnisse) % SCHREIB_ALLE == 0:
+            sichern()
             print(f'Erreichbarkeit: {len(ergebnisse)}/{n}, Klassen {_zaehler(ergebnisse)}', flush=True)
     bericht = zusammenfassung(ergebnisse, len(firmen), args.ab)
     if abbruch:
         i = len(ergebnisse)
         bericht += f'\nabgebrochen nach {i} von {n}; Fortsetzung: --ab {args.ab + i}\n'
-    ziel = Path(args.ausgabe)
-    ziel.mkdir(parents=True, exist_ok=True)
-    run._schreibe_text(ziel / 'ergebnisse.json', json.dumps(ergebnisse, ensure_ascii=False, indent=1))
+    sichern()
     run._schreibe_text(ziel / 'zusammenfassung.md', bericht)
     if abbruch:
         print(f'Erreichbarkeit: Budget erreicht nach {len(ergebnisse)}/{n}')
