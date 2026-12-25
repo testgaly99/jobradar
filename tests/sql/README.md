@@ -10,6 +10,9 @@ Einspielen: nach 048 und 057, im Supabase SQL Editor, mehrfach ausführbar. `dro
 
 Nicht geprüft: echtes PostgREST-Inlining und die Planwahl auf der Nano-Instanz (96 MB Puffer), Dauer der Index-Erstellung live (`jobs` 85 MB Heap), Wirkung in `pg_stat_statements` (Nachmessen nach Deploy), Policies gegen echte Admin-Konten, Kosten der Passungssortierung mit Listenfilter (korrelierte Unterabfrage je Kandidatenzeile, bewusst so gelassen, siehe `docs/ENTSCHEIDUNGEN.md` 24.12.).
 
+# Migration 058 – firmen_verlauf(p_firma) (23.12.2026): lokal ausgeführt
+
+`tests/sql/firmen_verlauf.sql` (Kennung `verlauf`, alles in `begin; … rollback;`) prüft `public.firmen_verlauf(p_firma)`: zwei Läufe mit je drei Firmen → Firma B genau zwei Einträge, neuester Lauf zuerst, keine fremde Firma; Lauf ohne B, ohne Bericht und ohne Firmenliste stört nicht; unbekannte Firma liefert nichts; höchstens 120 Läufe; `anon` scheitert mit 42501, `authenticated` darf. Rot ohne 058 (`function … does not exist`), grün mit 058 (zweimal). Einspielen: erst 058 im SQL Editor, dann die Website (sie fällt ohne 058 auf die alte Abfrage zurück). Nicht geprüft: echtes Supabase/PostgREST.
 # Alttests nachgezogen (23.12.2026, Zweig fx1-altfunde): lokal ausgeführt
 
 Das Gerüst (`.pruefung/platz_pg_review.py`) spielt 001–048 ohne Probedaten ein; vier ältere Proben setzten anderes voraus und waren rot. Jede ist jetzt grün, mit Gegenprobe (eine Zeile zurück → wieder rot):

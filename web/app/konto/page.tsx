@@ -31,28 +31,29 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const n = await aktuellerNutzer();
   const verboten = selbstLoeschenErlaubt({ istAdmin: !!n?.admin, adminEnv: process.env.ADMIN_EMAIL });
   const sb = await createClient();
-  const pendel = n ? await ladePendelStand(sb) : null;
-  const wunsch=n?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',n.id).order('unternehmen'):{data:[],error:null};
-  const stichwoerter=n?await sb.from('abgleich_stichwoerter').select('id,begriff').eq('owner_id',n.id).order('begriff'):{data:[],error:null};
-  const eigene= n ? await sb.from('firmen_sichtbar').select('unternehmen,companies(ats_typ)').eq('owner_id',n.id).order('unternehmen') : {data:[],error:null};
-  const { data: u } = await sb.auth.getUser();
+  // Alle Abfragen sind voneinander unabhängig: gemeinsam warten statt nacheinander (M4). getUser bleibt: created_at/last_sign_in_at stehen nicht in den Claims.
+  const [pendel, wunsch, stichwoerter, eigene, { data: u }, zahlen, { data: punkte, error: punkteFehler }, fz, se, er, [kSperr, kSyn, kSuch, kAbs]] = await Promise.all([
+    n ? ladePendelStand(sb) : null,
+    n ? sb.from('wunschfirmen').select('unternehmen').eq('owner_id',n.id).order('unternehmen') : { data: [], error: null },
+    n ? sb.from('abgleich_stichwoerter').select('id,begriff').eq('owner_id',n.id).order('begriff') : { data: [], error: null },
+    n ? sb.from('firmen_sichtbar').select('unternehmen,companies(ats_typ)').eq('owner_id',n.id).order('unternehmen') : { data: [], error: null },
+    sb.auth.getUser(),
+    // RLS-Client: zählt nur eigene Bewerbungen. Pro Status eine Zählabfrage (6 kleine Kopf-Abfragen).
+    Promise.all(STATUS.map(async (s) => {
+      const { count } = await sb.from("applications").select("id", { count: "exact", head: true }).eq("status", s);
+      return [s, count ?? 0] as const;
+    })),
+    sb.from("wichtige_punkte").select("id,begriff").order("erstellt_am"),
+    sb.from("listen_felder").select("felder").maybeSingle(),
+    sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle(),
+    sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle(),
+    // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
+    n ? Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()]) : [null, null, null, null] as const,
+  ]);
   const z = u.user ? nutzerZeilen([u.user])[0] : null;
-  // RLS-Client: zählt nur eigene Bewerbungen. Pro Status eine Zählabfrage (6 kleine Kopf-Abfragen).
-  const zahlen = await Promise.all(STATUS.map(async (s) => {
-    const { count } = await sb.from("applications").select("id", { count: "exact", head: true }).eq("status", s);
-    return [s, count ?? 0] as const;
-  }));
-  const { data: punkte, error: punkteFehler } = await sb.from("wichtige_punkte").select("id,begriff").order("erstellt_am");
-  const fz = await sb.from("listen_felder").select("felder").maybeSingle();
   const gewaehlt = waehleFelder(fz.error ? null : fz.data?.felder);
-  const se = await sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle();
   const seFehlt = !!se.error && ["42P01", "PGRST205"].includes(se.error.code);
-  const er = await sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle();
   const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
-  // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
-  const [kSperr, kSyn, kSuch, kAbs] = n
-    ? await Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()])
-    : [null, null, null, null];
   const nfFehlt = !!kSperr?.error && neueSpaltenFehlen(kSperr.error.code);
   const nfGeht = !!n && !kSperr?.error && !kSyn?.error && !kSuch?.error && !kAbs?.error;
   // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).

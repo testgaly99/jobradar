@@ -22,14 +22,18 @@ export default async function FirmenStand({ausgaben}:{ausgaben:Ausgabe[]}) {
     }
   }
   const namen=[...new Set(zuordnungen.map(z=>z.unternehmen))];
-  for(let i=0;i<namen.length;i+=40) {
-    const [f,d]=await Promise.all([
-      sb.from('companies').select('name,status,status_grund,aktiv,careers_url').in('name',namen.slice(i,i+40)),
-      sb.from('firmen_diagnose').select('name,diagnose').in('name',namen.slice(i,i+40)),
-    ]);
-    if(f.error||(d.error&&!['42P01','PGRST205'].includes(d.error.code))) return fehler;
-    for(const z of f.data??[]) firmen.set(z.name,z);
-    for(const z of d.data??[]) diagnosen.set(z.name,z.diagnose);
+  // Pakete zu 40 Namen, je 5 Pakete gleichzeitig (K5: vorher ~38 Runden nacheinander).
+  const pakete=Array.from({length:Math.ceil(namen.length/40)},(_,k)=>namen.slice(k*40,k*40+40));
+  for(let g=0;g<pakete.length;g+=5) {
+    const runde=await Promise.all(pakete.slice(g,g+5).map(paket=>Promise.all([
+      sb.from('companies').select('name,status,status_grund,aktiv,careers_url').in('name',paket),
+      sb.from('firmen_diagnose').select('name,diagnose').in('name',paket),
+    ])));
+    for(const [f,d] of runde) {
+      if(f.error||(d.error&&!['42P01','PGRST205'].includes(d.error.code))) return fehler;
+      for(const z of f.data??[]) firmen.set(z.name,z);
+      for(const z of d.data??[]) diagnosen.set(z.name,z.diagnose);
+    }
   }
   return <section aria-labelledby="firmenstand"><h2 id="firmenstand">Firmenstand je Ausgabe</h2>
     {ausgaben.map(a=>{

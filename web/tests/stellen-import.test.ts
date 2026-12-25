@@ -240,3 +240,10 @@ test("Proxy lässt nur die exakte Import-API und den Wecker selbst authentifizie
     assert.equal(r.art, erwartet, pfad);
   }
 });
+
+test("Proxy-Matcher: /modell/* (CV-Modelldateien, öffentlich im Repo) läuft nicht durch den Proxy, Seiten schon", () => {
+  const proxy = ladeTs("../proxy.ts", () => ({}));
+  const re = new RegExp("^" + (proxy as any).config.matcher[0] + "$");
+  for (const pfad of ["/modell/onnx/x.onnx", "/modell/e5-small/tokenizer.json", "/modell/x", "/modell"]) assert.equal(re.test(pfad), false, pfad);
+  for (const pfad of ["/konto", "/modellx", "/stellen/1"]) assert.equal(re.test(pfad), true, pfad);
+});

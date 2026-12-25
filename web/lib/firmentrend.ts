@@ -29,3 +29,6 @@ export function firmenTrend(laeufe: Lauf[], firma: string, heute: string, tage =
     seit: eigene.find((x) => tagMs(x.datum) > grenze)?.datum ?? null,
   };
 }
+
+// Antwort von rpc("firmen_verlauf") (Migration 058: je Lauf nur der Eintrag der Firma) in die Form der Tabelle laeufe bringen.
+export const verlaufAlsLaeufe = (zeilen: { datum: string; eintrag: unknown }[]): Lauf[] => zeilen.map((z) => ({ datum: z.datum, bericht: { firmen: [z.eintrag] } }));
