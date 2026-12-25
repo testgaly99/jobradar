@@ -56,7 +56,7 @@ Ein Mensch öffnet die Karriereseite, sieht die Stellenliste, klickt eine Stelle
 - Interne JSON-Schnittstellen einer Seite anzapfen (Linie von Q76 „nie `/wday/cxs/`“): nur verlinkte HTML-Seiten, Sitemaps und ausdrücklich öffentliche Feeds.
 - Tarnung als Mensch (Memory `abrufe-anonym`): `USER_AGENT` bleibt `jobradar/1.0 (+github)`.
 - Namen privater Firmen (Handlisten, Datenbank) in öffentlichen Dateien, Logs oder PRs (`_db_firmen`-Regel).
-- Täglicher Lauf länger oder roter; Server mit mehr als `PAUSE` 1,0 s Abstand belasten.
+- Täglicher Lauf roter oder über seinem Zeitbudget (Q448); mehr aktive Firmen teilen sich das bestehende Budget (dann seltener je Firma, bis das Paket Durchsatz greift). Server mit weniger als `PAUSE` 1,0 s Abstand belasten.
 - Abrufe vom PC des Nutzers (Memory `keine-liveabrufe-lokal`).
 
 ## 4. Rahmenbedingungen
@@ -74,7 +74,7 @@ Ein Mensch öffnet die Karriereseite, sieht die Stellenliste, klickt eine Stelle
 | Weg | Idee | Kosten | Grenze |
 |---|---|---|---|
 | **1 Vorhandene Leser verbreitern, vorher messen** | Messlauf klassifiziert die 433; dann werden die Vorbedingungen von `_listen_quelle`/`_sitemap_quelle` genau dort gelockert, wo die Messung Ertrag zeigt | Kein KI-Verbrauch; ein Lesedurchlauf (~3.500 Anfragen bei 1 s Abstand ≈ 1 h) | Seiten ohne `JobPosting` und reine JavaScript-Listen bleiben draußen |
-| **2 Claude richtet einmal ein, Code liest nachts** | Für den Rest nach Weg 1 bekommt Claude Seite, Links und Sitemaps und nennt eine Adresse im Format der bestehenden Adapter; `_probe()` prüft, erst dann wird gespeichert | ~1 Claude-Aufruf je Firma, einmalig, ≤ 40 je Nacht | Rezepte brechen bei Umbau der Seite (dann wie jede Firma: Fehler → erneut fällig); Abo-Limit |
+| **2 Claude richtet einmal ein, Code liest nachts** | Für den Rest nach Weg 1 bekommt Claude Seite, Links und Sitemaps und nennt eine Adresse im Format der bestehenden Adapter; `_probe()` prüft, erst dann wird gespeichert | ~1 Claude-Aufruf je Firma, einmalig, ≤ 40 je Nacht | Rezepte brechen bei Umbau der Seite (dann greift die bestehende Selbstheilung: nach 7 Tagen Fehler oder 0 Stellen wird die Zuordnung gelöscht, Firma wieder offen, siehe 6.3); Abo-Limit |
 | 3 Browser-Rendering (Playwright, `browser_seite.py`) | JavaScript-Listen rendern | 10–30 s je Firma, Actions-Minuten | zerbrechlich, nicht als Nachtweg; hier nur Messgröße „JS vermutet“ |
 | verworfen: KI liest jede Nacht alles | | 433 × jede Nacht sprengt jedes Kontingent | |
 | verworfen: Abruf von anderer IP / PC des Nutzers | | | Anti-Ziel |
@@ -93,7 +93,7 @@ Ein Mensch öffnet die Karriereseite, sieht die Stellenliste, klickt eine Stelle
   - **M2 Stellenlinks ohne Stellenwort-Zwang**: Links desselben Hosts nach gemeinsamem Pfadpräfix gruppieren; aus der größten Gruppe höchstens 3 Adressen laden und mit `_stellenseite` prüfen. Ergebnis: Präfix (Merkmal-Kandidat), Gruppengröße, Treffer.
   - **M3 Sitemap erweitert**: alle `Sitemap:`-Zeilen der `robots.txt` (auch anderer Hosts derselben Firma), dazu `/sitemap.xml`, `/sitemap_index.xml`, `/sitemap-index.xml`, `/sitemaps.xml`, `/sitemap-jobs.xml`, `/jobs/sitemap.xml`, `/karriere/sitemap.xml`; höchstens `MAX_SITEMAPS` Dateien; Stellenadressen per `STELLE`-Regex **oder** Stichprobe von höchstens 5 Adressen auf `JobPosting`.
   - **M4 Blättern**: Blätterlink vorhanden (`liste._blaetterseite`) ja/nein.
-  - **M5 Klasse** (genau eine, erste zutreffende): `A sitemap_jobposting` · `B liste_lesbar_heute` (erfüllt alle heutigen Regeln; Kontrollgruppe) · `C liste_ohne_blaettern` · `D liste_ohne_stellenwort` · `E jobposting_auf_liste` · `F feed` · `G anbieter_embed` (Greenhouse/Ashby/… erkannt, Kennung ableitbar) · `H js_vermutet` · `I erreichbar_ohne_stellen` · `J fehler_neu` (403/robots/Timeout/404 jetzt).
+  - **M5 Klasse** (genau eine, erste zutreffende): `A sitemap_jobposting` · `B liste_lesbar_heute` (erfüllt alle heutigen Regeln; Kontrollgruppe) · `C liste_ohne_blaettern` · `D liste_ohne_stellenwort` · `E jobposting_auf_liste` · `F feed` · `G anbieter_embed` (Greenhouse/Ashby/… erkannt, Kennung ableitbar) · `H js_vermutet` · `K stellenlinks_ohne_jobposting` (Stellenlinks gefunden, Stichproben tragen kein `JobPosting`; Builder-Check Frage 1) · `I erreichbar_ohne_stellen` · `J fehler_neu` (403/robots/Timeout/404 jetzt).
 - Ausgabe: JSON je Firma (Name, Klasse, Belege: Adressen, Präfix, Sitemap, Zähler) und Markdown-Zusammenfassung (Klassen-Zählung, je Klasse bis 5 Beispiel-Firmen) als **Workflow-Artefakt** des privaten Repos (`actions/upload-artifact`, 14 Tage). **Im Log nur Zählungen**, keine Firmennamen. Keine Schreibzugriffe auf die Datenbank.
 - Zeitbudget 80 min; bei Ablauf endet der Lauf sauber mit dem Stand; Fortsetzung per `--ab`.
 - Abnahme: Claude lädt das Artefakt (`gh run download`), legt den Bericht im privaten Repo ab (`docs-privat/erreichbarkeit-messung-2026-12-xx.md`) und stellt die Klassenverteilung dem Nutzer vor; daraus die Auswahl für W1 (Schwelle: Klassen mit ≥ 15 Firmen werden gebaut, kleinere gehen in W2).
@@ -101,33 +101,33 @@ Ein Mensch öffnet die Karriereseite, sieht die Stellenliste, klickt eine Stelle
 ### 6.2 Stufe W1: Leser verbreitern (nach der Messung, öffentliches Repo, PR)
 
 Nur die Erweiterungen, deren Klasse die Schwelle erreicht; jede einzeln testbar:
-- **W1a** `_listen_quelle`: Blätterlink nicht mehr Pflicht, wenn ≥ 3 bestätigte Stellenseiten vorliegen (`liste.stellenlinks` liest dann nur die Startseite; `MAX_SEITEN` unverändert).
+- **W1a** `_listen_quelle`: Blätterlink nicht mehr Pflicht, wenn ≥ 3 bestätigte Stellenseiten vorliegen (`liste.stellenlinks` liest dann nur die Startseite; `MAX_SEITEN` unverändert). **Schutz vor Teillisten** (Builder-Check Frage 2): nicht aktivieren, wenn die Seite auf weitere Seiten hindeutet, denen der Adapter nicht folgen kann („mehr laden“-Knopf, Blättern per JavaScript, Pfad-Blättern wie `/seite/2` oder `/page/2`, angezeigte Stellenzahl größer als die gefundenen Links); `liste._blaetterseite` lernt Pfad-Blättern (`/seite/N`, `/page/N`); sieht der Adapter Anzeichen weiterer Seiten, meldet er `vollständig=False`, damit `run.py` nichts schließt.
 - **W1b** Merkmal aus dem **gemeinsamen Pfadpräfix** der bestätigten Stellenlinks statt aus dem Stellenwort; Schutz: Mindestlänge, nie `/` allein, nie der Pfad der Liste selbst, Treffer müssen ≥ 3 und ≤ 2.000 sein; `liste._ext_id` muss mit dem Präfix eindeutige Kennungen liefern (prüfen, sonst Kennung = Pfad ohne Präfix).
 - **W1c** `_sitemap_quelle`: die weiteren Standardnamen aus M3; Sitemaps anderer Hosts derselben Firma; Stichproben-Bestätigung (≤ 5 Abrufe) statt Regex-Zwang.
 - **W1d** `JobPosting`/`ItemList` auf der Listenseite selbst → `liste`-Kandidat mit Merkmal aus den `url`-Feldern.
 - **W1e** Feed nur, wenn Klasse F ≥ 20 Firmen: neuer Adapter `feed` (RSS/Atom → Stellen mit Titel, Adresse, Ort), sonst W2.
 - **W1f** Greenhouse/Ashby-Einbettung → Board-Kennung aus Script-/iframe-Adresse (`portal_links` erweitern); betrifft heute 9 + 2 Firmen.
 - Jede Erweiterung: Unit-Tests mit Fixtures (echte Seiten gekürzt, nur öffentliche Firmen), `pruefe_offline.py` grün; Entscheidung aktiv/nicht trifft wie bisher `_probe()` mit dem echten Adapter.
-- Ausrollen: PR → Sperrprüfung → Merge (Klick) → `SUCHVERSION = 3` (eigener Klick; macht alle offenen Firmen fällig) → Einrichtung nachts (öffentliche Firmen, Budget) und sonntags 28.12. bzw. Handstart `einrichtung.yml` mit `EINRICHTUNG_PRIVAT` (private Firmen). Danach Zählung aktiver Firmen unter den 433.
+- Ausrollen: PR → Sperrprüfung → Merge (Klick) → **`LESERVERSION`** erhöhen (neue Konstante nur in `faellig()`, Feld `leser` im Einrichtungsstand; **nicht** `SUCHVERSION`, denn die steckt in `such_hash` und würde die Claude-Websuche für ~800 Firmen neu anstoßen und Abo-Kontingent verbrennen; Builder-Check Frage 5) → öffentliche Firmen nachts in Rangfolge über das bestehende Budget; private Firmen laufen sonntags ohnehin alle (`_db_firmen(nur_neue=False)`, Cron So 21:13 UTC, nächster 27.12.) oder per Handstart `einrichtung.yml` mit `EINRICHTUNG_PRIVAT`. **Gestaffelt mit Platz-Stopp** (Nutzer 25.12., Klickfrage „Tempo“): D8 Teil B (Datenbank verkleinern) vor dem ersten Freischalten; vor jedem Sonntags- oder Handstart Platz messen (`pg_database_size`, WAL, Formel aus dem D8-Ablaufblatt); unter 50 MB frei kein Start, sondern Klickfrage. Danach Zählung aktiver Firmen unter den 433.
 
 ### 6.3 Stufe W2: Claude-Rezepte (Rest nach W1, privat)
 
-- Neues `python -m scraper.karriere_rezept privat` im privaten Workflow `karriere-rezept.yml` (Vorbild `karriere-suche.yml`, mit Claude; nur `workflow_dispatch`, Zeitplan erst nach Klick).
+- Neues `python -m scraper.karriere_rezept` im privaten Workflow `karriere-rezept.yml` (Vorbild `karriere-suche.yml`, mit Claude; nur `workflow_dispatch`, Zeitplan erst nach Klick). **Ein Lauf für öffentliche und private Firmen** (Builder-Check Frage 4): Claude-Token und Datenbank gibt es nur dort; Ergebnisse privater Firmen gehen direkt in die Datenbank, Ergebnisse öffentlicher Firmen als Korrektur-Zeilen ins Workflow-Artefakt, aus dem Claude den öffentlichen PR baut (wie `karriere_suche` öffentlich). `claude_cli.frage` bekommt einen Parameter `modell` (Standard bleibt `haiku`, heute fest in Zeile 32); Rezepte nutzen `sonnet`.
 - Kandidaten: Firmen der Klassen H, I und ungelöste C–F nach W1; Bündel ≤ 40 je Lauf; Fortschritt wie `such_hash` (gleicher Hash → nicht wiederholen bis `SUCHVERSION` steigt).
 - Eingabe an `claude_cli.frage`: Firmenname, `careers_url`, sichtbarer Text der Seite (≤ 8.000 Zeichen), Links derselben Firma (≤ 300), gefundene Sitemap-Adressen, Messklasse. `websuche=True` erlaubt (z. B. „site:… sitemap jobs“).
 - Erlaubte Antworten (JSON, erste Klammer wie Ruling 4 der Linksammlung): `{"ats_typ":"sitemap","ats_id":"<Sitemap#Filter>"}` · `{"ats_typ":"liste","ats_id":"<Liste#Merkmal>"}` · `{"ergebnis":"keine_statische_quelle","grund":"…"}`. Nur Adressen derselben Firma (`_gleiche_firma`), nie Jobportale (`ist_portal`), nie interne JSON-Endpunkte (Anti-Ziel), nie fremde Hosts.
 - **Nie direkt speichern**: zuerst `_probe()` mit dem bestehenden Adapter (≥ 1 Stelle mit Titel, Zielschutz wie Einrichtung); nur dann `db.setze_einrichtung` (private Firma) bzw. Korrektur-Zeile für den öffentlichen PR (wie `karriere_suche`). Fehlversuch → `setze_diagnose(name, 'rezept_keine_quelle')`.
-- Kosten: ≤ 40 Claude-Aufrufe je Lauf, ~10 Läufe für den Rest; bei Limit-Fehler (`claude_cli._LIMIT`) sauber beenden, nächster Lauf macht weiter. Log ohne Firmennamen.
+- Kosten: ≤ 40 Claude-Aufrufe je Lauf, ~10 Läufe für den Rest; bei Limit-Fehler (`claude_cli._LIMIT`) sauber beenden, nächster Lauf macht weiter. Log ohne Firmennamen. Bricht ein Rezept später, greift die bestehende Selbstheilung (7 Tage Fehler oder 0 Stellen → `careers_url`/`ats_typ`/`ats_id` gelöscht, Firma wieder `offen`, `einrichtung.py` ~704/744); das ist gewollt und gilt für jede Firma. Der Hash ändert sich dadurch, W2 darf einmal erneut versuchen, diesmal ab der Website; die W2-Auswahl verlangt deshalb `careers_url` **oder** `website`.
 
 ### 6.4 Stufe K: kleine Systeme (parallel, unabhängig von M–W2)
 
 - **K1 Rechtsprüfung mit Wortlaut** (Helfer, Websuche): Lever (öffentliche „Postings API“), softgarden (Stellen-Feeds), JOIN (öffentliche Stellenliste/Widget): Nutzungsbedingungen, `robots.txt`, Entwickler-Doku zitieren; Abgleich mit Q76/11a; je System eine Klickfrage.
-- **K2 Adapter** je freigegebenem System nach Vorbild `scraper/ats/recruitee.py`/`personio.py`: Funktion `hole_stellen(ats_id, bekannte, verworfen)`, Register in `scraper/ats/__init__.py`, Erkennung in `portal_art`/`erkenne_portal` (heute landen sie als `portal_nicht_unterstuetzt`), Tests mit Fixtures. Danach werden die 20 Firmen über `faellig()` (Korrektur oder `SUCHVERSION`) neu eingerichtet.
+- **K2 Adapter** je freigegebenem System nach Vorbild `scraper/ats/recruitee.py`/`personio.py`: Funktion `hole_stellen(ats_id, bekannte, verworfen)`, Register in `scraper/ats/__init__.py`, Erkennung in `portal_art`/`erkenne_portal` (heute landen sie als `portal_nicht_unterstuetzt`), Tests mit Fixtures. Danach müssen die 20 Firmen zurück in die Einrichtung: Sie stehen auf `portal_nicht_unterstuetzt`, und `_db_firmen` lädt nur `offen` (`einrichtung.py:792`, Builder-Check); deshalb lädt `_db_firmen` künftig zusätzlich Firmen mit `portal_nicht_unterstuetzt`, deren `status_grund` jetzt im Adapter-Register steht (2 Zeilen). Öffentliche Firmen aus `companies.csv` werden über `faellig()` (`LESERVERSION`) fällig.
 
 ### 6.5 Reihenfolge, Halte, Erfolgsmaß
 
 1. M bauen (Modul + privater Workflow) → **Klick: Handstart** → Bericht → **Klick: W1-Auswahl**.
-2. W1 bauen → PR → **Klick: Merge** → **Klick: `SUCHVERSION` 3** → Einrichtung (Sonntag/Handstart) → Zählung.
+2. D8 Teil B abschließen (eigenes Ablaufblatt) → W1 bauen → PR → **Klick: Merge** (`LESERVERSION` im selben PR) → Einrichtung gestaffelt (Sonntag 27.12. oder Handstart, je mit Platz-Messung; unter 50 MB frei: Stopp und Klickfrage) → Zählung.
 3. W2 bauen → **Klick: erster Handstart** → nach Prüfung von 5 Rezepten **Klick: Zeitplan**.
 4. K1 ab sofort parallel (Helfer), K2 nach Klick je System.
 
@@ -139,9 +139,20 @@ Funktionsschnitt und Dateinamen innerhalb der genannten Module; genaue Präfix-H
 
 ## 8. Nicht geprüft, Risiken
 
+- Stellenseiten ohne `JobPosting` (Klasse K) kann kein Adapter dieses Pakets lesen; liegt ihr Anteil nach M bei ≥ 15 % der 433, folgt eine Klickfrage zu einem eigenen Paket (generischer Detailleser).
+- Mehr aktive Firmen = mehr Stellen in der Datenbank (Größe je Stelle nicht gemessen); deshalb Platz-Stopp (6.2) und D8 Teil B zuerst.
 - Anteil JavaScript-Listen (Klasse H) ist bis M unbekannt; ist er groß, bleibt nach W1+W2 ein Rest, für den nur Weg 3 oder Verzicht bleibt.
 - Claude-Abo-Limit und Ausfälle der privaten Läufe (P164) verzögern W2.
 - Budget des Sonntagslaufs reicht vielleicht nicht für alle 433 in einer Nacht → mehrere Wochen oder Handstart.
 - `liste`-Adapter: Verhalten von `_ext_id`/`MAX_SEITEN` mit Präfix-Merkmalen nicht geprüft (W1b prüft es).
 - Workflow-Artefakte des privaten Repos sind nur für Repo-Mitglieder sichtbar; das reicht, solange das Repo privat bleibt.
 - Zahlen in 2.1 sind der Live-Stand vom 25.12.; der Nachtbericht `data/karriereseite_nicht_gefunden.md` im Repo ist vom 10.12. und veraltet.
+
+## 9. Builder-Check 25.12. (Helfer, Sonnet) und Antworten
+
+1. Stellenseiten ohne `JobPosting` → neue Messklasse K; Lesen außerhalb dieses Pakets (Claude-Festlegung, Risiko in §8).
+2. Teillisten ohne Blättern → Schutzregel in W1a (Claude-Festlegung).
+3. Lauf- und Platzgrenze → **Nutzer: gestaffelt mit Platz-Stopp**, D8 Teil B zuerst (6.2, 6.5).
+4. W2 auch öffentlich → ja, ein privater Lauf für beide, öffentliche Ergebnisse als Korrektur-Zeilen (Claude-Festlegung).
+5. `SUCHVERSION` würde Claude-Websuche neu auslösen → eigene `LESERVERSION` (Claude-Festlegung).
+Korrigiert: K2 (`portal_nicht_unterstuetzt` wird von `_db_firmen` nicht geladen), private Firmen sonntags ohnehin alle, Selbstheilung löscht die Zuordnung nach 7 Tagen, `frage()` fest `haiku`, Sonntag ist der 27.12.
