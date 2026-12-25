@@ -120,7 +120,7 @@ export async function firmenStellenMit<J extends { id: string } = { id: string; 
   if (!opt?.pendel) { f.pendel_max = null; f.pendel_bekannt = false; }
   f.sort = (await passungVerfuegbar(sb, nutzer)) ? "passung" : "neu"; f.richtung = "ab";
   const laden = (o?: AbfrageOpt) => {
-    const q = stellenFilter(sb, f, undefined, o).eq('unternehmen', firma);
+    const q = stellenFilter(sb, f, { ohneZaehlung: true }, o).eq('unternehmen', firma);
     return (f.sort === 'passung' ? q.order('passung_sortwert', { ascending: true, nullsFirst: false }) : q)
       .order('erstmals_gesehen', { ascending: false }).order('id').limit(MAX_FIRMA_STELLEN + 1); // eine mehr: zeigt, ob es weitere gibt
   };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firmenTrend } from "../lib/firmentrend.ts";
+import { firmenTrend, verlaufAlsLaeufe } from "../lib/firmentrend.ts";
 
 const lauf = (datum: string, ...firmen: object[]) => ({ datum, bericht: { stand: datum, firmen } });
 const f = (o: object) => ({ name: "Acme", fehler: "", gefunden: 10, gefiltert: 2, neu: 0, geschlossen: 0, ...o });
@@ -21,4 +21,18 @@ test("firmenTrend: letzter Lauf je Woche, Erstaufnahme zählt nicht als neu, Feh
 test("firmenTrend: unbekannte Firma und kaputte Berichte ergeben leere Kurve", () => {
   const t = firmenTrend([{ datum: "2026-11-12", bericht: null }, lauf("2026-11-11", f({}))], "Fremd", "2026-11-12");
   assert.deepEqual(t, { punkte: [], neu: 0, geschlossen: 0, seit: null });
+});
+
+test("verlaufAlsLaeufe: Antwort der RPC firmen_verlauf ergibt dieselbe Kurve wie die vollen Laufberichte", () => {
+  const voll = [
+    lauf("2026-11-12", f({ gefunden: 13, neu: 2, geschlossen: 1 }), { name: "Andere", gefunden: 99 }),
+    lauf("2026-11-07", f({ neu: 8 }), { name: "Andere", gefunden: 5 }),
+    lauf("2026-11-08", f({ gefunden: 11, neu: 1 })),
+  ];
+  const rpc = [
+    { datum: "2026-11-12", eintrag: f({ gefunden: 13, neu: 2, geschlossen: 1 }) },
+    { datum: "2026-11-08", eintrag: f({ gefunden: 11, neu: 1 }) },
+    { datum: "2026-11-07", eintrag: f({ neu: 8 }) },
+  ];
+  assert.deepEqual(firmenTrend(verlaufAlsLaeufe(rpc), "Acme", "2026-11-12"), firmenTrend(voll, "Acme", "2026-11-12"));
 });

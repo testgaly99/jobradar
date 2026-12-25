@@ -10,18 +10,20 @@ const cvs = [{ id: "cv1", standard: false, hash: "h", text: "SQL in der Praxis."
 const anf = [{ id: "a01", text: "SQL", muss: true }];
 const daten = ergebnisAusStufe1(anf, "anf", cvs, { cv1: [{ id: "a01", stufe: "sicher", beleg: cvs[0].text, wert: 1 }] }, ["cv1"], false);
 type Zeile = Record<string, unknown>;
-function datenbank(tabellen: Record<string, Zeile[]>) {
+// tor: hält die Antworten aller Tabellen außer cv_einwilligung zurück (nur die Anforderung der Abfrage wird aufgezeichnet).
+function datenbank(tabellen: Record<string, Zeile[]>, tor?: Promise<void>) {
   const aufrufe: string[] = [];
   const sb = { from(t: string) {
     aufrufe.push(t);
     let zeilen = tabellen[t] ?? [], aenderung: Zeile | undefined;
+    const warte = t === "cv_einwilligung" ? undefined : tor;
     const q = {
       select: () => q, order: () => q,
       eq(k: string, v: unknown) { zeilen = zeilen.filter(z => z[k] === v); return q; },
       is(k: string, v: unknown) { return q.eq(k, v); },
       update(d: Zeile) { aenderung = d; return q; },
-      maybeSingle() { return Promise.resolve({ data: zeilen[0] ?? null, error: null }); },
-      then(resolve: (x: unknown) => unknown) { if (aenderung) zeilen.forEach(z => Object.assign(z, aenderung)); return resolve({ data: zeilen, error: null }); },
+      maybeSingle() { return (warte ?? Promise.resolve()).then(() => ({ data: zeilen[0] ?? null, error: null })); },
+      then(resolve: (x: unknown) => unknown) { return (warte ?? Promise.resolve()).then(() => { if (aenderung) zeilen.forEach(z => Object.assign(z, aenderung)); return resolve({ data: zeilen, error: null }); }); },
     }; return q;
   } };
   return { sb: sb as unknown as SupabaseClient, aufrufe };
@@ -57,6 +59,20 @@ test("fehlt einem von mehreren CVs der Text, nennt der Stand diesen CV (M4)", as
     cv_texte: [{ owner_id: n.id, dokument_id: "cv1", text: cvs[0].text, hash: "h" }],
     documents: [{ owner_id: n.id, art: "cv", id: "cv1", name: "CV Daten" }, { owner_id: n.id, art: "cv", id: "cv2", name: "CV Vertrieb" }] });
   assert.deepEqual(await ladeBrowserStand(sb, n, { application_id: "a" }), { art: "text_fehlt", name: "CV Vertrieb" });
+});
+
+test("nach der Einwilligung werden Stelle, CV-Liste, CV-Texte und Ergebnis angefordert, bevor die erste antwortet", async () => {
+  let freigeben!: () => void;
+  const tor = new Promise<void>((r) => { freigeben = r; });
+  const { sb, aufrufe } = datenbank({ cv_einwilligung: [{ owner_id: n.id, fassung: einwilligungen.browser.fassung }],
+    jobs: [{ id: "Test:1", anforderungsliste: anf, anforderungs_hash: "anf" }],
+    cv_texte: [{ owner_id: n.id, dokument_id: "cv1", text: cvs[0].text, hash: "h" }],
+    documents: [{ owner_id: n.id, art: "cv", id: "cv1" }] }, tor);
+  const lauf = ladeBrowserStand(sb, n, ziel);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(aufrufe, ["cv_einwilligung", "jobs", "documents", "cv_texte", "cv_ergebnisse"]);
+  freigeben();
+  assert.equal((await lauf).art, "bereit");
 });
 
 test("atomarer Ersatz vergleicht Eigentümer, Ziel, ID, Zeitstempel und bisherigen Weg", async () => {

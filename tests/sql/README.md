@@ -1,3 +1,17 @@
+# Migration 061 – Zählindex + Städte-Schreibweise (24.12.2026): lokal ausgeführt
+
+`tests/sql/zaehl_index.sql` (Kennung `zaehl_index`; die Probedaten vor `-- @nach-migration` laufen vor 049–061, der Rest in `begin; … rollback;`) prüft (1) den Teilindex `jobs_offen_zaehl_idx` (Schlüssel `unternehmen`, 31 Zusatzspalten = alle Filter- und Policy-Spalten, nur offene sichtbare Haupteinträge) und dass `jobs_offen_firma_idx` (059) bleibt; (2) den Datenfix „BERLIN“/„FRANKFURT“ → „Berlin“/„Frankfurt“ in `staedte` und `gruppe_staedte` (Reihenfolge bleibt, geschlossene Stellen auch, saubere Zeilen und NULL unberührt); (3) 20.000 künstliche Stellen mit realistischer Zeilenbreite; (4) Zählung über den Index = Zählung über den Heap, als Konto mit Zeilenrechten; (5) Deckung: mit abgeschalteten Seq- und Bitmap-Scans laufen Listenansicht-Aggregat (PostgREST-Form), Trefferzahl mit häufigen Filtern und Gast-Zählung als Index-Only-Scan über den Zählindex; (6) Vorzug: ohne Abschalten wählt der Planer ihn selbst.
+
+Gerüst: `.pruefung/platz_pg_review.py tests/sql/zaehl_index.sql --wt <wt>` (wie 059). Der Test meldet die Sichtbarkeitskarte über `pg_class.relallvisible` als voll (VACUUM geht in einer Transaktion nicht). `enable_indexscan` bleibt an, weil es laut Postgres-Doku auch Index-Only-Scans abschaltet; der 1. Lauf war deshalb ROT.
+
+Rot/Grün (24.12.2026, lokal): `GRÜN: zaehl_index.sql (0 Hinweise)`; 061 Lauf 1 ändert 3 Zeilen, Lauf 2 keine. Gegenprobe: `gruppe_remote` aus dem Index genommen (Testkopie mit 31 statt 32 Spalten) → ROT `Listenansicht-Aggregat ohne Index-Only-Scan`, Plan `Index Scan using jobs_offen_firma_idx`.
+
+Zeitplan: 061 richtet per pg_cron (Muster 048) den Job `jobs-sichtbarkeit` ein, stündlich Minute 20 `vacuum public.jobs`, damit die Sichtbarkeitskarte nach dem Täglichen Lauf wieder aktuell wird (live 24.12. 17:03Z nur 39,8 % markiert, Autovacuum erst ab ≈ 10.700 toten Zeilen); lokal ohne pg_cron prüft der Test nur den Ersatzzweig.
+
+Einspielen: nach 059, im Supabase SQL Editor, mehrfach ausführbar, nicht zur Minute 20, außerhalb des Täglichen Laufs: `create index` sperrt Schreiber auf `jobs`, bis der Index steht (der Heap wird einmal gelesen); Leser sind nicht betroffen.
+
+Nicht geprüft: Zeitplan live (Job angelegt, Laufzeit des ersten Vacuums, `relallvisible/relpages` ≥ 0,9 danach), Planwahl, Dauer und Größe live (Schätzung ≈ 4,7 MB, 10–30 s), Kaltlast im Berlin-Fall danach (erwartet Index Only Scan, Heap Fetches ≈ 0), Facetten = Aggregat live.
+
 # Migration 060 – Volltext-Ranking (24.12.2026): lokal ausgeführt
 
 Keine eigene Testdatei: 060 setzt `ranking_stellen`/`ranking_pendel_stellen` (mit `p_volltext`, wortgleich zu 059 plus Parameter und Spalte `text`) und `volltext(stellen_passung)` wieder zusammen, nachdem 059 die View neu angelegt hat. Geprüft von `tests/sql/volltext.sql` (Kennung `volltext`; Ranking mit `p_volltext` true/false/null, Rechte, Durchreichen in `ranking_pendel_stellen`, `volltext(stellen_passung)`) und `tests/sql/ladezeiten.sql` (nach 060: Signaturen mit 3 bzw. 5 Parametern, weiterhin SQL, `stable`, ohne SET, Inline-Plan ohne „Function Scan“).
@@ -20,6 +34,9 @@ Einspielen: nach 048 und 057, im Supabase SQL Editor, mehrfach ausführbar. `dro
 
 Nicht geprüft: echtes PostgREST-Inlining und die Planwahl auf der Nano-Instanz (96 MB Puffer), Dauer der Index-Erstellung live (`jobs` 85 MB Heap), Wirkung in `pg_stat_statements` (Nachmessen nach Deploy), Policies gegen echte Admin-Konten, Kosten der Passungssortierung mit Listenfilter (korrelierte Unterabfrage je Kandidatenzeile, bewusst so gelassen, siehe `docs/ENTSCHEIDUNGEN.md` 24.12.).
 
+# Migration 058 – firmen_verlauf(p_firma) (23.12.2026): lokal ausgeführt
+
+`tests/sql/firmen_verlauf.sql` (Kennung `verlauf`, alles in `begin; … rollback;`) prüft `public.firmen_verlauf(p_firma)`: zwei Läufe mit je drei Firmen → Firma B genau zwei Einträge, neuester Lauf zuerst, keine fremde Firma; Lauf ohne B, ohne Bericht und ohne Firmenliste stört nicht; unbekannte Firma liefert nichts; höchstens 120 Läufe; `anon` scheitert mit 42501, `authenticated` darf. Rot ohne 058 (`function … does not exist`), grün mit 058 (zweimal). Einspielen: erst 058 im SQL Editor, dann die Website (sie fällt ohne 058 auf die alte Abfrage zurück). Nicht geprüft: echtes Supabase/PostgREST.
 # Alttests nachgezogen (23.12.2026, Zweig fx1-altfunde): lokal ausgeführt
 
 Das Gerüst (`.pruefung/platz_pg_review.py`) spielt 001–048 ohne Probedaten ein; vier ältere Proben setzten anderes voraus und waren rot. Jede ist jetzt grün, mit Gegenprobe (eine Zeile zurück → wieder rot):

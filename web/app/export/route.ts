@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { APPLICATIONS_SPALTEN, bewerbungenCsv } from "@/lib/export";
+import { ladeExport } from "@/lib/export";
 
 export async function GET() {
   const sb = await createClient();
@@ -8,26 +8,8 @@ export async function GET() {
   const headers = { "Cache-Control": "no-store" };
   if (authFehler || typeof owner !== "string") return new Response("Nicht angemeldet", { status: 401, headers });
 
-  // PostgREST kappt bei 1000 Zeilen: seitenweise holen, stabil nach id sortiert.
-  const alle = async (tabelle: string, spalten: string, ordnung = ["id"]) => {
-    const zeilen: Record<string, unknown>[] = [];
-    for (let von = 0; ; von += 1000) {
-      let q = sb.from(tabelle).select(spalten).eq("owner_id", owner);
-      for (const o of ordnung) q = q.order(o);
-      const { data, error } = await q.range(von, von + 999);
-      if (error) throw error;
-      zeilen.push(...(data as unknown as Record<string, unknown>[]));
-      if (data.length < 1000) return zeilen;
-    }
-  };
   try {
-    const csv = bewerbungenCsv(
-      await alle("applications", APPLICATIONS_SPALTEN),
-      await alle("contacts", "application_id,name,rolle,email,telefon"),
-      await alle("interviews", "application_id,datum,format,teilnehmer"),
-      await alle("documents", "id,name"),
-      await alle("bewerbung_anlagen", "application_id,document_id", ["application_id", "document_id"]),
-    );
+    const csv = await ladeExport(sb, owner);
     return new Response(csv, {
       headers: {
         ...headers,

@@ -78,3 +78,55 @@ test("ladeKarten: anderer Fehler bricht ohne weiteren Versuch ab", async () => {
   assert.equal(d.spalten.length, 1);
   assert.ok(r.fehler);
 });
+
+// Aufzeichnende Attrappe: jede `applications`-Abfrage bleibt offen, bis der Test sie auflöst.
+function offeneAttrappe() {
+  const offen: { spalten: string; loese: (v: unknown) => void }[] = [];
+  const sb = { from: (tabelle: string) => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "order", "limit", "neq", "in", "ilike", "gte", "eq", "maybeSingle"]) q[m] = (...a: unknown[]) => { if (m === "select" && tabelle === "applications") q.spalten = String(a[0]); return q; };
+    q.then = (res: (v: unknown) => unknown) => tabelle !== "applications" ? res({ data: [] }) : new Promise((r) => offen.push({ spalten: String(q.spalten), loese: r })).then(res);
+    return q;
+  } };
+  return { sb, offen };
+}
+const tick = () => new Promise((r) => setImmediate(r));
+const detailLader = () => (tracker() as unknown as { ladeKartenMitDetail: (sb: unknown, f: unknown, id: string | undefined) => Promise<{ gewaehlt: { id: string } | null; detail: { link: string } | null }> }).ladeKartenMitDetail;
+const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222";
+const detailZeile = (link: string) => ({ data: { link, personen: [], interviews: [] } });
+
+test("ladeKartenMitDetail: Liste und Detail werden angefordert, bevor eines von beiden antwortet", async () => {
+  const d = offeneAttrappe();
+  const lauf = detailLader()(d.sb, filter0, B);
+  await tick();
+  assert.equal(d.offen.length, 2);
+  assert.ok(d.offen.some((o) => o.spalten.includes("jobs(steckbrief")) && d.offen.some((o) => o.spalten.includes("personen:contacts")));
+  d.offen.find((o) => o.spalten.includes("personen:contacts"))!.loese(detailZeile("b"));
+  d.offen.find((o) => o.spalten.includes("jobs(steckbrief"))!.loese({ data: [{ ...zeile, id: A }, { ...zeile, id: B }] });
+  const r = await lauf;
+  assert.equal(r.gewaehlt?.id, B); assert.equal(r.detail?.link, "b"); assert.equal(d.offen.length, 2); // kein drittes Laden
+});
+
+test("ladeKartenMitDetail: unbekannte Kennung fällt auf die Vorauswahl zurück und lädt deren Detail nach", async () => {
+  const d = offeneAttrappe();
+  const lauf = detailLader()(d.sb, filter0, B);
+  await tick();
+  d.offen[1].loese({ data: null }); d.offen[0].loese({ data: [{ ...zeile, id: A }] });
+  await tick();
+  assert.equal(d.offen.length, 3);
+  d.offen[2].loese(detailZeile("a"));
+  const r = await lauf;
+  assert.equal(r.gewaehlt?.id, A); assert.equal(r.detail?.link, "a");
+});
+
+test("ladeKartenMitDetail: ohne oder mit ungültiger Kennung kein Vorab-Detail", async () => {
+  for (const id of [undefined, "kein-uuid"]) {
+    const d = offeneAttrappe();
+    const lauf = detailLader()(d.sb, filter0, id);
+    await tick();
+    assert.equal(d.offen.length, 1);
+    d.offen[0].loese({ data: [] });
+    const r = await lauf;
+    assert.equal(r.gewaehlt, null); assert.equal(r.detail, null);
+  }
+});

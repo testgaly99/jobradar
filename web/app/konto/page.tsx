@@ -1,12 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { createClient } from "@/lib/supabase/server";
 import { aktualisieren, anleitung, browserAus } from "@/lib/erweiterung-anleitung";
 import erweiterung from "@/lib/erweiterung-version.json";
 import { AdresseKopieren } from "./erweiterung";
-import { WhitelistListe } from "./whitelist-liste";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { kiStand, ladeAlle, sichererLink } from "@/lib/ki-stand";
+import AdminBereich from "./admin-bereich";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import { SendeKnopf } from "../bewerbungen/knoepfe";
 import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
@@ -31,56 +30,31 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const n = await aktuellerNutzer();
   const verboten = selbstLoeschenErlaubt({ istAdmin: !!n?.admin, adminEnv: process.env.ADMIN_EMAIL });
   const sb = await createClient();
-  const pendel = n ? await ladePendelStand(sb) : null;
-  const wunsch=n?await sb.from('wunschfirmen').select('unternehmen').eq('owner_id',n.id).order('unternehmen'):{data:[],error:null};
-  const stichwoerter=n?await sb.from('abgleich_stichwoerter').select('id,begriff').eq('owner_id',n.id).order('begriff'):{data:[],error:null};
-  const eigene= n ? await sb.from('firmen_sichtbar').select('unternehmen,companies(ats_typ)').eq('owner_id',n.id).order('unternehmen') : {data:[],error:null};
-  const { data: u } = await sb.auth.getUser();
+  // Alle Abfragen sind voneinander unabhängig: gemeinsam warten statt nacheinander (M4). getUser bleibt: created_at/last_sign_in_at stehen nicht in den Claims.
+  const [pendel, wunsch, stichwoerter, eigene, { data: u }, zahlen, { data: punkte, error: punkteFehler }, fz, se, er, [kSperr, kSyn, kSuch, kAbs]] = await Promise.all([
+    n ? ladePendelStand(sb) : null,
+    n ? sb.from('wunschfirmen').select('unternehmen').eq('owner_id',n.id).order('unternehmen') : { data: [], error: null },
+    n ? sb.from('abgleich_stichwoerter').select('id,begriff').eq('owner_id',n.id).order('begriff') : { data: [], error: null },
+    n ? sb.from('firmen_sichtbar').select('unternehmen,companies(ats_typ)').eq('owner_id',n.id).order('unternehmen') : { data: [], error: null },
+    sb.auth.getUser(),
+    // RLS-Client: zählt nur eigene Bewerbungen. Pro Status eine Zählabfrage (6 kleine Kopf-Abfragen).
+    Promise.all(STATUS.map(async (s) => {
+      const { count } = await sb.from("applications").select("id", { count: "exact", head: true }).eq("status", s);
+      return [s, count ?? 0] as const;
+    })),
+    sb.from("wichtige_punkte").select("id,begriff").order("erstellt_am"),
+    sb.from("listen_felder").select("felder").maybeSingle(),
+    sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle(),
+    sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle(),
+    // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
+    n ? Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()]) : [null, null, null, null] as const,
+  ]);
   const z = u.user ? nutzerZeilen([u.user])[0] : null;
-  // RLS-Client: zählt nur eigene Bewerbungen. Pro Status eine Zählabfrage (6 kleine Kopf-Abfragen).
-  const zahlen = await Promise.all(STATUS.map(async (s) => {
-    const { count } = await sb.from("applications").select("id", { count: "exact", head: true }).eq("status", s);
-    return [s, count ?? 0] as const;
-  }));
-  const { data: punkte, error: punkteFehler } = await sb.from("wichtige_punkte").select("id,begriff").order("erstellt_am");
-  const fz = await sb.from("listen_felder").select("felder").maybeSingle();
   const gewaehlt = waehleFelder(fz.error ? null : fz.data?.felder);
-  const se = await sb.from("sprach_einstellung").select("zeigen,niveau").maybeSingle();
   const seFehlt = !!se.error && ["42P01", "PGRST205"].includes(se.error.code);
-  const er = await sb.from("erinnerung_einstellungen").select("nachfass_an,nachfass_tage").maybeSingle();
   const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
-  // Phase 5 (Migration 033): Sperrliste, Synonymgruppen, gespeicherte Suchen, Mein Abschluss. Fehlt 033, zeigt die Seite nur einen Hinweis.
-  const [kSperr, kSyn, kSuch, kAbs] = n
-    ? await Promise.all([sb.from("sperrliste").select("unternehmen").order("unternehmen"), sb.from("synonymgruppen").select("id,begriffe").order("id"), sb.from("suchen").select("id,name,adresse").order("name"), sb.from("such_einstellung").select("abschluss").maybeSingle()])
-    : [null, null, null, null];
   const nfFehlt = !!kSperr?.error && neueSpaltenFehlen(kSperr.error.code);
   const nfGeht = !!n && !kSperr?.error && !kSyn?.error && !kSuch?.error && !kAbs?.error;
-  // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).
-  let ki: { stand: ReturnType<typeof kiStand>; weg: { id: string; unternehmen: string | null; titel: string | null; url: string | null }[]; wegAnzahl: number } | "fehler" | null = null;
-  if (n?.admin) {
-    try {
-      const a = createAdminClient();
-      const [offen, weg, anzahl] = await Promise.all([
-        ladeAlle(async (von, bis) => {
-          const r = await a.from("jobs").select("text_hash,ki_hash,ki_modell").eq("status", "offen").eq("sichtbar", true).or("abschnitte.neq.[],text.neq.").order("id").range(von, bis);
-          if (r.error) throw r.error;
-          return r.data;
-        }),
-        // nur wirklich ausgeblendete: bei Whitelist-Firmen bleiben "nein"-Stellen sichtbar
-        a.from("jobs").select("id,unternehmen,titel,url").eq("status", "offen").eq("studium", "nein").eq("sichtbar", false).order("unternehmen").limit(500),
-        a.from("jobs").select("id", { count: "exact", head: true }).eq("status", "offen").eq("studium", "nein").eq("sichtbar", false),
-      ]);
-      ki = weg.error || anzahl.error ? "fehler" : { stand: kiStand(offen), weg: weg.data ?? [], wegAnzahl: anzahl.count ?? 0 };
-    } catch { ki = "fehler"; }
-  }
-  // Whitelist (Migration 011): Fehler beim Lesen heißt meist, dass die Spalte noch fehlt.
-  let whitelist: { name: string; whitelist: boolean | null }[] | "fehlt" | null = null;
-  if (n?.admin) {
-    try {
-      const r = await createAdminClient().from("companies").select("name, whitelist").order("name");
-      whitelist = r.error ? "fehlt" : (r.data ?? []);
-    } catch { whitelist = "fehlt"; }
-  }
   return (
     <div className="karte">
       <h1>Konto</h1>
@@ -269,38 +243,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
           </form>
         )}
       </section>
-      {ki && (
-        <section className="abschnitt">
-          <h2>KI-Auswertung</h2>
-          {ki === "fehler" ? <p className="gedaempft">Der Stand konnte gerade nicht geladen werden.</p> : (
-            <>
-              <p>Noch {ki.stand.wartend} Anzeigen warten auf Auswertung.</p>
-              {ki.stand.fehler > 0 && <p>{ki.stand.fehler} Anzeigen nicht auswertbar.</p>}
-              <details className="klein">
-                <summary>Ausgeblendet wegen Studium: nein ({ki.wegAnzahl})</summary>
-                {ki.wegAnzahl > ki.weg.length && <p className="gedaempft klein">(die ersten {ki.weg.length})</p>}
-                {ki.weg.length ? (
-                  <ul className="ausgeblendet">
-                    {ki.weg.map((j) => (
-                      <li key={j.id}>{j.unternehmen}: {sichererLink(j.url)
-                        ? <a href={sichererLink(j.url)!} target="_blank" rel="noopener noreferrer">{j.titel ?? j.url}</a> : j.titel}</li>
-                    ))}
-                  </ul>
-                ) : <p className="gedaempft">Keine.</p>}
-              </details>
-            </>
-          )}
-        </section>
-      )}
-      {whitelist && (
-        <section className="abschnitt" id="whitelist">
-          <h2>Stellen ohne Studium trotzdem zeigen</h2>
-          <p>Bei angehakten Firmen blendet jobradar keine Stelle wegen „Studium: nein“ aus. Das wirkt sofort für alle.</p>
-          {whitelist === "fehlt" ? <p className="gedaempft">Migration 011 fehlt: bitte im Supabase SQL Editor einspielen.</p> : (
-            <WhitelistListe firmen={whitelist} />
-          )}
-        </section>
-      )}
+      {n?.admin && <Suspense fallback={<p className="hinweis">Lade KI-Stand …</p>}><AdminBereich /></Suspense>}
       <section className="abschnitt">
         <h2 id="browser-erweiterung">Browser-Erweiterung</h2>
         <p>Mit dem Knopf „Anzeige merken“ übernimmst du eine geöffnete Stellenanzeige mit einem Klick in deine Bewerbungen.</p>

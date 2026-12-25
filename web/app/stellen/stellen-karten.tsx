@@ -14,7 +14,7 @@ import { SendeKnopf } from "../bewerbungen/knoepfe";
 import FirmenLogo from "../firmenlogo";
 import Ranglisten from "../ranglisten";
 import { ladePendelStand, ladePendelzeiten } from '@/lib/pendel-daten';
-import { pendelText } from '@/lib/pendeln';
+import { pendelText, type Pendelzeit } from '@/lib/pendeln';
 
 export type Job = {
   id: string; unternehmen: string; titel: string; ort: string | null; staedte: string[] | null; remote: boolean | null;
@@ -33,33 +33,34 @@ export default async function StellenKarten({ jobs, nutzer, f, deutsch, ersterLa
   neu?: boolean; abschluss?: number | null; pendel?: boolean;
 }) {
   const sb = await createClient();
-  const pendelAktiv = !!nutzer && (pendel ?? !!(await ladePendelStand(sb)).start);
-  const pendelzeiten = pendelAktiv ? await ladePendelzeiten(sb, jobs.map(j => j.id)) : new Map();
+  const ids = jobs.map((j) => j.id);
+  const firmen = jobs.map((j) => j.unternehmen);
+  // Alles hängt nur an den geladenen Stellen und am Nutzer: eine gemeinsame Runde.
+  const [pendelTeil, felderZeile, ranglisten, rankingKategorien, listenKategorien, apps, sbr, lg] = await Promise.all([
+    // Echte Abhängigkeit: ob Pendelzeiten nötig sind, zeigt erst der gespeicherte Start (nur ohne vorgegebenes `pendel`).
+    (async () => {
+      const aktiv = !!nutzer && (pendel ?? !!(await ladePendelStand(sb)).start);
+      return { aktiv, zeiten: aktiv ? await ladePendelzeiten(sb, ids) : new Map<string, Pendelzeit>() };
+    })(),
+    // Steckbrief-Spalte und Felder-Tabelle gibt es erst nach Migration 005: Fehler ergibt leeren Steckbrief bzw. Standardfelder.
+    nutzer ? sb.from("listen_felder").select("felder").maybeSingle() : { data: null, error: null },
+    ladeRankingZuordnungen(sb, !!nutzer?.admin && ranking, firmen),
+    ladeRankingKategorien(sb, !!nutzer, firmen),
+    ladeListenKategorien(sb, !!nutzer?.admin),
+    // Eine Abfrage für alle angezeigten Stellen: welche sind schon gemerkt oder beworben? (RLS liefert nur eigene Zeilen)
+    nutzer && jobs.length ? sb.from("applications").select("id,job_id,status").in("job_id", ids) : { data: [] },
+    jobs.length ? sb.from("jobs").select("id,steckbrief").in("id", ids) : { data: [], error: null },
+    jobs.length ? ladeLogos(sb, !!nutzer, firmen) : { data: [], error: null },
+  ]);
+  const { aktiv: pendelAktiv, zeiten: pendelzeiten } = pendelTeil;
   const jetzt = new Date();
   const status = new Map<string, { status: string; id: string }>();
   const steckbriefe = new Map<string, unknown>();
   const logos = new Map<string, string>();
-  // Steckbrief-Spalte und Felder-Tabelle gibt es erst nach Migration 005: Fehler ergibt leeren Steckbrief bzw. Standardfelder.
-  const felderZeile = nutzer ? await sb.from("listen_felder").select("felder").maybeSingle() : { data: null, error: null };
   const felder = waehleFelder(felderZeile.error ? null : felderZeile.data?.felder);
-  const firmen = jobs.map((j) => j.unternehmen);
-  const [ranglisten, rankingKategorien, listenKategorien] = await Promise.all([
-    ladeRankingZuordnungen(sb, !!nutzer?.admin && ranking, firmen),
-    ladeRankingKategorien(sb, !!nutzer, firmen),
-    ladeListenKategorien(sb, !!nutzer?.admin),
-  ]);
-  if (jobs.length) {
-    const ids = jobs.map((j) => j.id);
-    // Eine Abfrage für alle angezeigten Stellen: welche sind schon gemerkt oder beworben? (RLS liefert nur eigene Zeilen)
-    const [apps, sbr, lg] = await Promise.all([
-      nutzer ? sb.from("applications").select("id,job_id,status").in("job_id", ids) : { data: [] },
-      sb.from("jobs").select("id,steckbrief").in("id", ids),
-      ladeLogos(sb, !!nutzer, firmen),
-    ]);
-    for (const c of lg.error ? [] : (lg.data ?? [])) logos.set(c.name, c.logo_url);
-    for (const a of apps.data ?? []) status.set(a.job_id, { status: a.status, id: a.id });
-    for (const s of sbr.error ? [] : (sbr.data ?? [])) steckbriefe.set(s.id, s.steckbrief);
-  }
+  for (const c of lg.error ? [] : (lg.data ?? [])) logos.set(c.name, c.logo_url);
+  for (const a of apps.data ?? []) status.set(a.job_id, { status: a.status, id: a.id });
+  for (const s of sbr.error ? [] : (sbr.data ?? [])) steckbriefe.set(s.id, s.steckbrief);
   return (
     <>
       {ranglisten.fehler && <p className="meldung hinweis" role="status">{ranglisten.fehler}</p>}

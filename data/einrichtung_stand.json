@@ -288,10 +288,6 @@
     "suche": 2,
     "korrektur_hash": "2e5dbb75fe926b1027f4d9fd4277e90d293daadc3d19d6bd6f46b61c064c97ef"
   },
-  "AMD": {
-    "datum": "2026-11-25",
-    "suche": 1
-  },
   "DB Schenker": {
     "datum": "2026-11-25",
     "suche": 1
@@ -764,10 +760,6 @@
     "suche": 2,
     "korrektur_hash": "43a72a3064b1d7dae9bad7f50ed4e184468eaf5f07c6cf6e9b77c90b9824b657"
   },
-  "INCYTE CORPORATION": {
-    "datum": "2026-11-25",
-    "suche": 1
-  },
   "Vattenfall": {
     "datum": "2026-11-25",
     "suche": 1
@@ -850,10 +842,6 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "eaaeaccf5f9e8201b994bbe587391563de8ad64adda639654d83bae0bcc98f7a"
-  },
-  "SCHNEIDER ELECTRIC SE": {
-    "datum": "2026-11-25",
-    "suche": 1
   },
   "Securitas Deutschland": {
     "datum": "2026-11-25",
@@ -1382,10 +1370,6 @@
     "datum": "2026-12-09",
     "suche": 2,
     "korrektur_hash": "f4d00ada8325217911883925493fe216a51f95899448f39664896c03d7d1eeaf"
-  },
-  "RIVIAN AUTOMOTIVE, INC.": {
-    "datum": "2026-11-26",
-    "suche": 1
   },
   "HONEYWELL INTERNATIONAL INC": {
     "datum": "2026-12-09",
@@ -2690,5 +2674,21 @@
     "datum": "2026-12-24",
     "suche": 2,
     "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
+  },
+  "AMD": {
+    "datum": "2026-12-25",
+    "suche": 2
+  },
+  "INCYTE CORPORATION": {
+    "datum": "2026-12-25",
+    "suche": 2
+  },
+  "SCHNEIDER ELECTRIC SE": {
+    "datum": "2026-12-25",
+    "suche": 2
+  },
+  "RIVIAN AUTOMOTIVE, INC.": {
+    "datum": "2026-12-25",
+    "suche": 2
   }
 }

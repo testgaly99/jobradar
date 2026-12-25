@@ -157,8 +157,11 @@ export async function anzeigeLaden(jobId: string): Promise<{ abschnitte: Anzeige
 // Gibt die fertigen Stellenkarten zurück (dieselbe Server-Komponente wie bei „Empfohlen“, Q493).
 export async function firmenStellen(firma: string, query: string): Promise<{ karten: ReactNode; anzahl: number; alle?: string } | { fehler: string }> {
   const sb = await createClient(); const nutzer = await aktuellerNutzer();
-  const pendel = nutzer ? await ladePendelStand(sb) : null;
-  const basis = await ladeAbfrageOpt(sb, !!nutzer); // dieselben Nutzerfilter wie die Zaehlung in der Listenansicht
+  // Pendelstart und Nutzerfilter hängen nicht voneinander ab: eine Runde statt zwei.
+  const [pendel, basis] = await Promise.all([
+    nutzer ? ladePendelStand(sb) : null,
+    ladeAbfrageOpt(sb, !!nutzer), // dieselben Nutzerfilter wie die Zaehlung in der Listenansicht
+  ]);
   const opt = pendel?.start ? { ...(basis ?? { angemeldet: false, sperrliste: [], synonyme: [] }), pendel: true } : basis;
   const [r, erster] = await Promise.all([
     firmenStellenMit<Job>(sb, nutzer, firma, query, opt),

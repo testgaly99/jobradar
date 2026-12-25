@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS, STATUS_LABEL, leseTabelle, mitArchiv, type SortSpalte } from "@/lib/bewerbung";
-import { ladeDetail, ladeKarten } from "@/lib/tracker-daten";
-import { vorauswahl } from "@/lib/tracker-karte";
+import { ladeKartenMitDetail, ladeWoche } from "@/lib/tracker-daten";
 import FilterClient from "../stellen/filter-client";
 import UnterNav from "./unternav";
 import Woche from "./woche";
@@ -20,10 +19,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const f = leseTabelle(sp);
   const sb = await createClient();
+  const woche = ladeWoche(sb); // gleichzeitig mit den Seitenabfragen, nicht erst danach
   const archiv = mitArchiv(f);
-  const { karten, ohneSpalten, fehler } = await ladeKarten(sb, { ...f, archiv });
-  const gewaehlt = vorauswahl(karten, eins(sp.id));
-  const detail = gewaehlt ? await ladeDetail(sb, gewaehlt.id) : null;
+  const { karten, ohneSpalten, fehler, gewaehlt, detail } = await ladeKartenMitDetail(sb, { ...f, archiv }, eins(sp.id));
   const aktiv = f.status.length > 0 || !!f.firma || !!f.interesse || f.archiv;
   // Archiv-Schalter behält die übrigen Filter in der Adresse.
   const umschalten = new URLSearchParams();
@@ -34,7 +32,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   return (
     <div className="kanban-bereich">
       <h1>Bewerbungen</h1>
-      <Woche />
+      <Woche daten={woche} />
       <UnterNav aktiv="meine" sp={sp} />
       <p className="board-schalter">
         <Link href={q ? `/bewerbungen?${q}` : "/bewerbungen"} className="knopf knopf-rand knopf-schmal">
