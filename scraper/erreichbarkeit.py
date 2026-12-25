@@ -254,7 +254,8 @@ def klasse(b):
     if (einrichtung._merkmal(b['gruppe_praefix'] or '') and b['gruppe_groesse'] >= 3 and b['gruppe_stichproben'] >= 1
             and 'host-abgewiesen' not in b['js_hinweise']):
         return 'K'
-    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung', 'analyse-abbruch', 'host-abgewiesen'} else 'I'
+    kein_js = {'portal-weiterleitung', 'analyse-abbruch', 'host-abgewiesen', 'unterseite-geladen'}
+    return 'H' if set(b['js_hinweise']) - kein_js else 'I'
 
 
 def _erste_seite(holen, url, belege):
@@ -299,6 +300,40 @@ def _gruppen_belege(gruppen, holen, zustand):
     return erste
 
 
+def _seite_auswerten(seite, belege, holen, zustand, bekannt=()):
+    """M1, M2 und M4 einer geladenen Seite, schrittweise in belege (ein Abbruch behält Gesammeltes); liefert ihre Links.
+
+    Gruppen nur aus bekannten Links (dieselbe Navigation wie auf der ersten Seite) bekommen keine Stichproben."""
+    links = einrichtung._Links(seite.text, seite.url).links
+    gruppen = _links_gruppen(links, seite.url)
+    belege.update(_seiten_belege(seite.text, seite.url, links, gruppen))
+    belege.update(_gruppen_belege([g for g in gruppen if not set(g[1]) <= set(bekannt)], holen, zustand))
+    belege['blaettern'] = any(liste._blaetterseite(l, seite.url) for l in links)
+    return links
+
+
+def _stellenlinks(belege):
+    return sum(g['groesse'] for g in belege['gruppen'] if einrichtung._merkmal(g['praefix']))
+
+
+def _unterseite_ergaenzen(belege, bekannt, holen, zustand):
+    """M2b (Q1026): Die Stellenliste liegt oft einen Klick tiefer; wertet belege['unterseite'] wie die erste Seite aus."""
+    try:
+        seite = holen(belege['unterseite'])
+    except (*_LADEFEHLER, AnfragenGrenze):
+        return
+    unten = dict(LEERE_BELEGE)
+    try:
+        _seite_auswerten(seite, unten, holen, zustand, bekannt)
+        if unten['gruppe_bestaetigt'] or _stellenlinks(unten) > _stellenlinks(belege):
+            belege.update({k: wert for k, wert in unten.items()
+                           if k.startswith(('gruppe', 'links_', 'blaettern', 'js_hinweise'))})
+        for k in ('jobposting_auf_liste', 'feed', 'anbieter'):
+            belege[k] = belege[k] or unten[k]
+    finally:
+        belege['js_hinweise'] = belege['js_hinweise'] + ['unterseite-geladen']
+
+
 def _sitemap_belege(seiten_url, holen):
     """M3: Sitemaps des Hosts der Karriereseite."""
     teile = urlsplit(seiten_url)
@@ -328,11 +363,9 @@ def klassifiziere(firma, holen=None):
             seite = _erste_seite(holen, firma.get('careers_url'), belege)
             if seite is not None:
                 seiten_url = seite.url
-                links = einrichtung._Links(seite.text, seiten_url).links
-                gruppen = _links_gruppen(links, seiten_url)
-                belege.update(_seiten_belege(seite.text, seiten_url, links, gruppen))
-                belege.update(_gruppen_belege(gruppen, holen, zustand))
-                belege['blaettern'] = any(liste._blaetterseite(l, seiten_url) for l in links)
+                links = _seite_auswerten(seite, belege, holen, zustand)
+                if belege['unterseite'] and not belege['gruppe_bestaetigt']:
+                    _unterseite_ergaenzen(belege, {urldefrag(l)[0] for l in (seiten_url, *links)}, holen, zustand)
                 belege.update(_sitemap_belege(seiten_url, holen))
         except AnfragenGrenze:
             pass

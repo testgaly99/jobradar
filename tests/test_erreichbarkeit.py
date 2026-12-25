@@ -111,6 +111,7 @@ def test_js_hinweise():
     (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=0), 'I'),
     (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=1, js_hinweise=['host-abgewiesen']), 'I'),
     (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=1, js_hinweise=['spa-marker', 'host-abgewiesen']), 'H'),
+    (dict(js_hinweise=['unterseite-geladen']), 'I'),
     # Reihenfolge F vor G, Schwelle der Sitemap
     (dict(feed='https://k.example/jobs.rss', anbieter='greenhouse'), 'F'),
     (dict(sitemap_bestaetigt=1, sitemap_stellen=2), 'I'),
@@ -235,7 +236,7 @@ def test_belege_gruppen_und_unterseite():
     b = m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(_seite(links), aufrufe))['belege']
     assert b['gruppen'] == [{'praefix': '/jobs/', 'groesse': 4, 'beispiele': stellen[2:]},
                             {'praefix': '/', 'groesse': 6, 'beispiele': [NAV[3], NAV[4]]}]
-    assert b['unterseite'] == unterseite and unterseite not in aufrufe
+    assert b['unterseite'] == unterseite and aufrufe.count(unterseite) == 1
     assert len(m.LEERE_BELEGE) == 20 and set(b) == set(m.LEERE_BELEGE) and m.LEERE_BELEGE['gruppen'] == []
 
 @pytest.mark.parametrize('link, erwartet', [
@@ -262,6 +263,83 @@ def test_belege_gruppen_hoechstens_zehn_und_unterseite_nie_die_seite_selbst():
     links = [seite, *(f'https://k.example/bereich-{i}/{j}' for i in range(12) for j in range(3))]
     b = m.klassifiziere(dict(firma, careers_url=seite), _web({seite: _liste(links)}))['belege']
     assert len(b['gruppen']) == 10 and b['unterseite'] is None
+
+UNTERSEITE = 'https://k.example/karriere/stellenangebote'
+
+def _mit_unterseite(links, inhalt, **weitere):
+    """Erste Seite: Navigation und „Alle Stellen“; Unterseite: dieselbe Navigation und ihre eigenen Links."""
+    return {**_seite(NAV + [UNTERSEITE]), UNTERSEITE: _liste(NAV + links, inhalt), **{l: '<html>kein JobPosting</html>' for l in links}, **weitere}
+
+def _miss(seiten):
+    aufrufe = []
+    return m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(seiten, aufrufe)), aufrufe
+
+@pytest.mark.parametrize('praefix, inhalt, erwartet', [
+    ('/karriere/sachbearbeiter-', '', 'D'),
+    ('/jobs/analyst-', '', 'C'),
+    ('/jobs/analyst-', f'<a href="{UNTERSEITE}?page=2">2</a>', 'B'),  # Blättern zählt auf der Seite mit der Liste
+])
+def test_unterseite_mit_stellenliste_wird_gelesen(praefix, inhalt, erwartet):
+    stellen = [f'https://k.example{praefix}{i}' for i in range(5)]
+    e, aufrufe = _miss(_mit_unterseite(stellen, inhalt, **{u: _jp() for u in stellen}))
+    b = e['belege']
+    assert e['klasse'] == erwartet and b['js_hinweise'] == ['unterseite-geladen'] and e['seiten_url'] == KARRIERESEITE
+    assert b['gruppe_groesse'] == 5 and b['gruppe_bestaetigt'] == 2 and b['gruppen'][0]['beispiele'] == stellen[2:4]
+    assert b['unterseite'] == UNTERSEITE and b['links_gesamt'] == 11 + bool(inhalt)
+    assert aufrufe[:6] == [KARRIERESEITE, NAV[3], NAV[4], UNTERSEITE, *stellen[2:4]]  # Navigation nicht doppelt
+    assert e['anfragen'] == len(aufrufe) <= m.MAX_ANFRAGEN
+
+def test_unterseite_nur_wenn_die_erste_seite_nichts_bestaetigt():
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    e, aufrufe = _miss(_seite([UNTERSEITE, *stellen], **{u: _jp() for u in stellen}))
+    assert e['klasse'] == 'C' and e['belege']['unterseite'] == UNTERSEITE and e['belege']['js_hinweise'] == []
+    assert UNTERSEITE not in aufrufe
+
+def test_ohne_unterseite_kein_zusatzabruf():
+    e, aufrufe = _miss(_seite(NAV))
+    assert e['belege']['unterseite'] is None and e['belege']['js_hinweise'] == []
+    assert aufrufe[:4] == [KARRIERESEITE, NAV[3], NAV[4], 'https://k.example/robots.txt']
+
+@pytest.mark.parametrize('code, hinweise', [(404, []), (403, ['host-abgewiesen']), (429, ['host-abgewiesen'])])
+def test_unterseite_nicht_ladbar_klasse_aus_der_ersten_seite(code, hinweise):
+    e, aufrufe = _miss({**_mit_unterseite([], ''), UNTERSEITE: _fehler(code)})
+    assert e['klasse'] == 'I' and e['belege']['fehler'] is None and e['belege']['js_hinweise'] == hinweise
+    assert (aufrufe[-1] == UNTERSEITE) is bool(hinweise)  # 404: Sitemap-Suche läuft weiter
+
+def test_unterseite_als_letzte_erlaubte_anfrage(monkeypatch):
+    monkeypatch.setattr(m, 'MAX_ANFRAGEN', 4)
+    stellen = [f'https://k.example/jobs/analyst-{i}' for i in range(5)]
+    e, aufrufe = _miss(_mit_unterseite(stellen, '', **{u: _jp() for u in stellen}))
+    b = e['belege']
+    assert aufrufe[-1] == UNTERSEITE and len(aufrufe) == 4 and b['anfragen_grenze'] is True
+    assert e['klasse'] == 'I' and b['js_hinweise'] == ['unterseite-geladen']
+    assert b['gruppe_praefix'] == '/jobs/' and b['gruppe_stichproben'] == 0  # mehr Stellenlinks, aber keiner geladen
+
+def test_unterseite_belege_werden_zusammengefuehrt():
+    greenhouse = '<script src="https://boards.greenhouse.io/embed/job_board/js?for=beispiel"></script>'
+    e, _ = _miss(_mit_unterseite([], greenhouse))
+    assert e['klasse'] == 'G' and e['belege']['gruppe_praefix'] == '/' and e['belege']['links_gesamt'] == 7  # M2 der ersten Seite
+    stellen = [f'https://k.example/jobs/analyst-{i}' for i in range(5)]
+    e, _ = _miss(_mit_unterseite(stellen, '<button>Mehr laden</button>'))
+    assert e['klasse'] == 'K' and e['belege']['js_hinweise'] == ['mehr-laden', 'unterseite-geladen']
+
+def test_unterseite_mit_gleichem_menue_kostet_die_sitemap_nicht():
+    menue = [f'https://k.example/unternehmen/{i}' for i in range(7)]
+    stellen = [f'https://k.example/offer/{i}' for i in range(5)]
+    seiten = {**_seite(NAV + menue + [UNTERSEITE]), UNTERSEITE: _liste([KARRIERESEITE] + NAV + menue),
+              'https://k.example/sitemap.xml': _sitemap(stellen), **{u: _jp() for u in stellen}}
+    e, aufrufe = _miss(seiten)
+    assert e['klasse'] == 'A' and len(set(aufrufe)) == len(aufrufe) == 11
+
+def test_unterseite_kaputt_wird_markiert(monkeypatch):
+    echt = m._js_hinweise
+    def hinweise(html, links_firma):
+        if 'kaputt' in html:
+            raise ValueError
+        return echt(html, links_firma)
+    monkeypatch.setattr(m, '_js_hinweise', hinweise)
+    e, _ = _miss(_mit_unterseite([], 'kaputt'))
+    assert e['klasse'] == 'I' and e['belege']['js_hinweise'] == ['unterseite-geladen', 'analyse-abbruch']
 
 def test_nicht_geladene_stichproben_sind_kein_k():
     stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(5)]

@@ -404,7 +404,7 @@ Commits: öffentlich `Erreichbarkeit: Steckbrief Messlauf und Doku`; privat `Wor
 ## Selbstprüfung (ausgeführt beim Schreiben)
 
 - **Spec-Abdeckung 6.1:** Eingabe aus DB + CSV (Task 4), ≤ 12 Anfragen (Task 3), M1–M5 (Task 1–3), Klassen A–K inkl. K (Task 1), Ausgabe JSON + Markdown als Artefakt, Log nur Zähler (Task 4/5), keine DB-Schreibzugriffe (Global), Budget 80 min mit Fortsetzung `--ab` (Task 4), Abnahme und W1-Schwelle (Task 5 Schritt 6). Nicht in diesem Teilplan: W1, W2, K (eigene Teilpläne, Spec 6.2–6.4).
-- **Abweichung vom Entwurf, bewusst:** M2 prüft bis zu 2 Gruppen × 2 Stichproben (statt „höchstens 3 Adressen“ einer Gruppe), damit eine Navigationsgruppe die Stellengruppe nicht verdeckt; Anfragenbudget bleibt 12. Klasse A verlangt 1 bestätigte Stichprobe bei ≥ 3 Stellenadressen (Messung, nicht Aktivierung).
+- **Abweichung vom Entwurf, bewusst:** M2 prüft bis zu 2 Gruppen × 2 Stichproben (statt „höchstens 3 Adressen“ einer Gruppe), damit eine Navigationsgruppe die Stellengruppe nicht verdeckt; Anfragenbudget bleibt 12. Klasse A verlangt 1 bestätigte Stichprobe bei ≥ 3 Stellenadressen (Messung, nicht Aktivierung). Neu seit der Endprüfung (Q1026, 25.12.): M2b lädt eine Unterseite mit Stellensuche, wenn die erste Seite nichts bestätigt; das Budget von 12 bleibt.
 - **Typen:** `klassifiziere` liefert `belege` mit genau den `LEERE_BELEGE`-Schlüsseln; `klasse()` liest nur diese; `zusammenfassung()` nutzt `KLASSEN`.
 - **Review Focus:** 1 → Task 3 Test `portal_weiterleitung`; 2 → Task 2 Test `fremder_host`; 3 → Task 2 Test `riesig`; 4 → Task 3 Test `fehler_nur_bei_erster_seite`; 5 → Task 1 Test `feed_und_jobposting_auf_liste`.
 - **Proportion:** Plan ≈ Entwurfslänge; Code nur in Tests und einer YAML-Vorlage.
