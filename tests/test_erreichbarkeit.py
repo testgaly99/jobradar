@@ -301,6 +301,19 @@ def test_absage_bei_der_sitemap_beendet_die_firma_und_behaelt_belege():
     assert aufrufe[-1] == stellen[0] and e['klasse'] == 'H' and 'host-abgewiesen' in e['belege']['js_hinweise']
     assert e['belege']['sitemaps_gefunden'] == [basis + '/sitemap-jobs.xml'] and e['belege']['sitemap_stellen'] == 3
 
+@pytest.mark.parametrize('code', [403, 429])
+def test_absage_auf_robots_und_sitemap_dateien_ist_nur_ein_ladefehler(code):
+    # manche Server melden fehlende Dateien mit 403; die Suche geht dann mit der nächsten Datei weiter
+    basis, stellen = 'https://k.example', [f'https://k.example/job/analyst-{i}' for i in range(3)]
+    index = f'<sitemapindex><sitemap><loc>{basis}/jobs-alt.xml</loc></sitemap><sitemap><loc>{basis}/jobs-neu.xml</loc></sitemap></sitemapindex>'
+    seiten = {basis + '/jobs': _liste([]), basis + '/sitemap.xml': index, basis + '/jobs-neu.xml': _sitemap(stellen),
+              **{basis + n: _fehler(code) for n in ('/robots.txt', '/sitemap-jobs.xml', '/jobs/sitemap.xml', '/jobs-alt.xml')},
+              **{u: _jp() for u in stellen}}
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert e['klasse'] == 'A' and 'host-abgewiesen' not in e['belege']['js_hinweise'] and e['belege']['fehler'] is None
+    assert basis + '/jobs-alt.xml' in aufrufe and e['belege']['sitemap_bestaetigt'] == 3
+
 def test_klassifiziere_portal_weiterleitung_und_js():
     from scraper import http
     def holen(url):

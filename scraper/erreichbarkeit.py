@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 import zlib
 from collections import Counter
 from datetime import date
+from functools import partial
 from html import unescape
 from pathlib import Path
 from urllib.parse import urldefrag, urljoin, urlsplit
@@ -58,7 +59,7 @@ _LADEFEHLER = (OSError, LookupError, http.VerbotenDurchRobots, http.RobotsNichtE
 
 
 class AnfragenGrenze(Exception):
-    """Kein Abruf mehr für diese Firma: MAX_ANFRAGEN erreicht oder Host hat abgewiesen (403/429).
+    """Kein Abruf mehr für diese Firma: MAX_ANFRAGEN erreicht oder Host hat eine Seite abgewiesen (403/429).
 
     Direkt von Exception, damit _LADEFEHLER sie nicht schluckt."""
 
@@ -73,7 +74,8 @@ def _zaehlend(holen, grenze=None):
     grenze = MAX_ANFRAGEN if grenze is None else grenze
     zustand = _Anfragen()
 
-    def zaehlen(url):
+    def zaehlen(url, datei=False):
+        """datei: robots.txt oder Sitemap; manche Server melden fehlende Dateien mit 403, das ist keine Absage."""
         if zustand.abgewiesen:
             raise AnfragenGrenze
         if len(zustand) >= grenze:
@@ -83,7 +85,7 @@ def _zaehlend(holen, grenze=None):
         try:
             antwort = holen(url)
         except requests.HTTPError as exc:  # Q288: eine Absage gilt für den ganzen Host
-            zustand.abgewiesen = getattr(exc.response, 'status_code', 0) in (403, 429)
+            zustand.abgewiesen = not datei and getattr(exc.response, 'status_code', 0) in (403, 429)
             raise
         zustand.geladen += 1
         return antwort
@@ -201,16 +203,17 @@ def _sitemap_kandidaten(basis, robots_text):
     return _stellen_zuerst(dict.fromkeys(karten + [basis + name for name in SITEMAP_NAMEN]))
 
 
-def _sitemap_stellen(kandidaten, holen):
+def _sitemap_stellen(kandidaten, holen, hole_datei=None):
     """Erste Kandidatin mit bestätigter Stellenseite, sonst die Zahl der ersten mit Stellenadressen;
     das Dateibudget gilt für alle zusammen."""
+    hole_datei = hole_datei or holen
     geladen, anzahl, bestaetigt = [], 0, 0
     for kandidat in kandidaten:
         ziele, locs = [kandidat], []
         while ziele and len(geladen) < MAX_SITEMAP_DATEIEN:
             ziel = ziele.pop(0)
             try:
-                wurzel = sitemap.xml_aus(holen(ziel).content)
+                wurzel = sitemap.xml_aus(hole_datei(ziel).content)
             except _LADEFEHLER:
                 continue
             except AnfragenGrenze:  # bis hierher Gesammeltes behalten
@@ -303,11 +306,12 @@ def _sitemap_belege(seiten_url, holen):
     """M3: Sitemaps des Hosts der Karriereseite."""
     teile = urlsplit(seiten_url)
     basis = f'{teile.scheme}://{teile.netloc}'
+    hole_datei = partial(holen, datei=True)
     try:
-        robots = einrichtung._Robots(holen).text(basis)
+        robots = einrichtung._Robots(hole_datei).text(basis)
     except _LADEFEHLER:
         robots = None
-    return _sitemap_stellen(_sitemap_kandidaten(basis, robots), holen)
+    return _sitemap_stellen(_sitemap_kandidaten(basis, robots), holen, hole_datei)
 
 
 def klassifiziere(firma, holen=None):
