@@ -84,9 +84,23 @@ def test_js_hinweise():
     (dict(jobposting_auf_liste=3), 'E'),
     (dict(feed='https://k.example/jobs.rss'), 'F'),
     (dict(anbieter='greenhouse'), 'G'),
-    (dict(gruppe_groesse=5, gruppe_bestaetigt=0, gruppe_stichproben=2), 'K'),
+    (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=2), 'K'),
     (dict(js_hinweise=['spa-marker']), 'H'),
     (dict(), 'I'),
+    # K nur bei stellenartigem Präfix und geladener Stichprobe, sonst weiter zu H/I
+    (dict(gruppe_praefix='/karriere/stellen/', gruppe_groesse=5, gruppe_stichproben=2, js_hinweise=['spa-marker']), 'K'),
+    (dict(gruppe_praefix='/stellenangebote/', gruppe_groesse=5, gruppe_stichproben=1), 'K'),
+    (dict(gruppe_praefix='/', gruppe_groesse=6, gruppe_stichproben=2, js_hinweise=['spa-marker']), 'H'),
+    (dict(gruppe_praefix='/', gruppe_groesse=6, gruppe_stichproben=2), 'I'),
+    (dict(gruppe_praefix='/karriere/', gruppe_groesse=6, gruppe_stichproben=2, js_hinweise=['mehr-laden']), 'H'),
+    (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=0, js_hinweise=['spa-marker']), 'H'),
+    (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=0), 'I'),
+    (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=1, js_hinweise=['host-abgewiesen']), 'I'),
+    (dict(gruppe_praefix='/jobs/', gruppe_groesse=5, gruppe_stichproben=1, js_hinweise=['spa-marker', 'host-abgewiesen']), 'H'),
+    # Reihenfolge F vor G, Schwelle der Sitemap
+    (dict(feed='https://k.example/jobs.rss', anbieter='greenhouse'), 'F'),
+    (dict(sitemap_bestaetigt=1, sitemap_stellen=2), 'I'),
+    (dict(sitemap_bestaetigt=1, sitemap_stellen=3), 'A'),
 ])
 def test_klasse(b, erwartet):
     assert m.klasse({**m.LEERE_BELEGE, **b}) == erwartet
@@ -158,6 +172,50 @@ def test_klassifiziere_ohne_stellenwort_ist_d_und_mit_blaettern_b():
     seiten2 = {basis + '/jobs': _liste(stellen2, '<a href="/jobs?page=2">2</a>'), **{u: _jp() for u in stellen2}, basis + '/robots.txt': _fehler(404)}
     assert m.klassifiziere(firma, _web(seiten2))['klasse'] == 'B'
 
+NAV = [f'https://k.example/{p}' for p in ('unternehmen', 'produkte', 'kontakt', 'impressum', 'datenschutz', 'presse')]
+KARRIERESEITE = 'https://k.example/karriere'
+
+def _seite(links, extra='', **weitere):
+    """Karriereseite mit Links; alle Linkziele laden ohne JobPosting, sofern `weitere` nichts anderes sagt."""
+    return {KARRIERESEITE: _liste(links, extra), **{l: '<html>kein JobPosting</html>' for l in links}, **weitere}
+
+def test_navigation_ist_nicht_k():
+    f = dict(firma, careers_url=KARRIERESEITE)
+    e = m.klassifiziere(f, _web(_seite(NAV)))
+    assert e['klasse'] == 'I' and e['belege']['gruppe_praefix'] == '/' and e['belege']['gruppe_stichproben'] == 2
+    assert m.klassifiziere(f, _web(_seite(NAV, '<div id="root"></div><button>Mehr laden</button>')))['klasse'] == 'H'
+
+def test_untermenue_der_karriereseite_verdeckt_stellenliste_nicht():
+    menue = [f'{KARRIERESEITE}/{p}' for p in ('benefits', 'team', 'ausbildung', 'studium', 'faq')]
+    f = dict(firma, careers_url=KARRIERESEITE)
+    assert m.klassifiziere(f, _web(_seite(menue)))['klasse'] == 'I'
+    e = m.klassifiziere(f, _web(_seite(menue + [f'https://k.example/jobs/stelle-{i}' for i in range(3)])))
+    assert e['klasse'] == 'K' and e['belege']['gruppe_praefix'] == '/jobs/'
+
+def test_nicht_geladene_stichproben_sind_kein_k():
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(5)]
+    e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste(stellen)}))  # alle Stichproben 404
+    assert e['klasse'] == 'I' and e['belege']['gruppe_stichproben'] == 0
+
+def test_stichproben_treffen_stellen_neben_navigation_und_untermenue():
+    menue = [f'https://k.example/unternehmen/{i}' for i in range(7)]
+    stellen = [f'{KARRIERESEITE}/sachbearbeiter-{i}' for i in range(5)]
+    aufrufe = []
+    seiten = _seite(NAV + menue + stellen, **{u: _jp() for u in stellen})
+    e = m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(seiten, aufrufe))
+    assert e['klasse'] == 'D' and e['belege']['gruppe_praefix'] == '/karriere/' and e['belege']['gruppe_bestaetigt'] == 2
+    assert aufrufe[1:3] == [stellen[2], stellen[3]]
+
+def test_stichproben_aus_der_mitte_ueberspringen_initiativbewerbung():
+    stellen = [f'https://k.example/jobs/analyst-{i}' for i in range(20)]
+    links = ['https://k.example/jobs/initiativbewerbung', 'https://k.example/jobs/ausbildung'] + stellen
+    e = m.klassifiziere(dict(firma, careers_url=KARRIERESEITE), _web(_seite(links, **{u: _jp() for u in stellen})))
+    assert e['klasse'] == 'C' and e['belege']['gruppe_groesse'] == 22 and e['belege']['gruppe_bestaetigt'] == 2
+
+@pytest.mark.parametrize('n, erwartet', [(3, [1, 2]), (4, [2, 3]), (5, [2, 3]), (22, [11, 14])])
+def test_proben_sind_zwei_verschiedene(n, erwartet):
+    assert m._proben(list(range(n))) == erwartet
+
 def test_klassifiziere_sitemap_ist_a_vor_liste():
     basis, liste = 'https://k.example', 'https://k.example/jobs'
     stellen = [f'{basis}/offer/{i}' for i in range(5)]
@@ -171,8 +229,27 @@ def test_klassifiziere_fehler_nur_bei_erster_seite():
     assert e['klasse'] == 'J' and e['belege']['fehler'] == 'HTTP 403' and e['anfragen'] == 1
     stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
     seiten = {'https://k.example/jobs': _liste(stellen), **{u: _fehler(429) for u in stellen}, 'https://k.example/robots.txt': _fehler(404)}
-    e = m.klassifiziere(firma, _web(seiten))
-    assert e['klasse'] == 'K' and e['belege']['fehler'] is None
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert e['klasse'] == 'I' and e['belege']['fehler'] is None and e['belege']['js_hinweise'] == ['host-abgewiesen']
+    assert aufrufe == ['https://k.example/jobs', stellen[1]] and e['anfragen'] == 2  # nach der Absage kein Abruf mehr
+    assert e['belege']['anfragen_grenze'] is False and m.LEERE_BELEGE['js_hinweise'] == []
+
+def test_absage_nach_bestaetigter_stichprobe_behaelt_die_klasse():
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    aufrufe = []
+    e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste(stellen), stellen[1]: _jp(), stellen[2]: _fehler(403)}, aufrufe))
+    assert e['klasse'] == 'C' and e['belege']['js_hinweise'] == ['host-abgewiesen'] and len(aufrufe) == 3
+    assert e['belege']['gruppe_stichproben'] == 1
+
+def test_absage_bei_der_sitemap_beendet_die_firma_und_behaelt_belege():
+    basis, stellen = 'https://k.example', [f'https://k.example/job/analyst-{i}' for i in range(3)]
+    seiten = {basis + '/jobs': _liste([]), basis + '/sitemap-jobs.xml': _sitemap(stellen), stellen[0]: _fehler(403)}
+    seiten[basis + '/robots.txt'] = f'Sitemap: {basis}/sitemap-jobs.xml'
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert aufrufe[-1] == stellen[0] and e['klasse'] == 'H' and 'host-abgewiesen' in e['belege']['js_hinweise']
+    assert e['belege']['sitemaps_gefunden'] == [basis + '/sitemap-jobs.xml'] and e['belege']['sitemap_stellen'] == 3
 
 def test_klassifiziere_portal_weiterleitung_und_js():
     from scraper import http
@@ -203,7 +280,7 @@ def test_klassifiziere_grenze_waehrend_stichprobe(monkeypatch):
     aufrufe = []
     e = m.klassifiziere(firma, _web(seiten, aufrufe))
     assert e['belege']['anfragen_grenze'] is True and e['anfragen'] == m.MAX_ANFRAGEN
-    assert aufrufe == [basis + '/jobs', *stellen[:2]]  # dritte Stichprobe abgewiesen, keine Sitemap-Suche
+    assert aufrufe == [basis + '/jobs', *stellen[2:4]]  # dritte Stichprobe abgewiesen, keine Sitemap-Suche
     assert e['klasse'] == 'K' and e['belege']['gruppe_stichproben'] == 2
 
 def test_klassifiziere_kaputte_antwort_bricht_nicht_ab():

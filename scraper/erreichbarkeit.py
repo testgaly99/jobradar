@@ -55,12 +55,15 @@ _LADEFEHLER = (OSError, LookupError, http.VerbotenDurchRobots, http.RobotsNichtE
 
 
 class AnfragenGrenze(Exception):
-    """MAX_ANFRAGEN je Firma erreicht. Direkt von Exception, damit _LADEFEHLER sie nicht schluckt."""
+    """Kein Abruf mehr für diese Firma: MAX_ANFRAGEN erreicht oder Host hat abgewiesen (403/429).
+
+    Direkt von Exception, damit _LADEFEHLER sie nicht schluckt."""
 
 
 class _Anfragen(list):
-    """Abgerufene Adressen einer Firma; das Flag bleibt, auch wenn ein Aufrufer die Ausnahme verschluckt."""
-    grenze_erreicht = False
+    """Abgerufene Adressen einer Firma; die Merker bleiben, auch wenn ein Aufrufer die Ausnahme verschluckt."""
+    grenze_erreicht = abgewiesen = False
+    geladen = 0
 
 
 def _zaehlend(holen, grenze=None):
@@ -68,11 +71,19 @@ def _zaehlend(holen, grenze=None):
     zustand = _Anfragen()
 
     def zaehlen(url):
+        if zustand.abgewiesen:
+            raise AnfragenGrenze
         if len(zustand) >= grenze:
             zustand.grenze_erreicht = True
             raise AnfragenGrenze
         zustand.append(url)
-        return holen(url)
+        try:
+            antwort = holen(url)
+        except requests.HTTPError as exc:  # Q288: eine Absage gilt für den ganzen Host
+            zustand.abgewiesen = getattr(exc.response, 'status_code', 0) in (403, 429)
+            raise
+        zustand.geladen += 1
+        return antwort
     return zaehlen, zustand
 
 
@@ -102,6 +113,7 @@ def _host(url):
 
 
 def _links_gruppen(links, seiten_url):
+    """Links desselben Hosts je Verzeichnis (ab 3): Stellenwort im Präfix zuerst, dann Karrierewort, dann Größe."""
     seite = urldefrag(seiten_url)[0]
     host = _host(seite)
     gruppen = {}
@@ -111,7 +123,14 @@ def _links_gruppen(links, seiten_url):
                 or einrichtung.NICHT_FOLGEN.search(teile.path)):
             continue
         gruppen.setdefault(_verzeichnis(link), []).append(link)
-    return sorted((g for g in gruppen.items() if len(g[1]) >= 3), key=lambda g: -len(g[1]))
+    return sorted((g for g in gruppen.items() if len(g[1]) >= 3),
+                  key=lambda g: (not einrichtung._merkmal(g[0]), not einrichtung.KARRIERE.search(g[0]), -len(g[1])))
+
+
+def _proben(gruppe):
+    """Zwei Adressen ab der Mitte wie einrichtung._bestaetigt: vorn steht oft „Initiativbewerbung“ oder „Ausbildung“."""
+    n = len(gruppe)
+    return list(dict.fromkeys(gruppe[i] for i in (n // 2, 2 * n // 3, n - 1)))[:2]
 
 
 def _feed(html, seiten_url):
@@ -172,6 +191,8 @@ def _sitemap_stellen(kandidaten, holen):
                 wurzel = sitemap.xml_aus(holen(ziel).content)
             except _LADEFEHLER:
                 continue
+            except AnfragenGrenze:  # bis hierher Gesammeltes behalten
+                break
             geladen.append(ziel)
             texte = [e.text.strip() for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
             adressen = [urljoin(ziel, t) for t in texte if not _kaputt(t)]
@@ -206,9 +227,11 @@ def klasse(b):
         return 'F'
     if b['anbieter']:
         return 'G'
-    if b['gruppe_groesse'] >= 3 and b['gruppe_bestaetigt'] == 0 and b['gruppe_stichproben'] >= 1:
+    # K nur bei stellenartigem Präfix: Navigation („/“) und Untermenü („/karriere/“) hat fast jede Seite.
+    if (einrichtung._merkmal(b['gruppe_praefix'] or '') and b['gruppe_groesse'] >= 3 and b['gruppe_stichproben'] >= 1
+            and 'host-abgewiesen' not in b['js_hinweise']):
         return 'K'
-    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung', 'analyse-abbruch'} else 'I'
+    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung', 'analyse-abbruch', 'host-abgewiesen'} else 'I'
 
 
 def _erste_seite(holen, url, belege):
@@ -236,23 +259,17 @@ def _seiten_belege(html, seiten_url, links):
 
 
 def _gruppen_belege(links, seiten_url, holen, zustand):
-    """M2: höchstens 2 Gruppen mit je 2 Stichproben; berichtet die bestätigte, sonst die größte Gruppe."""
+    """M2: höchstens 2 Gruppen mit je 2 Stichproben; berichtet die bestätigte, sonst die erste Gruppe."""
     erste = {}
     for praefix, gruppe in _links_gruppen(links, seiten_url)[:2]:
-        stichproben = bestaetigt = 0
-        for url in gruppe[:2]:
-            treffer = einrichtung._stellenseite(holen, url)
-            if zustand.grenze_erreicht:  # diese Stichprobe wurde abgewiesen, _stellenseite verschluckt das
-                break
-            stichproben += 1
-            bestaetigt += treffer
-        befund = {'gruppe_praefix': praefix, 'gruppe_groesse': len(gruppe), 'gruppe_stichproben': stichproben,
-                  'gruppe_bestaetigt': bestaetigt, 'gruppe_stellenwort': bool(einrichtung._merkmal(gruppe[0]))}
+        vorher = zustand.geladen  # nur Geladenes zählt als Stichprobe; _stellenseite verschluckt Fehler und Grenze
+        bestaetigt = sum(einrichtung._stellenseite(holen, url) for url in _proben(gruppe))
+        befund = {'gruppe_praefix': praefix, 'gruppe_groesse': len(gruppe),
+                  'gruppe_stichproben': zustand.geladen - vorher, 'gruppe_bestaetigt': bestaetigt,
+                  'gruppe_stellenwort': bool(einrichtung._merkmal(gruppe[0]))}
         if bestaetigt:
             return befund
         erste = erste or befund
-        if zustand.grenze_erreicht:
-            break
     return erste
 
 
@@ -288,13 +305,14 @@ def klassifiziere(firma, holen=None):
                 belege.update(_seiten_belege(seite.text, seiten_url, links))
                 belege.update(_gruppen_belege(links, seiten_url, holen, zustand))
                 belege['blaettern'] = any(liste._blaetterseite(l, seiten_url) for l in links)
-                if not zustand.grenze_erreicht:
-                    belege.update(_sitemap_belege(seiten_url, holen))
+                belege.update(_sitemap_belege(seiten_url, holen))
         except AnfragenGrenze:
             pass
         except (OSError, ValueError, LookupError):
             # Netz für Unvorhergesehenes: eine Firma darf den Lauf nicht abbrechen, bleibt aber sichtbar markiert.
             belege['js_hinweise'] = belege['js_hinweise'] + ['analyse-abbruch']
+    if zustand.abgewiesen:
+        belege['js_hinweise'] = belege['js_hinweise'] + ['host-abgewiesen']
     belege['anfragen_grenze'] = zustand.grenze_erreicht
     return {'name': firma.get('name'), 'klasse': klasse(belege), 'careers_url': firma.get('careers_url'),
             'seiten_url': seiten_url, 'belege': belege, 'anfragen': len(zustand),
