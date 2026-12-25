@@ -240,3 +240,10 @@ def test_klassifiziere_analyse_abbruch_wird_markiert(monkeypatch):
     e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste([])}))
     assert e['belege']['js_hinweise'] == ['analyse-abbruch'] and m.LEERE_BELEGE['js_hinweise'] == []
     assert e['klasse'] == 'I' and e['anfragen'] == 1 and set(e['belege']) == set(m.LEERE_BELEGE)
+
+def test_klassifiziere_grenze_beim_robots_abruf(monkeypatch):
+    # anders als in der Stichprobe erreicht die Ausnahme hier klassifiziere selbst
+    monkeypatch.setattr(m, 'MAX_ANFRAGEN', 3)
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    e = m.klassifiziere(firma, _web({'https://k.example/jobs': _liste(stellen), **{u: _jp() for u in stellen}}))
+    assert e['klasse'] == 'C' and e['belege']['anfragen_grenze'] is True and e['anfragen'] == 3

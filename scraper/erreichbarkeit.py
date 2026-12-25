@@ -285,10 +285,8 @@ def klassifiziere(firma, holen=None):
                     belege.update(_sitemap_belege(seiten_url, holen))
         except AnfragenGrenze:
             pass
-        except (OSError, ValueError, LookupError) as exc:
+        except (OSError, ValueError, LookupError):
             # Netz für Unvorhergesehenes: eine Firma darf den Lauf nicht abbrechen, bleibt aber sichtbar markiert.
-            if isinstance(exc, (KeyError, IndexError)):  # das wären Programmfehler
-                raise
             belege['js_hinweise'] = belege['js_hinweise'] + ['analyse-abbruch']
     belege['anfragen_grenze'] = zustand.grenze_erreicht
     return {'name': firma.get('name'), 'klasse': klasse(belege), 'careers_url': firma.get('careers_url'),
