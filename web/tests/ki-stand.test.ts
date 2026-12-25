@@ -45,3 +45,13 @@ test("kiStand: leerer Text (Hash von \"\") zählt nirgends, sonst bliebe er ewig
   const leer = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
   assert.deepEqual(kiStand([{ text_hash: leer, ki_hash: null, ki_modell: null }]), { wartend: 0, fehler: 0 });
 });
+
+import { ladeAlleNachId } from "../lib/ki-stand.ts";
+
+test("ladeAlleNachId: 2500 Zeilen = 3 Aufrufe, jeder ab der letzten id der Seite davor", async () => {
+  const alle = Array.from({ length: 2500 }, (_, i) => ({ id: String(i).padStart(5, "0") }));
+  const aufrufe: (string | null)[] = [];
+  const r = await ladeAlleNachId(async (nachId) => { aufrufe.push(nachId); return alle.filter((z) => nachId === null || z.id > nachId).slice(0, 1000); });
+  assert.equal(r.length, 2500);
+  assert.deepEqual(aufrufe, [null, alle[999].id, alle[1999].id]);
+});

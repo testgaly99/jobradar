@@ -26,3 +26,15 @@ export async function ladeAlle<T>(hole: (von: number, bis: number) => Promise<T[
 
 // Nur http(s)-Adressen dürfen als Link erscheinen (Anzeigen-URLs sind fremde Daten).
 export const sichererLink = (url: string | null): string | null => (url && /^https?:\/\//i.test(url) ? url : null);
+
+// Wie ladeAlle, aber Keyset statt Offset: jede Seite beginnt hinter der letzten id (order id, limit 1000, gt id),
+// statt alle vorigen Zeilen erneut zu überspringen. Der Holer wirft bei Fehlern; Zeilen brauchen die Spalte id.
+export async function ladeAlleNachId<T extends { id: string }>(hole: (nachId: string | null) => Promise<T[]>): Promise<T[]> {
+  const alle: T[] = [];
+  for (let nachId: string | null = null; ; ) {
+    const seite = await hole(nachId);
+    alle.push(...seite);
+    if (seite.length < 1000) return alle;
+    nachId = seite[seite.length - 1].id;
+  }
+}

@@ -1,12 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { meldungAusAdresse } from "@/lib/fehler-meldung";
 import { createClient } from "@/lib/supabase/server";
 import { aktualisieren, anleitung, browserAus } from "@/lib/erweiterung-anleitung";
 import erweiterung from "@/lib/erweiterung-version.json";
 import { AdresseKopieren } from "./erweiterung";
-import { WhitelistListe } from "./whitelist-liste";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { kiStand, ladeAlle, sichererLink } from "@/lib/ki-stand";
+import AdminBereich from "./admin-bereich";
 import { aktuellerNutzer } from "@/lib/nutzer";
 import { SendeKnopf } from "../bewerbungen/knoepfe";
 import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
@@ -56,32 +55,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
   const erFehlt = !!er.error && ["42P01", "PGRST205"].includes(er.error.code);
   const nfFehlt = !!kSperr?.error && neueSpaltenFehlen(kSperr.error.code);
   const nfGeht = !!n && !kSperr?.error && !kSyn?.error && !kSuch?.error && !kAbs?.error;
-  // Nur für Admins, nur serverseitig: der Service-Key verlässt diesen Code nie. Ohne "text" (zu groß, nicht nötig).
-  let ki: { stand: ReturnType<typeof kiStand>; weg: { id: string; unternehmen: string | null; titel: string | null; url: string | null }[]; wegAnzahl: number } | "fehler" | null = null;
-  if (n?.admin) {
-    try {
-      const a = createAdminClient();
-      const [offen, weg, anzahl] = await Promise.all([
-        ladeAlle(async (von, bis) => {
-          const r = await a.from("jobs").select("text_hash,ki_hash,ki_modell").eq("status", "offen").eq("sichtbar", true).neq("text", "").order("id").range(von, bis);
-          if (r.error) throw r.error;
-          return r.data;
-        }),
-        // nur wirklich ausgeblendete: bei Whitelist-Firmen bleiben "nein"-Stellen sichtbar
-        a.from("jobs").select("id,unternehmen,titel,url").eq("status", "offen").eq("studium", "nein").eq("sichtbar", false).order("unternehmen").limit(500),
-        a.from("jobs").select("id", { count: "exact", head: true }).eq("status", "offen").eq("studium", "nein").eq("sichtbar", false),
-      ]);
-      ki = weg.error || anzahl.error ? "fehler" : { stand: kiStand(offen), weg: weg.data ?? [], wegAnzahl: anzahl.count ?? 0 };
-    } catch { ki = "fehler"; }
-  }
-  // Whitelist (Migration 011): Fehler beim Lesen heißt meist, dass die Spalte noch fehlt.
-  let whitelist: { name: string; whitelist: boolean | null }[] | "fehlt" | null = null;
-  if (n?.admin) {
-    try {
-      const r = await createAdminClient().from("companies").select("name, whitelist").order("name");
-      whitelist = r.error ? "fehlt" : (r.data ?? []);
-    } catch { whitelist = "fehlt"; }
-  }
   return (
     <div className="karte">
       <h1>Konto</h1>
@@ -270,38 +243,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
           </form>
         )}
       </section>
-      {ki && (
-        <section className="abschnitt">
-          <h2>KI-Auswertung</h2>
-          {ki === "fehler" ? <p className="gedaempft">Der Stand konnte gerade nicht geladen werden.</p> : (
-            <>
-              <p>Noch {ki.stand.wartend} Anzeigen warten auf Auswertung.</p>
-              {ki.stand.fehler > 0 && <p>{ki.stand.fehler} Anzeigen nicht auswertbar.</p>}
-              <details className="klein">
-                <summary>Ausgeblendet wegen Studium: nein ({ki.wegAnzahl})</summary>
-                {ki.wegAnzahl > ki.weg.length && <p className="gedaempft klein">(die ersten {ki.weg.length})</p>}
-                {ki.weg.length ? (
-                  <ul className="ausgeblendet">
-                    {ki.weg.map((j) => (
-                      <li key={j.id}>{j.unternehmen}: {sichererLink(j.url)
-                        ? <a href={sichererLink(j.url)!} target="_blank" rel="noopener noreferrer">{j.titel ?? j.url}</a> : j.titel}</li>
-                    ))}
-                  </ul>
-                ) : <p className="gedaempft">Keine.</p>}
-              </details>
-            </>
-          )}
-        </section>
-      )}
-      {whitelist && (
-        <section className="abschnitt" id="whitelist">
-          <h2>Stellen ohne Studium trotzdem zeigen</h2>
-          <p>Bei angehakten Firmen blendet jobradar keine Stelle wegen „Studium: nein“ aus. Das wirkt sofort für alle.</p>
-          {whitelist === "fehlt" ? <p className="gedaempft">Migration 011 fehlt: bitte im Supabase SQL Editor einspielen.</p> : (
-            <WhitelistListe firmen={whitelist} />
-          )}
-        </section>
-      )}
+      {n?.admin && <Suspense fallback={<p className="hinweis">Lade KI-Stand …</p>}><AdminBereich /></Suspense>}
       <section className="abschnitt">
         <h2 id="browser-erweiterung">Browser-Erweiterung</h2>
         <p>Mit dem Knopf „Anzeige merken“ übernimmst du eine geöffnete Stellenanzeige mit einem Klick in deine Bewerbungen.</p>
