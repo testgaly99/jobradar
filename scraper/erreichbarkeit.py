@@ -59,7 +59,7 @@ _LADEFEHLER = (OSError, LookupError, http.VerbotenDurchRobots, http.RobotsNichtE
 
 
 class AnfragenGrenze(Exception):
-    """Kein Abruf mehr für diese Firma: MAX_ANFRAGEN erreicht oder Host hat eine Seite abgewiesen (403/429).
+    """Kein Abruf mehr für diese Firma: MAX_ANFRAGEN erreicht oder Host hat abgewiesen (429, bei Seiten auch 403).
 
     Direkt von Exception, damit _LADEFEHLER sie nicht schluckt."""
 
@@ -75,7 +75,7 @@ def _zaehlend(holen, grenze=None):
     zustand = _Anfragen()
 
     def zaehlen(url, datei=False):
-        """datei: robots.txt oder Sitemap; manche Server melden fehlende Dateien mit 403, das ist keine Absage."""
+        """datei: robots.txt oder Sitemap; manche Server melden fehlende Dateien mit 403, das ist keine Absage (429 immer)."""
         if zustand.abgewiesen:
             raise AnfragenGrenze
         if len(zustand) >= grenze:
@@ -85,7 +85,7 @@ def _zaehlend(holen, grenze=None):
         try:
             antwort = holen(url)
         except requests.HTTPError as exc:  # Q288: eine Absage gilt für den ganzen Host
-            zustand.abgewiesen = not datei and getattr(exc.response, 'status_code', 0) in (403, 429)
+            zustand.abgewiesen = getattr(exc.response, 'status_code', 0) in ((429,) if datei else (403, 429))
             raise
         zustand.geladen += 1
         return antwort

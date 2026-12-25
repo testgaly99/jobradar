@@ -277,6 +277,8 @@ def test_klassifiziere_fehler_nur_bei_erster_seite():
     seiten = {'https://k.example/jobs': _fehler(403)}
     e = m.klassifiziere(firma, _web(seiten))
     assert e['klasse'] == 'J' and e['belege']['fehler'] == 'HTTP 403' and e['anfragen'] == 1
+    e = m.klassifiziere(firma, _web({'https://k.example/jobs': _fehler(429)}))
+    assert e['klasse'] == 'J' and e['belege']['fehler'] == 'HTTP 429' and e['anfragen'] == 1
     stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
     seiten = {'https://k.example/jobs': _liste(stellen), **{u: _fehler(429) for u in stellen}, 'https://k.example/robots.txt': _fehler(404)}
     aufrufe = []
@@ -301,18 +303,28 @@ def test_absage_bei_der_sitemap_beendet_die_firma_und_behaelt_belege():
     assert aufrufe[-1] == stellen[0] and e['klasse'] == 'H' and 'host-abgewiesen' in e['belege']['js_hinweise']
     assert e['belege']['sitemaps_gefunden'] == [basis + '/sitemap-jobs.xml'] and e['belege']['sitemap_stellen'] == 3
 
-@pytest.mark.parametrize('code', [403, 429])
-def test_absage_auf_robots_und_sitemap_dateien_ist_nur_ein_ladefehler(code):
+def test_403_auf_robots_und_sitemap_dateien_ist_nur_ein_ladefehler():
     # manche Server melden fehlende Dateien mit 403; die Suche geht dann mit der nächsten Datei weiter
     basis, stellen = 'https://k.example', [f'https://k.example/job/analyst-{i}' for i in range(3)]
     index = f'<sitemapindex><sitemap><loc>{basis}/jobs-alt.xml</loc></sitemap><sitemap><loc>{basis}/jobs-neu.xml</loc></sitemap></sitemapindex>'
     seiten = {basis + '/jobs': _liste([]), basis + '/sitemap.xml': index, basis + '/jobs-neu.xml': _sitemap(stellen),
-              **{basis + n: _fehler(code) for n in ('/robots.txt', '/sitemap-jobs.xml', '/jobs/sitemap.xml', '/jobs-alt.xml')},
+              **{basis + n: _fehler(403) for n in ('/robots.txt', '/sitemap-jobs.xml', '/jobs/sitemap.xml', '/jobs-alt.xml')},
               **{u: _jp() for u in stellen}}
     aufrufe = []
     e = m.klassifiziere(firma, _web(seiten, aufrufe))
     assert e['klasse'] == 'A' and 'host-abgewiesen' not in e['belege']['js_hinweise'] and e['belege']['fehler'] is None
     assert basis + '/jobs-alt.xml' in aufrufe and e['belege']['sitemap_bestaetigt'] == 3
+
+@pytest.mark.parametrize('datei', ['/robots.txt', '/stellen-karte.xml', '/sitemap-jobs.xml', '/kind.xml'])
+def test_429_beendet_die_firma_auch_bei_dateien(datei):
+    # robots.txt, Sitemap-Zeile daraus, Standardname, Index-Kind: „zu viele Anfragen“ gilt immer
+    basis, stellen = 'https://k.example', [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    seiten = {basis + '/jobs': _liste(stellen), **{u: _jp() for u in stellen}, basis + '/robots.txt': f'Sitemap: {basis}/stellen-karte.xml',
+              basis + '/sitemap.xml': f'<sitemapindex><sitemap><loc>{basis}/kind.xml</loc></sitemap></sitemapindex>', basis + datei: _fehler(429)}
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert aufrufe[-1] == basis + datei and e['anfragen'] == len(aufrufe) < m.MAX_ANFRAGEN
+    assert e['klasse'] == 'C' and e['belege']['js_hinweise'] == ['host-abgewiesen'] and e['belege']['fehler'] is None
 
 def test_klassifiziere_portal_weiterleitung_und_js():
     from scraper import http
