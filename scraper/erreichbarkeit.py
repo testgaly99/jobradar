@@ -48,6 +48,7 @@ _MEHR_LADEN = re.compile(r'mehr laden|load more|weitere stellen', re.I)
 _SPA = re.compile(r'id="root"|id="app"|data-reactroot|__NEXT_DATA__|ng-app|__nuxt')
 _NOSCRIPT = re.compile(r'<noscript\b[^>]*>(?:(?!</noscript).)*?JavaScript', re.S | re.I)
 _JOB_KARTE = re.compile(r'job|stelle|position|career|vacanc', re.I)
+_KOMMENTAR = re.compile(r'kommentar|comment', re.I)
 # Was holen und sitemap.xml_aus beim Laden einer Datei werfen (ValueError: kein/kaputtes XML, zu große Antwort;
 # OSError: auch RequestException und DNS-Fehler; LookupError: unbekannte XML-Kodierung)
 _LADEFEHLER = (OSError, LookupError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, ValueError,
@@ -96,6 +97,15 @@ def _kaputt(url):
     return False
 
 
+def _pfad(url):
+    """Pfad und Abfrage ohne Host: „jobs.“ im Hostnamen sagt nichts über die einzelne Adresse."""
+    return '?'.join(urlsplit(url)[2:4])
+
+
+def _stellen_zuerst(urls):
+    return sorted(urls, key=lambda u: not _JOB_KARTE.search(_pfad(u)))  # stabil, sonst bleibt die Reihenfolge
+
+
 def _verzeichnis(url):
     """Elternverzeichnis mit Schluss-/; ein Schluss-/ der Adresse selbst zählt nicht („/job/titel/“ -> „/job/“)."""
     return posixpath.dirname(urlsplit(url).path.rstrip('/')).rstrip('/') + '/'
@@ -134,13 +144,18 @@ def _proben(gruppe):
 
 
 def _feed(html, seiten_url):
+    """Erster Feed mit Stellenwort in Adresse oder Titel; Blog- und Kommentarfeed hat fast jede WordPress-Seite."""
     for m in _LINK.finditer(html):
         a = {k.lower(): v for k, v in sitemap._ATTR.findall(m.group(0))}
         if (a.get('rel', '').lower() == 'alternate' and a.get('href')
                 and a.get('type', '').lower() in ('application/rss+xml', 'application/atom+xml')):
             ziel = unescape(a['href'])
-            if not _kaputt(ziel):
-                return urljoin(seiten_url, ziel)
+            if _kaputt(ziel):
+                continue
+            ziel = urljoin(seiten_url, ziel)
+            worte = f"{_pfad(ziel)} {a.get('title', '')}"
+            if (_JOB_KARTE.search(worte) or einrichtung.KARRIERE.search(worte)) and not _KOMMENTAR.search(worte):
+                return ziel
     return None
 
 
@@ -167,7 +182,8 @@ def _js_hinweise(html, links_firma):
 
 
 def _sitemap_kandidaten(basis, robots_text):
-    """Sitemap-Adressen eines Hosts: erst aus robots.txt (https, gleicher Host oder gleiche Firma), dann Standardnamen."""
+    """Sitemap-Adressen eines Hosts: robots.txt (https, gleicher Host oder gleiche Firma), dann Standardnamen;
+    beides mit Stellenwort zuerst, denn MAX_SITEMAP_DATEIEN reicht oft nicht für alle."""
     host, karten = urlsplit(basis).hostname, []
     for zeile in (robots_text or '').splitlines():
         if zeile.lower().startswith('sitemap:'):
@@ -177,11 +193,12 @@ def _sitemap_kandidaten(basis, robots_text):
             teile = urlsplit(karte)
             if teile.scheme == 'https' and (teile.hostname == host or einrichtung._gleiche_firma(teile.hostname, host)):
                 karten.append(karte)
-    return list(dict.fromkeys(karten + [basis + name for name in SITEMAP_NAMEN]))
+    return _stellen_zuerst(dict.fromkeys(karten + [basis + name for name in SITEMAP_NAMEN]))
 
 
 def _sitemap_stellen(kandidaten, holen):
-    """Erste Kandidatin mit Stellenadressen oder bestätigter Stellenseite; das Dateibudget gilt für alle zusammen."""
+    """Erste Kandidatin mit bestätigter Stellenseite, sonst die Zahl der ersten mit Stellenadressen;
+    das Dateibudget gilt für alle zusammen."""
     geladen, anzahl, bestaetigt = [], 0, 0
     for kandidat in kandidaten:
         ziele, locs = [kandidat], []
@@ -197,16 +214,17 @@ def _sitemap_stellen(kandidaten, holen):
             texte = [e.text.strip() for e in wurzel.iter() if e.tag.endswith('loc') and e.text]
             adressen = [urljoin(ziel, t) for t in texte if not _kaputt(t)]
             if wurzel.tag.endswith('sitemapindex'):
-                ziele = sorted(adressen, key=lambda x: not _JOB_KARTE.search('?'.join(urlsplit(x)[2:4]))) + ziele
+                ziele = _stellen_zuerst(adressen) + ziele
             else:
                 locs += adressen
         locs = locs[:MAX_LOCS]
         stellen = einrichtung._stellenadressen(locs)
         tief = [u for u in stellen or locs if len(urlsplit(u).path.strip('/').split('/')) >= 2]
         bestaetigt = sum(einrichtung._stellenseite(holen, u) for u in tief[:3])
-        if stellen or bestaetigt:
+        if bestaetigt:
             anzahl = len(stellen) or len(locs)
             break
+        anzahl = anzahl or len(stellen)
     return {'sitemaps_gefunden': geladen, 'sitemap_stellen': anzahl, 'sitemap_bestaetigt': bestaetigt,
             'sitemap_dateien': len(geladen)}
 
