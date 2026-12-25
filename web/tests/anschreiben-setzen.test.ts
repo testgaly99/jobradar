@@ -11,8 +11,9 @@ const NEU2 = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 type Zeile = Record<string, string | null>;
 // Kleine Attrappe der Datenbank: versteht nur die Filter "spalte=eq.wert", die anschreibenSetzen nutzt.
-function datenbank(apps: Zeile[], docs: Zeile[], o: { updateFehler?: boolean } = {}) {
+function datenbank(apps: Zeile[], docs: Zeile[], o: { updateFehler?: boolean; sperre?: Promise<void> } = {}) {
   const geloescht: string[] = [];
+  const angefordert: string[] = []; // Abfragen der Aufräum-Prüfung, vor ihrer Antwort aufgezeichnet
   const entfernt: string[] = [];
   const sb = createClient("https://synthetisch.example.invalid", "synthetisch", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -28,7 +29,11 @@ function datenbank(apps: Zeile[], docs: Zeile[], o: { updateFehler?: boolean } =
       const filter = [...url.searchParams].filter(([, w]) => w.startsWith("eq.")).map(([k, w]) => [k, w.slice(3)]);
       const zeilen = tabelle === "applications" ? apps : docs;
       const treffer = zeilen.filter((z) => filter.every(([k, w]) => z[k] === w));
-      if (method === "GET") return antwort(treffer);
+      if (method === "GET") {
+        // Die Aufräum-Prüfung fragt applications mit Filter auf anschreiben_dokument_id und documents ab; die Sperre hält beide Antworten zurück.
+        if (o.sperre && (tabelle === "documents" || url.searchParams.has("anschreiben_dokument_id"))) { angefordert.push(tabelle); await o.sperre; }
+        return antwort(treffer);
+      }
       if (method === "PATCH") {
         if (o.updateFehler) return antwort({ code: "XX000", message: "INTERN" }, 500);
         for (const z of treffer) Object.assign(z, JSON.parse(String(init?.body)));
@@ -41,7 +46,7 @@ function datenbank(apps: Zeile[], docs: Zeile[], o: { updateFehler?: boolean } =
       throw new Error(`unerwartet: ${method} ${url}`);
     } },
   });
-  return { sb, geloescht, entfernt };
+  return { sb, geloescht, entfernt, angefordert };
 }
 
 const dok = (id: string) => ({ id, art: "anschreiben", storage_pfad: `u/${id}.pdf` });
@@ -87,4 +92,18 @@ test("ein als Anschreiben verknüpfter Lebenslauf wird nie gelöscht", async () 
   const db = datenbank(apps, [{ id: ALT, art: "cv", storage_pfad: "u/cv.pdf" }, dok(NEU)]);
   await anschreibenSetzen(db.sb, APP, NEU);
   assert.deepEqual(db.geloescht, []);
+});
+
+test("die beiden Prüf-Abfragen vor dem Löschen werden angefordert, bevor die erste antwortet", async () => {
+  let freigeben!: () => void;
+  const sperre = new Promise<void>((r) => { freigeben = r; });
+  const apps = [{ id: APP, anschreiben_dokument_id: ALT }];
+  const db = datenbank(apps, [dok(ALT), dok(NEU)], { sperre });
+  const lauf = anschreibenSetzen(db.sb, APP, NEU);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([...db.angefordert].sort(), ["applications", "documents"]);
+  assert.deepEqual(db.geloescht, []); // gelöscht wird erst nach beiden Antworten
+  freigeben();
+  assert.deepEqual(await lauf, {});
+  assert.deepEqual(db.geloescht, [ALT]);
 });

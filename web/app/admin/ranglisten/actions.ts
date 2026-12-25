@@ -16,16 +16,25 @@ export async function listeAktion(_alt:Zustand, form:FormData):Promise<Zustand> 
   try {
     const linkId=String(form.get('link')??'');
     if(!/^[1-9]\d*$/.test(linkId)||!Number.isSafeInteger(Number(linkId))) throw new Error('Bitte eine Liste aus der Linksammlung auswählen.');
-    const {data:link,error:linkFehler}=await sb.from('stoebern_links').select('id,titel,url,kategorie,herausgeber').eq('id',Number(linkId)).eq('art','einfuegen').maybeSingle();
+    const service=createAdminClient();
+    const ladeNamen=async():Promise<string[]|null>=>{
+      const namen:string[]=[];
+      for(let von=0;;von+=500) {
+        const {data,error}=await service.from('companies').select('name').order('name').range(von,von+499);
+        if(error) return null;
+        namen.push(...(data??[]).map(z=>String(z.name))); if((data??[]).length<500) break;
+      }
+      return namen;
+    };
+    // Link und Firmennamen sind unabhängige Lesezugriffe (beide erst nach der Admin-Prüfung): parallel; die Meldungen bleiben in alter Reihenfolge.
+    const [{data:link,error:linkFehler},namen]=await Promise.all([
+      sb.from('stoebern_links').select('id,titel,url,kategorie,herausgeber').eq('id',Number(linkId)).eq('art','einfuegen').maybeSingle(),
+      ladeNamen(),
+    ]);
     if(linkFehler||!link) return {...leer,meldung:'Listen-Link konnte nicht geladen werden. Migration 029 und Linksammlung prüfen.'};
     const heute=new Date().toISOString().slice(0,10);
     const eingabe=eingabeAusLink(link,heute);
-    const service=createAdminClient(); const namen:string[]=[];
-    for(let von=0;;von+=500) {
-      const {data,error}=await service.from('companies').select('name').order('name').range(von,von+499);
-      if(error) return {...leer,meldung:'Firmen konnten nicht geprüft werden.'};
-      namen.push(...(data??[]).map(z=>String(z.name))); if((data??[]).length<500) break;
-    }
+    if(!namen) return {...leer,meldung:'Firmen konnten nicht geprüft werden.'};
     const speichern=form.get('absicht')==='speichern';
     let eintraege:Eintrag[];
     let hinweis:string|null=null;
