@@ -21,8 +21,11 @@ export default async function Briefing({params}:{params:Promise<{id:string;inter
   if(!a.data||!i.data)notFound();
   const fragen=b.data?.fragen as {fragen?:unknown; eigene?:unknown}|undefined;
   const liste=(x:unknown)=>Array.isArray(x)?x.filter((s):s is string=>typeof s==='string'):[];
-  const cv=a.data.cv_dokument_id?await sb.from('documents').select('name').eq('id',a.data.cv_dokument_id).eq('owner_id',n.id).maybeSingle():null;
-  const job=a.data.job_id?await sb.from('jobs').select('anforderungsliste,anforderungs_hash').eq('id',a.data.job_id).maybeSingle():null;
+  // Lebenslauf und Stelle hängen nur von der Bewerbung ab: gleichzeitig laden.
+  const [cv,job]=await Promise.all([
+    a.data.cv_dokument_id?sb.from('documents').select('name').eq('id',a.data.cv_dokument_id).eq('owner_id',n.id).maybeSingle():null,
+    a.data.job_id?sb.from('jobs').select('anforderungsliste,anforderungs_hash').eq('id',a.data.job_id).maybeSingle():null,
+  ]);
   const ziel=job?.data??a.data;
   const abgleich=await ladeAbgleich(sb,a.data.job_id?{job_id:a.data.job_id}:{application_id:id},ziel.anforderungsliste,ziel.anforderungs_hash);
   return <div className="karte prosa"><p><Link href={`/bewerbung/${id}`}>← Zur Bewerbung</Link></p>

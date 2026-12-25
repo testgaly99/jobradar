@@ -10,26 +10,33 @@ import { adresseEntfernen, adresseErlauben, nutzerEntfernen } from "./actions";
 
 type Einblicke = { pro_nutzer: { id: string; bewerbungen: number }[]; aktiv_7: number; aktiv_30: number; bewerbungen_pro_woche: { woche: string; anzahl: number }[] };
 
-export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string }> }) {
-  const n = await aktuellerNutzer();
-  if (!n?.admin) notFound();
-  const fehler = meldungAusAdresse((await searchParams).fehler);
-  const sb = createAdminClient();
+// Seitenweise (100 je Seite); ein Fehler wirft wie bisher.
+async function alleNutzer(sb: ReturnType<typeof createAdminClient>) {
   const users = [];
   for (let page = 1; ; page++) {
     const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 100 });
     if (error) throw new Error("Nutzerliste konnte nicht geladen werden.");
     users.push(...data.users);
-    if (data.users.length < 100) break;
+    if (data.users.length < 100) return users;
   }
+}
+
+export default async function Seite({ searchParams }: { searchParams: Promise<{ fehler?: string }> }) {
+  const n = await aktuellerNutzer();
+  if (!n?.admin) notFound();
+  const fehler = meldungAusAdresse((await searchParams).fehler);
+  const sb = createAdminClient();
+  // Nutzerliste, Einblicke (Zählung in der Datenbank; Fehler = Migration 005 fehlt), Registrierungsschalter und erlaubte Adressen
+  // (Admin-Client, per RLS für alle anderen gesperrt; Fehler = Migration 039 fehlt) sind unabhängig: gleichzeitig laden.
+  const [users, { data, error }, { data: offen, error: offenFehler }, { data: liste, error: listeFehler }] = await Promise.all([
+    alleNutzer(sb),
+    sb.rpc("admin_einblicke"),
+    sb.rpc("registrierung_offen"),
+    sb.from("erlaubte_adressen").select("email, erlaubt_am"),
+  ]);
   const zeilen = nutzerZeilen(users);
-  // Ein einziger Aufruf, gezählt wird in der Datenbank. Fehler = Migration 005 fehlt noch.
-  const { data, error } = await sb.rpc("admin_einblicke");
   const e = error || !data ? null : (data as Einblicke);
   const proNutzer = new Map(e?.pro_nutzer.map((p) => [p.id, p.bewerbungen]));
-  // Beide Abfragen über den Admin-Client (die Tabelle ist per RLS für alle anderen gesperrt). Fehler = Migration 039 fehlt.
-  const { data: offen, error: offenFehler } = await sb.rpc("registrierung_offen");
-  const { data: liste, error: listeFehler } = await sb.from("erlaubte_adressen").select("email, erlaubt_am");
   const adressen = adressZeilen(liste ?? [], users);
   const wochen = e?.bewerbungen_pro_woche ?? [];
   const summe = wochen.reduce((s, w) => s + w.anzahl, 0);
