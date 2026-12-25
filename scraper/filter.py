@@ -91,18 +91,19 @@ def erfahrungslevel(titel: str, jahre: int | None = None) -> str:
     return "Mid"
 
 
-# Englische/umlautfreie Schreibweisen -> deutsche Schreibweise
+# Englische/umlautfreie Schreibweisen -> deutsche Schreibweise; alles andere in der Schreibweise der Städteliste. Der Treffer ist
+# case-insensitive: "BERLIN" (Costco) wurde bis 24.12.2026 so gespeichert und stand neben "Berlin" im Stadt-Filter (Bestand: Migration 061).
 _STADT_NAME = {"munich": "München", "muenchen": "München", "cologne": "Köln", "koeln": "Köln",
                "nuremberg": "Nürnberg", "nuernberg": "Nürnberg", "duesseldorf": "Düsseldorf",
                "hanover": "Hannover", "muenster": "Münster"}
+_STADT_KANON = {s.lower(): _STADT_NAME.get(s.lower(), s) for s in _STAEDTE}
 _STADT_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + r")\b", re.IGNORECASE)
 
 
 def deutsche_staedte(ort_text: str) -> list[str]:
     ergebnis = []
     for m in _STADT_RE.finditer(ort_text):
-        s = m.group(1)
-        s = _STADT_NAME.get(s.lower(), s[0].upper() + s[1:])
+        s = _STADT_KANON.get(m.group(1).lower(), m.group(1))  # .get: re.I trifft „KİEL“ als Kiel, .lower() ergibt aber nicht „kiel“
         if s not in ergebnis:
             ergebnis.append(s)
     return ergebnis

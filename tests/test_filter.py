@@ -107,6 +107,10 @@ def test_erfahrungslevel(titel, level):
     ("Muenchen, Cologne, Frankfurt am Main, Nuremberg, Duesseldorf",
      ["München", "Köln", "Frankfurt", "Nürnberg", "Düsseldorf"]),
     ("Berlin / Berlin, Germany", ["Berlin"]),
+    # Großschreibung der Portale (Costco "BERLIN", Bouygues "HAMBURG"): immer die Schreibweise der Städteliste (24.12.2026)
+    ("BERLIN, Germany", ["Berlin"]),
+    ("MUNICH / FRANKFURT AM MAIN / hamburg", ["München", "Frankfurt", "Hamburg"]),
+    ("K\u0130EL", ["K\u0130EL"]),  # türkisches İ: re.I trifft „Kiel“, .lower() nicht; Rückfall statt KeyError
 ])
 def test_deutsche_staedte(ort, staedte):
     assert deutsche_staedte(ort) == staedte
