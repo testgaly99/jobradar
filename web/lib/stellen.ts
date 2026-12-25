@@ -119,6 +119,9 @@ function neueFilter<T extends { or: (s: string, o?: { referencedTable: string })
   return q;
 }
 
+// Nur die Planer-Schätzung, ohne Treffer zu lesen: ohne limit 0 rechnet PostgREST für page_total die Abfrage bis db-max-rows (1000) aus.
+export const schaetzung = (sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined) => stellenFilter(sb, f, { nurZaehlung: true, geschaetzt: true }, opt).limit(0);
+
 // opt fehlt = Gast (alte Aufrufer und Tests unverändert). spalten wie bei stellenFilter (Auswahl, Zählung).
 export function stellenAbfrage(sb: SupabaseClient, f: Filter, opt: AbfrageOpt = GAST, spalten: Parameters<typeof stellenFilter>[2] = {}) {
   const mitListe = f.liste.length > 0 || f.rangkategorie.length > 0;

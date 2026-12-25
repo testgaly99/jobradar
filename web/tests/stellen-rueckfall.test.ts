@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
-import { leseFilter } from "../lib/filter.ts";
+import { leseFilter, seitenBereich } from "../lib/filter.ts";
 import { stellenAbfrage } from "../lib/stellen.ts";
 import { stellenMitRueckfall, trefferOhneFilter, ZEIT_FEHLER } from "../lib/stellen-rueckfall.ts";
 
@@ -24,16 +24,22 @@ function attrappe(codes: (string | null)[]) {
 const f = (sort: string) => leseFilter({ sort, q: "Data" });
 const erste = (sb: ReturnType<typeof attrappe>["sb"], fil = f("groesse")) => stellenAbfrage(sb, fil);
 
-test("Fehler 57014: genau eine Wiederholung, Sortierung neu, count planned, Hinweis gesetzt", async () => {
-  const { sb, aufrufe } = attrappe([ZEIT_FEHLER, null]);
-  const fil = f("groesse");
+test("Fehler 57014: genau eine Wiederholung, Sortierung neu, Seite ohne Zählung, Schätzung als Kopf-Abfrage, Hinweis gesetzt", async () => {
+  const { sb, aufrufe } = attrappe([ZEIT_FEHLER, null, null]);
+  const fil = leseFilter({ sort: "groesse", q: "Data", seite: "2" });
   const r = await stellenMitRueckfall(sb, fil, undefined, await erste(sb, fil));
   assert.equal(r.rueckfall, true);
   assert.equal(r.ergebnis.error, null);
-  assert.equal(aufrufe.length, 2);
+  assert.equal(r.ergebnis.count, 0); // aus der Kopf-Abfrage (Content-Range */0)
+  assert.equal(aufrufe.length, 3);
   assert.equal(aufrufe[0].prefer?.includes("count=exact"), true);
-  assert.equal(aufrufe[1].prefer, "count=planned");
+  // P172: count=planned an der Seitenabfrage gab ab Seite 2 ein 416 (Schätzung < Offset) und „Keine Stellen“.
+  assert.ok(!aufrufe[1].prefer?.includes("count="));
   assert.equal(aufrufe[1].url.searchParams.get("order"), "erstmals_gesehen.desc,id.asc");
+  assert.equal(aufrufe[1].url.searchParams.get("offset"), String(seitenBereich(2).von));
+  assert.equal(aufrufe[2].prefer?.includes("count=planned"), true);
+  assert.equal(aufrufe[2].url.searchParams.get("limit"), "0");
+  assert.equal(aufrufe[2].url.searchParams.get("offset"), null);
 });
 
 test("Auch die Wiederholung scheitert: kein zweiter Versuch, Fehler bleibt sichtbar", async () => {
@@ -42,7 +48,7 @@ test("Auch die Wiederholung scheitert: kein zweiter Versuch, Fehler bleibt sicht
   const r = await stellenMitRueckfall(sb, fil, undefined, await erste(sb, fil));
   assert.equal(r.rueckfall, true);
   assert.equal(r.ergebnis.error?.code, ZEIT_FEHLER);
-  assert.equal(aufrufe.length, 2);
+  assert.equal(aufrufe.length, 3); // Seite und Schätzung laufen parallel
 });
 
 test("Anderer Fehler: kein Rückfall, keine Wiederholung", async () => {

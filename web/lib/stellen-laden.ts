@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRO_SEITE, ausschlussWoerter, seitenBereich, type Filter } from "./filter.ts";
-import { stellenAbfrage, stellenFilter, type AbfrageOpt } from "./stellen.ts";
+import { schaetzung, stellenAbfrage, stellenFilter, type AbfrageOpt } from "./stellen.ts";
 import { trefferOhneFilter } from "./stellen-rueckfall.ts";
 
 type Fehler = { code?: string | null; message?: string };
@@ -20,9 +20,6 @@ export async function ladeStellen(sb: SupabaseClient, f: Filter, opt: AbfrageOpt
   const r = f.sort === "passung" ? await passungSeite(sb, f, opt, vorab, geschaetzt) : await listenSeite(sb, f, opt, vorab, geschaetzt);
   return geschaetzt && r.data ? { ...r, count: Math.max(r.count ?? 0, seitenBereich(f.seite).von + r.data.length), geschaetzt } : r;
 }
-
-// Nur die Planer-Schätzung, ohne Treffer zu lesen: ohne limit 0 rechnet PostgREST für page_total die Abfrage bis db-max-rows (1000) aus.
-const schaetzung = (sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined) => stellenFilter(sb, f, { nurZaehlung: true, geschaetzt: true }, opt).limit(0);
 
 // Mit Filter, nach Größe oder ab Seite 2 liefe die Abfrage mit allen Spalten über den ganzen Heap (Nachmessung M8, L2: kalt 7–20 s).
 // Darum zwei Schritte: Schritt 1 holt mit denselben Filtern, derselben Sortierung und Seite nur die ids und liest in jobs nur Spalten
