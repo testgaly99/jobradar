@@ -1,6 +1,6 @@
 # Erreichbarkeit: eigene Karriereseiten lesen (Entwurf)
 
-Stand 25.12.2026 (Claude, Brainstorming mit dem Nutzer; Zahlen per Supabase-MCP nur lesend, 16:0x Berlin). Zweig `erreichbarkeit`, Arbeitskopie `.pruefung/wt-erreichbarkeit`.
+Stand 25.12.2026 (Claude, Brainstorming mit dem Nutzer; Zahlen per Supabase-MCP nur lesend, 16:0x Berlin). Zweig `erreichbarkeit`, Arbeitskopie `.pruefung/wt-erreichbarkeit`. **Freigegeben vom Nutzer 25.12.2026 18:47 (Klickfrage „Freigabe“: „Ja, freigeben“).**
 
 ## 1. Absicht und Warum
 
