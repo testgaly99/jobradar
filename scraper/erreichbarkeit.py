@@ -47,13 +47,17 @@ def _praefix(urls):
     return '' if gemeinsam == '/' else gemeinsam + '/'
 
 
+def _host(url):
+    return (urlsplit(url).hostname or '').removeprefix('www.')  # hostname ist schon kleingeschrieben
+
+
 def _links_gruppen(links, seiten_url):
     seite = urldefrag(seiten_url)[0]
-    host = urlsplit(seite).hostname
+    host = _host(seite)
     gruppen = {}
     for link in dict.fromkeys(urldefrag(l)[0] for l in links):
         teile = urlsplit(link)
-        if (teile.hostname != host or link == seite or einrichtung.LISTENENDE.search(teile.path)
+        if (_host(link) != host or link == seite or einrichtung.LISTENENDE.search(teile.path)
                 or einrichtung.NICHT_FOLGEN.search(teile.path)):
             continue
         gruppen.setdefault(_verzeichnis(link), []).append(link)

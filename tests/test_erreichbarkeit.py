@@ -49,6 +49,11 @@ def test_links_gruppen_groesste_zuerst_ohne_fremde_hosts():
     assert [g[0] for g in gruppen] == ['/jobs/', '/news/']
 
 
+def test_links_gruppen_www_ist_derselbe_host():
+    links = [f'https://www.k.example/jobs/stelle-{i}' for i in range(3)] + ['https://jobs.k.example/jobs/x']
+    assert m._links_gruppen(links, 'https://k.example/jobs') == [('/jobs/', links[:3])]
+
+
 def test_links_gruppen_mit_schluss_schraegstrich():
     links = [f'https://k.example/job/analyst-{i}/' for i in range(3)]
     assert m._links_gruppen(links, 'https://k.example/karriere') == [('/job/', links)]
