@@ -6,6 +6,7 @@ import gzip
 import json
 import posixpath
 import re
+import time
 import xml.etree.ElementTree as ET
 import zlib
 from html import unescape
@@ -14,7 +15,8 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 import requests
 
 from scraper import einrichtung, http
-from scraper.ats import sitemap
+from scraper.ats import liste, sitemap
+from scraper.nachruesten import pruefe_ziel
 
 KLASSEN = {
     'A': 'sitemap_jobposting', 'B': 'liste_lesbar_heute', 'C': 'liste_ohne_blaettern', 'D': 'liste_ohne_stellenwort',
@@ -42,6 +44,28 @@ _JOB_KARTE = re.compile(r'job|stelle|position|career|vacanc', re.I)
 # Was holen und sitemap.xml_aus beim Laden einer Datei werfen (ValueError: kein/kaputtes XML, zu große Antwort)
 _LADEFEHLER = (requests.RequestException, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, ValueError,
                ET.ParseError, gzip.BadGzipFile, EOFError, zlib.error)
+
+
+class AnfragenGrenze(Exception):
+    """MAX_ANFRAGEN je Firma erreicht. Direkt von Exception, damit _LADEFEHLER sie nicht schluckt."""
+
+
+class _Anfragen(list):
+    """Abgerufene Adressen einer Firma; das Flag bleibt, auch wenn ein Aufrufer die Ausnahme verschluckt."""
+    grenze_erreicht = False
+
+
+def _zaehlend(holen, grenze=None):
+    grenze = MAX_ANFRAGEN if grenze is None else grenze
+    zustand = _Anfragen()
+
+    def zaehlen(url):
+        if len(zustand) >= grenze:
+            zustand.grenze_erreicht = True
+            raise AnfragenGrenze
+        zustand.append(url)
+        return holen(url)
+    return zaehlen, zustand
 
 
 def _verzeichnis(url):
@@ -162,4 +186,95 @@ def klasse(b):
         return 'G'
     if b['gruppe_groesse'] >= 3 and b['gruppe_bestaetigt'] == 0 and b['gruppe_stichproben'] >= 1:
         return 'K'
-    return 'H' if b['js_hinweise'] else 'I'
+    return 'H' if set(b['js_hinweise']) - {'portal-weiterleitung'} else 'I'
+
+
+def _erste_seite(holen, url, belege):
+    """M1: die Karriereseite, oder None (der Grund steht dann in belege)."""
+    try:
+        return holen(url)
+    except http.Jobportal:
+        belege['js_hinweise'] = ['portal-weiterleitung']
+    except http.VerbotenDurchRobots:
+        belege['fehler'] = 'robots'
+    except requests.HTTPError as exc:
+        belege['fehler'] = f'HTTP {exc.response.status_code}'
+    except (OSError, ValueError, http.RobotsNichtErreichbar) as exc:  # OSError: auch DNS-Fehler aus pruefe_ziel
+        belege['fehler'] = type(exc).__name__
+    return None
+
+
+def _seiten_belege(html, seiten_url, links):
+    host = _host(seiten_url)
+    links_firma = sum(einrichtung._gleiche_firma(_host(l), host) for l in {urldefrag(l)[0] for l in links})
+    anbieter = einrichtung.anbieter_im_quelltext(html)
+    return {'links_gesamt': len(links), 'links_firma': links_firma, 'feed': _feed(html, seiten_url),
+            'jobposting_auf_liste': _jobposting_auf_liste(html), 'anbieter': anbieter[0] if anbieter else None,
+            'js_hinweise': _js_hinweise(html, links_firma)}
+
+
+def _gruppen_belege(links, seiten_url, holen, zustand):
+    """M2: höchstens 2 Gruppen mit je 2 Stichproben; berichtet die bestätigte, sonst die größte Gruppe."""
+    erste = {}
+    for praefix, gruppe in _links_gruppen(links, seiten_url)[:2]:
+        stichproben = bestaetigt = 0
+        for url in gruppe[:2]:
+            treffer = einrichtung._stellenseite(holen, url)
+            if zustand.grenze_erreicht:  # diese Stichprobe wurde abgewiesen, _stellenseite verschluckt das
+                break
+            stichproben += 1
+            bestaetigt += treffer
+        befund = {'gruppe_praefix': praefix, 'gruppe_groesse': len(gruppe), 'gruppe_stichproben': stichproben,
+                  'gruppe_bestaetigt': bestaetigt, 'gruppe_stellenwort': bool(einrichtung._merkmal(gruppe[0]))}
+        if bestaetigt:
+            return befund
+        erste = erste or befund
+        if zustand.grenze_erreicht:
+            break
+    return erste
+
+
+def _sitemap_belege(seiten_url, holen):
+    """M3: Sitemaps des Hosts der Karriereseite."""
+    teile = urlsplit(seiten_url)
+    basis = f'{teile.scheme}://{teile.netloc}'
+    try:
+        robots = einrichtung._Robots(holen).text(basis)
+    except _LADEFEHLER:
+        robots = None
+    return _sitemap_stellen(_sitemap_kandidaten(basis, robots), holen)
+
+
+def klassifiziere(firma, holen=None):
+    """Belege und Klasse einer Firma, höchstens MAX_ANFRAGEN Abrufe; Zielschutz wie einrichtung._finde_portal."""
+    start = time.monotonic()
+    echt = holen or http.hole
+    pruefung = einrichtung.host_pruefung(einrichtung.sperrhosts(firma))
+
+    def sicher(url):
+        pruefung(url)
+        return echt(url)
+
+    holen, zustand = _zaehlend(sicher, MAX_ANFRAGEN)
+    belege, seiten_url = dict(LEERE_BELEGE), None
+    with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
+        try:
+            seite = _erste_seite(holen, firma.get('careers_url'), belege)
+            if seite is not None:
+                seiten_url = seite.url
+                links = einrichtung._Links(seite.text, seiten_url).links
+                belege.update(_seiten_belege(seite.text, seiten_url, links))
+                belege.update(_gruppen_belege(links, seiten_url, holen, zustand))
+                belege['blaettern'] = any(liste._blaetterseite(l, seiten_url) for l in links)
+                if not zustand.grenze_erreicht:
+                    belege.update(_sitemap_belege(seiten_url, holen))
+        except AnfragenGrenze:
+            pass
+        except (OSError, ValueError, LookupError) as exc:
+            # Kaputter Link/<loc> oder unbekannte XML-Kodierung: eine Firma darf den Lauf nicht abbrechen.
+            if isinstance(exc, (KeyError, IndexError)):  # das wären Programmfehler
+                raise
+    belege['anfragen_grenze'] = zustand.grenze_erreicht
+    return {'name': firma.get('name'), 'klasse': klasse(belege), 'careers_url': firma.get('careers_url'),
+            'seiten_url': seiten_url, 'belege': belege, 'anfragen': len(zustand),
+            'dauer_s': round(time.monotonic() - start, 1)}

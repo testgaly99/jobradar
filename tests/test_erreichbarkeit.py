@@ -132,3 +132,84 @@ def test_sitemap_stellen_kappt_auf_max_locs():
     seiten = {basis + '/sitemap.xml': _sitemap([f'{basis}/job/analyst-{i}' for i in range(6000)])}
     e = m._sitemap_stellen([basis + '/sitemap.xml'], _web(seiten))
     assert e['sitemap_stellen'] == 5000
+
+
+firma = dict(name='Beispiel', website='https://k.example', careers_url='https://k.example/jobs', status='offen',
+             status_grund='Karriereseite nicht gefunden')
+
+def _liste(links, extra=''):
+    return '<html><body><p>Offene Stellen</p>' + ''.join(f'<a href="{l}">Stelle</a>' for l in links) + extra + '</body></html>'
+
+def test_klassifiziere_liste_ohne_blaettern_ist_c():
+    basis, liste = 'https://k.example', 'https://k.example/jobs'
+    stellen = [f'{basis}/jobs/stelle-{i}' for i in range(4)]
+    seiten = {liste: _liste(stellen), **{u: _jp() for u in stellen}, basis + '/robots.txt': _fehler(404)}
+    e = m.klassifiziere(firma, _web(seiten))
+    assert e['klasse'] == 'C' and e['belege']['gruppe_praefix'] == '/jobs/' and e['belege']['gruppe_bestaetigt'] == 2
+    assert e['anfragen'] <= m.MAX_ANFRAGEN
+
+def test_klassifiziere_ohne_stellenwort_ist_d_und_mit_blaettern_b():
+    basis, liste = 'https://k.example', 'https://k.example/karriere'
+    stellen = [f'{basis}/karriere/sachbearbeiter-{i}' for i in range(3)]
+    seiten = {liste: _liste(stellen), **{u: _jp() for u in stellen}, basis + '/robots.txt': _fehler(404)}
+    assert m.klassifiziere(dict(firma, careers_url=liste), _web(seiten))['klasse'] == 'D'
+    stellen2 = [f'{basis}/jobs/stelle-{i}' for i in range(3)]
+    seiten2 = {basis + '/jobs': _liste(stellen2, '<a href="/jobs?page=2">2</a>'), **{u: _jp() for u in stellen2}, basis + '/robots.txt': _fehler(404)}
+    assert m.klassifiziere(firma, _web(seiten2))['klasse'] == 'B'
+
+def test_klassifiziere_sitemap_ist_a_vor_liste():
+    basis, liste = 'https://k.example', 'https://k.example/jobs'
+    stellen = [f'{basis}/offer/{i}' for i in range(5)]
+    seiten = {liste: _liste([]), basis + '/robots.txt': f'Sitemap: {basis}/sitemap.xml', basis + '/sitemap.xml': _sitemap(stellen), **{u: _jp() for u in stellen}}
+    e = m.klassifiziere(firma, _web(seiten))
+    assert e['klasse'] == 'A' and e['belege']['sitemap_stellen'] == 5
+
+def test_klassifiziere_fehler_nur_bei_erster_seite():
+    seiten = {'https://k.example/jobs': _fehler(403)}
+    e = m.klassifiziere(firma, _web(seiten))
+    assert e['klasse'] == 'J' and e['belege']['fehler'] == 'HTTP 403' and e['anfragen'] == 1
+    stellen = [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    seiten = {'https://k.example/jobs': _liste(stellen), **{u: _fehler(429) for u in stellen}, 'https://k.example/robots.txt': _fehler(404)}
+    e = m.klassifiziere(firma, _web(seiten))
+    assert e['klasse'] == 'K' and e['belege']['fehler'] is None
+
+def test_klassifiziere_portal_weiterleitung_und_js():
+    from scraper import http
+    def holen(url):
+        raise http.Jobportal('Weiterleitung auf Jobportal')
+    e = m.klassifiziere(firma, holen)
+    assert e['klasse'] == 'I' and e['belege']['js_hinweise'] == ['portal-weiterleitung'] and e['anfragen'] == 1
+    seiten = {'https://k.example/jobs': '<html><body><div id="root"></div><noscript>JavaScript nötig</noscript></body></html>', 'https://k.example/robots.txt': _fehler(404)}
+    assert m.klassifiziere(firma, _web(seiten))['klasse'] == 'H'
+
+def test_klassifiziere_anfragen_grenze():
+    basis = 'https://k.example'
+    stellen = [f'{basis}/jobs/stelle-{i}' for i in range(4)]
+    index = '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<sitemap><loc>{basis}/t{i}.xml</loc></sitemap>' for i in range(9)) + '</sitemapindex>'
+    seiten = {basis + '/jobs': _liste(stellen), basis + '/robots.txt': f'Sitemap: {basis}/sitemap.xml', basis + '/sitemap.xml': index,
+              **{f'{basis}/t{i}.xml': _sitemap([f'{basis}/x/y{j}' for j in range(10)]) for i in range(9)},
+              **{f'{basis}/x/y{j}': '<html>kein JobPosting</html>' for j in range(10)}, **{u: '<html>kein JobPosting</html>' for u in stellen}}
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert len(aufrufe) <= m.MAX_ANFRAGEN and e['anfragen'] <= m.MAX_ANFRAGEN
+
+def test_klassifiziere_grenze_waehrend_stichprobe(monkeypatch):
+    # _stellenseite verschluckt AnfragenGrenze: nur das Flag des Zählers darf anfragen_grenze setzen
+    monkeypatch.setattr(m, 'MAX_ANFRAGEN', 3)
+    basis = 'https://k.example'
+    stellen = [f'{basis}/jobs/stelle-{i}' for i in range(4)] + [f'{basis}/offer/{i}' for i in range(3)]
+    seiten = {basis + '/jobs': _liste(stellen), **{u: '<html>kein JobPosting</html>' for u in stellen}}
+    aufrufe = []
+    e = m.klassifiziere(firma, _web(seiten, aufrufe))
+    assert e['belege']['anfragen_grenze'] is True and e['anfragen'] == m.MAX_ANFRAGEN
+    assert aufrufe == [basis + '/jobs', *stellen[:2]]  # dritte Stichprobe abgewiesen, keine Sitemap-Suche
+    assert e['klasse'] == 'K' and e['belege']['gruppe_stichproben'] == 2
+
+def test_klassifiziere_kaputte_antwort_bricht_nicht_ab():
+    basis, stellen = 'https://k.example', [f'https://k.example/jobs/stelle-{i}' for i in range(3)]
+    seiten = {basis + '/jobs': _liste(stellen), **{u: _jp() for u in stellen}, basis + '/robots.txt': _fehler(404)}
+    for sitemap_xml in (_sitemap(['https://[kaputt']), '<?xml version="1.0" encoding="gibtsnicht"?><urlset/>'):
+        e = m.klassifiziere(firma, _web({**seiten, basis + '/sitemap.xml': sitemap_xml}))
+        assert e['klasse'] == 'C' and e['belege']['fehler'] is None
+    e = m.klassifiziere(firma, _web({basis + '/jobs': OSError('Name nicht auflösbar')}))
+    assert e['klasse'] == 'J' and e['belege']['fehler'] == 'OSError' and e['seiten_url'] is None
