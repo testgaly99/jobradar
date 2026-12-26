@@ -1,6 +1,6 @@
 # Zeitwecker: Der Tägliche Lauf hängt nie wieder stumm (P181)
 
-Stand 26.12.2026, kleine Änderung. Auftrag Q1068, Umfang Q1070 (Weg C). Status: wartet auf Freigabe.
+Stand 26.12.2026, kleine Änderung. Auftrag Q1068, Umfang Q1070 (Weg C). Status: freigegeben (Q1071).
 
 ## Anlass
 
@@ -62,7 +62,7 @@ Aufrufliste. Mit Schicht 1 bräuchte es dafür sehr viele langsame Abrufe dersel
 
 ## Prüfung
 
-- `hoechstens`: Ergebnis, Ausnahme und Kontext kommen durch; tröpfelnder lokaler Server wird nach der Gesamtzeit beendet.
+- `hoechstens`: Ergebnis, Ausnahme und Kontext kommen durch; Hänger endet nach der Gesamtzeit (echter tröpfelnder Server: Handprobe 26.12., 12 s → 3 s).
 - `ki.anfrage`, `http._get`, `db._req`: Hänger wird zum jeweils beschriebenen Fehler; Marker `# ausfall("groq", "haenger")`.
 - `lauf` läuft nach hängender Titel-Vorprüfung weiter bis zum Endbericht.
 - Notbremse mit kurzen Zeiten: Bericht gespeichert, Exit rot, auch wenn eine Phase die Ausnahme fängt (nur Linux, also in der Codeprüfung).

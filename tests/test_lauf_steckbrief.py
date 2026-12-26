@@ -113,3 +113,12 @@ def test_waechter_steckbrief_passt_zum_code():
     assert not fehlend, f"Steckbrief-Fall ohne Marker in tests/test_waechter.py: {fehlend}"
     assert e["grenzen"] == {"probe_ms": waechter.GRENZE_PROBE_MS, "db_summe_bytes": waechter.GRENZE_DB_BYTES,
                             "vorrat_alter_h": waechter.GRENZE_VORRAT_S // 3600, "supabase_timeout_s": waechter.SUPABASE_TIMEOUT}
+
+
+def test_notbremse_liegt_zwischen_budget_und_schrittlimit():
+    import yaml
+    from scraper import run
+    schritte = yaml.safe_load((ROOT / ".github/workflows/taeglich.yml").read_text(encoding="utf-8"))["jobs"]["lauf"]["steps"]
+    limit = next(s["timeout-minutes"] for s in schritte if s.get("id") == "scraper")
+    grenze = steckbrief.lade(ROOT / "docs/laeufe.yml")["taeglich"]["grenzen"]["notbremse_min"]
+    assert run.LAUF_BUDGET_MIN < run.NOTBREMSE_MIN == grenze < limit

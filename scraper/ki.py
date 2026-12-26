@@ -10,6 +10,7 @@ import requests
 
 from . import db
 from .fehler import kurzfehler
+from .zeitgrenze import hoechstens
 
 GROSS = "openai/gpt-oss-120b"
 KLEIN = "openai/gpt-oss-20b"  # gleiche Modellfamilie: reasoning_effort/Ausgabegrenze in anfrage() gelten per startswith("openai/gpt-oss")
@@ -19,6 +20,7 @@ QWEN = "qwen/qwen3.8-27b"
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_ZEICHEN = 12000
 VERSUCHE = 5
+ANFRAGE_S = 120  # Gesamtdauer einer Anfrage; timeout=60 begrenzt nur die Stille
 # Jedes Modell hat seinen eigenen, darauf abgestimmten System-Prompt
 PROMPTS = {m: (Path(__file__).parent / datei).read_text(encoding="utf-8")
            for m, datei in ((GROSS, "ki_prompt.md"), (QWEN, "ki_prompt_qwen.md"))}
@@ -214,7 +216,7 @@ def anfrage(text, modell, post=requests.post, schlaf=time.sleep, prompts=PROMPTS
     pausen = [5, 15, 30]  # Wartezeiten bei Verbindungsabbruch/Timeout/5xx, danach GroqWeg
     for versuch in range(1, VERSUCHE + 1):
         try:
-            r = post(url, headers=kopf, json=body, timeout=60)
+            r = hoechstens(ANFRAGE_S, post, url, headers=kopf, json=body, timeout=60)
             if r.status_code >= 500:
                 raise requests.ConnectionError(f"HTTP {r.status_code}")
         except requests.RequestException as e:

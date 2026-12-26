@@ -13,7 +13,8 @@ HANDLUNGSBEDARF = "handlungsbedarf"
 TEILERGEBNIS_SCHRITT = "Teilergebnis (fremder Ausfall)"
 
 
-_NETZ = {"Timeout", "ConnectTimeout", "ReadTimeout", "ConnectionError", "SSLError", "ProxyError", "ChunkedEncodingError"}
+_NETZ = {"Timeout", "ConnectTimeout", "ReadTimeout", "ConnectionError", "SSLError", "ProxyError", "ChunkedEncodingError",
+         "Gesamtgrenze"}
 
 
 def _status(e):
