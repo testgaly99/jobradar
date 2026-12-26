@@ -47,11 +47,12 @@ def test_nicht_uebernommen_ist_rot():
     text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
     automatisch = text[text.index('- name: Geprüfte Daten automatisch übernehmen'):]
     assert 'echo "Kein offener Vorschlag."; exit 0' in automatisch
-    for satz in ('Nicht automatisch übernommen: Offline-Tests', 'Nicht automatisch übernommen: Website-Tests', '$grund Bitte mit Claude prüfen.', 'Automatische Übernahme fehlgeschlagen'):
+    for satz in ('Nicht automatisch übernommen: Offline-Tests', 'Nicht automatisch übernommen: Website-Tests', '$grund Bitte mit Claude prüfen.',
+                 'Nicht automatisch übernommen: Codeprüfung', 'Automatische Übernahme fehlgeschlagen'):
         rest = automatisch[automatisch.index(satz):]
         assert 'exit 1' in rest
         assert rest.index('exit 1') < 150 and 'exit 0' not in rest[:rest.index('exit 1')]
-    assert automatisch.count('exit 1') == 4
+    assert automatisch.count('exit 1') == 5
 
 
 def test_einrichtung_sichert_fortschritt_vor_dem_jobabbruch():
@@ -116,3 +117,16 @@ def test_web_lieferkette_ohne_installationsskripte_und_mit_update_vorschlaegen()
     for name in ('graphify', 'modern-web-guidance'):
         text = (root / '.agents/skills' / name / 'SKILL.md').read_text(encoding='utf-8')
         assert 'npx -y' not in text and 'uv tool install' not in text and '@latest' not in text
+
+
+# ausfall("github", "codepruefung")
+def test_einrichtung_wartet_codepruefung_vor_der_uebernahme_ab():
+    # P173/Q1051: Bot-PRs starten keine Codeprüfung (tsc, Build blieben ungeprüft); erst grün, dann Merge; nicht gefunden oder rot = kein Merge.
+    text = (Path(__file__).parents[1] / '.github/workflows/einrichtung.yml').read_text(encoding='utf-8')
+    assert '\n  actions: write' in text[:text.index('jobs:')]
+    automatisch = text[text.index('Geprüfte Daten automatisch übernehmen'):]
+    start = automatisch.index('gh workflow run codepruefung.yml --ref "$ZWEIG"')
+    assert automatisch.index('python -m scraper.uebernahme') < start < automatisch.index('gh run watch "$lauf" --exit-status') < automatisch.index('gh pr merge')
+    warten = automatisch[start:automatisch.index('gh pr merge')]
+    assert 'select(.headSha == \\"$kopf\\")' in warten  # nur der Lauf zum geprüften Kopf zählt
+    assert '[ -z "$lauf" ] ||' in warten and 'exit 1' in warten[warten.index('Nicht automatisch übernommen: Codeprüfung'):]
