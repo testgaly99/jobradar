@@ -1,3 +1,15 @@
+# Migration 062 – VACUUM-Takt 15 min (26.12.2026): lokal ausgeführt
+
+`tests/sql/vacuum_takt.sql` (Kennung `vacuum_takt`) prüft, dass 062 ohne pg_cron den Ersatzzweig durchläuft (`jobradar.vacuum_takt` = `FEHLT: pg_cron nicht verfügbar`). Zweck: der Job `jobs-sichtbarkeit` aus 061 läuft als `5,20,35,50 * * * *` statt stündlich, damit Zählungen während des Täglichen Laufs schnell bleiben.
+
+Gerüst: `.pruefung/platz_pg_review.py tests/sql/vacuum_takt.sql --wt <wt>` (Migrationen ab 049 zweimal).
+
+Rot/Grün (26.12.2026, lokal): ohne 062 → ROT `Ersatzzweig ohne pg_cron nicht durchlaufen`; mit 062 → `GRÜN: vacuum_takt.sql (0 Hinweise)`, danach `GRÜN: zaehl_index.sql (0 Hinweise)`.
+
+Einspielen: nach 061, im Supabase SQL Editor, mehrfach ausführbar, vormittags vor dem Täglichen Lauf, nicht zur Minute 20. Wird 061 danach erneut eingespielt, steht der Job wieder auf stündlich; dann 062 noch einmal ausführen.
+
+Nicht geprüft: pg_cron-Zweig (Job ersetzen/anlegen), Dauer des VACUUM live, Zählzeiten im Lauf-Fenster danach.
+
 # Migration 061 – Zählindex + Städte-Schreibweise (24.12.2026): lokal ausgeführt
 
 `tests/sql/zaehl_index.sql` (Kennung `zaehl_index`; die Probedaten vor `-- @nach-migration` laufen vor 049–061, der Rest in `begin; … rollback;`) prüft (1) den Teilindex `jobs_offen_zaehl_idx` (Schlüssel `unternehmen`, 31 Zusatzspalten = alle Filter- und Policy-Spalten, nur offene sichtbare Haupteinträge) und dass `jobs_offen_firma_idx` (059) bleibt; (2) den Datenfix „BERLIN“/„FRANKFURT“ → „Berlin“/„Frankfurt“ in `staedte` und `gruppe_staedte` (Reihenfolge bleibt, geschlossene Stellen auch, saubere Zeilen und NULL unberührt); (3) 20.000 künstliche Stellen mit realistischer Zeilenbreite; (4) Zählung über den Index = Zählung über den Heap, als Konto mit Zeilenrechten; (5) Deckung: mit abgeschalteten Seq- und Bitmap-Scans laufen Listenansicht-Aggregat (PostgREST-Form), Trefferzahl mit häufigen Filtern und Gast-Zählung als Index-Only-Scan über den Zählindex; (6) Vorzug: ohne Abschalten wählt der Planer ihn selbst.
