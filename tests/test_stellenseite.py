@@ -88,3 +88,26 @@ def test_bindestrich_ohne_firmenwort_bleibt():
     t = "Werkstudent - Marketing (m/w/d)"
     seite = f'<html lang="de"><head><title>{t}</title></head><body><h1>{t}</h1>' + _bewerben() + _text() + '</body></html>'
     assert st.stelle_aus_html(seite, URL)["titel"] == t
+
+def _seite(inhalt, kopf=""):
+    return f'<html lang="de"><head>{kopf}</head><body>' + inhalt + _bewerben() + _text() + '</body></html>'
+
+@pytest.mark.parametrize("html", [
+    '<div class="place-items-center">Jetzt durchstarten</div>',
+    '<div class="grid place-content-center">Jetzt durchstarten</div>',
+    '<div id="place-self-end">Jetzt durchstarten</div>',
+    '<div class="relocation-support">Umzugshilfe</div>',
+])
+def test_ortsfeld_falsch(html):
+    s = st.stelle_aus_html(_seite('<h1>Analyst (m/w/d)</h1>' + html), URL)
+    assert (s["ort"], s["ort_unbekannt"]) == ("", True)
+
+@pytest.mark.parametrize("html, ort", [
+    ('<div class="place-items-center">Jetzt durchstarten</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<a class="all-locations" href="/orte">Alle Standorte</a><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="location">Shanghai</div><div class="job-location">München</div>', "München"),
+    ('<div class="location">Shanghai</div><p>Standort: Tokio</p>', "Shanghai"),
+    ('<div class="place-items-center job-location">Shanghai</div>', "Shanghai"),
+])
+def test_ortsfeld_kandidaten(html, ort):
+    assert st.stelle_aus_html(_seite('<h1>Analyst (m/w/d)</h1>' + html), URL)["ort"] == ort

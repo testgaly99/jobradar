@@ -26,8 +26,8 @@ _EINGABE = re.compile(r"<(?:input|form)\b[^>]*>", re.I)
 _ZIEL = re.compile(r"""\b(?:href|action|value)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 _H1 = re.compile(r"<h1\b[^>]*>(.*?)</h1\s*>", re.S | re.I)
 # „ort“/„city“/„place“ nur als eigenes Wort: sonst träfen report, support, capacity, placeholder
-_ORTSFELD = re.compile(r"""<[a-zA-Z][^>]*?\b(?:class|id)\s*=\s*["'](?:[^"']*?(?:(?<!al)location|standort)"""
-                       r"""|(?:[^"']*?[\s_-])?(?:ort|city|place)(?=[\s_"'-]))[^>]*>""", re.I)
+_ORTSFELD = re.compile(r"""<[a-zA-Z][^>]*?\b(?:class|id)\s*=\s*["'](?:[^"']*?(?:(?<!al)(?<!re)location|standort)"""
+                       r"""|(?:[^"']*?[\s_-])?(?:ort|city|place(?!-(?:items|content|self)))(?=[\s_"'-]))[^>]*>""", re.I)
 _BLOCKENDE = re.compile(r"</?(?:p|div|li|ul|ol|dl|dt|dd|tr|td|th|table|section|article|main|h[1-6]|br)\b[^>]*>", re.I)
 _LABEL = re.compile(r"(?:Standort|Ort|Location|Arbeitsort|Einsatzort)\s*(?::\s*(.*))?", re.I)
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
@@ -107,19 +107,18 @@ def _ortswert(sauber):
     """Wert eines Ortsfelds (Klasse/ID) oder einer Beschriftung; auch Ausland zählt."""
     from scraper.ats import sitemap
 
+    werte = []
     for m in _ORTSFELD.finditer(sauber):
         wert = text_aus_html(sitemap._inneres(sauber, m.start()))
         if label := _LABEL.fullmatch(wert):
             wert = (label.group(1) or "").strip()
-        if 0 < len(wert) <= _MAX_ORT:
-            return wert
+        werte.append(wert)
     zeilen = [z for roh in _BLOCKENDE.sub("\n", " ".join(sauber.split())).split("\n") if (z := text_aus_html(roh))]
     for i, zeile in enumerate(zeilen):
         if label := _LABEL.fullmatch(zeile):
-            wert = label.group(1) or next(iter(zeilen[i + 1:]), "")
-            if 0 < len(wert) <= _MAX_ORT:
-                return wert
-    return ""
+            werte.append(label.group(1) or next(iter(zeilen[i + 1:]), ""))
+    werte = [w for w in werte if 0 < len(w) <= _MAX_ORT]
+    return next((w for w in werte if deutsche_staedte(w)), next(iter(werte), ""))
 
 
 def _ort(sauber, url, titel, h1):
