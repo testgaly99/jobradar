@@ -384,7 +384,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
         else:
             zaehler["geladen"] += 1
             stellen.append(s)
-    # Kein einziges JobPosting (z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts für VERWORFEN_TAGE verwerfen
+    # Keine einzige Stelle gelesen (JobPosting oder Rückfall; z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts für VERWORFEN_TAGE verwerfen
     if melden and (zaehler["geladen"] or zaehler["abgelaufen"]):
         stellen += ohne_jp
     if vertagt:

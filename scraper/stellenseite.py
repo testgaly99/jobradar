@@ -87,8 +87,8 @@ def _gekuerzt(titel, kopftitel):
 
 
 def _titel(seite):
-    """(ungekürzter Titel, h1-Treffer oder None). Die h1 zählt auch im <header> (viele CMS-Vorlagen)."""
-    for m in _H1.finditer(_bereinigt(seite, ())):
+    """(ungekürzter Titel, h1-Treffer oder None). Erst h1 im Inhalt, dann auch im <header> (viele CMS-Vorlagen; oft aber Logo)."""
+    for m in (*_H1.finditer(_bereinigt(seite)), *_H1.finditer(_bereinigt(seite, ()))):
         t = text_aus_html(m.group(1))
         if t and not _BANNER_TEXT.search(t):
             return t, m
@@ -157,7 +157,7 @@ def _haupttext(sauber):
         bloecke = re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}\s*>", sauber, re.S | re.I)
         if bloecke:
             groesster = max(bloecke, key=lambda b: len(text_aus_html(b)))
-            if tag == "main" or len(text_aus_html(groesster)) >= _MIN_TEXT:
+            if len(text_aus_html(groesster)) >= _MIN_TEXT:
                 return groesster
     body = re.search(r"<body\b[^>]*>", sauber, re.I)
     return sauber[body.end():] if body else sauber

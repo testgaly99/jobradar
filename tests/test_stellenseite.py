@@ -159,3 +159,11 @@ def test_datenschutz_stelle_bleibt(t):
 @pytest.mark.parametrize("banner", ["Wir respektieren Ihre Privatsphäre", "We value your privacy", "Datenschutzeinstellungen", "Privacy Settings", "Cookie-Hinweis"])
 def test_banner_h1_ohne_kennung_wird_uebersprungen(banner):
     assert st.stelle_aus_html(_seite(f'<h1>{banner}</h1><h1>Analyst (m/w/d)</h1>'), URL)["titel"] == "Analyst (m/w/d)"
+
+
+def test_leeres_main_faellt_auf_body_zurueck():
+    seite = '<html lang="de"><body><h1>Analyst (m/w/d)</h1>' + _bewerben() + '<main></main><div>' + "Sie analysieren Daten und berichten. " * 10 + '</div></body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == "Analyst (m/w/d)"
+
+def test_h1_im_inhalt_vor_logo_h1_im_header():
+    assert st.stelle_aus_html(_seite('<header><h1>Muster GmbH</h1></header><h1>Data Analyst</h1>'), URL)["titel"] == "Data Analyst"

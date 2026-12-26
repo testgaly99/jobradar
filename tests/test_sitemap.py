@@ -516,3 +516,11 @@ def test_stelle_selbst_bleibt_ohne_rueckfall():
     # eightfold/phenom nutzen _stelle direkt: dort kein Rückfall
     with pytest.raises(sitemap.KeinJobPosting):
         sitemap._stelle((FIX / "stellenseite_bewerben.html").read_text(encoding="utf-8"), OHNE_JP, "x", "2026-12-26")
+
+
+def test_rueckfall_treffer_reicht_fuer_marker_ohne_jedes_jsonld(monkeypatch):
+    gut, blog = _job(1), _job(2)
+    _fake(monkeypatch, {SITEMAP: _sitemap(gut, blog), gut: _lies("stellenseite_bewerben.html"), blog: _lies("stellenseite_blog.html")})
+    stellen = sitemap.hole_stellen(ATS_ID, verworfen=frozenset())
+    assert [s["url"] for s in stellen if "titel" in s] == [gut]
+    assert {"ext_id": sitemap._ext_id(blog), "verworfen": True} in stellen
