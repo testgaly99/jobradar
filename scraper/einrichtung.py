@@ -24,8 +24,8 @@ from scraper.ats import ADAPTER, liste, sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.fehler import DatenbankFehler, kurzfehler
-from scraper import telegram
-from scraper.filter import ist_relevant
+from scraper import stellenseite, telegram
+from scraper.filter import relevant_fuer_firma
 from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.nachruesten import pruefe_ziel
@@ -52,7 +52,7 @@ def _fange(phase, e):
 
 PFADE = ['', '/karriere', '/careers', '/jobs', '/de/karriere', '/en/careers']
 # Suche (Plan 2026-11-24): Karriere-Links auch auf andere Adressen, Unteradressen, Sitemap/Stellenliste mit JobPosting
-SUCHVERSION = 2  # Q679 (08.12.2026, nach Teil-C-Handlauf 11/40): alle nicht aktiven Firmen einmal erneut mit Marken-Hosts/Widget-Erkennung
+SUCHVERSION = 3  # Q1053/Q1061 (26.12.2026): Stellenseiten ohne JobPosting werden lesbar, alle nicht aktiven Firmen einmal neu einrichten
 UNTERADRESSEN = ('jobs', 'karriere', 'careers', 'career')
 MAX_SEITEN, MAX_TIEFE, MAX_SITEMAPS, PROBE_NEU = 25, 3, 8, 20
 BUDGET_MIN = 285  # einzige Zeitzahl; Schritt 330, Job 350
@@ -176,7 +176,7 @@ class _Robots:
 
 
 def _stellenseite(holen, url):
-    """Trägt die Seite eine Stelle? JobPosting (JSON-LD/Microdata) oder Avatures Feldstruktur."""
+    """Trägt die Seite eine Stelle? JobPosting (JSON-LD/Microdata), Avatures Feldstruktur oder eine Seite, die ohne beides lesbar ist."""
     try:
         seite = holen(url).text
     except Exception:
@@ -185,7 +185,7 @@ def _stellenseite(holen, url):
         sitemap._jobposting(seite)
         return True
     except ValueError:
-        return 'article__content__view__field' in seite and 'og:title' in seite
+        return ('article__content__view__field' in seite and 'og:title' in seite) or stellenseite.ist_stellenseite(seite, url)
 
 
 def _merkmal(url):
@@ -598,7 +598,7 @@ def _probe(result, adapter):
             raise ValueError('Ungültige Probeantwort')
         if not stellen and len(antwort) > len(stellen):
             return dict(result, status='offen', aktiv='nein', status_grund='Ratenbegrenzung, später erneut')
-        relevant = any(ist_relevant(s['titel'], s.get('ort', ''), s.get('remote', False))[0] for s in stellen)
+        relevant = any(relevant_fuer_firma(s, result)[0] for s in stellen)
         # Probe nur ein Ausschnitt (Grenze erreicht)? Dann ist „keine Stellen in DE“ nicht bewiesen: aktiv, der
         # Tägliche Lauf filtert jede Stelle ohnehin nach Ort und Titel.
         relevant = relevant or (bool(stellen) and len(antwort) > len(stellen))

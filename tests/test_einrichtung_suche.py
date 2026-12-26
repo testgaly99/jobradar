@@ -442,3 +442,22 @@ def test_speicherfehler_einer_firma_kippt_die_einrichtung_nicht(tmp_path, monkey
     monkeypatch.setattr(db, 'setze_einrichtung', lambda *a: (_ for _ in ()).throw(DatenbankFehler('PATCH', 'companies', 503)))
     with pytest.raises(DatenbankFehler):  # Ausfall der Datenbank bleibt ein Abbruch
         e.lauf(tmp_path, finden=finden)
+
+
+def test_stellenseite_bestaetigt_rueckfall_und_nicht_suchseite():
+    gut = (Path(__file__).parent / "fixtures" / "stellenseite_bewerben.html").read_text(encoding="utf-8")
+    suche = '<html lang="de"><body><h1>Stellensuche</h1><form action="/jobs/suche"><input name="q"></form><main>' + "Filter Ergebnis " * 30 + '</main></body></html>'
+    holen = lambda url: type("A", (), {"text": gut if url.endswith("/1") else suche})()
+    assert e._stellenseite(holen, "https://k.example/stellen/1") is True
+    assert e._stellenseite(holen, "https://k.example/stellen/suche") is False
+
+
+def test_probe_behaelt_firma_mit_ort_unbekannt_deutsch(monkeypatch):
+    adapter = {"sitemap": lambda ats_id: [{"titel": "Analyst (m/w/d)", "ort": "", "remote": False, "ort_unbekannt": True, "sprache": "de", "ext_id": "1"}]}
+    r = e._probe(dict(name="Muster GmbH", website="https://muster.example", hauptsitz="", careers_url="https://karriere.muster.example", ats_typ="sitemap", ats_id="https://karriere.muster.example/sitemap.xml#/stellen/"), adapter)
+    assert r["status"] == "aktiv"
+
+
+def test_suchversion_3_macht_alte_staende_faellig():
+    assert e.SUCHVERSION == 3
+    assert e.faellig({"name": "A", "status": "offen", "aktiv": "nein"}, {"datum": "2026-12-20", "suche": 2}, date(2026, 12, 27)) is True
