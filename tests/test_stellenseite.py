@@ -133,3 +133,20 @@ def test_titel_gleich_h1_bleibt(t):
 def test_sprache_lang_fr():
     seite = _seite('<h1>Analyste</h1>').replace('lang="de"', 'lang="fr-FR"')
     assert st.stelle_aus_html(seite, URL)["sprache"] == "fr"
+
+
+@pytest.mark.parametrize("h1, anfang", [
+    ("Data Analyst (m/w/d)", "Diese Stelle ist leider nicht mehr verfügbar. "),
+    ("Data Analyst", "This job is no longer available. "),
+    ("Seite nicht gefunden", ""),
+    ("404", ""),
+    ("Wartungsarbeiten", ""),
+])
+def test_abgelaufen_oder_fehlerseite_ist_keine_stelle(h1, anfang):
+    seite = f'<html lang="de"><body><h1>{h1}</h1>' + _bewerben() + '<main><p>' + anfang + "Entdecken Sie weitere Angebote. " * 10 + '</p></main></body></html>'
+    assert st.stelle_aus_html(seite, URL) is None
+
+@pytest.mark.parametrize("h1", ["Ingenieur Wartung und Instandhaltung (m/w/d)", "Planer Wartungsarbeiten (m/w/d)"])
+def test_wartung_als_taetigkeit_bleibt_stelle(h1):
+    seite = f'<html lang="de"><body><h1>{h1}</h1>' + _bewerben() + _text("Sie planen die Wartung und Wartungsarbeiten. ") + '</body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == h1

@@ -31,6 +31,9 @@ _ORTSFELD = re.compile(r"""<[a-zA-Z][^>]*?\b(?:class|id)\s*=\s*["'](?:[^"']*?(?:
 _BLOCKENDE = re.compile(r"</?(?:p|div|li|ul|ol|dl|dt|dd|tr|td|th|table|section|article|main|h[1-6]|br)\b[^>]*>", re.I)
 _LABEL = re.compile(r"(?:Standort|Ort|Location|Arbeitsort|Einsatzort)\s*(?::\s*(.*))?", re.I)
 _SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle Standorte“ ist kein Ort
+# „Wartung“ nur als Seitenmeldung: als bloßes Wort träfe es Stellen in Wartung/Instandhaltung
+_TOT = re.compile(r"nicht mehr (?:verfügbar|online|aktuell)|bereits besetzt|nicht gefunden|no longer (?:available|open)"
+                  r"|not found|^404\b|^Wartung(?:sarbeiten|smodus)?\s*(?:$|[|–:-])|wegen Wartung|Wartungsmodus", re.I)
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
 _DEUTSCH = ("und", "oder", "Stelle", "Bewerbung", "Aufgaben", "Profil", "Wir bieten")
 _VERTRAG = ((r"Vollzeit|Full[- ]time", "Vollzeit"), (r"Teilzeit|Part[- ]time", "Teilzeit"),
@@ -170,7 +173,7 @@ def stelle_aus_html(seite: str, url: str) -> dict | None:
     voll, h1 = _titel(seite)
     roh = _haupttext(sauber)
     text = text_aus_html(roh)
-    if not voll or len(text) < _MIN_TEXT:
+    if not voll or len(text) < _MIN_TEXT or _TOT.search(voll) or _TOT.search(text[:300]):
         return None
     ort, unbekannt = _ort(sauber, url, voll, h1)
     remote = bool(_REMOTE.search(voll))
