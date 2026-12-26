@@ -75,7 +75,7 @@ def _gekuerzt(titel, kopftitel):
     if not (m := _ANHANG.fullmatch(titel)) or len(m.group(1)) < 8:
         return titel
     ende = m.group(3).strip()
-    seitenname = (m.group(2) != "-" and (k := _ANHANG.fullmatch(kopftitel))
+    seitenname = (kopftitel != titel and m.group(2) != "-" and (k := _ANHANG.fullmatch(kopftitel))
                   and k.group(3).strip().casefold() == ende.casefold())
     return m.group(1) if seitenname or _FIRMENANHANG.search(ende) else titel
 

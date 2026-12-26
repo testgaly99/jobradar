@@ -74,7 +74,7 @@ def _text(satz="Sie analysieren Daten und berichten an die Leitung. "):
 @pytest.mark.parametrize("title, h1", [
     ("Werkstudent - Marketing (m/w/d) | Muster GmbH", "Werkstudent - Marketing (m/w/d) | Muster GmbH"),
     ("Karriere", "Werkstudent - Marketing (m/w/d)"),
-    ("Werkstudent - Marketing (m/w/d) | Muster Portal", "Werkstudent - Marketing (m/w/d) | Muster Portal"),  # Site-Name laut <title>
+    ("Stellenangebot | Muster Portal", "Werkstudent - Marketing (m/w/d) | Muster Portal"),  # Site-Name laut <title>
 ])
 def test_titel_mit_bindestrich_bleibt_ganz(title, h1):
     seite = f'<html lang="de"><head><title>{title}</title></head><body><h1>{h1}</h1>' + _bewerben() + _text() + '</body></html>'
@@ -121,3 +121,8 @@ def test_banner_im_haupttext_zaehlt_nicht():
     banner = '<div class="cookie-banner"><p>Standort: Cookie-Server Hamburg</p></div>'
     s = st.stelle_aus_html(_seite('<h1>Analyst (m/w/d)</h1><main>' + banner + _text()[6:]), URL)
     assert "Cookie" not in s["text"] and s["ort_unbekannt"] is True
+
+@pytest.mark.parametrize("t", ["Consultant – Data Analytics", "Werkstudent | Online Marketing"])
+def test_titel_gleich_h1_bleibt(t):
+    seite = _seite(f'<h1>{t}</h1>', f'<title>{t}</title>')
+    assert st.stelle_aus_html(seite, URL)["titel"] == t
