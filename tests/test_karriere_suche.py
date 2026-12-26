@@ -1,11 +1,12 @@
 import csv
+import hashlib
 import json
 from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
-from scraper import karriere_suche as k
+from scraper import einrichtung, karriere_suche as k
 from scraper.claude_cli import AboLimit, UngueltigeAntwort
 from scraper.ranglisten_holen import schreibe_firmen
 
@@ -466,3 +467,12 @@ def test_chatgpt_leerer_ordner_schlaegt_fehl(tmp_path, capsys):
     leer.mkdir()
     assert k.chatgpt(leer, db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
     assert 'ChatGPT-Import fehlgeschlagen; keine Korrekturzeilen in' in capsys.readouterr().out
+
+
+def test_such_hash_haengt_nicht_an_suchversion(monkeypatch):
+    firma = {'name': 'Muster GmbH', 'website': 'https://muster.example', 'careers_url': ''}
+    erwartet = hashlib.sha256(json.dumps(['Muster GmbH', 'https://muster.example', '', 2], ensure_ascii=False).encode()).hexdigest()
+    monkeypatch.setattr(einrichtung, 'SUCHVERSION', 99)
+    monkeypatch.setattr(k, 'SUCHVERSION', 99, raising=False)  # falls wieder direkt importiert
+    assert k.SUCHHASH_VERSION == 2
+    assert k.such_hash(firma) == erwartet
