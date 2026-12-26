@@ -116,3 +116,8 @@ def test_cookie_wrapper_um_main_bleibt():
     seite = ('<html lang="de"><body><div class="page has-cookie-notice"><h1>Analyst (m/w/d)</h1>'
              + _bewerben() + _text() + '</div></body></html>')
     assert st.stelle_aus_html(seite, URL)["titel"] == "Analyst (m/w/d)"
+
+def test_banner_im_haupttext_zaehlt_nicht():
+    banner = '<div class="cookie-banner"><p>Standort: Cookie-Server Hamburg</p></div>'
+    s = st.stelle_aus_html(_seite('<h1>Analyst (m/w/d)</h1><main>' + banner + _text()[6:]), URL)
+    assert "Cookie" not in s["text"] and s["ort_unbekannt"] is True
