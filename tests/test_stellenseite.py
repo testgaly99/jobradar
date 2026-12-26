@@ -83,3 +83,8 @@ def test_titel_mit_bindestrich_bleibt_ganz(title, h1):
 def test_h1_im_header_wird_titel():
     seite = '<html lang="de"><head><title>Karriere</title></head><body><header class="job-header"><h1>Controller (w/m/d)</h1></header>' + _bewerben() + _text() + '</body></html>'
     assert st.stelle_aus_html(seite, URL)["titel"] == "Controller (w/m/d)"
+
+def test_bindestrich_ohne_firmenwort_bleibt():
+    t = "Werkstudent - Marketing (m/w/d)"
+    seite = f'<html lang="de"><head><title>{t}</title></head><body><h1>{t}</h1>' + _bewerben() + _text() + '</body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == t

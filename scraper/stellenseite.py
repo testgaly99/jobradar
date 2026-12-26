@@ -18,7 +18,7 @@ _TAG = re.compile(r"<([a-zA-Z][\w-]*)\b[^>]*>")
 _RAHMEN = {"nav", "header", "footer", "aside"}
 _BANNER_ATTR = re.compile(r"""\b(?:class|id)\s*=\s*["'][^"']*(?:cookie|consent)""", re.I)
 _BANNER_TEXT = re.compile(r"privacy|cookie|consent|datenschutz|privatsphäre", re.I)
-_ANHANG = re.compile(r"(.*\S)\s[|–-]\s+(.*)", re.S)  # gierig: trennt nur den letzten Abschnitt ab
+_ANHANG = re.compile(r"(.*\S)\s([|–-])\s+(.*)", re.S)  # gierig: trennt nur den letzten Abschnitt ab
 _FIRMENANHANG = re.compile(r"\b(?:GmbH|AG|SE|KG|Inc\b\.?|Karriere|Careers|Jobs|Stellen)(?!\w)", re.I)
 _SIGNAL = re.compile(r"bewerb|apply|candidatar|postuler|application", re.I)
 _KNOPF = re.compile(r"<(a|button)\b([^>]*)>(.*?)</\1\s*>", re.S | re.I)
@@ -67,11 +67,13 @@ def _kopftitel(seite):
 
 
 def _gekuerzt(titel, kopftitel):
-    """Schneidet nur den letzten Abschnitt ab, und nur wenn er Site-Name (Ende des <title>) oder Firmen-/Rubrikanhang ist."""
+    """Schneidet nur den letzten Abschnitt ab, und nur wenn er Firmen-/Rubrikanhang
+    oder (nicht beim Bindestrich, der in Stellentiteln vorkommt) Site-Name am Ende des <title> ist."""
     if not (m := _ANHANG.fullmatch(titel)) or len(m.group(1)) < 8:
         return titel
-    ende = m.group(2).strip()
-    seitenname = (k := _ANHANG.fullmatch(kopftitel)) and k.group(2).strip().casefold() == ende.casefold()
+    ende = m.group(3).strip()
+    seitenname = (m.group(2) != "-" and (k := _ANHANG.fullmatch(kopftitel))
+                  and k.group(3).strip().casefold() == ende.casefold())
     return m.group(1) if seitenname or _FIRMENANHANG.search(ende) else titel
 
 
