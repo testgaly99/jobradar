@@ -141,8 +141,7 @@ def _ort(sauber, url, titel, h1):
 def _sprache(seite, text):
     m = re.search(r"""<html\b[^>]*?\slang\s*=\s*["']?([a-zA-Z]{2})""", seite, re.I)
     if m:
-        kurz = m.group(1).lower()
-        return kurz if kurz in ("de", "en") else ""
+        return m.group(1).lower()
     return "de" if sum(bool(re.search(rf"\b{w}\b", text, re.I)) for w in _DEUTSCH) >= 3 else "en"
 
 

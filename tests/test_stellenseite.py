@@ -126,3 +126,7 @@ def test_banner_im_haupttext_zaehlt_nicht():
 def test_titel_gleich_h1_bleibt(t):
     seite = _seite(f'<h1>{t}</h1>', f'<title>{t}</title>')
     assert st.stelle_aus_html(seite, URL)["titel"] == t
+
+def test_sprache_lang_fr():
+    seite = _seite('<h1>Analyste</h1>').replace('lang="de"', 'lang="fr-FR"')
+    assert st.stelle_aus_html(seite, URL)["sprache"] == "fr"
