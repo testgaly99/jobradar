@@ -60,7 +60,8 @@ test("Passung, volle bewertete Seite: genau eine Datenabfrage, keine Abfrage der
 });
 
 test("Passung, Seite 1 mit 30 Bewerteten: Rest wird mit Unbewerteten aufgefüllt (range 0–19)", async () => {
-  const { sb, abfragen } = attrappe((q) => gesamtAbfrage(q) ? { data: zeilen(500), count: null, error: null }
+  // Gesamtzählung voll (1.000) plus Probe (1 Zeile): gekappt muss auch bei der aufgefüllten Seite ankommen
+  const { sb, abfragen } = attrappe((q) => gesamtAbfrage(q) ? { data: zeilen(ist(q, "range", 1000, 1000) ? 1 : 1000), count: null, error: null }
     : unbewertetFilter(q) ? { data: zeilen(20).map((z) => ({ ...z, u: 1 })), count: null, error: null } : { data: zeilen(30), count: null, error: null });
   const r = await ladeStellen(sb, passung(), opt, undefined);
   assert.equal(r.data?.length, 50);
@@ -69,7 +70,8 @@ test("Passung, Seite 1 mit 30 Bewerteten: Rest wird mit Unbewerteten aufgefüllt
   assert.ok(ist(u, "order", "erstmals_gesehen", { ascending: false }));
   assert.equal(u.selectOpt?.count, undefined);
   assert.equal((r.data as { u?: number }[]).slice(30).every((z) => z.u === 1), true);
-  assert.equal(r.count, 500);
+  assert.equal(r.count, 1000);
+  assert.equal(r.gekappt, true);
 });
 
 test("Passung, Seite 3 ohne Bewertete: bewertete Gesamtzahl (Kopf-Zählung) bestimmt den Beginn der Unbewerteten", async () => {
@@ -114,7 +116,7 @@ const treffer = (n: number) => attrappe((q) => gesamtAbfrage(q)
 test("Passung: Gesamtzahl bis 1.000 exakt aus jobs, darüber gekappt", async () => {
   for (const [n, count, gekappt, abrufe] of [[0, 0, false, 1], [50, 50, false, 1], [1000, 1000, false, 2], [1001, 1000, true, 2]] as const) {
     const { sb, abfragen } = treffer(n);
-    const r = await ladeStellen(sb, passung(), opt, undefined);
+    const r = await ladeStellen(sb, passung(), { ...opt, sperrliste: ["X"] }, undefined);
     assert.equal(r.count, count, String(n));
     assert.equal(!!r.gekappt, gekappt, String(n));
     const g = abfragen.filter(gesamtAbfrage);
@@ -123,7 +125,7 @@ test("Passung: Gesamtzahl bis 1.000 exakt aus jobs, darüber gekappt", async () 
     assert.ok(ist(g[0], "limit", 1000));
     assert.ok(g.every((q) => q.selectOpt?.count === undefined));
     // gleiche Filter wie die Zeilenabfrage auf der Sicht
-    const filter = (q: Abfrage) => q.calls.filter(([m]) => !["select", "not", "order", "range", "limit"].includes(m));
+    const filter = (q: Abfrage) => q.calls.filter(([m, a]) => !["select", "order", "range", "limit"].includes(m) && !(m === "not" && a[0] === "passung_sortwert"));
     assert.deepEqual(filter(g[0]), filter(abfragen.find(bewertetFilter)!));
   }
 });

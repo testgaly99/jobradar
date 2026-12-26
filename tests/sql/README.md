@@ -6,7 +6,7 @@ Gerüst: `.pruefung/platz_pg_review.py tests/sql/vacuum_takt.sql --wt <wt>` (Mig
 
 Rot/Grün (26.12.2026, lokal): ohne 062 → ROT `Ersatzzweig ohne pg_cron nicht durchlaufen`; mit 062 → `GRÜN: vacuum_takt.sql (0 Hinweise)`, danach `GRÜN: zaehl_index.sql (0 Hinweise)`.
 
-Einspielen: nach 061, im Supabase SQL Editor, mehrfach ausführbar, vormittags vor dem Täglichen Lauf, nicht zur Minute 20. Wird 061 danach erneut eingespielt, steht der Job wieder auf stündlich; dann 062 noch einmal ausführen.
+Einspielen: nach 061, im Supabase SQL Editor, mehrfach ausführbar, vormittags vor dem Täglichen Lauf, nicht zu den Minuten 5, 7, 20, 35 und 50 (Cron-Jobs). Wird 061 danach erneut eingespielt, steht der Job wieder auf stündlich; dann 062 noch einmal ausführen.
 
 Nicht geprüft: pg_cron-Zweig (Job ersetzen/anlegen), Dauer des VACUUM live, Zählzeiten im Lauf-Fenster danach.
 
