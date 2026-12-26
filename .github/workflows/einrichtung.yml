@@ -21,6 +21,7 @@ on:
         default: ""
 
 permissions:
+  actions: write  # P173/Q1051: Codeprüfung per workflow_dispatch auf dem Vorschlagszweig starten
   contents: write
   pull-requests: write
 
@@ -215,6 +216,19 @@ jobs:
           fi
           if ! grund=$(cd "$vertrauen" && python -m scraper.uebernahme "$BASIS" "$GITHUB_WORKSPACE" "$kopf"); then
             gh pr comment "$ZWEIG" --body "$grund Bitte mit Claude prüfen."
+            exit 1  # rot = Handlungsbedarf (Q826 A)
+          fi
+          # P173/Q1051: Codeprüfung (auch tsc und Build) auf dem geprüften Kopf abwarten; Bot-PRs starten sie nicht von selbst.
+          gh workflow run codepruefung.yml --ref "$ZWEIG"
+          lauf=''
+          for i in $(seq 12); do
+            sleep 10
+            lauf=$(gh run list --workflow codepruefung.yml --branch "$ZWEIG" --event workflow_dispatch --limit 3 --json databaseId,headSha --jq "[.[] | select(.headSha == \"$kopf\")][0].databaseId // empty")
+            if [ -n "$lauf" ]; then break; fi
+          done
+          if [ -z "$lauf" ] || ! gh run watch "$lauf" --exit-status > "$RUNNER_TEMP/codepruefung.log" 2>&1; then
+            tail -5 "$RUNNER_TEMP/codepruefung.log" 2>/dev/null || true
+            gh pr comment "$ZWEIG" --body 'Nicht automatisch übernommen: Codeprüfung nicht grün. Bitte mit Claude prüfen.'
             exit 1  # rot = Handlungsbedarf (Q826 A)
           fi
           # Q543: genau den geprüften Stand übernehmen; kam inzwischen etwas auf den Zweig, scheitert der Merge.
