@@ -67,7 +67,7 @@ def test_bekannter_host_ohne_passendes_muster(url):
     "https://jobs.ashbyhq.com.evil.example/demo",
     "https://evil.example/?portal=jobs.ashbyhq.com/demo",
     "https://karriere.beispiel-firma.example/jobs?a=https://jobs.ashbyhq.com/x&b=https://boards.greenhouse.io/y",
-    "https://jobs.lever.co/demo-fiktiv/123",
+    "https://jobs.lever.co.evil.example/demo-fiktiv",
     "https://demo-fiktiv.recruitee.com/o/stelle",
     "https://evilboards.greenhouse.io.example/demo",
     "https://xjobs.ashbyhq.com/demo",

@@ -1,7 +1,7 @@
 """Bewerbungssystem (ATS) einer Firma aus einem Karriere-Link erkennen (Phase 4b).
 
 Reine Textprüfung: kein Abruf, keine DNS-Abfrage, nichts wird gespeichert. Erkannt werden nur
-Greenhouse, Ashby und Personio mit direktem URL-Muster (Plan docs/plans/2026-11-15-firmenportal-erkennung.md).
+Greenhouse, Ashby, Lever und Personio mit direktem URL-Muster (Plan docs/plans/2026-11-15-firmenportal-erkennung.md).
 Ein Treffer ist nur ein Kandidat: Er beweist weder die Firma noch, dass das Board existiert.
 """
 from dataclasses import dataclass
@@ -82,6 +82,8 @@ def erkenne_portal(url: str) -> Ergebnis:
         return _board("Greenhouse", segmente, lambda r: r == [] or (len(r) == 2 and r[0] == "jobs" and _NUMMER.fullmatch(r[1])))
     if host == "jobs.ashbyhq.com":
         return _board("Ashby", segmente, lambda r: len(r) <= 1 or (len(r) == 2 and r[1] == "application"))
+    if host == "jobs.lever.co":  # shortcut: EU-Konten (jobs.eu.lever.co) haben eine eigene API-Adresse; ergänzen, sobald eine Firma sie nutzt
+        return _board("Lever", segmente, lambda r: len(r) <= 1 or (len(r) == 2 and r[1] == "apply"))
     if host.endswith(_PERSONIO):
         kennung = host[: -len(_PERSONIO)]
         if not _LABEL.fullmatch(kennung):
@@ -89,4 +91,4 @@ def erkenne_portal(url: str) -> Ergebnis:
         if not (segmente == [] or (len(segmente) == 2 and segmente[0] == "job" and _NUMMER.fullmatch(segmente[1]))):
             return _nicht("Personio-Link mit nicht unterstütztem Pfad")
         return Ergebnis("erkannt", "Personio-Kennung aus dem Host", Kandidat("personio", kennung))
-    return _nicht("Kein unterstütztes Bewerbungssystem (nur Greenhouse, Ashby, Personio mit direktem Link)")
+    return _nicht("Kein unterstütztes Bewerbungssystem (nur Greenhouse, Ashby, Lever, Personio mit direktem Link)")
