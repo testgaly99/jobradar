@@ -70,3 +70,16 @@ def _bewerben(text="Jetzt bewerben"):
 
 def _text(satz="Sie analysieren Daten und berichten an die Leitung. "):
     return '<main><h2>Ihre Aufgaben</h2><p>' + satz * 8 + '</p><h2>Ihr Profil</h2><p>' + satz * 4 + '</p></main>'
+
+@pytest.mark.parametrize("title, h1", [
+    ("Werkstudent - Marketing (m/w/d) | Muster GmbH", "Werkstudent - Marketing (m/w/d) | Muster GmbH"),
+    ("Karriere", "Werkstudent - Marketing (m/w/d)"),
+    ("Werkstudent - Marketing (m/w/d) | Muster Portal", "Werkstudent - Marketing (m/w/d) | Muster Portal"),  # Site-Name laut <title>
+])
+def test_titel_mit_bindestrich_bleibt_ganz(title, h1):
+    seite = f'<html lang="de"><head><title>{title}</title></head><body><h1>{h1}</h1>' + _bewerben() + _text() + '</body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == "Werkstudent - Marketing (m/w/d)"
+
+def test_h1_im_header_wird_titel():
+    seite = '<html lang="de"><head><title>Karriere</title></head><body><header class="job-header"><h1>Controller (w/m/d)</h1></header>' + _bewerben() + _text() + '</body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == "Controller (w/m/d)"

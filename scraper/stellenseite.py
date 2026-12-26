@@ -18,6 +18,8 @@ _TAG = re.compile(r"<([a-zA-Z][\w-]*)\b[^>]*>")
 _RAHMEN = {"nav", "header", "footer", "aside"}
 _BANNER_ATTR = re.compile(r"""\b(?:class|id)\s*=\s*["'][^"']*(?:cookie|consent)""", re.I)
 _BANNER_TEXT = re.compile(r"privacy|cookie|consent|datenschutz|privatsphäre", re.I)
+_ANHANG = re.compile(r"(.*\S)\s[|–-]\s+(.*)", re.S)  # gierig: trennt nur den letzten Abschnitt ab
+_FIRMENANHANG = re.compile(r"\b(?:GmbH|AG|SE|KG|Inc\b\.?|Karriere|Careers|Jobs|Stellen)(?!\w)", re.I)
 _SIGNAL = re.compile(r"bewerb|apply|candidatar|postuler|application", re.I)
 _KNOPF = re.compile(r"<(a|button)\b([^>]*)>(.*?)</\1\s*>", re.S | re.I)
 _EINGABE = re.compile(r"<(?:input|form)\b[^>]*>", re.I)
@@ -44,14 +46,14 @@ def _ende(seite, m):
     return m.end()
 
 
-def _bereinigt(seite):
-    """Ohne Skripte, Seitenrahmen und Cookie-Banner."""
+def _bereinigt(seite, rahmen=_RAHMEN):
+    """Ohne Skripte, Cookie-Banner und die Seitenrahmen-Elemente aus `rahmen`."""
     seite = _UNSICHTBAR.sub(" ", seite)
     teile, bis = [], 0
     for m in _TAG.finditer(seite):
         name = m.group(1).lower()
         # html/body/main tragen oft Klassen wie „cookie-consent-aktiv“ und sind nie das Banner
-        if m.start() < bis or not (name in _RAHMEN or name not in ("html", "body", "main") and _BANNER_ATTR.search(m.group(0))):
+        if m.start() < bis or not (name in rahmen or name not in ("html", "body", "main") and _BANNER_ATTR.search(m.group(0))):
             continue
         teile.append(seite[bis:m.start()])
         bis = _ende(seite, m)
@@ -59,9 +61,23 @@ def _bereinigt(seite):
     return " ".join(teile)
 
 
-def _titel(seite, sauber):
-    """(ungekürzter Titel, h1-Treffer oder None)."""
-    for m in _H1.finditer(sauber):
+def _kopftitel(seite):
+    m = re.search(r"<title\b[^>]*>(.*?)</title>", seite, re.S | re.I)
+    return " ".join(unescape(m.group(1)).split()) if m else ""
+
+
+def _gekuerzt(titel, kopftitel):
+    """Schneidet nur den letzten Abschnitt ab, und nur wenn er Site-Name (Ende des <title>) oder Firmen-/Rubrikanhang ist."""
+    if not (m := _ANHANG.fullmatch(titel)) or len(m.group(1)) < 8:
+        return titel
+    ende = m.group(2).strip()
+    seitenname = (k := _ANHANG.fullmatch(kopftitel)) and k.group(2).strip().casefold() == ende.casefold()
+    return m.group(1) if seitenname or _FIRMENANHANG.search(ende) else titel
+
+
+def _titel(seite):
+    """(ungekürzter Titel, h1-Treffer oder None). Die h1 zählt auch im <header> (viele CMS-Vorlagen)."""
+    for m in _H1.finditer(_bereinigt(seite, ())):
         t = text_aus_html(m.group(1))
         if t and not _BANNER_TEXT.search(t):
             return t, m
@@ -69,8 +85,7 @@ def _titel(seite, sauber):
 
     og = next((a.get("content", "") for m in sitemap._META.finditer(seite)
                if (a := dict(sitemap._ATTR.findall(m.group(0)))).get("property") == "og:title"), "")
-    kopf = re.search(r"<title\b[^>]*>(.*?)</title>", seite, re.S | re.I)
-    for t in (og, kopf.group(1) if kopf else ""):
+    for t in (og, _kopftitel(seite)):
         t = " ".join(unescape(t).split())
         if t and not _BANNER_TEXT.search(t):
             return t, None
@@ -111,7 +126,8 @@ def _ort(sauber, url, titel, h1):
 
     if wert := _ortswert(sauber):
         return wert, False
-    umfeld = (text_aus_html(sauber[:h1.start()])[-400:], text_aus_html(sauber[h1.end():])[:400]) if h1 else ()
+    start = sauber.find(h1.group(0)) if h1 else -1  # h1 im <header> fehlt hier: dann kein Umfeld
+    umfeld = (text_aus_html(sauber[:start])[-400:], text_aus_html(sauber[start + len(h1.group(0)):])[:400]) if start >= 0 else ()
     for quelle in (sitemap.ort_aus_url(url) or "", titel, *umfeld):
         if staedte := deutsche_staedte(quelle):
             return ", ".join(staedte), False
@@ -147,15 +163,14 @@ def stelle_aus_html(seite: str, url: str) -> dict | None:
     if not _bewerben(seite):
         return None
     sauber = _bereinigt(seite)
-    voll, h1 = _titel(seite, sauber)
+    voll, h1 = _titel(seite)
     roh = _haupttext(sauber)
     text = text_aus_html(roh)
     if not voll or len(text) < _MIN_TEXT:
         return None
-    kurz = re.split(r"\s[|–-]\s", voll)[0]
     ort, unbekannt = _ort(sauber, url, voll, h1)
     remote = bool(_REMOTE.search(voll))
-    return {"titel": kurz if len(kurz) >= 8 else voll, "ort": ort, "remote": remote, "url": url,
+    return {"titel": _gekuerzt(voll, _kopftitel(seite)), "ort": ort, "remote": remote, "url": url,
             "beschreibung_kurz": text[:300], "text": text, "abschnitte": abschnitte(roh), "abteilung": "",
             "arbeitsmodell": "Remote" if remote else "", "arbeitsorte": [], "vertragsart": _vertragsart(text),
             "ort_unbekannt": unbekannt, "sprache": _sprache(seite, text)}
