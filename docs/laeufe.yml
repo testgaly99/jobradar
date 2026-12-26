@@ -92,14 +92,14 @@ taeglich:
   nachstart: ja
   dienste:
     supabase: {verbindung: teilweise, 5xx: teilweise, zugang: handlungsbedarf, firmenzeile_abgelehnt: teilweise, platzwart: teilweise}
-    groq: {erschoepft: teilweise, weg: teilweise, zugang: handlungsbedarf}
+    groq: {erschoepft: teilweise, weg: teilweise, haenger: teilweise, zugang: handlungsbedarf}  # haenger: Gesamtdauer je Anfrage ≤ ki.ANFRAGE_S
     cloudflare: {erschoepft: teilweise, zugang: handlungsbedarf}
     wikidata: {5xx: teilweise, zeitueberschreitung: teilweise}
     karriereseiten: {alle_fehlgeschlagen: handlungsbedarf}
     playwright: {installation: teilweise}
     telegram: {fehler: teilweise, zugang: handlungsbedarf}
     github: {push_konflikt: wiederholen}
-  grenzen: {budget_min: 300}
+  grenzen: {budget_min: 300, notbremse_min: 302}  # Notbremse: Aufrufliste im Protokoll, Bericht gespeichert, rot (P181)
   mindestergebnis: "mindestens 1 Firma ohne Fehler (private Firmen zählen nicht) und Laufbericht in `laeufe` gespeichert; fällt Supabase ganz aus, ist das rot (kein Bericht, Ergebnis 0), nicht teilweise. Stellenseiten ohne JobPosting werden per Rückfall (Überschrift + Bewerben-Signal) gelesen; Zähler ohne_jobposting/kein_bewerben (kein_bewerben = kein Titel, kein Bewerben-Signal oder zu wenig Text) im Hinweis des Sitemap-Lesers."
   fortsetzung: "reihum: jeder Lauf ordnet CSV- und DB-Firmen gemeinsam nach dem letzten Abruf ohne Fehler (nie/älteste zuerst, aus `laeufe` und `firmen_gesundheit`); was FIRMEN_BUDGET_S (180 min) nicht schafft, wird verschoben und steht beim nächsten Lauf vorn. Sind die Datumsquellen nicht lesbar, läuft der Tag nach Namen (Hinweis im Bericht)"
   speichern_schritte: ["Gesundheit prüfen", "Änderungen committen"]

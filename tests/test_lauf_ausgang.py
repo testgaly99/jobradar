@@ -1,6 +1,7 @@
 """Täglicher Lauf: Ergebnisregel (Paket 6, Task 4). Rot = unser Fehler, abgelaufener Schlüssel oder keine Firma ohne Fehler;
 grün + Notiz „teilweise“ = fremder Ausfall; verschobene Firmen und Zeitfrist sind Alltag und bleiben vollständig mit Notiz (Q811).
 Attrappen in der Antwortform der Dienste."""
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -264,6 +265,25 @@ def test_groq_weg_ist_teilergebnis(kidb, monkeypatch):
     _auswerten_mit(kidb, monkeypatch, [Antwort(503, text="")] * 4)
     (e,) = ki.AUSFAELLE
     assert isinstance(e, ki.GroqWeg) and lauf.ist_fremd(e)
+
+
+# ausfall("groq", "haenger")
+def test_groq_haenger_in_der_titelpruefung_haelt_den_lauf_nicht_auf(aufbau, monkeypatch, tmp_path):
+    main, gesendet, _ = _main(aufbau, monkeypatch)
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setattr(ki, "ANFRAGE_S", 0.05)
+    monkeypatch.setattr(db, "ki_spalten_da", lambda: True)
+    monkeypatch.setattr(db, "titel_ausblenden", lambda *a: 0)
+    monkeypatch.setattr(db, "nein_loeschen", lambda: 0)
+    monkeypatch.setattr(db, "titel_kandidaten", lambda: [{"id": "1", "titel": "Analyst", "unternehmen": "A"}])
+    echt = ki.anfrage
+    monkeypatch.setattr(ki, "anfrage", lambda t, m, post, schlaf, **k: echt(t, m, lambda *a, **kw: time.sleep(5), lambda s: None, **k))
+    weiter = []
+    monkeypatch.setattr(ki, "auswerten", lambda *a, **k: weiter.append("auswerten") or {})
+    monkeypatch.setattr(ki, "nachfuellen", lambda **k: weiter.append("nachfuellen") or 0)
+    assert main() == 0 and gesendet == []
+    assert weiter == ["auswerten", "nachfuellen"]
+    assert "Gesamtgrenze" in _notiz(tmp_path) and "ausgang=teilweise" in (tmp_path / "out").read_text()
 
 
 # ausfall("groq", "zugang")

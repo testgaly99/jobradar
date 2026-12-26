@@ -8,9 +8,11 @@ import requests
 from scraper.abschnitte import als_text
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.sprachniveau import rang
+from scraper.zeitgrenze import hoechstens
 
 BATCH = 500
 SEITE = 1000
+ANFRAGE_S = 300  # Gesamtdauer einer Anfrage; timeout=60 begrenzt nur die Stille
 CHUNK = 40  # ids pro in.(...)-Abfrage, haelt die URL kurz
 
 
@@ -30,7 +32,7 @@ def _req(method, pfad, **kw):
     url, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_KEY"]
     headers = {"apikey": key, "Authorization": f"Bearer {key}", **kw.pop("headers", {})}
     try:
-        r = requests.request(method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
+        r = hoechstens(ANFRAGE_S, requests.request, method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
     except requests.RequestException as e:
         raise DatenbankFehler(method, pfad, getattr(getattr(e, "response", None), "status_code", None),
                               ursache=type(e).__name__) from None

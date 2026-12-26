@@ -13,9 +13,12 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
 
+from scraper.zeitgrenze import hoechstens
+
 # Q909: ehrlich als Programm, aber ohne Repo-Link (Commits dort tragen die private Adresse des Nutzers).
 USER_AGENT = "jobradar/1.0"
 TIMEOUT = 30
+ANFRAGE_S = 300  # Gesamtdauer eines Abrufs; TIMEOUT begrenzt nur die Stille
 PAUSE = 1.0
 MAX_REDIRECTS = 5  # RFC 9309: mindestens fünf Robots-Weiterleitungen auch über Domains folgen.
 MAX_ANTWORT_BYTES = 20 * 1024 * 1024
@@ -230,11 +233,11 @@ def _get(basis: str, url: str, daten=None) -> requests.Response:
         try:
             if daten is not None:  # POST (nur sende): gleiche Pause je Domain, keine Weiterleitung
                 if _ipbindung.get():
-                    return _post_gepinnt(url, daten)
-                return requests.post(url, json=daten, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
+                    return hoechstens(ANFRAGE_S, _post_gepinnt, url, daten)
+                return hoechstens(ANFRAGE_S, requests.post, url, json=daten, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
             if _ipbindung.get():
-                return _get_gepinnt(url)
-            return requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
+                return hoechstens(ANFRAGE_S, _get_gepinnt, url)
+            return hoechstens(ANFRAGE_S, requests.get, url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=False)
         finally:
             _zuletzt[domain] = time.monotonic()
 

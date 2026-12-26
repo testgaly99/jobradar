@@ -5,7 +5,9 @@ import tempfile
 import json
 import time
 import contextlib
+import faulthandler
 import io
+import signal
 import threading
 import traceback
 from collections import Counter
@@ -51,6 +53,30 @@ def _ki_ausfaelle(phase):
     ki.AUSFAELLE.clear()
 
 
+class LaufUeberzug(Exception):
+    """Der Lauf hing bis zur Notbremse."""
+
+
+def _notbremse_an():
+    """Letzte Schicht gegen Hänger: Aufrufliste aller Threads (nur Datei, Zeile, Funktion; das Protokoll ist öffentlich),
+    dann eine Ausnahme im Hauptthread. Ohne setitimer (Windows) wirkungslos."""
+    if not hasattr(signal, "setitimer"):
+        return
+    def alarm(*_):
+        e = LaufUeberzug("Lauf hing bis zur Notbremse")
+        LAUFSTAND["eigene"].append(e)  # vor dem Werfen: rot, auch wenn eine Phase die Ausnahme abfängt
+        raise e
+    signal.signal(signal.SIGALRM, alarm)
+    signal.setitimer(signal.ITIMER_REAL, NOTBREMSE_MIN * 60, NOTBREMSE_WIEDERHOLUNG_S)
+    faulthandler.dump_traceback_later(NOTBREMSE_MIN * 60 - ABZUG_VORHER_S, file=sys.__stderr__)
+
+
+def _notbremse_aus():
+    if hasattr(signal, "setitimer"):
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        faulthandler.cancel_dump_traceback_later()
+
+
 def _schreibe_text(pfad, text):
     # Temp-Datei + os.replace : nie eine halbe Datei.
     fd, tmp = tempfile.mkstemp(dir=Path(pfad).parent, suffix=".tmp")
@@ -69,6 +95,9 @@ def _schreibe_text(pfad, text):
 # shortcut: 180 statt 75 Min. nur zum Aufholen (Q499, 04.12.), bis verworfene Sitemap-Seiten gemerkt werden; dann zurück.
 FIRMEN_BUDGET_S = 180 * 60
 LAUF_BUDGET_MIN = 300  # einzige Zeitzahl des Gesamtlaufs; Schritt-Limit im Workflow 315, Job-Limit 330
+NOTBREMSE_MIN = LAUF_BUDGET_MIN + 2  # P181: hängt der Lauf, bricht er sich selbst ab, vor dem Schritt-Limit 315
+NOTBREMSE_WIEDERHOLUNG_S = 120  # falls danach die nächste Phase hängt
+ABZUG_VORHER_S = 60  # so lange vor der Notbremse kommt die Aufrufliste ins Protokoll
 RESERVE_MIN = 10  # am Ende für Bericht + Speichern
 NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
@@ -653,6 +682,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
         bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
     finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
+        _notbremse_aus()  # darf das Speichern nicht unterbrechen
         bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
         LAUFSTAND["frist"] = gestoppt
         laufend = sys.exc_info()[1]  # Ausnahme einer Phase, die gerade weiterläuft; sie bleibt die, die zählt
@@ -680,10 +710,13 @@ def main(heute=None, senden=telegram.sende):
     Zeitfrist sind Alltag (fast täglich) und nur eine Notiz, sonst meldet der Wächter dauerhaft „3× teilweise“ (Q811)."""
     ausnahme, b = None, None
     try:
+        _notbremse_an()
         b = lauf(heute or date.today().isoformat())
     except Exception as e:  # nur zum Einstufen; Protokoll wie bei einer unbehandelten Ausnahme
         ausnahme = e
         traceback.print_exc()
+    finally:
+        _notbremse_aus()
     if b:
         fehler = [f for f in b["firmen"] if f["fehler"]]
         # Firmennamen aus DB-Listen dürfen nicht im öffentlichen Workflow-Protokoll stehen.
