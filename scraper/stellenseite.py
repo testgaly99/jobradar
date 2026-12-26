@@ -55,8 +55,11 @@ def _bereinigt(seite, rahmen=_RAHMEN):
         # html/body/main tragen oft Klassen wie „cookie-consent-aktiv“ und sind nie das Banner
         if m.start() < bis or not (name in rahmen or name not in ("html", "body", "main") and _BANNER_ATTR.search(m.group(0))):
             continue
+        ende = _ende(seite, m)
+        if name not in rahmen and re.search(r"<main\b", seite[m.start():ende], re.I):
+            continue  # Wrapper um die ganze Stelle, kein Banner
         teile.append(seite[bis:m.start()])
-        bis = _ende(seite, m)
+        bis = ende
     teile.append(seite[bis:])
     return " ".join(teile)
 

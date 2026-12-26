@@ -111,3 +111,8 @@ def test_ortsfeld_falsch(html):
 ])
 def test_ortsfeld_kandidaten(html, ort):
     assert st.stelle_aus_html(_seite('<h1>Analyst (m/w/d)</h1>' + html), URL)["ort"] == ort
+
+def test_cookie_wrapper_um_main_bleibt():
+    seite = ('<html lang="de"><body><div class="page has-cookie-notice"><h1>Analyst (m/w/d)</h1>'
+             + _bewerben() + _text() + '</div></body></html>')
+    assert st.stelle_aus_html(seite, URL)["titel"] == "Analyst (m/w/d)"
