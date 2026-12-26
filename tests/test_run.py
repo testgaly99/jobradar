@@ -855,3 +855,17 @@ def test_ort_unbekannt_englisch_ausland(aufbau):
     f = {**firma("A", "a"), "hauptsitz": "New York", "careers_url": "https://a.example"}
     d, _ = aufbau([f], {"a": lambda _, **k: [dict(stelle("8"), ort="", remote=False, ort_unbekannt=True, sprache="en")]})
     assert run.lauf("2026-11-06", d)["firmen"][0]["gruende"] == {"Ausland": 1}
+
+
+def test_markdown_ohne_ort_behalten_ist_nicht_gefiltert():
+    f = {"name": "A", "gefunden": 3, "gefiltert": 0, "neu": 3, "geschlossen": 0, "fehler": "",
+         "gruende": {"ort unbekannt, deutsch": 3}}
+    md = run._markdown({"stand": "2026-11-06", "firmen": [f]})
+    assert "- A: 3 Stellen ohne Ort behalten (deutsch)\n" in md and "A gefiltert:" not in md
+
+
+def test_ort_unbekannt_gemischt_zaehlt_nur_verworfene(aufbau):
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [
+        dict(stelle("7"), ort="", remote=False, ort_unbekannt=True, sprache="de"), stelle("8", ort="New York")]})
+    f = run.lauf("2026-11-06", d)["firmen"][0]
+    assert f["gefiltert"] == 1 and f["gruende"] == {"Ausland": 1, "ort unbekannt, deutsch": 1}
