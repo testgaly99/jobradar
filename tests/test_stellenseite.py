@@ -150,3 +150,12 @@ def test_abgelaufen_oder_fehlerseite_ist_keine_stelle(h1, anfang):
 def test_wartung_als_taetigkeit_bleibt_stelle(h1):
     seite = f'<html lang="de"><body><h1>{h1}</h1>' + _bewerben() + _text("Sie planen die Wartung und Wartungsarbeiten. ") + '</body></html>'
     assert st.stelle_aus_html(seite, URL)["titel"] == h1
+
+
+@pytest.mark.parametrize("t", ["Referent Datenschutz (m/w/d)", "Datenschutzbeauftragter (m/w/d)", "Consultant Data Privacy", "Legal Counsel Privacy"])
+def test_datenschutz_stelle_bleibt(t):
+    assert st.stelle_aus_html(_seite(f'<h1>{t}</h1>'), URL)["titel"] == t
+
+@pytest.mark.parametrize("banner", ["Wir respektieren Ihre Privatsphäre", "We value your privacy", "Datenschutzeinstellungen", "Privacy Settings", "Cookie-Hinweis"])
+def test_banner_h1_ohne_kennung_wird_uebersprungen(banner):
+    assert st.stelle_aus_html(_seite(f'<h1>{banner}</h1><h1>Analyst (m/w/d)</h1>'), URL)["titel"] == "Analyst (m/w/d)"

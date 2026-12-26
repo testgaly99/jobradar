@@ -17,7 +17,9 @@ _UNSICHTBAR = re.compile(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>", re.S 
 _TAG = re.compile(r"<([a-zA-Z][\w-]*)\b[^>]*>")
 _RAHMEN = {"nav", "header", "footer", "aside"}
 _BANNER_ATTR = re.compile(r"""\b(?:class|id)\s*=\s*["'][^"']*(?:cookie|consent)""", re.I)
-_BANNER_TEXT = re.compile(r"privacy|cookie|consent|datenschutz|privatsphäre", re.I)
+# nur Bannersätze: „Datenschutz“/„Privacy“ allein sind auch Stellentitel
+_BANNER_TEXT = re.compile(r"Wir (?:respektieren|verwenden|nutzen)|We (?:value|use)|Datenschutzeinstellungen|Ihre Privatsphäre"
+                          r"|Privacy (?:Policy|Settings|Preferences)|Cookie", re.I)
 _ANHANG = re.compile(r"(.*\S)\s([|–-])\s+(.*)", re.S)  # gierig: trennt nur den letzten Abschnitt ab
 _FIRMENANHANG = re.compile(r"\b(?:GmbH|AG|SE|KG|Inc\b\.?|Karriere|Careers|Jobs|Stellen)(?!\w)", re.I)
 _SIGNAL = re.compile(r"bewerb|apply|candidatar|postuler|application", re.I)
