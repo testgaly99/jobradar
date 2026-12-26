@@ -109,6 +109,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   // Geschätzt (Rückfall ohne Facetten-Zahl oder Volltext, ladeStellen): „ca.“ vor der Zahl, „Weiter“ nur nach voller Seite, nie nach der Schätzung.
   const geschaetzt = zeitRueckfall ? facettenZahl === null : "geschaetzt" in ergebnis && ergebnis.geschaetzt === true;
   const gesamt = facettenZahl ?? ergebnis.count ?? 0;
+  const gekappt = !zeitRueckfall && "gekappt" in ergebnis && ergebnis.gekappt === true; // Passung: mehr als 1.000 (ladeStellen)
   const letzterLauf: string | null = lauf.data?.datum ?? null;
   const veraltet = letzterLauf !== null && letzterLauf < tagePlus(heuteLokal(), -2);
   const seiten = Math.max(1, Math.ceil(gesamt / PRO_SEITE));
@@ -123,7 +124,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       <div className="seitenkopf">
         <h1>Stellen</h1>
         <p className="gedaempft">
-          {listenAnsicht ? (letzterLauf && `Stand ${datumDe(letzterLauf)}`) : <>{geschaetzt && "ca. "}<span className="num">{gesamt}</span> Treffer{letzterLauf && `, Stand ${datumDe(letzterLauf)}`}</>}
+          {listenAnsicht ? (letzterLauf && `Stand ${datumDe(letzterLauf)}`) : <>{geschaetzt && "ca. "}{gekappt && "mehr als "}<span className="num">{gekappt ? "1.000" : gesamt}</span> Treffer{letzterLauf && `, Stand ${datumDe(letzterLauf)}`}</>}
         </p>
       </div>
       {zeitRueckfall && !ergebnis.error && <p className="meldung hinweis" role="status">Die Datenbank antwortet gerade langsam. Die Liste ist nach „Neu“ sortiert{geschaetzt && ", die Trefferzahl ist geschätzt"}.</p>}
@@ -348,8 +349,8 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
           {!listenAnsicht && <StellenKarten jobs={jobs} nutzer={nutzer} f={f} deutsch={deutsch} ersterLauf={ersterLauf} ranking={katalog.verfuegbar} listenId="stellenliste" neu={neu} abschluss={opt?.abschluss ?? null} pendel={!!pendel?.start} />}
           {!listenAnsicht && <nav className="seiten" aria-label="Seiten">
             {f.seite > 1 ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite - 1 })}>Zurück</Link> : <span />}
-            <span className="gedaempft">Seite {f.seite}{!geschaetzt && ` von ${seiten}`}</span>
-            {(geschaetzt ? jobs.length === PRO_SEITE : f.seite < seiten || (zeitRueckfall && jobs.length === PRO_SEITE)) ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
+            <span className="gedaempft">Seite {f.seite}{!geschaetzt && !gekappt && ` von ${seiten}`}</span>
+            {(geschaetzt || gekappt ? jobs.length === PRO_SEITE : f.seite < seiten || (zeitRueckfall && jobs.length === PRO_SEITE)) ? <Link className="knopf knopf-rand" href={filterZuUrl({ ...f, seite: f.seite + 1 })}>Weiter</Link> : <span />}
           </nav>}
         </section>
       </div>

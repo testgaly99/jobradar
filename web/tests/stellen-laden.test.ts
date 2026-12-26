@@ -28,6 +28,8 @@ const unbewertetFilter = (q: Abfrage) => ist(q, "is", "passung_sortwert", null);
 const zeilen = (n: number) => Array.from({ length: n }, (_, i) => ({ id: "x:" + i }));
 const opt: AbfrageOpt = { angemeldet: true, sperrliste: [], synonyme: [] };
 const passung = (extra: Record<string, string> = {}) => leseFilter({ sort: "passung", q: "Data", ...extra });
+// Gesamtzählung bei Passung: ids aus jobs statt Kopf-Zählung auf der Sicht.
+const gesamtAbfrage = (q: Abfrage) => q.quelle === "from:jobs";
 
 test("ohne Filter mit Facetten: keine Zählung angefordert, count = Summe der Firmenzahlen", async () => {
   const { sb, abfragen } = attrappe(() => ({ data: zeilen(3), count: null, error: null }));
@@ -45,20 +47,21 @@ test("mit Filter: exakte Zählung wird angefordert, count kommt aus der Abfrage"
 });
 
 test("Passung, volle bewertete Seite: genau eine Datenabfrage, keine Abfrage der Unbewerteten", async () => {
-  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: 500, error: null } : { data: zeilen(50), count: null, error: null });
+  const { sb, abfragen } = attrappe((q) => ({ data: zeilen(gesamtAbfrage(q) ? 500 : 50), count: null, error: null }));
   const r = await ladeStellen(sb, passung(), opt, undefined);
   assert.equal(r.data?.length, 50);
   assert.equal(r.count, 500);
-  assert.equal(abfragen.filter((q) => !kopf(q)).length, 1);
+  assert.equal(abfragen.filter((q) => !kopf(q) && !gesamtAbfrage(q)).length, 1);
   assert.ok(!abfragen.some(unbewertetFilter));
-  const d = abfragen.find((q) => !kopf(q))!;
+  const d = abfragen.find((q) => !gesamtAbfrage(q))!;
   assert.ok(bewertetFilter(d));
   assert.ok(ist(d, "range", 0, 49));
   assert.equal(d.selectOpt?.count, undefined);
 });
 
 test("Passung, Seite 1 mit 30 Bewerteten: Rest wird mit Unbewerteten aufgefüllt (range 0–19)", async () => {
-  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: 500, error: null }
+  // Gesamtzählung voll (1.000) plus Probe (1 Zeile): gekappt muss auch bei der aufgefüllten Seite ankommen
+  const { sb, abfragen } = attrappe((q) => gesamtAbfrage(q) ? { data: zeilen(ist(q, "range", 1000, 1000) ? 1 : 1000), count: null, error: null }
     : unbewertetFilter(q) ? { data: zeilen(20).map((z) => ({ ...z, u: 1 })), count: null, error: null } : { data: zeilen(30), count: null, error: null });
   const r = await ladeStellen(sb, passung(), opt, undefined);
   assert.equal(r.data?.length, 50);
@@ -67,15 +70,17 @@ test("Passung, Seite 1 mit 30 Bewerteten: Rest wird mit Unbewerteten aufgefüllt
   assert.ok(ist(u, "order", "erstmals_gesehen", { ascending: false }));
   assert.equal(u.selectOpt?.count, undefined);
   assert.equal((r.data as { u?: number }[]).slice(30).every((z) => z.u === 1), true);
-  assert.equal(r.count, 500);
+  assert.equal(r.count, 1000);
+  assert.equal(r.gekappt, true);
 });
 
 test("Passung, Seite 3 ohne Bewertete: bewertete Gesamtzahl (Kopf-Zählung) bestimmt den Beginn der Unbewerteten", async () => {
-  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: bewertetFilter(q) ? 70 : 500, error: null }
+  const { sb, abfragen } = attrappe((q) => gesamtAbfrage(q) ? { data: zeilen(500), count: null, error: null }
+    : kopf(q) ? { data: null, count: 70, error: null }
     : unbewertetFilter(q) ? { data: zeilen(50), count: null, error: null } : { data: [], count: null, error: null });
   const r = await ladeStellen(sb, passung({ seite: "3" }), opt, undefined);
   assert.equal(r.data?.length, 50);
-  assert.ok(abfragen.some((q) => kopf(q) && bewertetFilter(q)));
+  assert.ok(abfragen.some((q) => kopf(q) && bewertetFilter(q) && q.quelle === "from:stellen_passung"));
   const u = abfragen.find(unbewertetFilter)!;
   assert.ok(ist(u, "range", 30, 79));
   assert.equal(r.count, 500);
@@ -83,16 +88,16 @@ test("Passung, Seite 3 ohne Bewertete: bewertete Gesamtzahl (Kopf-Zählung) best
 
 test("Passung: Fehler der bewerteten Abfrage wird durchgereicht, keine weitere Abfrage der Unbewerteten", async () => {
   const fehler = { code: "57014", message: "timeout" };
-  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: 500, error: null } : { data: null, count: null, error: fehler });
+  const { sb, abfragen } = attrappe((q) => gesamtAbfrage(q) ? { data: zeilen(500), count: null, error: null } : { data: null, count: null, error: fehler });
   const r = await ladeStellen(sb, passung(), opt, undefined);
   assert.deepEqual(r.error, fehler);
   assert.ok(!abfragen.some(unbewertetFilter));
 });
 
 test("Passung, Richtung auf: Sortwert absteigend, Unbewertete weiter am Ende", async () => {
-  const { sb, abfragen } = attrappe((q) => kopf(q) ? { data: null, count: 5, error: null } : { data: zeilen(50), count: null, error: null });
+  const { sb, abfragen } = attrappe((q) => ({ data: zeilen(gesamtAbfrage(q) ? 5 : 50), count: null, error: null }));
   await ladeStellen(sb, passung({ dir: "auf" }), opt, undefined);
-  const d = abfragen.find((q) => !kopf(q))!;
+  const d = abfragen.find((q) => !gesamtAbfrage(q))!;
   assert.ok(ist(d, "order", "passung_sortwert", { ascending: false, nullsFirst: false }));
 });
 
@@ -100,7 +105,40 @@ test("Passung ohne Filter mit Facetten: Gesamtzahl aus Facetten, keine Kopf-Zäh
   const { sb, abfragen } = attrappe(() => ({ data: zeilen(50), count: null, error: null }));
   const r = await ladeStellen(sb, leseFilter({ sort: "passung" }), opt, { A: 70, B: 30 });
   assert.equal(r.count, 100);
-  assert.ok(!abfragen.some(kopf));
+  assert.ok(!abfragen.some(kopf) && !abfragen.some(gesamtAbfrage));
+});
+
+const probe = (q: Abfrage) => ist(q, "range", 1000, 1000);
+const treffer = (n: number) => attrappe((q) => gesamtAbfrage(q)
+  ? { data: zeilen(probe(q) ? (n > 1000 ? 1 : 0) : Math.min(n, 1000)), count: null, error: null }
+  : { data: zeilen(50), count: null, error: null });
+
+test("Passung: Gesamtzahl bis 1.000 exakt aus jobs, darüber gekappt", async () => {
+  for (const [n, count, gekappt, abrufe] of [[0, 0, false, 1], [50, 50, false, 1], [1000, 1000, false, 2], [1001, 1000, true, 2]] as const) {
+    const { sb, abfragen } = treffer(n);
+    const r = await ladeStellen(sb, passung(), { ...opt, sperrliste: ["X"] }, undefined);
+    assert.equal(r.count, count, String(n));
+    assert.equal(!!r.gekappt, gekappt, String(n));
+    const g = abfragen.filter(gesamtAbfrage);
+    assert.equal(g.length, abrufe, String(n));
+    assert.equal(auswahl(g[0]), "id,companies!inner(aktiv)");
+    assert.ok(ist(g[0], "limit", 1000));
+    assert.ok(g.every((q) => q.selectOpt?.count === undefined));
+    // gleiche Filter wie die Zeilenabfrage auf der Sicht
+    const filter = (q: Abfrage) => q.calls.filter(([m, a]) => !["select", "order", "range", "limit"].includes(m) && !(m === "not" && a[0] === "passung_sortwert"));
+    assert.deepEqual(filter(g[0]), filter(abfragen.find(bewertetFilter)!));
+  }
+});
+
+test("Passung: Fehler nur in der Gesamtzählung (erste Abfrage oder Probe) wird durchgereicht", async () => {
+  const fehler = { code: "57014", message: "timeout" };
+  for (const beiProbe of [false, true]) {
+    const { sb } = attrappe((q) => gesamtAbfrage(q) && probe(q) === beiProbe ? { data: null, count: null, error: fehler }
+      : { data: zeilen(gesamtAbfrage(q) ? 1000 : 50), count: null, error: null });
+    const r = await ladeStellen(sb, passung(), opt, undefined);
+    assert.deepEqual(r.error, fehler, String(beiProbe));
+    assert.equal(r.data, null);
+  }
 });
 
 // ---- Zwei-Schritt-Liste (Nachmessung M8, L2) und Volltext nur geschätzt (L3) ----
