@@ -1,0 +1,72 @@
+from pathlib import Path
+import pytest
+from scraper import stellenseite as st
+FIX = Path(__file__).parent / "fixtures"
+URL = "https://karriere.muster.example/stellen/4711-data-analyst"
+
+def test_h1_bewerben_ort_text():
+    s = st.stelle_aus_html((FIX / "stellenseite_bewerben.html").read_text(encoding="utf-8"), URL)
+    assert s["titel"] == "Data Analyst (m/w/d)"           # h1, Anhang " | Muster GmbH" abgeschnitten
+    assert s["ort"] == "München" and s["ort_unbekannt"] is False and s["sprache"] == "de"
+    assert len(s["text"]) >= 200 and "Cookie" not in s["text"] and s["beschreibung_kurz"] == s["text"][:300]
+    assert s["vertragsart"] == "Vollzeit" and s["remote"] is False and s["arbeitsorte"] == [] and s["abteilung"] == ""
+    assert isinstance(s["abschnitte"], list) and s["url"] == URL and "ext_id" not in s
+
+def test_blog_ohne_bewerben_ist_keine_stelle():
+    assert st.stelle_aus_html((FIX / "stellenseite_blog.html").read_text(encoding="utf-8"), URL) is None
+
+def test_cookie_h1_uebersprungen_og_title_greift():
+    s = st.stelle_aus_html((FIX / "stellenseite_cookie.html").read_text(encoding="utf-8"), URL)
+    assert s["titel"] == "Controller (w/m/d)"
+
+def test_titel_rueckfall_og_title():
+    seite = '<html lang="de"><head><meta property="og:title" content="Buchhalter (m/w/d) - Muster GmbH"></head><body><h1></h1>' + _bewerben() + _text() + '</body></html>'
+    assert st.stelle_aus_html(seite, URL)["titel"] == "Buchhalter (m/w/d)"
+
+@pytest.mark.parametrize("html, ort, unbekannt", [
+    ('<div class="job-location">Shanghai</div>', "Shanghai", False),            # Ortsfeld, Ausland zählt
+    ('<p><strong>Standort:</strong> Hamburg</p>', "Hamburg", False),           # Beschriftung
+    ('<p>Standort: Berlin, München, Hamburg</p>', "Berlin, München, Hamburg", False),
+    ('<h1>Analyst (m/w/d) in Köln</h1>', "Köln", False),                        # deutsche Stadt in h1
+    ('<footer>Muster GmbH, Essener Str. 1, 80331 München</footer>', "", True),  # Footer zählt nicht
+])
+def test_ortsfeld_mit_mehreren_orten(html, ort, unbekannt):  # Name deckt alle Ortsfälle ab
+    seite = '<html lang="de"><body>' + ('<h1>Analyst (m/w/d)</h1>' if '<h1>' not in html else '') + html + _bewerben() + _text() + '</body></html>'
+    s = st.stelle_aus_html(seite, "https://karriere.muster.example/stellen/4711")
+    assert (s["ort"], s["ort_unbekannt"]) == (ort, unbekannt)
+
+def test_ort_aus_url_zuerst():
+    seite = '<html lang="de"><body><h1>Analyst (m/w/d)</h1>' + _bewerben() + _text() + '</body></html>'
+    assert st.stelle_aus_html(seite, "https://karriere.muster.example/job/analyst-in-76131-karlsruhe/1")["ort"] == "Karlsruhe"
+
+def test_sprache_heuristik_ohne_lang():
+    seite = '<html><body><h1>Analyst (m/w/d)</h1>' + _bewerben() + '<main>' + ("Ihre Aufgaben und Ihr Profil: Wir bieten eine Stelle mit Bewerbung. " * 10) + '</main></body></html>'
+    s = st.stelle_aus_html(seite, URL)
+    assert s["sprache"] == "de" and s["ort_unbekannt"] is True
+
+def test_englische_seite_ohne_ort():
+    seite = '<html lang="en"><body><h1>Analyst</h1>' + _bewerben("Apply now") + _text("We are hiring an analyst. ") + '</body></html>'
+    s = st.stelle_aus_html(seite, URL)
+    assert s["sprache"] == "en" and s["ort_unbekannt"] is True and s["ort"] == ""
+
+def test_zu_wenig_text_ist_keine_stelle():
+    assert st.stelle_aus_html('<html lang="de"><body><h1>Jobs</h1>' + _bewerben() + '<main>kurz</main></body></html>', URL) is None
+
+def test_remote_und_vertragsart():
+    s = st.stelle_aus_html('<html lang="de"><body><h1>Analyst (m/w/d) – Remote</h1>' + _bewerben() + _text("Teilzeit möglich. ") + '</body></html>', URL)
+    assert s["remote"] is True and s["arbeitsmodell"] == "Remote" and s["vertragsart"] == "Teilzeit"
+
+def test_initiativbewerbung_im_footer_zaehlt_als_signal():
+    # bewusst festgehalten (Spec §7): das Signal unterscheidet nicht nach Lage; Stichprobe nach der ersten Nacht entscheidet
+    s = st.stelle_aus_html('<html lang="de"><body><h1>Unser Team</h1>' + _text() + '<footer><a href="/initiativbewerbung">Initiativbewerbung</a></footer></body></html>', URL)
+    assert s is not None
+
+def test_ist_stellenseite():
+    assert st.ist_stellenseite((FIX / "stellenseite_bewerben.html").read_text(encoding="utf-8"), URL) is True
+    assert st.ist_stellenseite((FIX / "stellenseite_blog.html").read_text(encoding="utf-8"), URL) is False
+
+def _bewerben(text="Jetzt bewerben"):
+    return f'<a class="btn" href="/bewerben/4711">{text}</a>'
+
+def _text(satz="Sie analysieren Daten und berichten an die Leitung. "):
+    return '<main><h2>Ihre Aufgaben</h2><p>' + satz * 8 + '</p><h2>Ihr Profil</h2><p>' + satz * 4 + '</p></main>'
