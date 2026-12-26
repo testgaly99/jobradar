@@ -21,7 +21,8 @@ from scraper.quellen import wikidata
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
 from scraper.sprachniveau import rang
-from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, land, stellenart
+from scraper.filter import deutsche_staedte, erfahrungslevel, land, relevant_fuer_firma, stellenart
+from scraper.stellenseite import HILFSSCHLUESSEL
 from scraper.fehler import kurzfehler
 from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
 
@@ -167,16 +168,19 @@ def _firma(f, heute):
         behalten, gruende = [], Counter({"bereits verworfen": bereits} if bereits else {})
         schritt = "Filterung"
         for s in voll:
-            ok, grund = ist_relevant(s["titel"], s["ort"], s["remote"])
+            ok, grund = relevant_fuer_firma(s, f)
             if ok:
                 try:
                     sbr = steckbrief(s.get("abschnitte"), s["text"])
                 except Exception as e:  # eine Anzeige darf nie die ganze Firma kippen
                     print(f"Hinweis: Steckbrief fehlgeschlagen: {kurzfehler(e)}")
                     sbr = None
-                behalten.append({**s, "erfahrungslevel": erfahrungslevel(s["titel"], (sbr or {}).get("erfahrung_jahre")),
+                s_ohne = {k: v for k, v in s.items() if k not in HILFSSCHLUESSEL}
+                behalten.append({**s_ohne, "erfahrungslevel": erfahrungslevel(s["titel"], (sbr or {}).get("erfahrung_jahre")),
                                  "staedte": deutsche_staedte(s["ort"]), "land": land(s["ort"]),
                                  "steckbrief": sbr})
+                if grund:
+                    gruende[grund] += 1  # nur Statistik (z. B. „ort unbekannt, deutsch“), keine Verwerfung
             else:
                 gruende[grund] += 1
                 neu_verworfen.append(s["ext_id"])
@@ -185,7 +189,7 @@ def _firma(f, heute):
         # „vertagt“ heißt: Adressliste vollständig, nur neue Seiten auf morgen verschoben -> Verschwundenes darf schließen
         neu, geschlossen = db.schreibe(name, behalten, heute, unveraendert,
                                        schliessen=not (set(uebersprungen) - {"vertagt"}))
-        zeile.update(gefunden=len(stellen) + bereits, gefiltert=sum(gruende.values()), gruende=dict(gruende),
+        zeile.update(gefunden=len(stellen) + bereits, gefiltert=sum(gruende.values()) - gruende["ort unbekannt, deutsch"], gruende=dict(gruende),
                      uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
         if seiten and db.verworfene_da():
             try:

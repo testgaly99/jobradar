@@ -244,8 +244,8 @@ def test_firma_reicht_bekannte_durch(aufbau, monkeypatch):
         return [{"ext_id": "1", "unveraendert": True}, stelle("2")]
     run.ADAPTER["a"] = adapter
     geprueft = []
-    orig = run.ist_relevant
-    monkeypatch.setattr(run, "ist_relevant", lambda *a: geprueft.append(a[0]) or orig(*a))
+    orig = run.relevant_fuer_firma
+    monkeypatch.setattr(run, "relevant_fuer_firma", lambda s, f: geprueft.append(s) or orig(s, f))
     f = run.lauf("2026-11-07", d)["firmen"][0]
     assert gesehen == [frozenset({"1"})] and len(geprueft) == 1
     assert (f["gefunden"], f["neu"], f["geschlossen"], f["fehler"]) == (2, 1, 0, "")
@@ -839,3 +839,19 @@ def test_lauf_platzwart_fehler(aufbau, monkeypatch):
     assert db._req.platzwart_aufrufe == [{"p_weiter": False}]
     assert bericht["platz"] == {} and t["jobs"]["A:1"]["status"] == "offen"  # Lauf endet, Stelle unberührt
     assert any(x.startswith("platzwart:") for x in run.LAUFSTAND["fremd"]) and not run.LAUFSTAND["eigene"]  # teilweise, nicht rot
+
+
+def test_ort_unbekannt_deutsch_wird_gespeichert_ohne_hilfsschluessel(aufbau, monkeypatch):
+    geschrieben = []
+    monkeypatch.setattr(run.db, "schreibe", lambda name, behalten, *a, **k: geschrieben.extend(behalten) or (len(behalten), 0))
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [
+        dict(stelle("7"), ort="", remote=False, ort_unbekannt=True, sprache="de")]})
+    zeile = run.lauf("2026-11-06", d)["firmen"][0]
+    assert geschrieben and "ort_unbekannt" not in geschrieben[0] and "sprache" not in geschrieben[0]
+    assert zeile["gruende"] == {"ort unbekannt, deutsch": 1} and zeile["gefiltert"] == 0
+
+
+def test_ort_unbekannt_englisch_ausland(aufbau):
+    f = {**firma("A", "a"), "hauptsitz": "New York", "careers_url": "https://a.example"}
+    d, _ = aufbau([f], {"a": lambda _, **k: [dict(stelle("8"), ort="", remote=False, ort_unbekannt=True, sprache="en")]})
+    assert run.lauf("2026-11-06", d)["firmen"][0]["gruende"] == {"Ausland": 1}
