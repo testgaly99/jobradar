@@ -213,3 +213,19 @@ def test_ort_unbekannt_titelfilter_greift_trotzdem():
 def test_ohne_hilfsschluessel_wie_ist_relevant():
     assert relevant_fuer_firma({"titel": "Analyst", "ort": "Paris", "remote": False}, {"hauptsitz": "München"}) == (False, "Ausland")
     assert relevant_fuer_firma({"titel": "Analyst", "ort": "Berlin", "remote": False}, {}) == (True, "")
+
+
+@pytest.mark.parametrize("ort, sprache, erwartet", [
+    ("Neckarsulm", "de", (True, "ort nicht zugeordnet, deutsch")),
+    ("bundesweit", "de", (True, "ort nicht zugeordnet, deutsch")),
+    ("Wien", "de", (False, "Ausland")),
+    ("Zürich", "de", (False, "Ausland")),
+    ("Shanghai", "en", (False, "Ausland")),
+    ("Shanghai", "de", (True, "ort nicht zugeordnet, deutsch")),  # bewusst: Nutzer entscheidet per Klickfrage
+])
+def test_unbekannter_ort_auf_deutscher_stellenseite(ort, sprache, erwartet):
+    assert relevant_fuer_firma(_s(ort=ort, ort_unbekannt=False, sprache=sprache), {}) == erwartet
+
+def test_ohne_hilfsschluessel_bleibt_unbekannter_ort_ausland():
+    stelle = {"titel": "Analyst", "ort": "Neckarsulm", "remote": False}
+    assert relevant_fuer_firma(stelle, {"hauptsitz": "München", "careers_url": "https://x.de"}) == (False, "Ausland")

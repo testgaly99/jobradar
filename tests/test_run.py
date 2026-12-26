@@ -859,9 +859,9 @@ def test_ort_unbekannt_englisch_ausland(aufbau):
 
 def test_markdown_ohne_ort_behalten_ist_nicht_gefiltert():
     f = {"name": "A", "gefunden": 3, "gefiltert": 0, "neu": 3, "geschlossen": 0, "fehler": "",
-         "gruende": {"ort unbekannt, deutsch": 3}}
+         "gruende": {"ort unbekannt, deutsch": 2, "ort nicht zugeordnet, deutsch": 1}}
     md = run._markdown({"stand": "2026-11-06", "firmen": [f]})
-    assert "- A: 3 Stellen ohne Ort behalten (deutsch)\n" in md and "A gefiltert:" not in md
+    assert "- A: 3 Stellen ohne zugeordneten Ort behalten (deutsch)\n" in md and "A gefiltert:" not in md
 
 
 def test_ort_unbekannt_gemischt_zaehlt_nur_verworfene(aufbau):

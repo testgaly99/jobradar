@@ -264,11 +264,11 @@ def _markdown(bericht):
     z.append("")
     for f in bericht["firmen"]:
         g = dict(f["gruende"])
-        ohne_ort = g.pop("ort unbekannt, deutsch", 0)
+        ohne_ort = g.pop("ort unbekannt, deutsch", 0) + g.pop("ort nicht zugeordnet, deutsch", 0)
         if g:
             z.append(f"- {f['name']} gefiltert: " + ", ".join(f"{k}: {n}" for k, n in g.items()))
         if ohne_ort:
-            z.append(f"- {f['name']}: {ohne_ort} Stellen ohne Ort behalten (deutsch)")
+            z.append(f"- {f['name']}: {ohne_ort} Stellen ohne zugeordneten Ort behalten (deutsch)")
         if f.get("uebersprungen"):
             z.append(f"- {f['name']}: {sum(f['uebersprungen'].values())} Stellen übersprungen ("
                      + ", ".join(f"{g}: {n}" for g, n in f["uebersprungen"].items()) + "), nichts geschlossen")

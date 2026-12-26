@@ -101,7 +101,12 @@ def relevant_fuer_firma(stelle: dict, firma: dict) -> tuple[bool, str]:
     ):
         ok, grund = ist_relevant(stelle["titel"], "", True)
         return ok, "ort unbekannt, deutsch" if ok else grund
-    return ist_relevant(stelle["titel"], stelle.get("ort", ""), stelle.get("remote", False))
+    ort = stelle.get("ort", "")
+    ok, grund = ist_relevant(stelle["titel"], ort, stelle.get("remote", False))
+    # R15: deutsche Stellenseite mit Ort außerhalb der Städteliste; „sprache“ setzt nur der Stellenseiten-Leser
+    if grund == "Ausland" and stelle.get("sprache") == "de" and land(ort) not in ("Österreich", "Schweiz"):
+        return True, "ort nicht zugeordnet, deutsch"
+    return ok, grund
 
 
 _LEAD_RE = re.compile(r"(?<!\w)(head of|lead|principal|staff|director|vp|vice president|chief|leiter|leitung)(?!\w)", re.IGNORECASE)
