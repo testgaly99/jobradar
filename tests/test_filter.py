@@ -1,6 +1,6 @@
 import pytest
 
-from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, stellenart
+from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, relevant_fuer_firma, stellenart
 
 
 @pytest.mark.parametrize("titel,ort,remote", [
@@ -187,3 +187,29 @@ def test_stellenart_bleibt(titel):
 def test_stellenart_nur_titel():
     assert stellenart("Paketzusteller (m/w/d)") == "paketzusteller"
     assert stellenart("Data Engineer") is None
+
+
+def _s(**k):
+    return {"titel": "Data Analyst (m/w/d)", "ort": "", "remote": False, "ort_unbekannt": True, "sprache": "en", **k}
+
+def test_ort_unbekannt_deutsche_seite_bleibt():
+    assert relevant_fuer_firma(_s(sprache="de"), {"hauptsitz": "", "careers_url": "https://x.example/jobs"}) == (True, "ort unbekannt, deutsch")
+
+def test_ort_unbekannt_sitz_deutschland_bleibt():
+    assert relevant_fuer_firma(_s(), {"hauptsitz": "München", "careers_url": "https://x.example"})[0] is True
+
+def test_relevant_ohne_hauptsitz_mit_deutscher_seite():
+    assert relevant_fuer_firma(_s(sprache="de"), {})[0] is True
+
+def test_ort_unbekannt_de_adresse_bleibt():
+    assert relevant_fuer_firma(_s(), {"careers_url": "https://karriere.x.de/stellen"})[0] is True
+
+def test_ort_unbekannt_englisch_ausland():
+    assert relevant_fuer_firma(_s(), {"hauptsitz": "New York", "careers_url": "https://x.com/careers"}) == (False, "Ausland")
+
+def test_ort_unbekannt_titelfilter_greift_trotzdem():
+    assert relevant_fuer_firma(_s(sprache="de", titel="Reinigungskraft (m/w/d)"), {})[0] is False
+
+def test_ohne_hilfsschluessel_wie_ist_relevant():
+    assert relevant_fuer_firma({"titel": "Analyst", "ort": "Paris", "remote": False}, {"hauptsitz": "München"}) == (False, "Ausland")
+    assert relevant_fuer_firma({"titel": "Analyst", "ort": "Berlin", "remote": False}, {}) == (True, "")

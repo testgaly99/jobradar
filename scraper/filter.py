@@ -1,5 +1,6 @@
 """Vorfilter: nur Deutschland plus Remote (Europa/EMEA/EU oder weltweit), keine Ausbildung/Praktikum/etc."""
 import re
+from urllib.parse import urlsplit
 
 _TITEL_WOERTER = (
     "Ausbildung", "Duales Studium", r"Dual(?:e[rsn]?)?(?![- ]?use\b)", r"\w*Praktikum", "Intern", "Internship", "Working Student",
@@ -89,6 +90,18 @@ def ist_relevant(titel: str, ort_text: str, remote: bool) -> tuple[bool, str]:
     if remote and (not ort_text.strip() or _REMOTE_RE.search(ort_text) or _WELTWEIT_RE.fullmatch(ort_text)):
         return True, ""
     return False, "Ausland"
+
+
+def relevant_fuer_firma(stelle: dict, firma: dict) -> tuple[bool, str]:
+    """Wie ist_relevant; Stellen ohne erkennbaren Ort bleiben bei deutscher Seite, deutschem Sitz oder .de-Adresse (Q1062)."""
+    if stelle.get("ort_unbekannt") and (
+        stelle.get("sprache") == "de"
+        or deutsche_staedte(firma.get("hauptsitz") or "")
+        or (urlsplit(firma.get("careers_url") or "").hostname or "").endswith(".de")
+    ):
+        ok, grund = ist_relevant(stelle["titel"], "", True)
+        return ok, "ort unbekannt, deutsch" if ok else grund
+    return ist_relevant(stelle["titel"], stelle.get("ort", ""), stelle.get("remote", False))
 
 
 _LEAD_RE = re.compile(r"(?<!\w)(head of|lead|principal|staff|director|vp|vice president|chief|leiter|leitung)(?!\w)", re.IGNORECASE)
