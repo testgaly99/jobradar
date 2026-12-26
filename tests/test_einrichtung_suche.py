@@ -461,3 +461,15 @@ def test_probe_behaelt_firma_mit_ort_unbekannt_deutsch(monkeypatch):
 def test_suchversion_3_macht_alte_staende_faellig():
     assert e.SUCHVERSION == 3
     assert e.faellig({"name": "A", "status": "offen", "aktiv": "nein"}, {"datum": "2026-12-20", "suche": 2}, date(2026, 12, 27)) is True
+
+
+def test_presseseiten_mit_menuelink_bewerbung_werden_keine_quelle():
+    presse = [f'https://jobs.firma.example/presse/neue-anlage-in-betrieb-{i}' for i in range(12340, 12351)]
+    seite = ('<html lang="de"><body><nav><a href="/karriere/bewerbung">Bewerbung</a></nav><h1>Neue Anlage in Betrieb</h1><main>'
+             + 'Die Muster GmbH hat eine neue Anlage eröffnet. ' * 10 + '</main></body></html>')
+    holen = _web({'https://www.firma.example': '<p>Startseite ohne Links</p>',
+                  'https://jobs.firma.example/': '<p>Presse</p>',
+                  'https://jobs.firma.example/robots.txt': 'Sitemap: https://jobs.firma.example/sitemap.xml\n',
+                  'https://jobs.firma.example/sitemap.xml': _karte(*presse), **{u: seite for u in presse}})
+    r = e.richte_ein(firma(), holen=holen, adapter=PROBE)
+    assert r['status'] != 'aktiv' and r.get('ats_typ', '') == ''

@@ -185,7 +185,8 @@ def _stellenseite(holen, url):
         sitemap._jobposting(seite)
         return True
     except ValueError:
-        return ('article__content__view__field' in seite and 'og:title' in seite) or stellenseite.ist_stellenseite(seite, url)
+        return (('article__content__view__field' in seite and 'og:title' in seite)
+                or bool(_merkmal(url)) and stellenseite.ist_stellenseite(seite, url))
 
 
 def _merkmal(url):
