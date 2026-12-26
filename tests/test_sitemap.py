@@ -483,3 +483,44 @@ def test_sitemap_fehler_wird_nicht_zwischengespeichert(monkeypatch):
     abgerufen = _fake(monkeypatch, {SITEMAP: _sitemap(_job(1)), _job(1): _seite()})
     assert [s["url"] for s in sitemap.hole_stellen(ATS_ID)] == [_job(1)]
     assert abgerufen.count(SITEMAP) == 1
+
+
+OHNE_JP = "https://www.dm-jobs.de/job/analyst-ohne-etikett/273770/"
+
+
+def test_rueckfall_liest_seite_ohne_jobposting(monkeypatch, capsys):
+    seite = (FIX / "stellenseite_bewerben.html").read_text(encoding="utf-8")
+    _standard(monkeypatch, **{SITEMAP: _lies("sitemap_jobs.xml").replace(DM, OHNE_JP), OHNE_JP: seite})
+    stellen = [s for s in ADAPTER["sitemap"](ATS_ID, verworfen=frozenset()) if "titel" in s]
+    s = next(s for s in stellen if s["url"] == OHNE_JP)
+    assert s["titel"] == "Data Analyst (m/w/d)" and s["ort"] == "München" and s["ext_id"] == sitemap._ext_id(OHNE_JP)
+    assert set(s) >= SCHLUESSEL and "ohne_jobposting: 1" in capsys.readouterr().out
+
+
+def test_rueckfall_ohne_bewerben_wird_verworfen(monkeypatch, capsys):
+    blog = (FIX / "stellenseite_blog.html").read_text(encoding="utf-8")
+    _standard(monkeypatch, **{SITEMAP: _lies("sitemap_jobs.xml").replace(DM, OHNE_JP), OHNE_JP: blog})
+    stellen = ADAPTER["sitemap"](ATS_ID, verworfen=frozenset())
+    assert {"ext_id": sitemap._ext_id(OHNE_JP), "verworfen": True} in stellen
+    assert "kein_bewerben: 1" in capsys.readouterr().out
+
+
+def test_jobposting_hat_vorrang_vor_rueckfall(monkeypatch):
+    seite = _lies("sitemap_dm.html").replace("</body>", '<a href="/bewerben">Jetzt bewerben</a></body>')
+    _standard(monkeypatch, **{DM: seite})
+    s = next(s for s in ADAPTER["sitemap"](ATS_ID) if s.get("url") == DM)
+    assert "ort_unbekannt" not in s  # JSON-LD-Pfad, kein Rückfall
+
+
+def test_stelle_selbst_bleibt_ohne_rueckfall():
+    # eightfold/phenom nutzen _stelle direkt: dort kein Rückfall
+    with pytest.raises(sitemap.KeinJobPosting):
+        sitemap._stelle((FIX / "stellenseite_bewerben.html").read_text(encoding="utf-8"), OHNE_JP, "x", "2026-12-26")
+
+
+def test_rueckfall_treffer_reicht_fuer_marker_ohne_jedes_jsonld(monkeypatch):
+    gut, blog = _job(1), _job(2)
+    _fake(monkeypatch, {SITEMAP: _sitemap(gut, blog), gut: _lies("stellenseite_bewerben.html"), blog: _lies("stellenseite_blog.html")})
+    stellen = sitemap.hole_stellen(ATS_ID, verworfen=frozenset())
+    assert [s["url"] for s in stellen if "titel" in s] == [gut]
+    assert {"ext_id": sitemap._ext_id(blog), "verworfen": True} in stellen

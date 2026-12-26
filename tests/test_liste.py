@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 import requests
@@ -118,3 +119,10 @@ def test_verworfene_zaehlen_nicht_gegen_max_neu(monkeypatch):
     stellen = liste.hole_stellen(ATS_ID, verworfen=frozenset({"JobDetail-1", "JobDetail-2"}))
     assert _detail(3) in abgerufen
     assert not any(s.get("uebersprungen") == "vertagt" for s in stellen)
+
+
+def test_rueckfall_ohne_jobposting_nach_avature(monkeypatch):
+    seite = (Path(__file__).parent / "fixtures" / "stellenseite_bewerben.html").read_text(encoding="utf-8")
+    _fake(monkeypatch, {START: _liste(["1"]), _detail("1"): seite})   # START/_detail wie in den bestehenden Tests
+    stellen = [s for s in ADAPTER["liste"](ATS_ID) if "titel" in s]
+    assert stellen and stellen[0]["titel"] == "Data Analyst (m/w/d)" and stellen[0]["ext_id"]

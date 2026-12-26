@@ -21,6 +21,7 @@ import requests
 from scraper import http
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, stellenart
+from scraper.stellenseite import stelle_aus_html
 
 _LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
 # dm: die JSON-LD-description ist nur ein Anrisstext, Aufgaben/Profil stehen im Seiten-HTML
@@ -349,7 +350,15 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
         try:
             seite = _seitentext(http.hole(url))
             fehlserie = 0  # Seite geladen: der Host lebt
-            s = _stelle(seite, url, ext_id, heute)
+            try:
+                s = _stelle(seite, url, ext_id, heute)
+            except KeinJobPosting:  # Rückfall nur hier: eightfold/phenom/liste nutzen _stelle ohne ihn
+                s = stelle_aus_html(seite, url)
+                if s is None:
+                    zaehler["kein_bewerben"] += 1
+                    raise
+                s["ext_id"] = ext_id
+                zaehler["ohne_jobposting"] += 1
         except Exception as e:  # eine Anzeige darf nie die ganze Firma kippen
             if _ratenbegrenzt(e):  # 429: der Host will heute nicht mehr; kein Defekt
                 vertagt = True
@@ -375,7 +384,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
         else:
             zaehler["geladen"] += 1
             stellen.append(s)
-    # Kein einziges JobPosting (z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts für VERWORFEN_TAGE verwerfen
+    # Keine einzige Stelle gelesen (JobPosting oder Rückfall; z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts für VERWORFEN_TAGE verwerfen
     if melden and (zaehler["geladen"] or zaehler["abgelaufen"]):
         stellen += ohne_jp
     if vertagt:

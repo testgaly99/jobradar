@@ -66,6 +66,9 @@ Jeder Punkt bekommt vor dem Bau eine eigene Klärung. In den Backlog: Einstiegs-
 
 ## Zurückgestellte To-dos für Claude
 
+- **P182 Teilplan 2 „Stellenseiten ohne JobPosting“ live (Zweig `stellenseiten-leser`, 26.12.):** nach der ersten Nacht Stichprobe der per Rückfall gelesenen Stellen (Zähler `ohne_jobposting`/`kein_bewerben` im Hinweis, Berichtszeile „n Stellen ohne Ort behalten (deutsch)“): Fehltreffer ≤ 5 % (Suchseiten, Teamseiten mit „Initiativbewerbung“, falsche Orte wie „Alle Standorte“), sonst Heuristik nachziehen (geparkte Minors im Ledger `.pruefung/wt-stellenseite/.superpowers/sdd/2026-12-26-stellenseiten-ohne-jobposting/progress.md`). Einrichtung mit SUCHVERSION 3 richtet alle nicht aktiven Firmen einmal neu ein (Last über mehrere Nächte beobachten); `such_hash` der Karrieresuche bleibt bei 2 (keine Neusuche, R12).
+- **P181 Täglicher Lauf 26.12. hing 4 h stumm (51938887078):** letzter DB-Aufruf 12:15Z (`titel_kandidaten`), danach bis zum 315-min-Abbruch kein Signal → Hänger im ersten Groq-Bündel der Titel-Vorprüfung trotz `timeout=60`/`VERSUCHE=5`; kein Endbericht, keine KI, kein Digest; Vorregel wirkte (≈10.000 ausgeblendet). Vorschlag Schutzschicht: `signal.setitimer` auf LAUF_BUDGET_MIN+2 → Ausnahme im Hauptthread (`finally` speichert Bericht) + `faulthandler.dump_traceback_later` (zeigt den hängenden Aufruf); vorher Steckbrief + Ausfalltest (Q760). Klickfrage offen.
+
 **Nutzerentscheidung 2026-11-22:** „Die Claude Prüfungen machen wir später. Halte einfach die offenen To Dos für Claude fest“. Kein Termin vereinbart. Die folgenden Punkte bleiben offen; bestätigte Codeprüfungen und bereits eingespielte Migrationen werden dadurch nicht zurückgesetzt. Die ausführlichen Anleitungen und bisherigen To-do-Nummern bleiben erhalten.
 
 | Paket / Bezug | Noch mit Claude zu erledigen | Voraussetzung / Nachweis |

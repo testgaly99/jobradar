@@ -2,7 +2,7 @@
 
 ats_id = Adresse der Stellenliste + "#" + Merkmal der Stellenadressen, z. B.
 "https://jobs.siemens.com/de_DE/externaljobs/SearchJobs/#/JobDetail/".
-Stellenseiten: `JobPosting` (JSON-LD/Microdata wie im Sitemap-Adapter), sonst Avatures feste Feldstruktur.
+Stellenseiten: `JobPosting` (JSON-LD/Microdata wie im Sitemap-Adapter), sonst Avatures feste Feldstruktur, sonst das HTML (stellenseite).
 """
 import re
 from collections import Counter
@@ -10,7 +10,7 @@ from datetime import date
 from html import unescape
 from urllib.parse import parse_qsl, urldefrag, urljoin, urlsplit
 
-from scraper import http
+from scraper import http, stellenseite
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.ats import sitemap
 
@@ -117,7 +117,10 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
             try:
                 s = sitemap._stelle(seite, url, ext_id, heute)
             except ValueError:
-                s = _avature(seite, url, ext_id) if "article__content" in seite else None
+                if "article__content" in seite:
+                    s = _avature(seite, url, ext_id)
+                elif s := stellenseite.stelle_aus_html(seite, url):
+                    s["ext_id"] = ext_id
         except Exception as e:  # eine Anzeige darf nie die ganze Firma kippen
             if sitemap._ratenbegrenzt(e):
                 stopp = True

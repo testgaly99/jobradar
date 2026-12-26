@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
-from scraper.einrichtung import _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, SUCHVERSION, _Links, _quelltext_adressen
+from scraper.einrichtung import _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
 from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import websites_zu_namen, _kern
@@ -25,8 +25,9 @@ KEINE_WEBSITE = 'keine Website bekannt'  # Grund aus einrichtung._finde_portal_g
 SPERRGRUENDE = ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')
 
 
+SUCHHASH_VERSION = 2  # Q1053 (26.12.2026): bewusst von einrichtung.SUCHVERSION entkoppelt; eine Neu-Einrichtung soll keine neue Claude-Karrieresuche auslösen (R12)
 def such_hash(firma):
-    return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [SUCHVERSION], ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [SUCHHASH_VERSION], ensure_ascii=False).encode()).hexdigest()
 
 
 def _vergeben(f, diagnosen):
