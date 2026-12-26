@@ -11,17 +11,30 @@ _TITEL_WOERTER = (
 # Nicht "Initiativ" als Stamm: träfe "Initiative". Komposita (Schülerpraktikum, -praktikant) nur bei Praktikum,
 # nie bei "Ausbildung": "Ausbildungsleiter" ist eine echte Stelle
 _TITEL_STAEMME = (
-    "Azubi", "Auszubildende", r"\w*Praktikant", "Werkstudent", "Minijob", "Aushilfe", "Verkäufer", "Kassierer",
+    "Azubi", "Auszubildende", r"\w*Praktikant", "Werkstudent", "Minijob", "Aushilfe", r"\w*Verkäufer", "Kassier", "Kassenkr[aä]ft", "Kassenmitarbeiter",
     "Initiativbewerbung",
     # nicht-akademische Berufe: der Nutzer will nur Stellen mit Studium
-    "Warenverräumer", "Reinigungskr[aä]ft", "Filialleit", "Servicekr[aä]ft", r"\w*Mechatroniker", r"\w*Elektroniker",
+    "Warenverräum", "Reinigungskr[aä]ft", "Filialleit", "Servicekr[aä]ft", r"\w*Mechatroniker", r"\w*Elektroniker",
     r"\w*Monteur", r"\w*Lagerist", "Schülerjob",
     # P41 (03.12.2026): nie „Kurier“ (Kurierdienste), nie „Kommissionierung“/„Zustellnetz“ (Leitungsstellen)
-    r"\w*Zusteller", "Postbot", r"\w*Kommissionierer", "Lagermitarbeiter", "Lagerhelfer", "Lagerarbeiter",
-    "Produktionshelfer", "Produktionsmitarbeiter", r"\w*Sortierer", "Sortierkr[aä]ft", "Pflegehelfer", "Küchenhilfe",
+    r"\w*Zusteller", "Postbot", r"\w*Kommissionierer", "Lagermitarbeiter", "Lagerarbeiter",
+    "Produktionsmitarbeiter", r"\w*Sortierer", "Sortierkr[aä]ft", "Küchenhilfe",
     "Lokführer", r"\w*Triebfahrzeugführer", "Zugbegleiter", "Sicherheitsmitarbeiter", "Sicherheitskr[aä]ft",
     "Hausmeister",
+    # Q1033–Q1037 (26.12.2026): Einzelhandel, Handwerk/Produktion, Pflege, Abiprogramme, kaufmännische Ausbildungsberufe.
+    # Bleiben (KI entscheidet): Meister, Führungskraft, Quereinsteiger, Vertrieb; Techniker nur ohne „Ingenieur“ im Titel (stellenart)
+    "Bedientheke", "Frischetheke", "Thekenkr[aä]ft", r"(?:Bäcker|Metzger|Fleischer)(?!ei|meister)",
+    r"Mitarbeiter\w*\s+(?:\(m/w/d\)\s+)?(?:im|in der|in)\s+(?:Verkauf|Einzelhandel|Markt)", "Verkaufsmitarbeiter", "Marktmitarbeiter",
+    "Verkaufskr[aä]ft", "Verkaufshilfe", "Marktleit",
+    r"\w*Mechaniker", "Maschinenbediener", r"\w*Anlagenführer", "Maschinenführer", r"\w*Schwei[sß]er", r"\w*Schlosser",
+    r"\w*Elektriker", r"\w*Lackierer", "Vorarbeiter", "Fertigungsmitarbeiter", "Transportarbeiter", "Facharbeiter", r"\w*helfer",
+    "Lagerfachkr[aä]ft", r"Fachkraft für Lagerlogistik", "Pflegefachkr[aä]ft", r"\w*Krankenpfleger", r"\w*Altenpfleger",
+    r"Medizinische\w*\s+Fachangestellte", "Abiturientenprogramm", r"Abi-?Programm", r"\w*Handelsfachwirt",
+    r"\w*Sachbearbeiter", r"\w*Buchhalter", "Kundenberater", "Kundenbetreuer", "Bankkauf", r"Kauf(?:mann|frau|leute)\s+für",
+    "Disponent", r"\w*Techniker",
 )
+_INGENIEUR_RE = re.compile(r"ingenieur|engineer", re.IGNORECASE)
+_TECHNIKER_RE = re.compile(r"\b\w*Techniker\w*", re.IGNORECASE)
 _TITEL_RE = re.compile(
     r"\b(" + "|".join(_TITEL_WOERTER) + "|" + "|".join(s + r"\w*" for s in _TITEL_STAEMME) + r")\b",
     re.IGNORECASE,
@@ -60,6 +73,8 @@ def _ist_teilzeit(titel: str) -> bool:
 
 def stellenart(titel: str) -> str | None:
     """Ausgeschlossene Stellenart im Titel (Ausbildung, nicht-akademischer Beruf …), sonst None."""
+    if _INGENIEUR_RE.search(titel):
+        titel = _TECHNIKER_RE.sub("", titel)  # Q1037: „Ingenieur oder Techniker“ bleibt, Techniker allein nicht
     m = _TITEL_RE.search(titel)
     return m.group(1).lower() if m else None
 

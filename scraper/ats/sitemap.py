@@ -20,7 +20,7 @@ import requests
 
 from scraper import http
 from scraper.abschnitte import abschnitte, text_aus_html
-from scraper.filter import _TITEL_RE, deutsche_staedte
+from scraper.filter import deutsche_staedte, stellenart
 
 _LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
 # dm: die JSON-LD-description ist nur ein Anrisstext, Aufgaben/Profil stehen im Seiten-HTML
@@ -123,7 +123,7 @@ def _vorgefiltert(url):
         titel = titel.replace(aus, ein)
     ort = ort_aus_url(url)
     ausserhalb = ort and not (re.search(r'\b(?:Germany|Deutschland|DE|Remote)\b', ort, re.I) or deutsche_staedte(ort))
-    return bool(_TITEL_RE.search(titel) or ausserhalb)
+    return bool(stellenart(titel) or ausserhalb)
 
 
 def _objekte(x):

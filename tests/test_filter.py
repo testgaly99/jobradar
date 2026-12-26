@@ -32,7 +32,7 @@ from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, stel
     ("Entwickler Fahrerassistenzsysteme (ADAS)", "Berlin", False),
     ("Fahrer-Assistenzsysteme Entwickler (m/w/d)", "Berlin", False),
     ("Fahrer-Fahrzeug-Interaktion Ingenieur", "Berlin", False),
-    ("Service Techniker (m/w/d)", "Berlin", False),
+    ("Service Manager (m/w/d)", "Berlin", False),
     ("Nachwuchsführungskraft (w/m/d)", "Berlin", False),
     ("Elektronikentwickler Hardware", "Berlin", False),
     # Studiums-Stellen in denselben Bereichen wie die neuen Ausschlusswörter (P41)
@@ -86,6 +86,23 @@ def test_werkstudent():
     "Lagerarbeiter", "Produktionshelfer (m/w/d)", "Produktionsmitarbeiterin", "Paketsortierer (m/w/d)", "Sortierkraft",
     "Pflegehelfer (m/w/d)", "Küchenhilfe", "Lokführer (m/w/d)", "Triebfahrzeugführerin", "Zugbegleiter (m/w/d)",
     "Sicherheitsmitarbeiter (m/w/d)", "Sicherheitskraft", "Hausmeister (m/w/d)",
+    # Q1033–Q1037 (26.12.2026): Einzelhandel, Handwerk/Produktion, Pflege, Abiprogramme, kaufmännische Ausbildungsberufe
+    "Mitarbeiter (m/w/d) Kommission und Warenverräumung", "Teamleiter Warenverräumung (m/w/d)", "Bäckereifachverkäufer (m/w/d)",
+    "Fleischereifachverkäufer / Abteilungsleiter (m/w/d)", "Abteilungsleiter (m/w/d) Bedientheke Fleisch/Wurst", "Frischetheke Käse (m/w/d)",
+    "Thekenkraft", "Bäcker (m/w/d)", "Metzger / Fleischer (m/w/d)", "Mitarbeiter im Verkauf - Fachberater (m/w/d)",
+    "Mitarbeiterin (m/w/d) in der Einzelhandel", "Mitarbeiter (m/w/d) im Markt", "Marktmitarbeiter (m/w/d) in TZ", "Verkaufshilfe (m/w/d)",
+    "Verkaufskraft", "Flexible Kassenkraft (m/w/d)", "Kassiererin", "Marktleiter (m/w/d) Bau- und Gartenmarkt", "Assistenz der Marktleitung",
+    "Industriemechaniker (m/w/d)", "Anlagenmechanikerin HKLS", "Zerspanungsmechaniker", "Maschinenbediener (m/w/d)",
+    "Anlagen- und Maschinenbediener", "Produktionsanlagenführer (m/w/d)", "Maschinenführerin", "Schweißer (m/w/d)", "Konstruktionsschlosser",
+    "Elektriker (m/w/d) Fahrleitung", "Fahrzeuglackierer", "Vorarbeiter (m/w/d)", "Fertigungsmitarbeiter", "Transportarbeiter (m/w/d)",
+    "Facharbeiter (m/w/d) CNC-Drehen", "Abbruchhelfer - Duisburg (m/w/d)", "Alten- und Krankenpflegehelfer (m/w/d)", "Lagerfachkraft",
+    "Fachkraft für Lagerlogistik (m/w/d)", "Haustechniker (m/w/d)", "Pflegefachkraft (m/w/d)", "Gesundheits- und Krankenpfleger (m/w/d)",
+    "Examinierter Altenpfleger (m/w/d)", "Medizinische Fachangestellte (m/w/d)", "Abiturientenprogramm Handel (m/w/d)",
+    "Abiprogramm Führungskraft im Einzelhandel", "Abi-Programm zur Führungskraft - Handelsfachwirt (m/w/d)",
+    "Kreditsachbearbeiter (d/m/w)", "Sachbearbeiterin Einkauf", "Bilanzbuchhalter (m/w/d)", "Finanzbuchhalterin", "Kundenberater Versicherung",
+    "Kundenbetreuer (m/w/d)", "Bankkaufmann / Bankkauffrau (m/w/d)", "Bankkaufleute 2027", "Kaufmann für Büromanagement (m/w/d)",
+    "Kauffrau für Versicherungen und Finanzen", "Disponent (m/w/d)", "Servicetechniker Heizung (m/w/d)", "Techniker:in Elektrotechnik",
+    "Zahntechnikerin",
 ])
 def test_stellenart_raus(titel):
     ok, grund = ist_relevant(titel, "Berlin", False)
@@ -129,7 +146,7 @@ def test_erfahrungslevel_aus_jahren(titel, jahre, level):
 @pytest.mark.parametrize("titel", [
     "Sales Representative (m/w/d) Porsche Design Store Frankfurt Airport in Teilzeit (32h/Woche)",
     "Controller (m/w/d) in Teilzeit", "Office Manager (part-time)", "Part time Data Analyst",
-    "Assistenz (w/m/d) 20 Std./Wo.", "Buchhalter 30 Stunden pro Woche",
+    "Assistenz (w/m/d) 20 Std./Wo.", "Controller 30 Stunden pro Woche",
 ])
 def test_unter_35_stunden_raus(titel):
     assert ist_relevant(titel, "Berlin", False) == (False, "Stellenart: teilzeit")
@@ -138,7 +155,7 @@ def test_unter_35_stunden_raus(titel):
 @pytest.mark.parametrize("titel", [
     "Nachwuchsführungskraft (w/m/d) 37,5 Std./Wo. Großraum Kaiserslautern", "Controller (m/w/d) Voll- oder Teilzeit",
     "Engineer (full-time or part-time)", "Projektleiter (m/w/d) in Teilzeit (35h/Woche)", "Teilzeit/Vollzeit Analyst",
-    "24h-Service Techniker Leitstelle", "Senior Consultant 40h/Woche",
+    "24h-Service Manager Leitstelle", "Senior Consultant 40h/Woche",
 ])
 def test_ab_35_stunden_oder_vollzeit_bleibt(titel):
     assert ist_relevant(titel, "Berlin", False) == (True, "")
@@ -153,6 +170,18 @@ def test_remote_weltweit_bleibt(ort):
                                         ("Remote - Canada", True), ("Global Ventures, New York", True)])
 def test_remote_mit_land_oder_ohne_kennzeichen_raus(ort, remote):
     assert ist_relevant("Engineer", ort, remote) == (False, "Ausland")
+
+
+@pytest.mark.parametrize("titel", [
+    # Q1035/Q1037: bleiben für die KI
+    "(Junior) Elektroingenieur:in oder Meister:in / Techniker:in Elektrotechnik", "Field Service Engineer, Außendiensttechniker (m/w/d)",
+    "Elektromeister als Bauleiter (m/w/d)", "Ausbildungsmeister Elektrotechnik", "Metzgermeister (m/w/d)", "Bäckermeister",
+    "Nachwuchsführungskraft Logistik (w/m/d)", "Führungskraft Vertrieb", "Quereinsteiger / Trainee Kundenberatung", "Vertriebsmitarbeiter Außendienst (m/w/d)",
+    "Leiter Bäckerei (m/w/d)", "Ausbildungsleiter (m/w/d)", "Referent Bilanzierung", "Data Engineer", "Mitarbeiter Marketing (m/w/d)",
+    "Markteinführung Manager", "Bedienungsanleitung Redakteur", "International Sales Manager",
+])
+def test_stellenart_bleibt(titel):
+    assert stellenart(titel) is None
 
 
 def test_stellenart_nur_titel():
