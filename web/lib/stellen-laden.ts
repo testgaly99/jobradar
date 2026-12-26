@@ -4,7 +4,7 @@ import { schaetzung, stellenAbfrage, stellenFilter, type AbfrageOpt } from "./st
 import { trefferOhneFilter } from "./stellen-rueckfall.ts";
 
 type Fehler = { code?: string | null; message?: string };
-type Antwort = { data: unknown[] | null; count: number | null; error: Fehler | null; geschaetzt?: boolean };
+type Antwort = { data: unknown[] | null; count: number | null; error: Fehler | null; geschaetzt?: boolean; gekappt?: boolean };
 
 // Die Stellenliste der Seite. „Mensch zählt nur, wenn er muss; bewertete Stellen liest er aus seiner sortierten Liste“:
 // - Wirkt kein Filter, kommt die Trefferzahl aus den Firmen-Facetten (trefferOhneFilter), die Abfrage zählt nicht.
@@ -55,6 +55,17 @@ async function listenSeite(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | unde
   return { data: reihe.flatMap((id) => nachId.get(id) ?? []), count, error: null };
 }
 
+// Passung: die Zahl braucht den CV-Join der Sicht nicht (Q1041/Q1043): ids aus jobs mit denselben Filtern, ab 1.001 nur „mehr als“.
+const GRENZE = 1000; // = db-max-rows: mehr Zeilen liefert PostgREST nie, darum die Probe auf die nächste Zeile
+async function zaehleBisGrenze(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined) {
+  const ids = () => stellenFilter(sb, { ...f, sort: "neu" }, { tabelle: "id,companies!inner(aktiv)", rpc: "id", ohneZaehlung: true }, opt);
+  const erste = await ids().limit(GRENZE);
+  const n = erste.data?.length ?? 0;
+  if (erste.error || n < GRENZE) return { count: n, error: erste.error };
+  const mehr = await ids().range(GRENZE, GRENZE);
+  return { count: n, error: mehr.error, gekappt: !!mehr.data?.length };
+}
+
 async function passungSeite(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | undefined, vorab: number | null, geschaetzt: boolean): Promise<Antwort> {
   const { von, bis } = seitenBereich(f.seite);
   const um = f.richtung === "auf";
@@ -62,12 +73,13 @@ async function passungSeite(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | und
   const [bew, gesamt] = await Promise.all([
     basis({ ohneZaehlung: true }).not("passung_sortwert", "is", null)
       .order("passung_sortwert", { ascending: !um, nullsFirst: false }).order("erstmals_gesehen", { ascending: false }).order("id").range(von, bis),
-    vorab === null ? (geschaetzt ? schaetzung(sb, f, opt) : basis({ nurZaehlung: true })) : null,
+    vorab === null ? (geschaetzt ? schaetzung(sb, f, opt) : zaehleBisGrenze(sb, f, opt)) : null,
   ]);
   if (bew.error || gesamt?.error) return { data: null, count: null, error: bew.error ?? gesamt?.error ?? null };
   const rated = (bew.data ?? []) as unknown[];
   const count = vorab ?? gesamt?.count ?? null;
-  if (rated.length === PRO_SEITE) return { data: rated, count, error: null };
+  const gekappt = !!gesamt && "gekappt" in gesamt && gesamt.gekappt === true;
+  if (rated.length === PRO_SEITE) return { data: rated, count, error: null, gekappt };
   // Auffüllen: bewertete Stellen insgesamt = von + rated.length; ist die Seite leer (hinter dem bewerteten Teil), exakt zählen.
   let bewertetGesamt = von + rated.length;
   if (rated.length === 0 && von > 0) {
@@ -80,5 +92,5 @@ async function passungSeite(sb: SupabaseClient, f: Filter, opt: AbfrageOpt | und
   const un = await basis({ ohneZaehlung: true }).is("passung_sortwert", null)
     .order("erstmals_gesehen", { ascending: false }).order("id").range(start, start + fehlen - 1);
   if (un.error) return { data: null, count: null, error: un.error };
-  return { data: [...rated, ...((un.data ?? []) as unknown[])], count, error: null };
+  return { data: [...rated, ...((un.data ?? []) as unknown[])], count, error: null, gekappt };
 }
