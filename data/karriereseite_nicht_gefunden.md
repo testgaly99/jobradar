@@ -5,6 +5,7 @@
 | AMAZON.COM, INC. | https://www.amazon.com | 1 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | Alphabet Inc. | https://abc.xyz/ | 2 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | META PLATFORMS, INC. | https://www.meta.com/ | 3 | Karriereseite nicht gefunden | kein_karriere_link |
+| EDEKA | https://www.edeka.de | 5 | lehnt Abruf ab (403) |  |
 | APPLE INC. | https://www.apple.com/ | 5 | Karriereseite nicht gefunden | kein_karriere_link |
 | Robert Bosch | https://www.bosch.com/ | 6 | smartrecruiters |  |
 | HUAWEI INVESTMENT & HOLDING CO., LTD. | https://www.huawei.com/ | 6 | Karriereseite nicht gefunden | kein_karriere_link |

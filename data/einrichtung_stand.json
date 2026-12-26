@@ -34,10 +34,6 @@
     "suche": 2,
     "korrektur_hash": "4d761c1a877ce58be02d0bf1c423f02068f888eca39274c4898b066626fc61b3"
   },
-  "EDEKA": {
-    "datum": "2026-11-25",
-    "suche": 1
-  },
   "Robert Bosch": {
     "datum": "2026-12-09",
     "suche": 2,
@@ -2689,6 +2685,10 @@
   },
   "RIVIAN AUTOMOTIVE, INC.": {
     "datum": "2026-12-25",
+    "suche": 2
+  },
+  "EDEKA": {
+    "datum": "2026-12-26",
     "suche": 2
   }
 }
