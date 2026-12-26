@@ -30,6 +30,7 @@ _ORTSFELD = re.compile(r"""<[a-zA-Z][^>]*?\b(?:class|id)\s*=\s*["'](?:[^"']*?(?:
                        r"""|(?:[^"']*?[\s_-])?(?:ort|city|place(?!-(?:items|content|self)))(?=[\s_"'-]))[^>]*>""", re.I)
 _BLOCKENDE = re.compile(r"</?(?:p|div|li|ul|ol|dl|dt|dd|tr|td|th|table|section|article|main|h[1-6]|br)\b[^>]*>", re.I)
 _LABEL = re.compile(r"(?:Standort|Ort|Location|Arbeitsort|Einsatzort)\s*(?::\s*(.*))?", re.I)
+_SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle Standorte“ ist kein Ort
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
 _DEUTSCH = ("und", "oder", "Stelle", "Bewerbung", "Aufgaben", "Profil", "Wir bieten")
 _VERTRAG = ((r"Vollzeit|Full[- ]time", "Vollzeit"), (r"Teilzeit|Part[- ]time", "Teilzeit"),
@@ -120,8 +121,8 @@ def _ortswert(sauber):
     for i, zeile in enumerate(zeilen):
         if label := _LABEL.fullmatch(zeile):
             werte.append(label.group(1) or next(iter(zeilen[i + 1:]), ""))
-    werte = [w for w in werte if 0 < len(w) <= _MAX_ORT]
-    return next((w for w in werte if deutsche_staedte(w)), next(iter(werte), ""))
+    # R16: der erste Kandidat gewinnt; eine spätere deutsche Stadt stammt oft aus „Ähnliche Stellen“
+    return next((w for w in werte if 0 < len(w) <= _MAX_ORT and not _SAMMELTEXT.search(w)), "")
 
 
 def _ort(sauber, url, titel, h1):

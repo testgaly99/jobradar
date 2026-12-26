@@ -105,7 +105,10 @@ def test_ortsfeld_falsch(html):
 @pytest.mark.parametrize("html, ort", [
     ('<div class="place-items-center">Jetzt durchstarten</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<a class="all-locations" href="/orte">Alle Standorte</a><p>Standort: Hamburg</p>', "Hamburg"),
-    ('<div class="location">Shanghai</div><div class="job-location">München</div>', "München"),
+    ('<div class="location">Shanghai</div><div class="job-location">München</div>', "Shanghai"),  # R16: erster Kandidat gewinnt
+    ('<div class="location">Shanghai</div><aside><h3>Ähnliche Stellen</h3></aside><div><h3>Ähnliche Stellen</h3><span class="job-location">München</span></div>', "Shanghai"),
+    ('<div class="job-location">3 Standorte anzeigen</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="location">View all locations</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<div class="location">Shanghai</div><p>Standort: Tokio</p>', "Shanghai"),
     ('<div class="place-items-center job-location">Shanghai</div>', "Shanghai"),
 ])
