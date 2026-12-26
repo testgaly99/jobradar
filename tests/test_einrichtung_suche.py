@@ -374,9 +374,30 @@ def test_selbstheilung_setzt_firma_zurueck(tmp_path, monkeypatch):
     monkeypatch.setattr(e, 'richte_ein', lambda f: gesucht.append(dict(f)) or dict(f, status='aktiv', aktiv='ja', status_grund='',
                                                                                   ats_typ='sitemap', ats_id='https://neu.example/s.xml#/job/'))
     e.lauf(tmp_path, finden=lambda namen: {})
-    assert gesucht and gesucht[0]['careers_url'] == '' and gesucht[0]['status_grund'] == 'Quelle defekt, neue Suche'
+    # Q1054: die bekannte Quelle bleibt für die Neusuche erhalten (vorher '' → AMD, Incyte, Schneider verloren ihre Adresse)
+    assert gesucht and gesucht[0]['careers_url'] == 'https://alt.example/jobs' and gesucht[0]['ats_typ'] == 'sitemap'
+    assert gesucht[0]['status'] == 'offen' and gesucht[0]['aktiv'] == 'nein' and gesucht[0]['status_grund'] == 'Quelle defekt, neue Suche'
     f = lade_unternehmen(tmp_path / 'companies.csv')[0]
     assert f['ats_id'] == 'https://neu.example/s.xml#/job/'  # neue Quelle steht im Vorschlag
+
+
+def test_erfolglose_neusuche_behaelt_bekannte_quelle(monkeypatch):
+    # Q1054 (26.12.): Nach 7 Tagen Timeout löschte die Selbstheilung AMD, Incyte, Schneider Electric die Adresse; die Neusuche
+    # fand nichts (SPA) und „Karriereseite nicht gefunden“ blieb. Eine bekannte Quelle überlebt jede erfolglose Neusuche.
+    firma = dict(name='Kaputt AG', website='https://kaputt.example', status='offen', aktiv='nein', status_grund='Quelle defekt, neue Suche',
+                 careers_url='https://alt.example/jobs', ats_typ='sitemap', ats_id='https://alt.example/s.xml#/job/')
+    nichts = lambda f, holen=None: dict(f, status='offen', aktiv='nein', status_grund='Karriereseite nicht gefunden', ats_typ='', ats_id='')
+    monkeypatch.setattr(e, '_finde_portal', nichts)
+    r = e.richte_ein(firma)
+    assert (r['careers_url'], r['ats_typ'], r['ats_id']) == ('https://alt.example/jobs', 'sitemap', 'https://alt.example/s.xml#/job/')
+    assert (r['status'], r['aktiv'], r['status_grund']) == ('offen', 'nein', 'Quelle defekt, Neusuche erfolglos')
+    # Ein echter Grund der Suche (403, robots) bleibt stehen, die Adresse auch
+    monkeypatch.setattr(e, '_finde_portal', lambda f, holen=None: dict(nichts(f), status_grund='lehnt Abruf ab (403)'))
+    r = e.richte_ein(firma)
+    assert r['status_grund'] == 'lehnt Abruf ab (403)' and r['ats_id'] == 'https://alt.example/s.xml#/job/'
+    # Ohne bekannte Quelle (nie aktiv) ändert sich nichts
+    r = e.richte_ein(dict(firma, careers_url='', ats_typ='', ats_id=''))
+    assert r['status_grund'] == 'lehnt Abruf ab (403)' and not r['ats_typ']
 
 
 def test_mehrere_regionale_sitemaps_deutsche_zuerst():

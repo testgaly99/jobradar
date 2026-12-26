@@ -553,6 +553,16 @@ def finde_portal(website, holen=None):
 
 
 def richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
+    ergebnis = _richte_ein(firma, holen, adapter, ats_korrektur)
+    # Q1054: Eine bekannte Quelle überlebt jede erfolglose Neusuche (sonst verlor z. B. AMD nach 7 Tagen Timeout die Adresse).
+    if ergebnis.get('status') != 'aktiv' and firma.get('careers_url') and firma.get('ats_typ') and not ergebnis.get('ats_typ'):
+        ergebnis.update({k: firma.get(k, '') for k in ('careers_url', 'ats_typ', 'ats_id')})
+        if ergebnis.get('status_grund') == 'Karriereseite nicht gefunden':
+            ergebnis['status_grund'] = 'Quelle defekt, Neusuche erfolglos'
+    return ergebnis
+
+
+def _richte_ein(firma, holen=None, adapter=None, ats_korrektur=None):
     adapter = ADAPTER if adapter is None else adapter
     result = _finde_portal(firma, holen)
     marken = result.pop('marken_kandidaten', [])
@@ -701,7 +711,7 @@ def websites_ergaenzen(firmen, finden=None, phase='Websites öffentlich'):
 
 
 TAGE_DEFEKT = 7  # Q300: so viele Tagesläufe in Folge Fehler oder 0 Stellen -> Karriereseite neu suchen
-_ZURUECK = dict(status='offen', aktiv='nein', careers_url='', ats_typ='', ats_id='')
+_ZURUECK = dict(status='offen', aktiv='nein')  # Q1054: Adresse und Quelle bleiben, die Neusuche startet dort und ersetzt nur bei Erfolg
 
 
 def defekte_quellen(berichte, tage=TAGE_DEFEKT):
