@@ -49,11 +49,11 @@ Nutzerauftrag 25.12.: „Es ist inakzeptabel, dass 1100 Firmen nicht abgerufen w
 - Neue Funktion `stelle_aus_html(seite, url) -> dict | None` (öffentlich, weil `liste.py` und `einrichtung.py` sie nutzen). Sie liefert dieselben Felder wie `_stelle` (ext_id setzt der Aufrufer): `titel, ort, remote, url, beschreibung_kurz, text, abschnitte, abteilung='', arbeitsmodell, arbeitsorte=[], vertragsart` plus zwei neue Schlüssel nur für die Filterung: `ort_unbekannt: bool` und `sprache: 'de' | 'en' | ''`.
 - **Titel:** erste `<h1>`, die nicht zu einem Cookie-Banner gehört (Muster wie `browser_seite.py:22`: „privacy“, „cookie“, „consent“, „datenschutz“), sonst `og:title`, sonst `<title>`; Firmen- und Rubrikanhänge nach ` | `, ` – `, ` - ` abschneiden, wenn der Rest ≥ 8 Zeichen hat. Leerer Titel → `None`.
 - **Bewerbungs-Signal (Pflicht, Q1060):** im HTML ein Link oder Knopf mit Text oder `href`, der auf `bewerb|apply|candidatar|postuler|jetzt-bewerben|application` passt, **oder** ein `<form>`, dessen `action` darauf passt. Fehlt es → `None` (Seite wird wie heute verworfen).
-- **Ort:** erst `ort_aus_url(url)`, dann die erste deutsche Stadt (`filter.deutsche_staedte`) in Titel, `<h1>`-Umfeld (± 400 Zeichen) oder in Elementen, deren Klasse/ID `location|standort|ort|city|place` enthält, dann die erste deutsche Stadt in den ersten 3.000 Zeichen des Textes; außerdem „Remote“/„Homeoffice“ im Titel → `remote=True`. Kein Treffer → `ort=''`, `ort_unbekannt=True`.
+- **Ort (drei Zustände, Builder-Check Frage 1):** (a) **Ortsfeld gefunden** = Element, dessen Klasse/ID `location|standort|ort|city|place` enthält, oder Beschriftung `Standort|Ort|Location|Arbeitsort|Einsatzort` gefolgt von einem kurzen Wert (≤ 80 Zeichen): dieser Wert ist der Ort, auch wenn er keine deutsche Stadt ist („Shanghai“ → `ist_relevant` sagt Ausland). (b) **Kein Ortsfeld, aber deutsche Stadt** (`filter.deutsche_staedte`) in `ort_aus_url(url)`, im Titel oder im `<h1>`-Umfeld (± 400 Zeichen): das ist der Ort. (c) **Weder noch** → `ort=''`, `ort_unbekannt=True`. Keine Suche im Fließtext (Firmensitz im Footer, „Essen“ in der Kantine wären Fehltreffer). „Remote“/„Homeoffice“ im Titel → `remote=True`.
 - **Sprache:** `<html lang>` (erste zwei Buchstaben); fehlt es: `de`, wenn ≥ 3 der Wörter „und, oder, Stelle, Bewerbung, Aufgaben, Profil, Wir bieten“ im Text stehen, sonst `en`.
 - **Text:** `<script>`, `<style>`, `<nav>`, `<header>`, `<footer>`, `<aside>` entfernen; dann `<main>` oder `<article>`, sonst der `<div>`/`<section>` mit dem meisten Text; daraus `text_aus_html` und `abschnitte(roh)`; `beschreibung_kurz = text[:300]`. Weniger als 200 Zeichen Text → `None` (Such-/Übersichtsseiten).
 - **Vertragsart:** aus Text per Muster (`Vollzeit|Full[- ]time` → Vollzeit, `Teilzeit|Part[- ]time` → Teilzeit, `befristet|temporary|fixed[- ]term` → Befristet), sonst `''`.
-- Aufruf in `_stelle`: `try: jp = _jobposting(seite) except KeinJobPosting: s = stelle_aus_html(seite, url); if s is None: raise; return dict(s, ext_id=ext_id)`. Der `validThrough`-Ablauf entfällt beim Rückfall (Seite gilt, solange sie in der Sitemap steht, wie der bestehende shortcut).
+- Aufruf **nur in `sitemap.hole_stellen`** um `_stelle` herum (nicht in `_stelle` selbst, weil `eightfold.py` und `phenom.py` `_stelle` mitnutzen und dort kein Rückfall greifen darf): `try: s = _stelle(...) except KeinJobPosting: s = stelle_aus_html(seite, url); if s is None: raise; s['ext_id'] = ext_id`. Der `validThrough`-Ablauf entfällt beim Rückfall (Seite gilt, solange sie in der Sitemap steht, wie der bestehende shortcut).
 - Statistik: `zaehler["ohne_jobposting"]` (gelesen per Rückfall) und `zaehler["kein_bewerben"]` (verworfen), damit der Lauf-Bericht zeigt, wie oft der Rückfall greift.
 
 ### 5.2 Listen-Leser (`scraper/ats/liste.py`)
@@ -68,30 +68,37 @@ Nach dem Avature-Rückfall: kein `JobPosting`, kein Avature → `stelle_aus_html
 
 ### 5.4 Filterung im Lauf (`scraper/run.py`, `scraper/filter.py`)
 
-- `ist_relevant(titel, ort, remote)` bleibt. Davor in `run.py` (Schritt „Filterung“, dort liegt die Firmenzeile `f` vor): ist `s.get('ort_unbekannt')` und (`s.get('sprache') == 'de'` oder `deutsche_staedte(f.get('hauptsitz') or '')` oder die Karriereadresse endet auf `.de`), wird die Stelle wie Remote behandelt (`ist_relevant(titel, '', True)`), damit nur der Titel filtert. Grund im Bericht: `gruende["ort unbekannt, deutsch"]` zählt die behaltenen, `gruende["Ausland"]` wie bisher die verworfenen.
+- Neue gemeinsame Funktion `filter.relevant_fuer_firma(stelle, firma) -> (ok, grund)`: ist `stelle.get('ort_unbekannt')` und (`stelle.get('sprache') == 'de'` oder `deutsche_staedte(firma.get('hauptsitz') or '')` oder die Karriereadresse endet auf `.de`), ruft sie `ist_relevant(titel, '', True)` (nur der Titel filtert) und meldet den Grund `ort unbekannt, deutsch`; sonst `ist_relevant(titel, ort, remote)` unverändert. **Beide Aufrufer** nutzen sie: `run.py` Schritt „Filterung“ (Firmenzeile `f` liegt vor; Zähler `gruende["ort unbekannt, deutsch"]`) **und** `einrichtung._probe` (Builder-Check: sonst würde eine Firma ohne erkennbaren Ort in der Probe `keine_stellen_de` und nie aktiv).
 - Die beiden Hilfsschlüssel `ort_unbekannt`/`sprache` werden vor dem Speichern entfernt (kein neues Feld in `jobs`).
 
 ### 5.5 Steckbrief, Doku, Tests
 
 - `docs/laeufe.yml`: Eintrag `taeglicher-lauf`/`einrichtung` um den Hinweis „Rückfall ohne JobPosting“ unter `mindestergebnis` ergänzen (keine neuen Dienste, keine neuen Ausfälle).
-- Tests (synthetische Seiten in `tests/fixtures/stellenseite_*.html`, keine echten Firmennamen): (1) h1 + Bewerben-Link → Stelle mit Titel/Ort/Text; (2) Blog-Seite ohne Bewerben → `None`; (3) Cookie-Banner-h1 übersprungen, `og:title` greift; (4) Ort aus URL, Ort aus `class="location"`, Ort aus Text; (5) kein Ort + `lang="de"` → `ort_unbekannt`, im Lauf behalten; (6) kein Ort + `lang="en"` + Sitz USA → Ausland; (7) Titel-Anhang „ | Firma“ abgeschnitten; (8) Seite mit `JobPosting` unverändert (Rückfall greift nicht); (9) `_stellenseite` der Einrichtung bestätigt eine Rückfall-Seite, eine Suchseite nicht; (10) `SUCHVERSION == 3` und ein `stand`-Eintrag mit `suche: 2` ist fällig; (11) `liste.py` nutzt den Rückfall nach Avature; (12) Zähler `ohne_jobposting`/`kein_bewerben` im Ergebnis.
+- Tests (synthetische Seiten in `tests/fixtures/stellenseite_*.html`, keine echten Firmennamen): (1) h1 + Bewerben-Link → Stelle mit Titel/Ort/Text; (2) Blog-Seite ohne Bewerben → `None`; (3) Cookie-Banner-h1 übersprungen, `og:title` greift; (4) Ort aus URL, Ort aus `class="location"`, Ort aus Beschriftung „Standort:“, Ortsfeld „Shanghai“ → Ausland, deutsche Stadt nur im Footer → `ort_unbekannt` (kein Fließtext-Treffer); (5) kein Ort + `lang="de"` → `ort_unbekannt`, in Lauf **und** Einrichtungs-Probe behalten; (6) kein Ort + `lang="en"` + Sitz USA → Ausland; (6b) `eightfold`/`phenom` unverändert ohne Rückfall; (7) Titel-Anhang „ | Firma“ abgeschnitten; (8) Seite mit `JobPosting` unverändert (Rückfall greift nicht); (9) `_stellenseite` der Einrichtung bestätigt eine Rückfall-Seite, eine Suchseite nicht; (10) `SUCHVERSION == 3` und ein `stand`-Eintrag mit `suche: 2` ist fällig; (11) `liste.py` nutzt den Rückfall nach Avature; (12) Zähler `ohne_jobposting`/`kein_bewerben` im Ergebnis.
 - Ponytail-Review nach dem Bau; Sperrprüfung vor dem PR.
 
 ### 5.6 Reihenfolge, Halte, Abnahme
 
 1. Bau im Worktree `.pruefung/wt-stellenseite` (Zweig `stellenseiten-leser` ab main 3774165), Suite grün, Review → **🛑 Klick: PR + Merge**.
 2. Erste Nacht (Einrichtung ≈ 01:1x; Sonntag = alle offenen Firmen): Claude liest am Morgen `gh run view` und zählt lesend in der Datenbank, wie viele Firmen neu `aktiv` mit `sitemap`/`liste` wurden.
-3. Nach dem ersten Täglichen Lauf mit neuen Firmen: Stichprobe 10 neuer Stellen (Titel, Ort, Textanfang; privat, lesend) → Fehltreffer-Quote. Ziel ≤ 5 %. Darüber: Bewerbungs-Signal oder Textmindestlänge nachschärfen (Klickfrage).
+3. Nach dem ersten Täglichen Lauf mit neuen Firmen: Stichprobe 10 neuer Stellen (Titel, Ort, Textanfang; privat, lesend) → Fehltreffer-Quote. Ziel ≤ 5 %. Darüber: Bewerbungs-Signal oder Textmindestlänge nachschärfen (Klickfrage). **Bestand bei Nachschärfen (Builder-Check Frage 2, Claude-Festlegung):** per Rückfall gelesene Stellen sind an Firma und `erstmals_gesehen ≥ Merge-Datum` erkennbar (keine neue Spalte); falsch gespeicherte Stellen einer Firma werden dann mit einer Nur-Lese-Abfrage gelistet und per Klickfrage als SQL zum Löschen vorgelegt (Nutzer spielt ein); falsch verworfene Seiten bleiben bis zum Ablauf der 90 Tage gesperrt (bewusst, Q850). Kein gestufter Start, weil die Einrichtung ohnehin nur so viele Firmen je Nacht schafft, wie ihr Budget zulässt.
 4. Erfolgsmaß nach einer Woche (privater Bericht): Zahl aktiver Firmen vorher/nachher über alle ~1.700 Datenbank-Firmen (Memory `firmenzahl-gesamt`), Anteil der Sitemap-Firmen aus dem Messlauf, die aktiv wurden.
 
 ## 6. Was der Bauer entscheidet
 
 Genaue Regex-Formulierungen innerhalb der Festlegungen; wie der größte Textblock bestimmt wird; ob `stelle_aus_html` in `sitemap.py` bleibt oder nach `scraper/stellenseite.py` zieht (keine Doppelung mit `liste._avature`); Fixture-Inhalte; Reihenfolge der Tasks im Plan; Wortlaut der Zähler.
 
+## 6a. Builder-Check 26.12. (Helfer Sonnet) und Antworten
+
+1. „Kein Ort“ = keine deutsche Stadt erkannt oder Seite nennt keinen Ort? → **Claude-Festlegung** (im Sinne von Q1062): drei Zustände, Ortsfeld mit fremdem Wert zählt als Ausland, keine Fließtextsuche (§5.1).
+2. Bestand bei Nachschärfen? → **Claude-Festlegung:** Erkennung über Firma + `erstmals_gesehen`, Löschen per Klickfrage/SQL, kein gestufter Start (§5.6).
+3. Rückfall nicht in `_stelle` (eightfold/phenom) → übernommen (§5.1). 4. Ohne-Ort-Regel auch in `einrichtung._probe` → übernommen als gemeinsame Funktion (§5.4).
+
 ## 7. Nicht geprüft, Risiken
 
 - Ob die Sitemap-Adressen der 200 Firmen wirklich Anzeigen sind (Stichproben von Hand nur auf GitHub, nicht vom Nutzer-PC): das Bewerbungs-Signal ist die Absicherung.
 - Fehltreffer-Quote des Bewerbungs-Signals (Teamseiten mit „Initiativbewerbung“-Link). Gegenmaßnahme Textmindestlänge 200 Zeichen und Titelfilter `stellenart`; Nachschärfen nach der Stichprobe (5.6 Punkt 3).
-- Sprachheuristik ohne `lang`: grob; betrifft nur Seiten ohne Ort.
+- Sprachheuristik ohne `lang`: grob; betrifft nur Seiten ohne Ort. Wie oft `hauptsitz` in `companies` gefüllt ist, ist nicht geprüft (Rückfall `.de`-Adresse).
+- Die Website zeigt Stellen ohne Ort bereits (Remote-Stellen); wie „Ort unbekannt“ in Filter/Karte wirkt, ist nicht geprüft (Entfernung = null wie Remote).
 - Last der Neusuche: ~525 nicht aktive Firmen × ≤ 12 Anfragen, verteilt über Nächte (Budget 285 min); keine zusätzliche Anfrage je Stelle gegenüber heute (die Seite wurde ohnehin geladen und dann verworfen).
 - 49 Timeouts und 48 × 403 im Bestand bleiben ungelöst (Paket c).
