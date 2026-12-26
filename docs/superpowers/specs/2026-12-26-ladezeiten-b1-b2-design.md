@@ -1,6 +1,6 @@
 # Ladezeiten B1 + B2 (Entwurf, 26.12.2026)
 
-Status: Entwurf, nichts gebaut. Grundlage: `.pruefung/nachmessung-ladezeiten-2026-12-25.md` (Hauptcheckout, unten „NM“).
+Status: Entwurf, Entscheidungen vom 26.12. eingetragen (Abschnitt 7), nichts gebaut. Grundlage: `.pruefung/nachmessung-ladezeiten-2026-12-25.md` (Hauptcheckout, unten „NM“).
 
 Begriffe: **VACUUM** ist das Aufräumen einer Postgres-Tabelle; es führt auch die Sichtbarkeitskarte nach (Merkzettel, welche Tabellenseiten für alle gültig sind). Nur damit kann Postgres allein aus dem Index zählen; sonst muss es jede Zeile in der Tabelle nachlesen („Heap Fetches“). **Sicht** ist eine gespeicherte Abfrage, hier `stellen_passung` = Stellen plus Passungswert des Kontos. **pg_cron** ist der Zeitplaner in der Datenbank (Zeiten in UTC).
 
@@ -59,28 +59,29 @@ Dazu: kurzer SQL-Test wie `tests/sql/zaehl_index.sql` (Migration läuft lokal oh
 | b) `count: "planned"` oder `"estimated"` mit Schwelle | schnell | Schätzung war live falsch (#162 und `stellen-rueckfall.ts`: ~1.100 bzw. 1.254 statt ~22.400). Bei Textsuche besonders ungenau |
 | c) Zählung weglassen / „mehr als 1.000“ | keine teure Zählung | Anzeige und Seitenzahl ändern sich; Supabase-JS kann nicht „zählen bis N“, bräuchte eigene Abfrage oder Funktion |
 
-**Empfehlung: a).**
+**Gewählt: Variante c) (Nutzer 26.12., Q1041/Q1043/Q1044), abweichend von der Entwurfs-Empfehlung a).** Sie gilt nur für die Gesamtzählung bei Sortierung Passung. Oberhalb von 1.000 ersetzt sie das Ziel „Zahl bleibt exakt“ aus Abschnitt 2.
 
-**Änderung:** nicht in `stellen.ts`, sondern am Aufrufer, `web/lib/stellen-laden.ts:65`:
+**Regel:** Kennungen (`id`) aus `jobs` mit denselben Filtern holen, ohne `count`. Bis 1.000 Treffer ist die Zeilenzahl die exakte Trefferzahl; ab 1.001 steht „mehr als 1.000 Treffer“.
 
-```ts
-vorab === null ? (geschaetzt ? schaetzung(sb, f, opt)
-  : stellenFilter(sb, { ...f, sort: "neu" }, { nurZaehlung: true }, opt)) : null,
-```
+**Abweichung beim Abruf:** Vorgesehen war `limit 1001`. PostgREST kappt aber jede Antwort bei 1.000 Zeilen (`db-max-rows`, siehe `web/lib/export.ts:91` und `tests/sql/postgrest.conf`); die 1.001. Zeile käme nie an, und 5.000 Treffer erschienen als „1000“. Darum `limit(1000)` und nur bei genau 1.000 Zeilen eine zweite Abfrage `range(1000, 1000)`: liefert sie eine Zeile, sind es mehr als 1.000. Ergebnis und Schwelle wie beschlossen.
 
-Damit wählt `web/lib/stellen.ts:58` die Tabelle `jobs`; die Zeile selbst bleibt. Eine Weiche dort (`nurZaehlung` → immer `jobs`) wäre falsch: Die zweite Zählung in `stellen-laden.ts` (bewertete Stellen, Filter `passung_sortwert not null`, nur beim Blättern hinter den bewerteten Teil) braucht die Spalte aus der Sicht und bleibt unverändert.
-
-Warum die Zahl gleich bleibt:
-- Gleiche Funktion `stellenFilter`, also gleiche Filter, `companies.aktiv`, Sperrliste und Dubletten-Regel.
+**Warum die Menge gleich ist:**
+- Gleiche Funktion `stellenFilter` (mit `sort: "neu"`, damit `web/lib/stellen.ts:58` die Tabelle `jobs` wählt), also gleiche Filter, `companies.aktiv`, Sperrliste und Dubletten-Regel.
 - Die Sicht ist `security_invoker` (Rechte des Aufrufers): auf `jobs` greift dieselbe Zeilenregel (RLS).
 - Der Left Join verdoppelt keine Zeile: `cv_ergebnisse_job` ist eindeutig je Konto und Stelle (018).
-- Die Volltext-Funktion `volltext` gibt es für `jobs` und für die Sicht (052/060); bei Volltext wird ohnehin nur geschätzt.
-- Ranglisten- und Pendelfilter gehen über Funktionen; `sort` ändert dort die Quelle nicht.
+- Ranglisten- und Pendelfilter lesen weiter über ihre Funktionen; `sort` ändert dort die Quelle nicht.
 
-**Tests:**
-- `web/tests/stellen-laden.test.ts`: neuer Test „Passung mit Filter: Gesamtzählung geht an `from:jobs`, die Zeilenabfragen an `from:stellen_passung`, beide mit denselben Filteraufrufen“. Die vorhandenen Passungs-Tests prüfen die Quelle der Kopf-Abfrage nicht und sollten unverändert grün bleiben.
-- `web/tests/stellen.test.ts:106` (`sort=passung` liest die Sicht) bleibt gültig.
-- Danach tsc, alle Web-Tests.
+**Transport:** `Antwort` bekommt `gekappt?: boolean`. Bei mehr als 1.000 Treffern ist `count: 1000` und `gekappt: true`, sonst fehlt das Feld.
+
+**Anzeige (`web/app/stellen/page.tsx`):**
+- neben `geschaetzt` (Zeile 110) eine Konstante `gekappt`;
+- Zeile 126: „mehr als 1.000 Treffer“ statt der Zahl (nicht „ca.“);
+- Zeile 351/352: wie im Schätzmodus „Seite X“ ohne „von“ und „Weiter“, solange die Seite voll ist;
+- der Rückfall nach 57014 bleibt unverändert.
+
+**Unverändert:** die zweite Zählung in `passungSeite` (bewertete Stellen, Filter `passung_sortwert not null`, braucht die Sicht), Volltext-Schätzung, Facetten-Zahl und alle anderen Sortierungen.
+
+**Tests:** `web/tests/stellen-laden.test.ts` mit 0, 50, 1.000 und 1.001 Treffern; vorhandene Passungs-Tests anpassen, weil die Gesamtzählung keine Kopf-Abfrage mehr ist.
 
 **Ehrliche Grenze:** B2 beschleunigt nur die Zählung. Der Abbruch von 12:13 traf auch die Zeilenabfrage (kalter Cache); die bleibt. Die 8,3 s der Titelsuche stammen aus Heap Fetches (B1) und Join (B2) zusammen; die Anteile sind nicht getrennt gemessen.
 
@@ -111,12 +112,15 @@ Einschränkung: Die lesende Messrolle hat keine Nutzer-ID (`auth.uid()` leer). W
 - **Falsche Zahl:** Nur möglich, wenn Sicht und Tabelle auseinanderlaufen (z. B. eine spätere Sicht mit eigenem WHERE). Der neue Test hält die Filtergleichheit fest, nicht die Sichtdefinition.
 - **Reihenfolge:** B1 (SQL) und B2 (Web) sind unabhängig und einzeln zurücknehmbar.
 
-## 7. Klickfragen (einzeln stellen, Empfehlung zuerst)
+## 7. Entscheidungen (Nutzer 26.12.2026)
 
-1. **B1-Variante.** „Während des Täglichen Laufs dauern Zählungen 6–8 s, weil nur stündlich aufgeräumt wird. Wie oft soll die Datenbank aufräumen?“ – Alle 15 Minuten ganztägig (Empfohlen) / Alle 15 Minuten nur 11:00–15:30 UTC / Nichts ändern, auf den Vercel-Wecker warten.
-2. **B2-Variante.** „Bei Sortierung Passung zieht die Trefferzählung unnötig den CV-Vergleich mit. Wie zählen wir?“ – Direkt auf der Stellen-Tabelle, Zahl bleibt exakt (Empfohlen) / Geschätzte Zahl / Nur „mehr als 1.000“.
-3. **Zeitpunkt der Migration 062** (erst nach dem Bau). „Du spielst sie selbst im SQL-Editor ein. Wann?“ – Vormittags vor 12:00 Berlin, also vor dem Lauf, so ist er gleich der erste Messtag (Empfohlen) / Abends nach dem Lauf.
-4. **PR für B2** (nach grünen Prüfungen). „PR öffnen und mergen?“ – Ja (Empfohlen) / Erst ansehen.
+- **Q1040, B1-Takt:** alle 15 Minuten ganztägig.
+- **Q1041, B2-Zählweise:** „mehr als 1.000“ statt exakter Zahl.
+- **Q1042, Zeitpunkt Migration 062:** vormittags vor dem Lauf, Nutzer spielt sie selbst ein.
+- **Q1043, Geltung:** nur Sortierung Passung.
+- **Q1044, Schwelle:** 1.000; darüber „Seite X“ ohne „von“ und „Weiter“, solange die Seite voll ist.
+
+Offen bleibt die Freigabe zum PR-Merge (nach grünen Prüfungen).
 
 ## 8. Offen / nicht geprüft
 
