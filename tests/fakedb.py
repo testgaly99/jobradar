@@ -153,7 +153,8 @@ class FakeDB:
         elif method == "GET" and pfad == "jobs" and params.get("select", "").startswith("id,text_hash"):
             assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params
             rows = [z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
-                    and (params.get("sichtbar") != "eq.true" or z["sichtbar"])]
+                    and (params.get("sichtbar") != "eq.true" or z["sichtbar"])
+                    and (params.get("dublette_von") != "is.null" or z.get("dublette_von") is None)]
             rows.sort(key=lambda z: z["id"])
             rows = rows[params["offset"]:params["offset"] + params["limit"]]
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows]

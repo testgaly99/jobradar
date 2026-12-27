@@ -326,13 +326,15 @@ def ki_version_da():
 
 
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent,
+    Dubletten auch nicht: die Website zeigt bei ihnen die Auswertung des Haupteintrags).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
     zeilen, spalten = [], ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
                            + (",entfernung_km" if rollieren_da() else ""))
     while True:
         teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", **_MIT_INHALT, "order": "id", "limit": SEITE, "offset": len(zeilen)})
+                                           "status": "eq.offen", "sichtbar": "eq.true", "dublette_von": "is.null", **_MIT_INHALT,
+                                           "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
@@ -1134,7 +1136,7 @@ def digest_erfolg(owner, ids, ab):
 
 def neue_stellen_seit(datum):
     date.fromisoformat(datum)
-    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version','status':'eq.offen','sichtbar':'eq.true',
+    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version,dublette_von','status':'eq.offen','sichtbar':'eq.true',
                                'erstmals_gesehen':'gt.'+datum,'order':'id'})
 
 
