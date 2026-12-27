@@ -398,7 +398,8 @@ def titel_ausblenden(ausgeschlossen):
     Bestand). Stellen mit Bewerbung bleiben. Gibt die Anzahl zurück."""
     treffer = [z["id"] for z in _alle_zeilen("jobs", {"select": "id,titel", "status": "eq.offen", "sichtbar": "eq.true",
                                                        "order": "id"}) if ausgeschlossen(z.get("titel") or "")]
-    weg = [i for i in treffer if i not in _mit_bewerbung(treffer)] if treffer else []
+    mit_bewerbung = _mit_bewerbung(treffer)  # einmal vorab, nie je Treffer
+    weg = [i for i in treffer if i not in mit_bewerbung]
     for i in range(0, len(weg), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(weg[i:i + CHUNK])}, json={"sichtbar": False})
     return len(weg)
