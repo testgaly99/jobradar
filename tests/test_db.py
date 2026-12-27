@@ -623,3 +623,14 @@ def test_platzwart_ruft_die_funktion(fake):
     fake.platzwart.append({"gekuerzt": 4})
     assert db.platzwart(True) == {"gekuerzt": 4}
     assert fake.platzwart_aufrufe == [{"p_weiter": True}]
+
+
+def test_titel_ausblenden_liest_bewerbungen_nur_einmal(fake, monkeypatch):
+    """27.12.2026: je Treffer eine komplette Bewerbungsabfrage, rund 47.000 Anfragen, Lauf lief in die Notbremse."""
+    for i in range(5):
+        stelle(fake, f"acme:{i}", titel="Zusteller")
+    fake.t["applications"] = ["acme:3"]
+    abfragen, echt = [], db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, **kw: (abfragen.append(p), echt(m, p, **kw))[1])
+    assert db.titel_ausblenden(lambda t: t == "Zusteller") == 4
+    assert abfragen.count("applications") == 1
