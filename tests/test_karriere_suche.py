@@ -552,3 +552,31 @@ def test_log_nennt_vorschlaege_ohne_beleg_nur_als_zahl(tmp_path, capsys):
     k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=lambda u: SimpleNamespace(text='', url=u))
     aus = capsys.readouterr().out
     assert 'Geprüft: 1 Gefunden: 0 Vorschläge ohne Beleg: 1' in aus and 'Beispiel' not in aus
+
+
+@pytest.mark.parametrize('bekannt, fund, neu', [
+    ('', 'https://jobs.beispiel.example', True),
+    ('https://www.beispiel.example/karriere', 'https://jobs.beispiel.example', True),
+    ('https://jobs.beispiel.example/de/', 'https://jobs.beispiel.example/de/suche', True),   # genauer als bisher
+    ('https://jobs.beispiel.example/de/suche', 'https://jobs.beispiel.example/deutschland', True),
+    ('https://jobs.beispiel.example/', 'https://jobs.beispiel.example', False),
+    ('https://jobs.beispiel.example/de/suche?land=DE', 'https://jobs.beispiel.example/de/suche', False),
+    ('https://jobs.beispiel.example/de/suche?land=DE', 'https://jobs.beispiel.example/', False),
+])
+def test_bekannte_oder_ungenauere_adresse_ersetzt_nichts(tmp_path, bekannt, fund, neu):
+    firma = {**FIRMA, 'name': 'Privat', 'careers_url': bekannt}
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [firma])
+    seite = lambda url: SimpleNamespace(text=f'<a href="{fund}">Stellen</a>', url=url)
+    assert k.main('privat', frage=lambda *a, **kw: [{**ANTWORT, 'name': 'Privat', 'careers_url': fund}], db=db, korrektur_pfad=pfad, holen=seite) == 0
+    assert bool(patches) == neu
+
+
+def test_frueher_ersetzte_korrektur_kommt_nicht_zurueck(tmp_path, capsys):
+    """PR #214 (27.12.2026): Die Suche schlug eine Adresse vor, die eine spätere Korrektur schon ersetzt hatte."""
+    pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
+    alt = ('name,feld,wert,quelle\nBeispiel,careers_url,https://jobs.beispiel.example,Suche\n'
+           'Beispiel,careers_url,https://suche.beispiel.example/liste,Hand\n')
+    pfad.write_text(alt, encoding='utf-8')
+    assert k.main('oeffentlich', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=belege) == 0
+    assert pfad.read_text(encoding='utf-8') == alt
+    assert 'Schon bekannt: 1' in capsys.readouterr().out
