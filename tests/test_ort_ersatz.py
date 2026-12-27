@@ -108,3 +108,11 @@ def test_bericht_nennt_beispielorte_verworfener_stellen(lauf, monkeypatch):
           "text": "t", "abteilung": "", "arbeitsmodell": "", "vertragsart": ""} for i, o in enumerate(["", "", "Lyon, FR", "Rom", "Oslo", "Wien"])]
     monkeypatch.setattr(run, "ADAPTER", {"sitemap": lambda *a, **k: s})
     assert starte("2026-12-28")["ausland_orte"] == ["(leer)", "Lyon, FR", "Rom"]
+
+
+@pytest.mark.parametrize("titel", ['["Laborleiter (m/w/d)"]', '{"name": "Laborleiter"}', "null", "7"])
+def test_titel_ist_kein_text_dann_rueckfall_statt_absturz(titel):
+    # Einrichtung 27.12.2026: eine Firma mit 20 × AttributeError; ohne Texttitel zählt die sichtbare Überschrift
+    html = f'<script type="application/ld+json">{{"@type": "JobPosting", "title": {titel}}}</script>'
+    with pytest.raises(sitemap.KeinJobPosting):
+        sitemap._stelle(html, "https://career.muster.example/job/x/1/", "1", "2026-12-28")

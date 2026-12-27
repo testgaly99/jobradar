@@ -187,7 +187,7 @@ def _jobposting(seite):
         except ValueError:
             continue
         for o in _objekte(daten):
-            if o.get("@type") == "JobPosting":
+            if o.get("@type") == "JobPosting" and isinstance(o.get("title"), str):  # sonst liest der Rückfall die Überschrift
                 return o
     if jp := _mikrodaten(seite):
         return jp
