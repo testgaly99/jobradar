@@ -215,6 +215,13 @@ class FakeDB:
             assert params["status"] == "eq.offen" and params["sichtbar"] == "eq.true"
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
             return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
+        elif method == "GET" and pfad == "jobs" and "zuletzt_gesehen" in params:  # verstummte Firmen
+            assert params["status"] == "eq.offen"
+            art, tag = params["zuletzt_gesehen"].split(".", 1)
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen"
+                           and (z["zuletzt_gesehen"] <= tag if art == "lte" else z["zuletzt_gesehen"] > tag)
+                           and ("unternehmen" not in params or z["unternehmen"] == params["unternehmen"][3:])), key=lambda z: z["id"])
+            return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params.get("offset", 0):][:params["limit"]]]
         elif method == "GET" and pfad == "jobs":
             rows = [z for z in self.t["jobs"].values() if z["unternehmen"] == params["unternehmen"][3:]]
             rows.sort(key=lambda z: z["id"])
