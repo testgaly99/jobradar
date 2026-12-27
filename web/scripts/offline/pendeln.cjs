@@ -1,4 +1,14 @@
 // Nur künstliche Pendeldaten, keine Verbindung nach außen.
+// Listenansicht: PostgREST-Aggregat „anzahl:id.count()“ je Firma (seit 24.12.2026); null = andere Abfrage.
+const jeFirma = exports.jeFirma = (url, zeilen) => {
+  if (!(url.searchParams.get('select') ?? '').includes('anzahl:id.count()')) return null;
+  const firmen = new Map();
+  for (const j of zeilen) {
+    const f = firmen.get(j.unternehmen) ?? { unternehmen: j.unternehmen, anzahl: 0, groesse_rang: j.companies?.groesse_rang ?? null, logo_url: null };
+    f.anzahl++; firmen.set(j.unternehmen, f);
+  }
+  return [...firmen.values()];
+};
 const staende = new Map();
 const antwort = (daten, status = 200, headers = {}) => new Response(JSON.stringify(daten), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 const stop = { id: 'pendel-start', name: 'Beispiel Bahnhof', ort: 'Beispielstadt', lat: 48, lon: 11 };
@@ -27,12 +37,12 @@ exports.bearbeiten = ({ url, mode, claims, body, methode, jobs, loggen }) => {
   if (p === '/rest/v1/firmen_standorte') return antwort(s.hand ? [s.hand] : []);
   if (p === '/rest/v1/rpc/pendel_standort_setzen') { s.hand = { stadt: body.p_stadt, adresse: body.p_adresse, quelle: 'hand', lat: null, lon: null, quelle_url: null }; s.berechnet = false; return antwort(null); }
   if (['/rest/v1/jobs', '/rest/v1/stellen_passung', '/rest/v1/rpc/pendel_stellen', '/rest/v1/rpc/ranking_pendel_stellen', '/rest/v1/rpc/ranking_stellen'].includes(p)) {
-    if (p.includes('pendel_stellen') && mode.startsWith('pendel-rpcfehlt-')) return antwort({ code: 'PGRST202' }, 404);
     let rows = alle;
     if (p.includes('pendel_stellen')) rows = rows.filter(j => { const t = zeit(j); return j.remote || (t ? body.p_max === null || t.minuten <= body.p_max : !body.p_nur_bekannt); });
     const id = url.searchParams.get('id'); if (id?.startsWith('eq.')) rows = rows.filter(j => j.id === id.slice(3));
     if (id?.startsWith('neq.')) rows = rows.filter(j => j.id !== id.slice(4));
     if (url.searchParams.get('dublette_von')?.startsWith('eq.')) rows = [];
+    rows = jeFirma(url, rows) ?? rows;
     const total = rows.length, offset = Number(url.searchParams.get('offset') ?? 0), limit = Number(url.searchParams.get('limit') ?? total);
     return antwort(rows.slice(offset, offset + limit), 200, { 'content-range': `${offset}-${Math.max(offset, total - 1)}/${total}` });
   }

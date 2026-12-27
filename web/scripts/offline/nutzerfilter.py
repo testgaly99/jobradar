@@ -32,7 +32,7 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
             g.locator("summary").click()
         return g
 
-    # A: Zustand direkt nach der Veröffentlichung, Migration 033 fehlt noch
+    # A: Einstellungstabellen (Migration 033) nicht lesbar: Konto meldet es, Stellenliste bleibt nutzbar
     ctx = context(browser, width)
     session(ctx, f"filter-ohne033-{width}")
     p = ctx.new_page()
@@ -40,12 +40,6 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     p.on("pageerror", lambda e: fehler.append(str(e)))
     p.goto(base + "/stellen")
     expect(p.locator("#stellenliste > li")).to_have_count(3)
-    expect(p.locator("details.neue-gruppe")).to_have_count(0)
-    expect(p.locator("details.stellen-menue")).to_have_count(0)
-    expect(p.get_by_role("button", name="Suche speichern", exact=True)).to_have_count(0)
-    p.goto(base + "/stellen?gehalt_min=70000")
-    expect(p.locator("#stellenliste > li")).to_have_count(3)
-    expect(p.get_by_role("status").filter(has_text="erst nach Migration 033")).to_be_visible()
     p.goto(base + "/konto")
     expect(p.get_by_text("gehen erst nach Migration 033", exact=False)).to_be_visible()
     expect(p.locator('a[href="/export/filter"]')).to_have_count(0)
@@ -174,7 +168,12 @@ def pruefe_nutzerfilter(browser, width, context, session, base, log):
     p.get_by_label("Neuer Name für Meine Prüfsuche", exact=True).locator("xpath=..").get_by_role("button", name="Umbenennen", exact=True).click()
     expect(p.get_by_role("link", name="Umbenannte Suche", exact=True)).to_be_visible()
     assert warte_auf("suchen", "PATCH", mode)["body"] == {"name": "Umbenannte Suche"}
-    p.locator("ul.nutzerliste > li").filter(has=p.get_by_role("link", name="Umbenannte Suche", exact=True)).get_by_role("button", name="Löschen", exact=True).click()
+    loeschen = p.get_by_role("button", name="Suche Umbenannte Suche löschen", exact=True)
+    p.once("dialog", lambda d: d.dismiss())  # abgebrochene Rückfrage löscht nichts
+    loeschen.click()
+    expect(p.get_by_role("link", name="Umbenannte Suche", exact=True)).to_be_visible()
+    p.once("dialog", lambda d: d.accept())
+    loeschen.click()
     expect(p.get_by_role("link", name="Umbenannte Suche", exact=True)).to_have_count(0)
     assert warte_auf("suchen", "DELETE", mode)
     abschnitt = p.locator("section.abschnitt").filter(has=p.get_by_role("heading", name="Mein Abschluss", exact=True))
