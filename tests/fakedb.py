@@ -251,7 +251,8 @@ class FakeDB:
                 t[k] = dict(z)
         elif method == "DELETE":
             grenze = params["verworfen_am"].removeprefix("lt.")
-            for k in [k for k, z in t.items() if z["verworfen_am"] < grenze]:
+            for k in [k for k, z in t.items() if z["verworfen_am"] < grenze
+                      and params.get("firma", "eq." + z["firma"]) == "eq." + z["firma"]]:
                 del t[k]
         else:
             rows = [z for z in t.values() if z["firma"] == params.get("firma", "eq." + z["firma"])[3:]

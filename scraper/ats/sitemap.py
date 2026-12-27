@@ -21,7 +21,7 @@ import requests
 from scraper import http
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, stellenart
-from scraper.stellenseite import stelle_aus_html
+from scraper.stellenseite import deutscher_text, ort_ersatz, stelle_aus_html
 
 _LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
 # dm: die JSON-LD-description ist nur ein Anrisstext, Aufgaben/Profil stehen im Seiten-HTML
@@ -168,6 +168,8 @@ def _mikrodaten(seite):
     if not titel:
         return None
     ort = {k: werte[k] for k in ("addressLocality", "addressCountry") if werte.get(k)}
+    if not ort and werte.get("streetAddress"):  # nur als Ersatz (_strasse); neben einem Ort gäbe es falsche Arbeitsorte
+        ort = {"streetAddress": werte["streetAddress"]}
     return {"@type": "JobPosting", "title": titel, "description": werte.get("description", ""),
             "validThrough": werte.get("validThrough", ""), "employmentType": werte.get("employmentType", ""),
             "jobLocation": [{"address": ort}] if ort else []}
@@ -263,6 +265,13 @@ def _ort(jp):
     return ", ".join(dict.fromkeys(str(t).strip() for t in teile if t))
 
 
+def _strasse(jp):
+    """Manche Karriereseiten schreiben „Ort, Land, PLZ“ nur ins Straßenfeld."""
+    adressen = [o.get("address") for o in _liste(jp.get("jobLocation")) if isinstance(o, dict)]
+    return ", ".join(dict.fromkeys(a["streetAddress"].strip() for a in adressen
+                                   if isinstance(a, dict) and isinstance(a.get("streetAddress"), str) and a["streetAddress"].strip()))
+
+
 def _arbeitsorte(jp):
     result = []
     for ort in _liste(jp.get('jobLocation'))[:20]:
@@ -295,10 +304,16 @@ def _stelle(seite, url, ext_id, heute):
     text = text_aus_html(roh)
     remote = jp.get("jobLocationType") == "TELECOMMUTE"
     typen = _liste(jp.get("employmentType"))
+    titel, ort, ohne_ort = unescape(jp["title"]).strip(), _ort(jp), {}
+    if not ort and not remote:  # „Ort fehlt“ heißt nicht „Ausland“
+        ort = ort_ersatz(seite, url, titel, _strasse(jp))
+        if not ort and deutscher_text(text):  # Q1062; Textsprache statt lang-Attribut: das gilt oft für die ganze Karriereseite
+            ohne_ort = {"ort_unbekannt": True, "sprache": "de"}
     return {
+        **ohne_ort,
         "ext_id": ext_id,
-        "titel": unescape(jp["title"]).strip(),
-        "ort": _ort(jp),
+        "titel": titel,
+        "ort": ort,
         "remote": remote,
         "url": url,
         "beschreibung_kurz": text[:300],

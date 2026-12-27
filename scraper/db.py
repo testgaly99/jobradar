@@ -591,8 +591,8 @@ def merke_verworfene(firma, ext_ids, heute):
     return len(ids)
 
 
-def bereinige_verworfene(vor):
-    _req("DELETE", "verworfene_seiten", params={"verworfen_am": f"lt.{vor}"})
+def bereinige_verworfene(vor, firma=None):
+    _req("DELETE", "verworfene_seiten", params={"verworfen_am": f"lt.{vor}", **({"firma": f"eq.{firma}"} if firma else {})})
 
 
 def privatisiere_bestand(namen):
