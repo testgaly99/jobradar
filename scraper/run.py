@@ -14,6 +14,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
@@ -551,6 +552,14 @@ def _platzwart(senden=telegram.sende):
         return {}
 
 
+def _jobboersen_aufraeumen(firmen, heute):
+    """DB-Firmen, deren gespeicherte Quelle eine Jobbörse ist (http.PORTALE): deren Stellen gehören anderen Firmen.
+    Stellen schließen (mit Bewerbung bleiben sie erhalten), Zuordnung löschen; leerer Grund = Einrichtung sucht nachts neu."""
+    for f in firmen:
+        db.schreibe(f['name'], [], heute)
+        db.setze_einrichtung(f['name'], dict(careers_url='', ats_typ='', ats_id='', status='offen', aktiv='nein', status_grund=''))
+
+
 def lauf(heute, datenordner="data", uhr=time.monotonic):
     start = uhr()
     LAUFSTAND.clear()
@@ -611,6 +620,14 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     # DB-Firmen nie in öffentliche Workflow-Logs (auch nicht über Fehlermeldungen beim Lesen).
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         private_firmen = db.db_firmen()
+        boersen = [f for f in private_firmen if f.get('status') == 'aktiv' and http.ist_portal(urlsplit(f.get('ats_id') or '').hostname)]
+        try:
+            _jobboersen_aufraeumen(boersen, heute)
+        except Exception as e:  # nächster Lauf räumt weiter auf; abgerufen wird die Jobbörse trotzdem nie
+            _fange("jobboersen", e)
+    if boersen:
+        hinweise.append(f'{len(boersen)} Firmen mit einer Jobbörse als Quelle: nicht abgerufen, Zuordnung wird gelöscht und neu gesucht.')
+        private_firmen = [f for f in private_firmen if f not in boersen]
     auswahl = []
     for f in private_firmen:
         if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
