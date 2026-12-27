@@ -1,7 +1,7 @@
 {
   "AMAZON.COM, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "acc5dd8aa4a69237f8eb3a784bd0febd29ea551519b73a550bae289cb782a04f"
   },
   "Volkswagen AG": {
@@ -9,8 +9,8 @@
     "suche": 1
   },
   "Alphabet Inc.": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "DHL": {
     "datum": "2026-11-25",
@@ -21,8 +21,8 @@
     "suche": 1
   },
   "META PLATFORMS, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cb13f1593e8cc6832f34b022ca910875265189e6e475db1c32c7d10f9e1a4818"
   },
   "Schwarz-Gruppe": {
@@ -30,13 +30,13 @@
     "suche": 1
   },
   "APPLE INC.": {
-    "datum": "2026-12-16",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4d761c1a877ce58be02d0bf1c423f02068f888eca39274c4898b066626fc61b3"
   },
   "Robert Bosch": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4d5adbd133a4c35d3968ee1c1213994cd950f5e45550aadc0808570c3c723d8f"
   },
   "Deutsche Bahn": {
@@ -44,8 +44,8 @@
     "suche": 1
   },
   "Samsung Electronics": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "72e113542dff118efadbb0ac66df25b1214d408b7e21986f86363ae88e6913a3"
   },
   "Siemens": {
@@ -57,13 +57,13 @@
     "suche": 1
   },
   "Johnson & Johnson": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "18e8745dd6c0a6a16cada00f13d4483275e7a0862c634f34209d67bc3ad5a8af"
   },
   "Intel": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "379bc1c638911b4f187a114f759a52aeed4dc996e10aa2a54f5b5e290d36f475"
   },
   "Sparkassen-Finanzgruppe": {
@@ -87,8 +87,8 @@
     "suche": 1
   },
   "NVIDIA CORP": {
-    "datum": "2026-12-16",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "75c2736ee10c5e1f831b8b7089d34ebdb789b0c29361aa72b9fdf583099421d5"
   },
   "ASTRAZENECA PLC": {
@@ -96,28 +96,28 @@
     "suche": 1
   },
   "Deutsche Telekom": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3f0b1fee0316cad72f304650b7878772f226ffc90ca7f013156ce49d8a4d7a16"
   },
   "ELI LILLY AND COMPANY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d5e98a474fbbcce7c60c90a55c18503fa76fca207d4644208bfa3257263abb31"
   },
   "Lidl": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9068a083593c8f2c059b4c33aba42cd4ef7b439b63771bce297a14112a313801"
   },
   "Pfizer": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a3534a8b68e140c5474a032721dc4f21006be3708162c35edbff99b05e80548b"
   },
   "Prosegur": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3a9eeec3e4cfe6d493041145be7510dfcd6c5bdfa55601c920e493cd3e423193"
   },
   "Mercedes-Benz Group": {
@@ -129,13 +129,13 @@
     "suche": 1
   },
   "Oracle": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2e56401cb244551a8b4021393c76fad9b6eac4d9cbbac6d60456c7ea5f6ee20e"
   },
   "BRISTOL-MYERS SQUIBB COMPANY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2a8142e1af8003e923c95922220135c07a0bf1b7a0aca3684c4dfb27210d51bf"
   },
   "thyssenkrupp AG": {
@@ -143,18 +143,18 @@
     "suche": 1
   },
   "Bertelsmann": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "307b99456758d5e20903e5cc3feb485e77ae39c0a8ea77ca3ddb913318e14a31"
   },
   "Tencent": {
-    "datum": "2026-12-16",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5212e363719e18ccd3506da786a559582ecfc3a99ebdd993e88a2a884e3a1578"
   },
   "Bayerische Motoren Werke Aktiengesellschaft": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b1c77e65e7450e61301221104dc9fa14e58b7f3a7849e3da1b37318d8a820f03"
   },
   "Mercedes-Benz AG": {
@@ -175,8 +175,8 @@
     "suche": 1
   },
   "Lufthansa Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3d414d50207a478c37e860f6ab79c46ca978e41ed940cee8dd15c76ceaf65f3a"
   },
   "Fresenius Medical Care": {
@@ -201,8 +201,8 @@
     "suche": 1
   },
   "ROBERT BOSCH GESELLSCHAFT MIT BESCHRAENKTER HAFTUNG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d4684ff1a5c0f7c171dd3b9f7f5d67e26c97e6b5c33bb37287a2ed0d20f33f1d"
   },
   "SAP": {
@@ -210,8 +210,8 @@
     "suche": 1
   },
   "Traton": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "314d7ef5fb74d1ecd50d22276cb0affb8e3b755b442a1382827dd442cb2e55a6"
   },
   "Cisco": {
@@ -219,23 +219,23 @@
     "suche": 1
   },
   "Daimler Truck": {
-    "datum": "2026-12-16",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a9f8b62fa1705853bfe6445c50ec4e2ea90bed89999bfcda5695e8210c7f8914"
   },
   "Alibaba Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "fc4ca30a8559419bfdd1dc0ca3a42d16cf750aa9d0c4af38aedba1000b2ba026"
   },
   "Lufthansa": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8298db9e4708392db84ba4853817e3c82de060d009dad505e3435073441e09b5"
   },
   "Honda": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a88ca245e8c25adef98a26cd06f4b81a5f93c55a21e45d485da0014415f18dea"
   },
   "METRO Group": {
@@ -255,33 +255,33 @@
     "suche": 1
   },
   "Deutsche Bank": {
-    "datum": "2026-12-16",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "986489386e2b49152bfdb322f075df41f23ad152c94a58113fcc07ce8451e39e"
   },
   "STELLANTIS N.V.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0b9ff98341777333e02ad5039d0dcbee31f38d2037542fd68527d05c62265608"
   },
   "Aldi Nord": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a2c97b22472940c7045aa26c4c27220994ab35b6cdccdcb1fdd5a11101f0b8ce"
   },
   "BYD COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a5884725dc4d811bbcd6f3d692db8cb55d35892f27b3323055de6809c83d5687"
   },
   "Würth": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5271d1cd203361c6d1f0f15b85f4f911680f2f9ab95a5b97f11b2a6dfac00004"
   },
   "Audi": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2e5dbb75fe926b1027f4d9fd4277e90d293daadc3d19d6bd6f46b61c064c97ef"
   },
   "DB Schenker": {
@@ -289,8 +289,8 @@
     "suche": 1
   },
   "Arvato": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "02e3a06f09aee670cff0366a54f9dce30e30a93c198b282ee6d5151f21fea797"
   },
   "Mahle GmbH": {
@@ -311,13 +311,13 @@
     "korrektur_hash": "f1e30a8436cbff30fc6b4030cdd5124656da63be6816bd5780f4f69af36e1b71"
   },
   "Gilead Sciences": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "12bdd2dc43c5b487d1604cba655e361d4ebe126ffe3c18cdf81d4249322e45b9"
   },
   "Linde AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c55abebc6ac92224af25df4e95f5f21e4e1d109e3574122c00430a264cefc3ee"
   },
   "Rossmann": {
@@ -330,28 +330,28 @@
     "suche": 1
   },
   "Salesforce": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "17199db32e7389e8f54d9dbf861841b5200ae7dda33a98a25906d7d770c2f207"
   },
   "Adidas": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7abb4d3035d3aea4cebc05449f9a87052b1bfe69a5b35bebd63706e72034e1a9"
   },
   "Novo": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "02f3bab457aca73d96fa77158376f6bc57d6516ef5d6653e5a359c742c1e832e"
   },
   "NIPPON TELEGRAPH AND TELEPHONE CORPORATION": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "44c73b7862ef2355c31b39a6e2b3205e8828d94747b9f735adf8bdf65cbc910a"
   },
   "Regeneron Pharmaceuticals": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a1bdd594afb2bfa296243a52af05258a8ef1aa300f3bc0e019c1d8d9b7e1672e"
   },
   "TK Elevator": {
@@ -364,8 +364,8 @@
     "korrektur_hash": "c375277c23977e514f4146ff9f8698f7828737ea61cf21fd6b0c6bfec4cf53ad"
   },
   "SONY GROUP CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "78ca26f0b7d55c5f50a415c5f5c3d02cf753e8f7a15b7e5d7ebc37fa3bed0822"
   },
   "Delivery Hero": {
@@ -373,8 +373,8 @@
     "suche": 1
   },
   "Infineon": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bd17cea2ff0faaa124af49b32153cb6d3e5e8f49d1b03404256dc297d2a9d9d2"
   },
   "Ceconomy": {
@@ -383,18 +383,18 @@
     "korrektur_hash": "1e351886298232e3a0f9af5ca322973fefa39e8e0b21b32939c4d6cb170eaca5"
   },
   "NOKIA OYJ": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "084118149c44ba37bdd8239fc5da0ec4df3bb5eab9f2d000eaa507c4a06d30e8"
   },
   "T-Mobile Deutschland": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "36d5f07a71cbe36e430c08325fb3eaea157e05a6694beacc844982474dfebcc1"
   },
   "TESLA, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "95063211fc51c69d6b9b52081d9e59c02c853e3b54ed3e90c3ebb1d2bb91591b"
   },
   "E.ON SE": {
@@ -403,13 +403,13 @@
     "korrektur_hash": "3f9b9633153b7f936b9f1ff16e506cfee9e5df0e2524c449f66114480b99e94d"
   },
   "Moderna": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3530a123fd14a5ea0f1535ccfef339e3c980d0bbf6d6c842e8f8e0d0e213c099"
   },
   "ASML HOLDING N.V.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1a50782cf7e64d5b6fec0667ff559a9de8b3099c1f9d03963e7860fc7dad42ee"
   },
   "DB Regio": {
@@ -418,8 +418,8 @@
     "korrektur_hash": "72eb27f280528f6a6e3f5d808351bccb39e615af3b07f083c6132cba29d977f0"
   },
   "CHINA MOBILE LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Ford of Europe": {
     "datum": "2026-12-02",
@@ -427,8 +427,8 @@
     "korrektur_hash": "27e1d643845e3cfe52052691f8c8418f6be25e83646a81dbc46f9ef9fc8cfa7f"
   },
   "MEDIATEK INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "36661594c19b8e8580693ff15d383d995d6aedaeaf0cd044f0fbcac8fa718ec1"
   },
   "OBI": {
@@ -436,13 +436,13 @@
     "suche": 1
   },
   "Denso": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2e2ced3cdaed5b24c3ddbdec175f8fffa07c7a5fd24f06792adf0936d7d944dc"
   },
   "Hochtief": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c7071b743a719d926b39bf7a4da26c36f2dce396beed27adc025dd53af74efec"
   },
   "Adobe": {
@@ -454,8 +454,8 @@
     "suche": 1
   },
   "Nissan": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b92e7d61a6dcdd483ad01a8aa1b87828726693fec5ff45c9a7483c0b995e244b"
   },
   "Verbund BASF-Ludwigshafen": {
@@ -463,8 +463,8 @@
     "suche": 1
   },
   "Carl Zeiss": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1b7649d397c679973fe9b179dcb06329031c809f9d872075f442e37f69a548f5"
   },
   "Tata Motors": {
@@ -472,13 +472,13 @@
     "suche": 1
   },
   "AIRBUS SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6b6487dd23e4853140f2f17a8cf17452978a6c0f57de41223c44744617582354"
   },
   "Commerzbank": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a038977c87560d172ff24fc2b9baf803ad20f9274737f88476e43c7a0a53be49"
   },
   "BOEING COMPANY (THE)": {
@@ -494,32 +494,32 @@
     "suche": 1
   },
   "VERTEX PHARMACEUTICALS INCORPORATED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "362150c0156ec705055d59b7319c7b092b5ce3a65628c4215e311567ebbfe488"
   },
   "China Railway Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5376e97857fd2b010cf440f8392eb60058f87a22d649b8c5bb9cfef23b5ef45f"
   },
   "Hella": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ea0677c4a979fdb214402e1e13e33674fb82569989ab8f4edc2618ad011c64cb"
   },
   "C&A": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e70bcb9d723e69dbd754bc5ea9bfcc563bcbcca7d66669b1aa670a9158d0a102"
   },
   "China Railway Construction": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Deutsche Vermögensberatung": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6fcfb77fedec072b7af0663a4f4dad1893e68c4d3fa9c63cf30e972adf61c56e"
   },
   "Dr. August Oetker KG": {
@@ -528,27 +528,27 @@
     "korrektur_hash": "ec91af8f2788b76861fb15576e44f986ed3e85bf6733e59c8aec34f0b11293e6"
   },
   "Micron Technology": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "827b8467c9d8d8b150b1cdb176bd53148afacfc9cc2c186f47916822148ff510"
   },
   "BAOSHAN IRON & STEEL COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Globus Holding": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "41785e7f934e0260c9dc6acb7e25f7e46d2d877e959c68eb469fc25ddeedeae5"
   },
   "Müller": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "90fea762ecccc065f756f72b7b9f449b56e66a4c261bff09e862ff21a8a241e9"
   },
   "SK HYNIX INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2e6dad9566a00cfd57bd1e2a8b589abc18c075877fe6ff32f15e6a32d4f0ed9b"
   },
   "Knorr-Bremse": {
@@ -560,13 +560,13 @@
     "suche": 1
   },
   "Remondis": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "076fd9af0c18a2e9f866d1957b755118b587f91b44879e711076ceb21dadd767"
   },
   "XIAOMI CORPORATION": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b07d41295680580588552666f3e223ff81c2e6e75e7bd70cdec665394c6238be"
   },
   "DB Cargo": {
@@ -574,13 +574,13 @@
     "suche": 1
   },
   "Hyundai": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0ad63169ff9dd20a310c1821adec9e76bb303f094d13107ebababf0029b95db7"
   },
   "Bosch Rexroth": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ad39d9cd14a10d10069c059a53946fe9f01a67f4bdfaca26e30045caad8e79ac"
   },
   "Evonik Industries": {
@@ -588,8 +588,8 @@
     "suche": 1
   },
   "ZTE CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9b61ac9963b8478e196f3054b6a9f7dc4d0f9c8c79307a17595964e8ceb8d454"
   },
   "Kaefer Isoliertechnik": {
@@ -598,13 +598,13 @@
     "korrektur_hash": "75f3990dd46cfd592a8be99e4cbc761569a6b5857e4b97b07c458602da84554c"
   },
   "Panasonic": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "81355d6368c6245501f941d1a620fef6789e2f75a65f319a4278e5a160111d91"
   },
   "BAIDU, INC.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ea86103b8c6b2609231b406e706950dd0ada8441fa6d64b075379b472607eedc"
   },
   "Rheinmetall": {
@@ -620,17 +620,17 @@
     "suche": 1
   },
   "PETROCHINA COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Synlab": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e9931c8898fb8b6859d003fb076401d14c642c3010e8bebb5b570c4a64add510"
   },
   "DELL TECHNOLOGIES INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2e7a45d15872ca1738bc700df6ef00b82965efb7b701d19b349ad8f6bfd97b87"
   },
   "TÜV Süd": {
@@ -638,13 +638,13 @@
     "suche": 1
   },
   "Brose Fahrzeugteile": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f498b5abd160e7501126869cdddb1da43b2824e2509b0f678ad3e312d0f59db0"
   },
   "RTX CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "01ed8c5f1fd18fe0e2261f6f1a6c9efe3bf65f5f79b1afaa2871da4a60098ab7"
   },
   "DZ Bank": {
@@ -652,8 +652,8 @@
     "suche": 1
   },
   "NETFLIX, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "12c400ae74ea72ffaac24943315edc2d50bec9a2d6d314df0686d7a1a8e7ba63"
   },
   "ZF FRIEDRICHSHAFEN AG": {
@@ -661,13 +661,13 @@
     "suche": 1
   },
   "BLOCK INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ea263ed2b4ce542175a88fa7c3c3892817f5ac63fa469cf7640beb69d436ac89"
   },
   "Fielmann": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "acf898e5db25da1ebed010624294f3257fac556badf510fe948adcdea73539c6"
   },
   "AB VOLVO": {
@@ -680,8 +680,8 @@
     "korrektur_hash": "fc7206648b1ae740cf6405522bfdcd21be7f7de5f175e522af768669ec05a0ec"
   },
   "Airbus Helicopters": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "78b4028bf25316ceab02d87fc2e4d43f6c665af92f70830ac17274110439d518"
   },
   "INTUIT INC": {
@@ -693,8 +693,8 @@
     "suche": 1
   },
   "MEITUAN": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ae7da693bd84e66567364927b00561d44b852e1562f955f00fe224e043e1a566"
   },
   "ABBOTT LABORATORIES": {
@@ -711,8 +711,8 @@
     "korrektur_hash": "f390f4a47a272d2b38ce6d41526e1c5a4b2edca66f3c1efc5f7d0e9e1450e6f7"
   },
   "Talanx": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "27b91e835e9d888a681f13e596a31abd01eb0d8be41c1ff667794f3d883c7034"
   },
   "Beiersdorf AG": {
@@ -720,8 +720,8 @@
     "suche": 1
   },
   "RENAULT": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ebdc147baf7a9161a3db6a5211f7d99f9491926b8e28159cd5ca8f3319740f07"
   },
   "Franz Haniel & Cie.": {
@@ -730,8 +730,8 @@
     "korrektur_hash": "d986d60da46490812d551eb0bd887cca780956ba50426a7c2a204c44232debb5"
   },
   "LG ELECTRONICS INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ed366d74adadf7d6b5b5993b025e2b017641c89ca0508f8314e3e78e511903db"
   },
   "Apleona": {
@@ -739,8 +739,8 @@
     "suche": 1
   },
   "ATLASSIAN CORPORATION": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "36bd6ffea5b4f88363240fa8968bbc1293efe4eedd2da255024e3e4d758aab4c"
   },
   "Jungheinrich AG": {
@@ -752,8 +752,8 @@
     "suche": 1
   },
   "WORKDAY, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "43a72a3064b1d7dae9bad7f50ed4e184468eaf5f07c6cf6e9b77c90b9824b657"
   },
   "Vattenfall": {
@@ -770,12 +770,12 @@
     "suche": 1
   },
   "GEELY SWEDEN HOLDINGS AB": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Phoenix Contact": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "174a985505b7d5607e545a46fe18731e92abb821e36c1e6d0e773710eafb9871"
   },
   "Stihl": {
@@ -788,13 +788,13 @@
     "korrektur_hash": "4e5d26d2e55da35b65a5d2efb9c84f03d59c9213cc8c120eed87db00fac560c9"
   },
   "SERVICENOW, INC.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "18bebe206c16656710dc186f75e5e5173dd8c0316a3af647a60e969c0797c621"
   },
   "Kempinski": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "707bbd76617d08c5d7cb71ca88b2dbd5bb433392c25cf1ff05bb2c7eab2e2cf5"
   },
   "LEONARDO S.P.A.": {
@@ -806,18 +806,18 @@
     "suche": 1
   },
   "SAIC MOTOR CORPORATION LIMITED": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "023d7af3b387b03ec800919dd8777be4866fd6413577a2ca7c75eee379710638"
   },
   "HSBC HOLDINGS PLC": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ac0f24958e577355510dc86ec494a1b6ff333f4929e709db7e9a5422d077d8e1"
   },
   "Tönnies Holding": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9cb1181547c8d9e490485862fb8e49a38438df153865fe48906f44b896552313"
   },
   "Hornbach": {
@@ -826,8 +826,8 @@
     "korrektur_hash": "ba92acf86c7923b31bd50ef319f9e98ae8667f971181f64ae8383baf946be0d8"
   },
   "NETEASE, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cdb0c971e36c4eaea2e12b644025c30e22599d61ea3e5dae1b88ae15ccb3c5a5"
   },
   "MERCK KGAA": {
@@ -835,8 +835,8 @@
     "suche": 1
   },
   "Volkswagen Nutzfahrzeuge": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "eaaeaccf5f9e8201b994bbe587391563de8ad64adda639654d83bae0bcc98f7a"
   },
   "Securitas Deutschland": {
@@ -844,8 +844,8 @@
     "suche": 1
   },
   "NXP SEMICONDUCTORS N.V": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Puma SE": {
     "datum": "2026-11-25",
@@ -861,8 +861,8 @@
     "korrektur_hash": "e96093913c703db2e2107438fc13a6a962d3dbe0d29a2af2fbeac5c7187b8f58"
   },
   "INFINEON TECHNOLOGIES AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "63e8f90743f8d736ae1e2dac9aff4f23022af520b13097240b93c0d13a0723c4"
   },
   "Südzucker AG": {
@@ -871,8 +871,8 @@
     "korrektur_hash": "a10619ad0ff3928d6faa309a46a3f474019e874b6ecbdb2b6268c3cbb8aae52e"
   },
   "Epcos": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "61dc540954d3955c3baeae3d4a5664f406c819618ee5539ed0872b1573285478"
   },
   "HEWLETT PACKARD ENTERPRISE COMPANY": {
@@ -884,13 +884,13 @@
     "suche": 1
   },
   "Covestro": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5eca263612ac71ac9b32ffc7db7f59462bdc33d746ff6444d3b14772fc3ac452"
   },
   "Brenntag": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "390dac28302dc51bf2abb5c84e226b1ce1808ea9420648eff404ee5553cd5001"
   },
   "LENOVO GROUP LIMITED": {
@@ -898,8 +898,8 @@
     "suche": 1
   },
   "ETL-Gruppe": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "20f6c1179f94c77e45caf104b08304b7abc1a4e292f595f268895736cc0bc9d9"
   },
   "MIDEA GROUP CO.,LTD.": {
@@ -907,8 +907,8 @@
     "suche": 1
   },
   "GEELY AUTOMOBILE HOLDINGS LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9c15d37338c31cb614d89061fd1f353bf6967103c681824a4089587e2e6f07da"
   },
   "Heraeus": {
@@ -920,18 +920,18 @@
     "suche": 1
   },
   "Berliner Verkehrsbetriebe": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "194fcdc46b2090164990194317d38d9d4688578cdd8771f05912adbe19461870"
   },
   "BANCO SANTANDER SA": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "30d0b7fcbfd7ec224c700e1bc4f827034c45ac1b6c66667a6309986e518469d7"
   },
   "BLG Logistics Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ed9c2ce52e7ce3ce44a6a0d6163c03d9a13ce6a45fda2e8d7cde628547957c88"
   },
   "Dormakaba": {
@@ -939,43 +939,43 @@
     "suche": 1
   },
   "CRRC CORPORATION LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bf152bb68e979adc782bc89badfbaa3340693479ccd4aa591071bd1ff593e519"
   },
   "Vodafone Deutschland": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b40ccaa287a36ef8d64735658c169585e3b559ffa2d77f577289b966d965d272"
   },
   "Barmer Ersatzkasse": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b3e64c5400364ab2917c3d170feb12e8c5a63fb45bf2eab6e95982dc619726b5"
   },
   "CANON INCORPORATED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8e2d05e58b459afca9343fff488733836431c90081573da6e347ff62049de6af"
   },
   "DAIMLER TRUCK HOLDING AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "07721e1189b91581d5ff6f12d3d0026f3c425e0e22cfe8942925bad08bbcf15b"
   },
   "Züblin": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "173600b5c484fcc218ed70df9b94ff3304957f80f887d623c287bfc9c790832a"
   },
   "CATERPILLAR INC": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4deef0611a8ed25ea8b20ee814d58e824538bcf2b8337ddd5712047f132e6e6a"
   },
   "Postbank": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7f14af8f59e589deceee77003181db231cb20518cfa85f06e2bff158bf424f2f"
   },
   "THE PROCTER & GAMBLE COMPANY": {
@@ -983,13 +983,13 @@
     "suche": 1
   },
   "LAM RESEARCH CORP": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "25666e2594cfb7126a63daa18ed98c59ea4a108372b5a31096ee886f6ff06ceb"
   },
   "Norma": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c88e75237aa8db65bada9425f3fb7316adfe814fbbc4b7f52f5b4156db86af48"
   },
   "ASTELLAS PHARMA INC": {
@@ -997,13 +997,13 @@
     "suche": 1
   },
   "R+V Versicherung": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5f1f2ffe68af6c2bcc17fa0602271b7095a9536a9a38fd118d45ee55a19c2d58"
   },
   "CHINA PETROLEUM & CHEMICAL CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a8e40473d698cea1e88e10897c97a8a11924a71f907f07502f09ff94d2e37df0"
   },
   "RWE Power": {
@@ -1012,8 +1012,8 @@
     "korrektur_hash": "733d98db637c42b91ef9eeca2f03e71a097d7ff377aa7ad1db9b2596fc64cccc"
   },
   "SMS Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "333cdbdc89f4c5f807a17a661cfdf85f8b6b7379eb441d43cb219a05ebc7bdd9"
   },
   "SYNOPSYS INC": {
@@ -1021,8 +1021,8 @@
     "suche": 1
   },
   "AIRBNB, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9f8950f258ea44f89906d1ba0db3a8008e575f33dab90516664738f7b27f46c1"
   },
   "IKEA Deutschland": {
@@ -1030,23 +1030,23 @@
     "suche": 1
   },
   "BIOGEN INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5f558dc60a5ec3433e253c581de117c850e08ef97d65eca2ec4c9e37a6f0677b"
   },
   "Selgros": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "23349e9ff63197ee882aea10cf25be6e97e51fcc92e6de8e05521fbb1465ffd6"
   },
   "OTSUKA HOLDINGS CO LTD": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7c42b4863a257a693e87d56c4990b9e994dead046f1a640054adf14319a67cc1"
   },
   "Zalando": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bbd5760c7c58c28cd432516dee9192f8fcdba744f41e9e83ccc8a08d433721d7"
   },
   "Bausparkasse Schwäbisch Hall": {
@@ -1062,22 +1062,22 @@
     "suche": 1
   },
   "CHINA TELECOM CORPORATION LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "TEXAS INSTRUMENTS INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ca44b60e3036967e96b3d7284bbe68310e12c20e4c9872620b9d119eeabc298f"
   },
   "Auswärtiges Amt": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8299742f6b60bc6e60d8452f9516324e34247d3fd6b4e79ce7fbb763a237921a"
   },
   "BEIGENE, LTD": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3ba566c474f6e19d0b61f18ed39af4988350f1e7719f07780fb0283486334dcf"
   },
   "Kärcher": {
@@ -1085,28 +1085,28 @@
     "suche": 1
   },
   "MARVELL TECHNOLOGY, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "fdc2387616bc073d6dc94e3173c47b2989deeec6b5693e28e897986ec2a79cab"
   },
   "VALEO": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8043c2a50cbd479f39d99a2cb64dea727c67823cc547c05b18703a40390894c6"
   },
   "Webasto SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c877fe020f572eb25df0a7c0fbe3cb44d4949bac3d403590efe2c86b135734d2"
   },
   "CHINA ENERGY ENGINEERING CORPORATION LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b705e039fb056686f9d33e4226c385f7861a53e758fe0eb68a92047f2a0fcf7f"
   },
   "Unicredit Bank": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bd8b7073aeed24a4019a147b59ee8e9e4a4b12bb9c3d7b62b995de0343bfb611"
   },
   "Lanxess": {
@@ -1123,13 +1123,13 @@
     "suche": 1
   },
   "Linde Material Handling": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "56da739b4cd836a17d1556d08fd523e350ec8b26f7ccd3cae873fdb41f844998"
   },
   "STMICROELECTRONICS N.V.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0aac23296cd15bd4f5eccfc8a7fd69e558301edddd2c1a9914a8934209e0685d"
   },
   "REHAU": {
@@ -1146,18 +1146,18 @@
     "suche": 1
   },
   "TRIP.COM GROUP LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "54a13ffd2595b89a1eb8732f706dfb16c65ab8421416efc30d59ebadaa4d2bc7"
   },
   "SYNGENTA AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b6e094b66fcd994974dfec7c02d579de6903eb5cd8010d7d5512951a780bba67"
   },
   "Hermes Europe": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "88b7be35d5f3f65b644d7fea6db221100a21dffb25ad9510b56c222101315e5c"
   },
   "HITACHI LTD": {
@@ -1177,22 +1177,22 @@
     "suche": 1
   },
   "PDD HOLDINGS INC.": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Tchibo": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0a9da12aee2484ea4b5c6046c446069e537a84b8722583c3f476abc45ce9df27"
   },
   "CARL ZEISS AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d223965d68d3407dfa2e413781e97d0825e801e3943f3995b20b249bf0b3cb1c"
   },
   "Hubert Burda Media Holding": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c44ca22f5c9d94eb3393f0e4a038109f0d68556a4f060772d1138c28046607fb"
   },
   "TÜV Nord": {
@@ -1200,8 +1200,8 @@
     "suche": 1
   },
   "WESTERN DIGITAL CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9f7c259f71fc15f17aa4370f8929c00c44476c6c00a6a19c985c3b4d1695db94"
   },
   "Dr. Oetker GmbH": {
@@ -1209,18 +1209,18 @@
     "suche": 1
   },
   "SUZUKI MOTOR CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ea09628a4ebb2c9c261d73ef59808f800c867a7725e3723a0c5dd4a5a3687953"
   },
   "MERCADOLIBRE, INC.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e59bd4cf49a94fee6c86cd9138ca4a20ebf38aa61675056f5a2a955797019478"
   },
   "Stadtwerke München": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cfe9f17ce354bc286c88aac9c7e66df0a7fb1b68b6c148fafdd0e1096d5926cd"
   },
   "Bertrandt": {
@@ -1228,8 +1228,8 @@
     "suche": 1
   },
   "NIO INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6c6750ab2cf0678149b0529cb6ebde7cdd7c25fc7af56920741335d5c1505844"
   },
   "Messer Group": {
@@ -1241,17 +1241,17 @@
     "suche": 1
   },
   "CUMMINS INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3192e7a484fd5d8753a4ad68a7e08a922c2a1ad7434cc605ddb9821fed0676d6"
   },
   "Heidelberger Druckmaschinen": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "HP INC.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "deaefaedc2c346bbf5afcd76ab290d14ff316f4713227161f36b40bb351f5754"
   },
   "Uniper": {
@@ -1267,23 +1267,23 @@
     "suche": 1
   },
   "TDK CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "06c3b8e27834730dcc28e9e3c90564c6407e2f3b9bffb1008ca67078996600cc"
   },
   "BOSTON SCIENTIFIC CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6cd3aa9d3b31791eceacb8f4ea6a95920583a5e4c1e3b331a00b1a96e4fa61aa"
   },
   "LOCKHEED MARTIN CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1a9393a1788bb79a555fc883a3dbba3e2e2d7478060fc9875d7977bfcf98e447"
   },
   "Landesbank Baden-Württemberg": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "918fbc8eb381ba6dc26c10864f81d17f266c0e9a119d236a04b9f8a2485f939e"
   },
   "Kraftverkehr Nagel": {
@@ -1291,13 +1291,13 @@
     "suche": 1
   },
   "TOKYO ELECTRON LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5b770dc25208a680ecca5a61fd3c4b30fc22cf8c639d2cb0bdd5b3839bc8d79b"
   },
   "EBAY INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f548f0381f719872141213dae7cb5541f9eabb8f9f2b4846590199994a9b84d8"
   },
   "PricewaterhouseCoopers (Deutschland)": {
@@ -1313,8 +1313,8 @@
     "suche": 1
   },
   "LLOYDS BANKING GROUP PLC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "fdd2ad23b6cc3f6c98c66d0eabc68e3d1132c54381ad7ebee482281bc6c5d179"
   },
   "MTU Aero Engines": {
@@ -1322,13 +1322,13 @@
     "suche": 1
   },
   "DERTOUR Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bbb2ab8de8243efe77fd30111062f955cfdd211e89dc72a54031702604ec9ab0"
   },
   "HANGZHOU HIKVISION DIGITAL TECHNOLOGY CO., LTD.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9977bfdc39e17647cfc2f55a434ba573912b3a927d3bf51d5a5771eb8f965420"
   },
   "DB Services": {
@@ -1336,8 +1336,8 @@
     "suche": 1
   },
   "SNAP INC.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e2b1afc63d532acefc2fa609d3d400876f07b66fad3e013d662be0cd81ca0f09"
   },
   "Gruner + Jahr": {
@@ -1345,8 +1345,8 @@
     "suche": 1
   },
   "CADENCE DESIGN SYSTEMS INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a4c222264e580c1aee0479a3a3ca7ba4c7de56ecfb8466e399f4ef99d96d022e"
   },
   "Hartmann Gruppe": {
@@ -1354,8 +1354,8 @@
     "suche": 1
   },
   "HAIER SMART HOME CO., LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d13c74a3f9cbe0a0621753bcf1cb94dd1575ae8adc808de8cdf2393f49c296ee"
   },
   "HUK-Coburg": {
@@ -1363,18 +1363,18 @@
     "suche": 1
   },
   "Bartels-Langness": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f4d00ada8325217911883925493fe216a51f95899448f39664896c03d7d1eeaf"
   },
   "HONEYWELL INTERNATIONAL INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "04121c116b87d35e75426c7f144448490c1a479fe9bd258e612c325385c784be"
   },
   "LexisNexis": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "aa09dc6e599db374eaddeab85257752984a39417a41fe4ad03ca9b4b3ba2950d"
   },
   "BARCLAYS PLC": {
@@ -1386,23 +1386,23 @@
     "suche": 1
   },
   "LI AUTO INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "13ab3fdd41750a7698ec895571d288330e5f0f44fa8dc5fe6d60fbe0eb342772"
   },
   "Wilh. Werhahn KG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "71ab9ee2c32b7227b8a8e08eb782b04eb3e8c102b3df4f3585531a2f00644b8b"
   },
   "Generali Deutschland": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ff845832ef7b321f8c071ef819377777be5f214949376ec4270e6f807a4d3ee0"
   },
   "EWE AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ec251fa12b83211921182c519cca8f057b8015664443e21137f1558e2e0b6be6"
   },
   "AISIN CORPORATION": {
@@ -1415,8 +1415,8 @@
     "suche": 1
   },
   "BOE TECHNOLOGY GROUP CO.,LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "92fc5f4fa1554b4b5fc08dc28feb89a7cd27bb8a8f0d13527b411eb3c447ff48"
   },
   "TKMS": {
@@ -1424,42 +1424,42 @@
     "suche": 1
   },
   "ASICS": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f32f1ea9c61161f0a80e72d332989542835cf58a924c1fd2e85bb44d6ab633a8"
   },
   "SPOTIFY TECHNOLOGY S.A.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1a2e4de23b434d2652a698ced3e31fe05e0ef067bf63ae91f46317a5e6f16230"
   },
   "Bain & Company": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a2944e0d23f442ad4e2224952f416cdd75d74016d91e4a194d89e0b998c6fe6c"
   },
   "CONSTELLATION SOFTWARE INC.": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "ANALOG DEVICES INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b117b3291ade138716ddac7899a426933d3b59529715d2a77738db19aa61a559"
   },
   "NKD": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b5fa9ce4cf24587edd96be046cfcfa3b61e3ce013c48a694e3df3d8d68fd2847"
   },
   "AUTODESK INC": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "166f965f0c51f534c8702c405d82bf8459d107dcc5fb0444570498ea567b4eed"
   },
   "WAGO GmbH & Co. KG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "71b3d25242eddc7c26417201c213b9b31f09ce587ccb9dc6a777181f66d0b40a"
   },
   "Flughafen München GmbH": {
@@ -1467,26 +1467,26 @@
     "suche": 1
   },
   "LG CHEM LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4ffcf4c4b24f28d547c8da05404f500838e248ded1832df97aac33ff8137cb82"
   },
   "DEUTSCHE BANK AG": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "27b6891e985091420730f3aeb0229454b3e1e2fc443fcfff174cf97267f7e0b8"
   },
   "Kathrein-Werke": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "DB Fahrzeuginstandhaltung": {
     "datum": "2026-11-26",
     "suche": 1
   },
   "MITSUBISHI ELECTRIC CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "58b07f6a5d3b5430f0f62695e26ed9aaf482d1101d4176dbb4e7109a59ef6b42"
   },
   "ABB LTD": {
@@ -1495,8 +1495,8 @@
     "korrektur_hash": "56315826dc1a50a79df452a5d7e2b75102cee181bf98a9422df14e9b2922ac15"
   },
   "Eaton Industries": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2d607e01e93e0a76c035d3d146652d8e3a811cf7e43fbde346620a3772c5db82"
   },
   "Volkswagen Financial Services": {
@@ -1505,8 +1505,8 @@
     "korrektur_hash": "371d44bf38c745c0b699e0623f6e0a2556166c1687ca6d99a56540be621dbda9"
   },
   "Zeppelin (Konzern)": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "73f50e6bf40d35c6b937e3847f79963fe53aeea341f9145a1f6f7d1902c7de30"
   },
   "Neoplan": {
@@ -1527,18 +1527,18 @@
     "suche": 1
   },
   "CORTEVA, INC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f25c5b7edf1869d7aeba5e4b909f0a60a87a9ad018adbab0470f88f1c1fe5698"
   },
   "Kirchhoff Automotive": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "48ee0607c5fcc3633a6a39e06dc814362955be47cb9c246b8e01302134d2de0b"
   },
   "GfK": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3dc3439175fb2fa03fc0fbcfab09a5998d5e768d738006a344cdba85ca877f17"
   },
   "THERMO FISHER SCIENTIFIC INC.": {
@@ -1546,37 +1546,37 @@
     "suche": 1
   },
   "DATEV": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7226560da2590ac3e90be6e8885ceee70a37728ba3d37d046c1399051b337320"
   },
   "ArianeGroup": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a61c6d116b9ce6505bfd08780a85f7258bcafc3b8145143ae0d2085c0451d791"
   },
   "DONGFENG MOTOR GROUP COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "CMS": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "711b512c63bfa26e1331bfcb3f06ad1a784c7390a19621e0560133ff17017c3d"
   },
   "GREAT WALL MOTOR COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "05e99f466716e473b03e652117dccdf95067df49677231c5369730f88d287066"
   },
   "CWS International": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0df2be56200fbcfc9470ff1936741fcc3ccba05f3f068d0ba8b709fecf1790a5"
   },
   "KLA CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a1ad75dfc7fa68a3066b3a03812ef614a7cde904ac6ca41fb4ee1ec9397156a7"
   },
   "CSL LIMITED": {
@@ -1603,67 +1603,67 @@
     "suche": 1
   },
   "ADVA Optical Networking": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1b7c871ba76a9bacb9f348143a301729a1ae300921ca7c1fc883d3080375b52b"
   },
   "ALPHABET": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "APPLE": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ea5cdab5e5638e4a419824f1f5e1a790a5cb9b55fb4f238efad5f2dcfb81b8b1"
   },
   "ARAMCO": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3c28f43bbd17fba1d42cca7c88b163924ec7dde81af11ec2e3ec32f042ff6a2e"
   },
   "ASML": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d882589eae98f308a58e45e82decea3adb93145db87d45958ca3f92f07c361b5"
   },
   "AUMOVIO SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0148f4e74a96f07b20910b246440dd8b74ee4e59d9ec7a72549a85a6a29cff1e"
   },
   "Airbus SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6b6487dd23e4853140f2f17a8cf17452978a6c0f57de41223c44744617582354"
   },
   "Aixtron": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bd8efcb183169f13f36cfa98d6a3e5415c6a7bfe10e6b4b774cb71a077483391"
   },
   "AlzChem": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "277ad9185d81e46afb06e4a6836c134d2df61f0ad345803806feeee17bf9695b"
   },
   "Aroundtown SA": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "34b4c50feded9aa0dcfe53e0d80a9d75b4652be2f95aeaa998622ba5f6094b55"
   },
   "Asta Energy Solutions": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "883f0b2ad735d07130193b67dd2ecd8914de52a5ebcd7c352461fa09fbfef882"
   },
   "Atoss": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6f5312def089e3d2340fcac3b5c0486e4438bf8e8bf11a7cdb01527190f27ef3"
   },
   "Aumovio SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c9a5d05f1b0a6b507594962ddca4d348f1a7150db6cfd6478793c041613011bc"
   },
   "Aurubis": {
@@ -1688,8 +1688,8 @@
     "suche": 1
   },
   "BYD": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a5884725dc4d811bbcd6f3d692db8cb55d35892f27b3323055de6809c83d5687"
   },
   "Basler AG": {
@@ -1701,18 +1701,18 @@
     "suche": 1
   },
   "Befesa": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "36c532e2ba9240340b0f2cc408cf7d6816630cc05b11f7cb25c23afe33679b96"
   },
   "Bilfinger SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d99e40b2b0d5579fb2a7e084e9c6d206d0fc3d58ac3709d52f9a224cd77c65a2"
   },
   "Boston Scientific": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "794743409a30a1af67611c60830d1faedff3ead9d3cbe0dc52882f5b53ee44ca"
   },
   "British American Tobacco": {
@@ -1720,13 +1720,13 @@
     "suche": 1
   },
   "CATL": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "70671c5f2ba7d6d271b0e932bddd20e356a44de83ce395f4d45074fa9841aea6"
   },
   "CEWE": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a454986e2e84495acdb1b844474e9326052251270935d89382898b5c78e785f2"
   },
   "CISCO": {
@@ -1734,8 +1734,8 @@
     "suche": 1
   },
   "CTS Eventim": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "84ef94351adaee192f3e7b39486725082b963935661f01a5f09d1f4939d2724a"
   },
   "Cancom SE": {
@@ -1744,33 +1744,33 @@
     "korrektur_hash": "1f5ce7efa7553677796ddc5b03d19ef0311affa2a0ecdc7c41f33413489b4a9a"
   },
   "Canon": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "26b9b8710f9b06013b6708651d0d78e8dbdddb2535aa88b1fe8a8618dbf5e582"
   },
   "Carl Zeiss Meditec": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4741576a975bb99999755fd6ae777cc4b3b3450e4c69a8d7114aecee614fcf57"
   },
   "CompuGroup Medical": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cdeddf9ed5a10ada8d295a88d6fe424a0e18730684f5784fba317233b76dff34"
   },
   "DAIKIN": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5a384cfd4f9f5d298fc28ff264a2abeabf9d52835bc4084f2e289f05e48b61f0"
   },
   "DSM-FIRMENICH": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d417ba34cc912134f1f1057132874ca71d678316586a3dcf31af4d0dc3e53964"
   },
   "DWS Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bf2f154e1c8f13497181d6e389dace20486a1659ae4050a511ff0c93638f5bef"
   },
   "Danaher Corporation": {
@@ -1778,13 +1778,13 @@
     "suche": 1
   },
   "Dermapharm": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "94c96f4fb08394acaf8e6993535653a5c40cbade030c2c551c2b906eacd70540"
   },
   "Deutsche Beteiligungs AG": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f09b627ae97c3c2ab79c23709b9060325650167e1867e35bb9b5d0141cf147bf"
   },
   "Deutsche Börse": {
@@ -1792,13 +1792,13 @@
     "suche": 1
   },
   "Deutsche EuroShop AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "421ee814add8e457d822d5641f0ac19467667bf3343155a8cb98ca8ac57fbdc7"
   },
   "Deutsche Pfandbriefbank": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e0cd6b2bfc08bec4a6a94a527a342881bf2347d5345c933dcae9fb4081c6eecb"
   },
   "Deutz AG": {
@@ -1806,8 +1806,8 @@
     "suche": 1
   },
   "Drägerwerk": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "49eca18c1aaa178a4351a8aed81da8fcf83aa1eb2577374f7aa45dd8d917dee1"
   },
   "Dürr AG": {
@@ -1816,13 +1816,13 @@
     "korrektur_hash": "2fc7f974e4293258e3b0034b04fbb28f2ddd6a8f3df9e2e71aaefff2d728ee86"
   },
   "Eckert & Ziegler": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d21acd3880083d27e110fbae29f084c92fa73ea15ad1f5688cea2bba9826ec70"
   },
   "Edwards Lifesciences": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cf4611f8899e0331ce64e7973d8fd75a98ae1402e571b9cb67e7c20aef739cad"
   },
   "Einhell Germany": {
@@ -1831,18 +1831,18 @@
     "korrektur_hash": "b8d08729687de9a32427eafc2d6c7872331391f05df52e4169d53c266a414bd2"
   },
   "Elmos Semiconductor": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c2a4df165639f62e65fb074493efaf5e2811996b62d7a7408eaa05d47b402f19"
   },
   "Energiekontor": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "32a3753bb9f695ec73615b6e8d485fa0d1535fc9c7c7f833caff60488959c2f3"
   },
   "Ericsson": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "836c721e1e920d98538b2ff55b93e928518b2b0d49f88e7bb9c3d5c38e2beafc"
   },
   "Evotec": {
@@ -1850,13 +1850,13 @@
     "suche": 1
   },
   "Freenet AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "eb33453bba50ee9c14e60d1329cb1b020a2abc8356c8307ead9555102a6d9f01"
   },
   "Friedrich Vorwerk Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "25d0a09f9fabf199fbc955db877e39279537d7af4ac3cef377652cf0c2bfb56c"
   },
   "Fuchs Petrolub SE": {
@@ -1865,8 +1865,8 @@
     "korrektur_hash": "805ac46a707b8bc5591101205cd13eb3c707bbbe5c2712459c1cbb651762fc86"
   },
   "Fujifilm": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "05b294668ef5df89357e30e9d2f62b4381b3084f1a3c6cc43b74fc5140e8793d"
   },
   "Fujitsu": {
@@ -1883,8 +1883,8 @@
     "suche": 1
   },
   "GEA Group": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5a390a3b04c43e983f0ba87c269c744da7ee3c7132e24d48072b2c102a0e10d9"
   },
   "GFT Technologies": {
@@ -1892,8 +1892,8 @@
     "suche": 1
   },
   "Grand City Properties": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "aa7d0b9fdfbc62fa5275159baa226a0a8f97b6b1a9909a7b0a14bc35670f03bb"
   },
   "Grenke AG": {
@@ -1925,8 +1925,8 @@
     "suche": 1
   },
   "Honeywell": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c6c130d156a4b48fba6f779e7b918e91badb44e8003aa42df6c6d180f09ce8de"
   },
   "Hornbach Holding": {
@@ -1935,8 +1935,8 @@
     "korrektur_hash": "ba92acf86c7923b31bd50ef319f9e98ae8667f971181f64ae8383baf946be0d8"
   },
   "Huawei": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2c624295396c132cc516f7ad32b2022636a5e3cae76933a0519a0c55838cf59d"
   },
   "Hypoport": {
@@ -1945,8 +1945,8 @@
     "korrektur_hash": "0939fd972367079af87b1180c24b62f8d097121611dcdd1d315c3b598fea012c"
   },
   "INIT Innovation in Traffic Systems": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "72db54ec735eae60425d7326872cdeedb8781a7651ab76ffc19864e6cc6bc7f9"
   },
   "Illinois Tool Works": {
@@ -1954,18 +1954,18 @@
     "suche": 1
   },
   "Indus Holding": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "ee5a554934890a5f8727f8f2faf22113aae50f5533fa7ee329023365ed13e02f"
   },
   "Ionos": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b7f4763fa06652ba84aa78404de339ff76d3a6e96d22da69349982c61f13c287"
   },
   "JFE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b9b52b922610d259b57373145d0d40bd5fd8eca176b17514da1826242f9e43fc"
   },
   "Jenoptik": {
@@ -1973,8 +1973,8 @@
     "suche": 1
   },
   "John Deere": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "00599bc166a59ba07e759d26bdb18763b2498c692a9e99222fa996287b0a6cf6"
   },
   "Jost Werke": {
@@ -1983,8 +1983,8 @@
     "korrektur_hash": "a925817e04e9b4a315a11835a1eca6b51829e0a0415e7eace08698d4464ba492"
   },
   "KSB SE & Co. KGaA": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e515b06dbead6108983b3b67576250ea0405e77f0ab36eebe2b4519db66211bc"
   },
   "KWS Saat": {
@@ -1992,8 +1992,8 @@
     "suche": 1
   },
   "Kontron": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7e2e20bbca0c47397d68f7a39f4eff745ad44687bbf4c41219e0ae935860623a"
   },
   "Krones AG": {
@@ -2001,13 +2001,13 @@
     "suche": 1
   },
   "Kubota": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2f12814ea3cf6dc8ab596e4976fc803e7afe3d67b9747ba574d6702c1fb3937f"
   },
   "Kyocera": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b4c0970e6fb618f045273fccbdf2c4edb94bf5b61171fa3afd73832390ddd86e"
   },
   "LEG Immobilien": {
@@ -2019,38 +2019,38 @@
     "suche": 1
   },
   "LG Electronics": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1f9082811c37f8cf30b36a3b24baf5f5ca8e816bb479889a0eca34367ab6157a"
   },
   "LPKF Laser & Electronics": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "e27fa64e86814587775c497c3e473c37fbd7f0d74cfb36d36aff8b8258cd2d5e"
   },
   "MBB SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3ad35def288e3ef67c6119a24be2cb984a2bbfdb9872b8f2aa0dd707d304af5e"
   },
   "MEDTRONIC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "2ee8feac920253a03ed2f88df4838a15f4d00f17cfa52769143d7b18af1ff2ce"
   },
   "MLP SE": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "07f4f1a8b7da2fbd4d3b5fe6dfb54718f892b7be8e1726f95a0584ca41dd1bb1"
   },
   "Medios AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "fd6723ad047bb957fbf060edafcb87b31c2306bfc145d75f44f33e65346ad098"
   },
   "Mitsubishi Electric": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "babf0ca3bda29fccc5efc5474bed921fef3b30163b9f468bd4f04ba866f0107f"
   },
   "Mitsubishi Heavy Industries": {
@@ -2063,36 +2063,36 @@
     "suche": 1
   },
   "NIPPON STEEL": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "31ce373be726e328bff3a293be781ccdc580cd6b8c6cd4bc61744b2362c7fd3b"
   },
   "NOKIA": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9c94c33c37f4dc33487d738168f118adf3c6c2f8e3404c42965480f850cb21da"
   },
   "NORMA Group SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "75029bb38208fa850199d6bae0353ba4c9f79e46755ffa01a6c13ea815cca153"
   },
   "NTT, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9a232750814fe738133fdd790c6b0c44b30754857c7ceb6162cc3c3dff4f29c7"
   },
   "NXP Semiconductors": {
-    "datum": "2026-12-09",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3
   },
   "Nemetschek SE": {
     "datum": "2026-11-26",
     "suche": 1
   },
   "Nestlé": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c71f273cd394dcac94b6b8132c0434f0c429544fa3ecd432e997768443cb7328"
   },
   "Nordex SE": {
@@ -2100,8 +2100,8 @@
     "suche": 1
   },
   "OHB SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d5e556b63ff588a94b063dc2dbf26f148a83ee50e599175d5a72ad53776f82b1"
   },
   "Ottobock": {
@@ -2109,23 +2109,23 @@
     "suche": 1
   },
   "PANASONIC": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "81355d6368c6245501f941d1a620fef6789e2f75a65f319a4278e5a160111d91"
   },
   "PNE AG": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "57d2834009dc62685d09ebd523f6bd1801194a5301084899e8bc3444cdeae312"
   },
   "PVA TePla": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f8fa45ecaa3ccb2a2ae24cab19bea15b7c2a0eeb6099e041c903a96a1189c07f"
   },
   "Patrizia Immobilien": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f78af0f8b083c670211de71e0934fb48a93852c6522901cc9e717345305d38a9"
   },
   "Philip Morris International": {
@@ -2137,13 +2137,13 @@
     "suche": 1
   },
   "Porsche Automobil Holding SE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6505c6e53a8ea5d4240488389b816f9e21101f1f86c02986ac65f01e6a7f8893"
   },
   "ProCredit Holding": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f97b507b89d86c19e355df84ebd35098927a2cb2b18349b6552d9bda38ac4cc3"
   },
   "Procter & Gamble": {
@@ -2151,18 +2151,18 @@
     "suche": 1
   },
   "Qiagen": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a78acd883ac5c4e053016f81f862d23b67256e7bc5981d25451bc327351b36b1"
   },
   "RENAULT GROUP": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "3ea544b4f909a3affb24df90b6abb7c01295ba7eab2d9bcd0d8c0a019b9c2cd8"
   },
   "RTX": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "01ed8c5f1fd18fe0e2261f6f1a6c9efe3bf65f5f79b1afaa2871da4a60098ab7"
   },
   "Rational AG": {
@@ -2170,33 +2170,33 @@
     "suche": 1
   },
   "Redcare Pharmacy": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "36c72a9295d42841c4c55f96f886bcbe0ba233883f043f7aa9ffb927801460a1"
   },
   "Renk": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "20bec407cd8274652fc1927155596c90acf4b0e5e6e345dda5b2cf13c3cb5bcf"
   },
   "S&T": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4c83b44d3a159b91b2dd3f9ea1df549b8160ca26615f7bf0577c930eab016810"
   },
   "SAF-Holland": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "dc6f2cb6e87ee048f4919f924eaf243b8dbd7d7aa4e812cbd769adee4001a61c"
   },
   "SAINT-GOBAIN": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5302329eef9e0406982eb6d9fb2e921411db40bc815b5353e71d205657e24d22"
   },
   "SAMSUNG": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "14a62b5e331cf5333f01b5473fc1e3b3345083230f82c384fa8abf5446b38ad1"
   },
   "SCHNEIDER": {
@@ -2205,13 +2205,13 @@
     "korrektur_hash": "89a9ea517193678325589ff14ad5b51bc8906730ddb6d638bc8a6c1502deb654"
   },
   "SFC Energy": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6ca7d4fbe0d5ae6bc8614103be0e7edf24c67d24fc5e622a552a5cfbce0d5148"
   },
   "SGL Carbon SE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "facfe687a6cd397e13c59fba5a17f7ca9b17d06b3baaa2c49e4f64a654896a0c"
   },
   "SIEMENS ENERGY": {
@@ -2219,43 +2219,43 @@
     "suche": 1
   },
   "SIXT SE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "6ff0e3393a7768ce8a2d1fd5213388e8b9aabf1173431e2bd8621d1363c6adc0"
   },
   "SK": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cc326896c0d7ae149a0139b7057c2f0e5ab6f7485cb126ec033d61fc13dcd7cb"
   },
   "SLB LIMITED": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d58a9488e4eb430b1c098a53c768796e0d88ed660e23c7f49843317655b9686f"
   },
   "SMA Solar Technology": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "9afb5ac1e05bcaaeaa9b1af3bebea4a73fb10848c86923e04258ac31102777b4"
   },
   "SONY": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "c1f6df90eb578a7bdf2c4cb77ad1220ec7ff414fd6e7c9207b390e2e1ae141ce"
   },
   "STMICROELECTRONICS": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0aac23296cd15bd4f5eccfc8a7fd69e558301edddd2c1a9914a8934209e0685d"
   },
   "STRATEC": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "67c565780d85e997477d8ef4cea7b3d81d7b487cee9d2e966c5e5c5810f8e6f3"
   },
   "Safran": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a5bac464e2e9038e9883ee36a1ef1dedd0fb9c4a7fdb4688ec7931b286b8ceea"
   },
   "Salzgitter AG": {
@@ -2263,8 +2263,8 @@
     "suche": 1
   },
   "Sartorius AG": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "7d67b4f5fcc3d592f99877595af37e95c04049c2f35e98c2b4a6bd7854a134fc"
   },
   "Schaeffler Gruppe": {
@@ -2277,8 +2277,8 @@
     "korrektur_hash": "6690468d47cd570199d2c68ebcd1afe25a2c7618c386f0eed3b1fe90e96027fd"
   },
   "Scout24": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "57181651ed5ca04841346e776a68e4fba35e4bdbeea4bd9fa833dce163913182"
   },
   "Siemens Healthineers": {
@@ -2290,8 +2290,8 @@
     "suche": 1
   },
   "DOW": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "00cadb9ced75e10e5c9768cc01b304fead03cfc5d14d1ef3787059d87e3be2b9"
   },
   "Siltronic": {
@@ -2299,18 +2299,18 @@
     "suche": 1
   },
   "Snap Inc.": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "20d2b3cf5000cd55113c36eb8e532e0e09995494989588bfd2ddc09b4f5f6c8b"
   },
   "Springer Nature": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8ef19f74de3199506a3dc5fb537568049df20d8bf28d7546d624f861d47b99ff"
   },
   "Stabilus SE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4c29224b2f246b5071724a8b1a78db6384e0b1a4e78fbf12e65f9918e0145e84"
   },
   "Stellantis": {
@@ -2432,18 +2432,18 @@
     "korrektur_hash": "53f727b0ec8b0449ea0b5a3cbff4debe6dd8899900aeea7f12389d1033972673"
   },
   "HUAWEI INVESTMENT & HOLDING CO., LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5fc6f9b2fc058361d3e64e5860e601dd1152a858d681df6a7b989a9a852b0865"
   },
   "BROADCOM INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f278b4692794c3a9383dcbdd3f5803fa5a1b1ffb214a4fd8865bbdf1298239b1"
   },
   "TOYOTA MOTOR CORPORATION": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1b7cb7f0448a164d2251fd42523156b7e01f1abe7ec554e03bbe37525c275a47"
   },
   "FORD MOTOR CO": {
@@ -2452,18 +2452,18 @@
     "korrektur_hash": "0459b5c0e9596d5cf2cbe2b41c5ae1732d92114b038db1b39296d8dda13065cf"
   },
   "INTERNATIONAL BUSINESS MACHINES CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "98f98cbc94a6725e1a9ce27c64614c5f17a5b4087bf3e58d965743a3d30d644d"
   },
   "TAIWAN SEMICONDUCTOR MANUFACTURING CO., LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "862b447635400d4fc45035059bc52e5e0235f781b75539379f9865347bb12db8"
   },
   "CHINA STATE CONSTRUCTION ENGINEERING CORPORATION LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "caf7cc506d43d4a84a941e3f39c07ea6c6167081fdf5b3b9803ef6571dae7ff6"
   },
   "TAKEDA PHARMACEUTICAL COMPANY LIMITED": {
@@ -2472,53 +2472,53 @@
     "korrektur_hash": "815a56bdf362675174955f68d683f4c7a46d4e817c62543233526fed6760f10e"
   },
   "TELEFONAKTIEBOLAGET LM ERICSSON AB": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1498f8ef7623739fc2dc65d54013c2494a2c50e8c8cf7c2fb7d1ef912f6a286e"
   },
   "CHINA COMMUNICATIONS CONSTRUCTION COMPANY LIMITED": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f5f591c8a279d33701d01b5d000a76094102cab203479f1b747ae381aa67e19d"
   },
   "HON HAI PRECISION IND. CO., LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bbcbac5b4bee3c3c81f8b01fcdaa4425d6285ad5d40e5c99fb7ab7a4b60936c0"
   },
   "Bombardier Transportation": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "8a574d585e761da7673d52fb9902da569e288b9909209f580ad6f0200b1d4897"
   },
   "POWER CONSTRUCTION CORPORATION OF CHINA ,LTD": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5d0c71fb36ecd499884cb615f86603d6c7b0ff3fb327a10f6b730c07eceda466"
   },
   "SOFTBANK GROUP CORP": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d203f9225698834bf63fc2227aae7f1243593ec4a9b887d691145e1a238ce2c0"
   },
   "UBER TECHNOLOGIES, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0b14a8fafa56edee3dfa744447d3088ffb2f4a87991cfe1539731f3e8bef49e2"
   },
   "MEDTRONIC PUBLIC LIMITED COMPANY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "bb5e782887f465fae02319ad451b3afbeccf25709c21dd4bb28638770817badc"
   },
   "CONTEMPORARY AMPEREX TECHNOLOGY CO., LTD.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a57b5ae84a1ad5f5b936ca9ea067d616201429be665434fd9be7ab27d85b06cc"
   },
   "DEERE & CO": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "b9b6e2c49d59596b40bb787796c3adc978100f416af3bf1233838bbe4d96be3e"
   },
   "FORVIA SE": {
@@ -2527,23 +2527,23 @@
     "korrektur_hash": "c0fce71652a62f7fe7a1a7f1552739b10b9a507a9e4287e4e3e64757bfca768a"
   },
   "Flughafen Düsseldorf GmbH": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4f37ea9fd9b93b6a4c7d45a1f321f6d0d14aa6b513c909735267c0c63219c37e"
   },
   "NESTLE S.A.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "710ab0cee5e27ef5230c432be1e9d8f7009f48e9a0b52c5d23b7152e8e209111"
   },
   "PAYPAL HOLDINGS, INC.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0eb56f8c7d400faa562417561f9019abcef79ab5d52ecb1a8e68ec107192fa68"
   },
   "ELECTRICITE DE FRANCE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5ee8fabcb31e2fa66694ebf4b927d4ad18ab9d4e568df3804948a64dede166e0"
   },
   "UCB S.A": {
@@ -2552,38 +2552,38 @@
     "korrektur_hash": "20d83608c294723f15da2ef7fcaceb2a15eeab90a38c83d47f2e47fd4f710dbc"
   },
   "KUAISHOU TECHNOLOGY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "a60736289472fdfc0135a551e3ca9a9344d0f3cd9e9cff5e06128304ae96ad97"
   },
   "SAUDI ARABIAN OIL COMPANY SAUDI JOINT STOCK COMPANY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "19e1b4bf1251af872f4906b9fd4de539ab272c63dd94e2cf3dc0074d8da72119"
   },
   "ROBLOX CORPORATION": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "0037db2591832cb5c4b4f9a6c04f11f97a646b7eab8095d63b38a204cf209118"
   },
   "AMADEUS IT GROUP, S.A.": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "d9ac713175f272f6c0dfaf0181f3d7f7686bc4583f34bea426dfe6cbe322c544"
   },
   "CEA": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "501afee9eff79cc1c8d14e32002e83edec51315d84f6439666d3a72b89750251"
   },
   "CHINA NATIONAL CHEMICAL": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "fa68dd43b62133e23313d2da2219fa8903db01a2c2399c8ae292c77b97e0e0f8"
   },
   "EVE ENERGY": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "24cd6aac117dfeb1fabb5bc55a3a5a3d9e6fbcd6cd01cd6d5c5481e1c2c85383"
   },
   "FRAUNHOFER GES.": {
@@ -2592,18 +2592,18 @@
     "korrektur_hash": "550c575e53fcda2dac69bd983e4e36b299ca33f379407886c1efdfc9dd524c6a"
   },
   "HONOR DEVICE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "4682527728a6251866d980f4cb4858d4d763d82046064eea708d2aabe0250beb"
   },
   "HYUNDAI MOTOR": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "cf123c7f42f8a31966f67c206334e4e6b060d0dbea2385cfc154c8bcb4b33bfc"
   },
   "INTERDIGITAL": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "5ef4f61ef925455c5ed1f9a81c74c4e6a01de4155c8fe2306e0af488f0c00b1f"
   },
   "JT INTERNATIONAL": {
@@ -2612,13 +2612,13 @@
     "korrektur_hash": "48764a80c56f7cb474d167e4630c638716b8274571a570cc3126c7f2137d6ca1"
   },
   "OPPO MOBILE": {
-    "datum": "2026-12-09",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "f90e3b489867a4fe0fe09e2841a10e415c19c8637bbe88aba288fd385ac90086"
   },
   "SHIN-ETSU": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-27",
+    "suche": 3,
     "korrektur_hash": "1c9ddab9ed0bb45c3d0bfca371003a1cb5c5725e7de62caf0b30a9b7c7eb9bfe"
   },
   "TOYOTA MOTOR": {
@@ -2659,8 +2659,9 @@
     "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
   },
   "Axel Springer SE": {
-    "datum": "2026-12-23",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "39ca611e3ff172a030f40eae76dc0419b2ce5506906532ce8079880e315a4780"
   },
   "SIEMENS ENERGY AG": {
     "datum": "2026-12-24",
@@ -2672,23 +2673,28 @@
     "korrektur_hash": "da1d4d9b0c4cbe803c4075f876b149f078f1022cf2d3e97e5b3deab9e3fba4f3"
   },
   "AMD": {
-    "datum": "2026-12-25",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "1444098b470c69f9e51cd57f07f3b0a56ca60d7d4e849cb3d92b634b9ab04989"
   },
   "INCYTE CORPORATION": {
-    "datum": "2026-12-25",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "897a4758a42393a99ba09a53ff15976bdb8bb9e36a74cb0f19aee4901e9f2c33"
   },
   "SCHNEIDER ELECTRIC SE": {
-    "datum": "2026-12-25",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "6a250ffe770366bf3fcce445b45cff45ba257ae56912e233833def6d3c8463a9"
   },
   "RIVIAN AUTOMOTIVE, INC.": {
-    "datum": "2026-12-25",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "9978939210e8f04177628fbd56907f4a82cc614d792dd2123c906fca26bbeba5"
   },
   "EDEKA": {
-    "datum": "2026-12-26",
-    "suche": 2
+    "datum": "2026-12-27",
+    "suche": 3,
+    "korrektur_hash": "6684f85fabb8cdb9cdf8c3f334fa1fe8c634c2a60c1472de5da3cf2c40f16dae"
   }
 }
