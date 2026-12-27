@@ -869,3 +869,34 @@ def test_ort_unbekannt_gemischt_zaehlt_nur_verworfene(aufbau):
         dict(stelle("7"), ort="", remote=False, ort_unbekannt=True, sprache="de"), stelle("8", ort="New York")]})
     f = run.lauf("2026-11-06", d)["firmen"][0]
     assert f["gefiltert"] == 1 and f["gruende"] == {"Ausland": 1, "ort unbekannt, deutsch": 1}
+
+
+def _boerse(name="Geheim", **felder):
+    return {**_db_firma(), "name": name, "ats_typ": "sitemap", "ats_id": "https://flexa.careers/sitemap/global.xml#/jobs/",
+            "careers_url": "https://flexa.careers", **felder}
+
+
+def test_jobboerse_als_quelle_wird_aufgeraeumt_statt_abgerufen(aufbau, monkeypatch, capsys):
+    pfad, _ = aufbau([firma("A")], {"fake": lambda *a, **k: [stelle(1)], "sitemap": lambda *a, **k: pytest.fail("Jobbörse abgerufen")})
+    # zweite Firma an derselben Börse: ohne eigene Stellen, muss trotzdem frei werden
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [_boerse(), _boerse("Zweite")])
+    geschlossen, gesetzt = [], {}
+    echt = db.schreibe
+    monkeypatch.setattr(db, "schreibe", lambda n, neue, *a, **k: geschlossen.append(n) or (0, 0) if n != "A" else echt(n, neue, *a, **k))
+    monkeypatch.setattr(db, "setze_einrichtung", lambda n, felder: gesetzt.__setitem__(n, felder))
+    bericht = run.lauf("2026-12-27", pfad)
+    assert geschlossen == ["Geheim", "Zweite"]
+    assert gesetzt["Geheim"] == gesetzt["Zweite"] == dict(careers_url="", ats_typ="", ats_id="", status="offen", aktiv="nein", status_grund="")
+    assert any("2 Firmen mit einer Jobbörse als Quelle" in h for h in bericht["ranglisten_hinweise"])
+    aus = capsys.readouterr()
+    assert "Geheim" not in aus.out + aus.err + str(bericht["ranglisten_hinweise"])
+
+
+def test_jobboerse_aufraeumen_fehler_kippt_lauf_nicht(aufbau, monkeypatch):
+    pfad, _ = aufbau([firma("A")], {"fake": lambda *a, **k: [stelle(1)]})
+    monkeypatch.setattr(db, "db_firmen", lambda status=None: [_boerse()])
+    def kaputt(*a, **k):
+        raise RuntimeError("kaputt")
+    monkeypatch.setattr(db, "setze_einrichtung", kaputt)
+    bericht = run.lauf("2026-12-27", pfad)
+    assert [f["name"] for f in bericht["firmen"]] == ["A"] and run.LAUFSTAND["eigene"]
