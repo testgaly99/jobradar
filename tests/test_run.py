@@ -379,7 +379,7 @@ def test_kaputte_gesamtantwort_veraendert_keine_vorhandenen_stellen(aufbau, antw
     ({**stelle("9"), "url": None}, "ohne URL"), ({**stelle("9"), "url": " "}, "ohne URL"),
     (stelle(""), "ungültige ID"), (stelle(42), "ungültige ID"), ({**stelle("9"), "unveraendert": "ja"}, "ungültige Markierung"),
     ({"ext_id": "unbekannt", "unveraendert": True}, "unbekannte ID"),
-    (stelle("3"), "doppelte ID"), ({"uebersprungen": "isListed ungültig"}, "isListed ungültig"),
+    ({"uebersprungen": "isListed ungültig"}, "isListed ungültig"),
     ({"uebersprungen": "https://geheim.invalid/roh"}, "ungültige Meldung"), ({"uebersprungen": ["x"]}, "ungültige Meldung"),
 ])
 def test_kaputte_einzelstelle_wird_uebersprungen_und_verhindert_schliessen(aufbau, kaputt, grund):
@@ -900,3 +900,53 @@ def test_jobboerse_aufraeumen_fehler_kippt_lauf_nicht(aufbau, monkeypatch):
     monkeypatch.setattr(db, "setze_einrichtung", kaputt)
     bericht = run.lauf("2026-12-27", pfad)
     assert [f["name"] for f in bericht["firmen"]] == ["A"] and run.LAUFSTAND["eigene"]
+
+
+def test_doppelte_id_verhindert_schliessen_nicht(aufbau):
+    """Randstad 09.–26.12.2026: täglich 2–3 doppelte Einträge, deshalb 18 Tage lang keine einzige Schließung."""
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1"), stelle("2")]})
+    run.lauf("2026-11-06", d)
+    run.ADAPTER["a"] = lambda _, **k: [stelle("2"), stelle("2")]
+    bericht = run.lauf("2026-11-07", d)["firmen"][0]
+    assert bericht["uebersprungen"] == {"doppelte ID": 1} and bericht["geschlossen"] == 1
+    assert (t["jobs"]["A:1"]["status"], t["jobs"]["A:2"]["status"]) == ("geschlossen", "offen")
+    assert "nichts geschlossen" not in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def _verstummt(aufbau, monkeypatch, weitere=1):
+    """A antwortet ab dem zweiten Lauf nicht mehr, B… schon."""
+    def kaputt(_, **k):
+        raise RuntimeError("gesperrt")
+    namen = [chr(66 + i) for i in range(weitere)]
+    d, t = aufbau([firma("A", "a")] + [firma(n, "b") for n in namen],
+                  {"a": lambda _, **k: [stelle("1"), stelle("2")], "b": lambda _, **k: [stelle("1")]})
+    run.lauf("2026-12-01", d)
+    monkeypatch.setitem(run.ADAPTER, "a", kaputt)
+    return d, t
+
+
+def test_verstummte_firma_wird_nach_14_tagen_geschlossen_mit_bewerbung_bleibt_sichtbar(aufbau, monkeypatch):
+    d, t = _verstummt(aufbau, monkeypatch, 2)
+    t["applications"] = ["A:2"]
+    run.lauf("2026-12-14", d)
+    assert [t["jobs"][i]["status"] for i in ("A:1", "A:2", "B:1")] == ["offen"] * 3
+    bericht = run.lauf("2026-12-15", d)
+    assert [(t["jobs"][i]["status"], t["jobs"][i]["sichtbar"]) for i in ("A:1", "A:2", "B:1")] == [
+        ("geschlossen", False), ("geschlossen", True), ("offen", True)]
+    assert bericht["verstummt"] == {"firmen": 1, "stellen": 2}
+    run.ADAPTER["a"] = lambda _, **k: [stelle("1")]  # wieder lesbar: Stelle kommt zurück
+    run.lauf("2026-12-16", d)
+    assert (t["jobs"]["A:1"]["status"], t["jobs"]["A:1"]["sichtbar"]) == ("offen", True)
+
+
+def test_teilweise_bestaetigte_firma_ist_nicht_verstummt(aufbau, monkeypatch):
+    d, t = _verstummt(aufbau, monkeypatch, 2)
+    t["jobs"]["A:2"]["zuletzt_gesehen"] = "2026-12-10"
+    assert run.lauf("2026-12-20", d)["verstummt"] == {"firmen": 0, "stellen": 0}
+    assert t["jobs"]["A:1"]["status"] == "offen"
+
+
+def test_eigener_ausfall_schliesst_keine_verstummten(aufbau, monkeypatch):
+    d, t = _verstummt(aufbau, monkeypatch)  # nur eine von zwei Firmen antwortet: eher unser Problem
+    bericht = run.lauf("2026-12-20", d)
+    assert bericht["verstummt"] == {} and t["jobs"]["A:1"]["status"] == "offen"
