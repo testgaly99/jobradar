@@ -103,6 +103,9 @@ RESERVE_MIN = 10  # am Ende für Bericht + Speichern
 NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501; Q850: 90 statt 30, sonst läuft eine Welle gemerkter Seiten auf einmal ab)
+# Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
+# vergessen ältere Sperren einmal. Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
+ORT_FEHLT_BIS = "2026-12-28"
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
@@ -172,6 +175,8 @@ def _firma(f, heute):
         if db.verworfene_da():
             grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
+                if seiten and not bekannte and heute >= ORT_FEHLT_BIS:
+                    db.bereinige_verworfene(ORT_FEHLT_BIS, name)
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
@@ -201,7 +206,7 @@ def _firma(f, heute):
             return zeile
         unveraendert = [s["ext_id"] for s in gueltig if s.get("unveraendert")]
         voll = [s for s in gueltig if not s.get("unveraendert")]
-        behalten, gruende = [], Counter({"bereits verworfen": bereits} if bereits else {})
+        behalten, ausland_orte, gruende = [], {}, Counter({"bereits verworfen": bereits} if bereits else {})
         schritt = "Filterung"
         for s in voll:
             ok, grund = relevant_fuer_firma(s, f)
@@ -220,10 +225,14 @@ def _firma(f, heute):
             else:
                 gruende[grund] += 1
                 neu_verworfen.append(s["ext_id"])
+                if grund == "Ausland":
+                    ausland_orte.setdefault((s["ort"] or "(leer)")[:60])
         schritt = "Abgleich"
         # Eine übersprungene Stelle könnte eine bestehende sein: dann nichts schließen.
         neu, geschlossen = db.schreibe(name, behalten, heute, unveraendert,
                                        schliessen=not (set(uebersprungen) - _LISTE_VOLLSTAENDIG))
+        if ausland_orte:  # Beispiele zum Nachsehen: überall „(leer)“ hieße, der Ort wird nicht gelesen
+            zeile["ausland_orte"] = list(ausland_orte)[:3]
         zeile.update(gefunden=len(stellen) + bereits, gefiltert=len(voll) - len(behalten) + bereits,
                      gruende=dict(gruende), uebersprungen=dict(uebersprungen), neu=neu, geschlossen=geschlossen)
         if seiten and db.verworfene_da():

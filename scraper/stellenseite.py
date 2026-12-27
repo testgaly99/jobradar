@@ -5,9 +5,10 @@ sitemap.py importiert dieses Modul, darum wird sitemap hier nur innerhalb von Fu
 """
 import re
 from html import unescape
+from urllib.parse import urlsplit
 
 from scraper.abschnitte import abschnitte, text_aus_html
-from scraper.filter import deutsche_staedte
+from scraper.filter import deutsche_staedte, land
 
 HILFSSCHLUESSEL = ("ort_unbekannt", "sprache")  # nur für die Filterung, vor dem Speichern entfernen
 _MIN_TEXT = 200
@@ -36,6 +37,7 @@ _SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle
 # „Wartung“ nur als Seitenmeldung: als bloßes Wort träfe es Stellen in Wartung/Instandhaltung
 _TOT = re.compile(r"nicht mehr (?:verfügbar|online|aktuell)|bereits besetzt|nicht gefunden|no longer (?:available|open)"
                   r"|not found|^404\b|^Wartung(?:sarbeiten|smodus)?\s*(?:$|[|–:-])|wegen Wartung|Wartungsmodus", re.I)
+_DE_PLZ = re.compile(r"-(?:BW|BY|BE|BB|HB|HH|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)-\d{5}/")  # /job/<Ort>-<Titel>-BY-93073/<id>/
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
 _DEUTSCH = ("und", "oder", "Stelle", "Bewerbung", "Aufgaben", "Profil", "Wir bieten")
 _VERTRAG = ((r"Vollzeit|Full[- ]time", "Vollzeit"), (r"Teilzeit|Part[- ]time", "Teilzeit"),
@@ -142,6 +144,20 @@ def _ort(sauber, url, titel, h1):
         if staedte := deutsche_staedte(quelle):
             return ", ".join(staedte), False
     return "", True
+
+
+def ort_ersatz(seite, url, titel, adresse=""):
+    """Ort einer Seite mit JobPosting, aber ohne lesbares Ortsfeld darin: erste deutsche Angabe, sonst die erste überhaupt, sonst ''."""
+    from scraper.ats import sitemap
+
+    aus_url = sitemap.ort_aus_url(url) or ""
+    kandidaten = [adresse, _ortswert(_bereinigt(seite)), ", ".join(deutsche_staedte(aus_url)) or aus_url,
+                  "Deutschland" if _DE_PLZ.search(urlsplit(url).path) else "", ", ".join(deutsche_staedte(titel))]
+    return next((k for k in kandidaten if land(k) == "Deutschland"), next((k for k in kandidaten if k), ""))
+
+
+def deutscher_text(text):
+    return _sprache("", text) == "de"
 
 
 def _sprache(seite, text):
