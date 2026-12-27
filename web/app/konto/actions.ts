@@ -55,9 +55,9 @@ export async function speichereEigeneFirma(name:string,link:string) {
   return result;
 }
 
-export async function zusatzfirmaEntfernen(formData:FormData) {
+export async function zusatzfirmaEntfernen(unternehmen:string) {
   const n=await aktuellerNutzer();if(!n)redirect('/login');
-  const name=String(formData.get('unternehmen')??'');
+  const name=String(unternehmen??'');
   if(!name.trim()||name.length>200)zurueck('Ungültige Firma.');
   const {error}=await (await createClient()).from('firmen_sichtbar').delete().eq('unternehmen',name).eq('owner_id',n.id);
   if(error)zurueck('Die Firma konnte nicht entfernt werden.');

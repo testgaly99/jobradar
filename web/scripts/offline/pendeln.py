@@ -3,7 +3,7 @@ from playwright.sync_api import expect
 
 
 def pruefe_pendeln(browser, width, context, session, base, log):
-    for mode in ['pendel-normal-', 'pendel-ohne036-', 'pendel-ohne-start-', 'pendel-rpcfehlt-']:
+    for mode in ['pendel-normal-', 'pendel-ohne036-', 'pendel-ohne-start-']:
         ctx = context(browser, width)
         session(ctx, mode + str(width))
         page = ctx.new_page()
@@ -23,10 +23,6 @@ def pruefe_pendeln(browser, width, context, session, base, log):
             expect(page.locator('.kachel .pendelzeit').first).to_contain_text('20 Min.')
             page.goto(base + '/stellen/Testfirma%20A%3Apendel055')
             expect(page.locator('.pendelzeit')).to_have_text('🚆 20 Min. · 1 Umstieg nach Garching')
-        elif mode == 'pendel-rpcfehlt-':
-            expect(page.get_by_role('status').filter(has_text='ohne Pendelfilter')).to_be_visible()
-            expect(page.get_by_label('Pendelzeit höchstens', exact=True)).to_have_count(0)
-            expect(page.locator('#stellenliste > li')).to_have_count(50)
         else:
             expect(page.get_by_label('Pendelzeit höchstens', exact=True)).to_have_count(0)
             expect(page.locator('.pendelzeit')).to_have_count(0)

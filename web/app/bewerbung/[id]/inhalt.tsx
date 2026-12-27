@@ -58,7 +58,7 @@ function Text({ a, name, label, type = "text", gross }: { a: Row; name: string; 
 function PersonFelder({ p }: { p?: Person }) {
   return (
     <>
-      <label>Name (Pflicht)<input name="name" required defaultValue={p?.name ?? ""} /></label>
+      <label>Name (Pflicht)<input autoComplete="off" name="name" required defaultValue={p?.name ?? ""} /></label>
       <label>Art
         <select name="art" defaultValue={p?.art ?? "ansprechpartner"}>
           {Object.entries(KONTAKT_ART_LABEL).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
@@ -71,11 +71,11 @@ function PersonFelder({ p }: { p?: Person }) {
           <option value="ohne">ohne</option>
         </select>
       </label>
-      <label>Rolle<input name="rolle" defaultValue={p?.rolle ?? ""} /></label>
-      <label>Firma<input name="firma" defaultValue={p?.firma ?? ""} /></label>
-      <label>E-Mail<input name="email" type="email" defaultValue={p?.email ?? ""} /></label>
-      <label>Telefon<input name="telefon" type="tel" defaultValue={p?.telefon ?? ""} /></label>
-      <label>LinkedIn<input name="linkedin" defaultValue={p?.linkedin ?? ""} /></label>
+      <label>Rolle<input autoComplete="off" name="rolle" defaultValue={p?.rolle ?? ""} /></label>
+      <label>Firma<input autoComplete="off" name="firma" defaultValue={p?.firma ?? ""} /></label>
+      <label>E-Mail<input autoComplete="off" name="email" type="email" defaultValue={p?.email ?? ""} /></label>
+      <label>Telefon<input autoComplete="off" name="telefon" type="tel" defaultValue={p?.telefon ?? ""} /></label>
+      <label>LinkedIn<input autoComplete="off" name="linkedin" defaultValue={p?.linkedin ?? ""} /></label>
     </>
   );
 }
