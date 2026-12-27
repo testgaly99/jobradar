@@ -79,7 +79,7 @@ def test_lange_urls_behalten_unterschiedliche_hash_ids_und_echte_duplikate(monke
     assert aufrufe == [SITEMAP] + ([] if bekannt else urls)
 
 
-def test_spaete_kollision_uebernimmt_neue_stelle_und_schliesst_nichts(monkeypatch):
+def test_spaete_kollision_uebernimmt_neue_stelle_und_schliesst_nur_verschwundene(monkeypatch):
     fake = FakeDB()
     monkeypatch.setattr(db, "_req", fake)
     monkeypatch.setattr(db, "_spalten", True)
@@ -90,10 +90,10 @@ def test_spaete_kollision_uebernimmt_neue_stelle_und_schliesst_nichts(monkeypatc
     assert run._firma(firma, "2026-11-15")["fehler"] == ""
     assert len(fake.t["jobs"]) == 2
     bestand = deepcopy(fake.t["jobs"])
-    urls[:] = ["https://example.invalid/job/neue-stelle/0",
+    urls[:] = [urls[0], "https://example.invalid/job/neue-stelle/0",
                "https://example.invalid/job/a+b/1", "https://example.invalid/job/a,b/1"]
     sitemap._ZWISCHENSPEICHER.clear()  # zweiter Lauf = eigener Prozess
     bericht = run._firma(firma, "2026-11-16")
     assert bericht["fehler"] == "" and bericht["uebersprungen"] == {"doppelte ID": 1}
-    assert bericht["neu"] == 2 and bericht["geschlossen"] == 0
-    assert {k: fake.t["jobs"][k] for k in bestand} == bestand  # Bestand bleibt offen und unverändert
+    assert bericht["neu"] == 2 and bericht["geschlossen"] == 1  # die Adressliste ist trotz Kollision vollständig
+    assert [fake.t["jobs"][k]["status"] for k in sorted(bestand)] == ["offen", "geschlossen"]
