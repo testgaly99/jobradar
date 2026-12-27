@@ -67,7 +67,8 @@ PORTAL_HOSTS = {
     'workday': r'(?:^|\.)myworkdayjobs\.com$|\.wd\d+\.myworkdaysite\.com$',
     'successfactors': r'(?:^|\.)successfactors\.(?:com|eu)$|^jobs\.sap\.com$',
     'smartrecruiters': r'(?:^|\.)smartrecruiters\.com$',
-    'lever': r'(?:^|\.)lever\.co$', 'softgarden': r'(?:^|\.)softgarden\.io$',
+    'lever': r'(?:^|\.)eu\.lever\.co$',  # nur EU-Konten; jobs.lever.co erkennt ats_erkennung
+    'softgarden': r'(?:^|\.)softgarden\.io$',
     'join': r'(?:^|\.)join\.com$',
 }
 
@@ -347,7 +348,8 @@ def _suche(url, holen, robots, budget=MAX_SEITEN):
             e['diagnose'] = 'kein_karriere_link'
         if anbieter := anbieter_im_quelltext(antwort.text):
             typ, kennung = anbieter
-            e['diagnose'] = 'anbieter_' + typ
+            if typ != 'lever':  # Migration 040 kennt den Wert nicht; der Treffer steht ohnehin in kandidaten
+                e['diagnose'] = 'anbieter_' + typ
             if typ == 'phenom' and kennung and _gleiche_firma(urlsplit(kennung).hostname, urlsplit(seiten_url).hostname):
                 e['kandidaten'][(typ, kennung)] = dict(ats_typ=typ, ats_id=kennung, careers_url=seiten_url)
         if portal_art(seiten_url):
@@ -636,11 +638,17 @@ def _quellenkorrekturen(pfad):
     return dict(korrekturen)
 
 
+def _jetzt_lesbar(firma):
+    """Als „nicht unterstützt“ abgelegt, das Portal hat inzwischen aber einen Adapter (z. B. Lever, Q1077)."""
+    return (firma.get('status') == 'portal_nicht_unterstuetzt'
+            and erkenne_portal(firma.get('careers_url') or '').status == 'erkannt')
+
+
 def faellig(firma, eintrag, heute, korrektur_hash=None):
     """Nie aktive Firmen; sonst geänderte Quellenkorrektur, neue Suche oder letzter Versuch mind. 30 Tage her."""
     if firma.get('status') == 'aktiv':
         return False
-    if not eintrag:
+    if not eintrag or _jetzt_lesbar(firma):
         return True
     if isinstance(eintrag, str):  # Stand vor SUCHVERSION: nur das Datum
         eintrag = {'datum': eintrag, 'suche': 0}
@@ -803,6 +811,8 @@ def _db_firmen(start, budget_s, nur_neue, finden=None, heute=None):
         firmen = [f for f in db.db_firmen('offen')
                   if not (f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0)
                   and (not nur_neue or not f.get('status_grund'))]
+        firmen += [f for f in db.db_firmen('portal_nicht_unterstuetzt') if _jetzt_lesbar(f)
+                   and not (f.get('fuer_alle', True) is False and f.get('nutzer', 0) <= 0)]
         for f in firmen:  # Handlisten liefern nur Namen: Website über Wikidata, nur wenn eindeutig
             f.setdefault('status', 'offen')
         heute = heute or date.today()
