@@ -11,6 +11,13 @@ type AbgleichLader = (sb: SupabaseClient, ziel: { job_id: string }, liste: unkno
 
 export type Dublette = { id: string; ort: string | null; staedte: string[] | null; remote: boolean | null };
 
+// Dubletten wertet die KI nicht aus (db.ki_kandidaten): es gilt der Haupteintrag; eine ältere eigene Auswertung nur, solange er keine hat.
+type KiZeile = { id: string; ki: unknown; ki_modell: string | null };
+function kiZeile(zeilen: KiZeile[] | null, id: string, haupt: string): KiZeile | null {
+  const von = (x: string) => zeilen?.find((z) => z.id === x);
+  return [von(haupt), von(id)].find((z) => z?.ki) ?? von(haupt) ?? von(id) ?? null;
+}
+
 // Rohdaten der Stellen-Detailseite in drei Runden (statt ~12 nacheinander): 1) Stelle + Pendelstand + Kategorien,
 // 2) alles, was Firma/Haupteintrag braucht, parallel, 3) CV-Abgleich und ggf. Laufbericht-Rückfall. Fehlt die Stelle: null.
 export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | null, id: string, ladeAbgleich: AbgleichLader) {
@@ -43,7 +50,7 @@ export async function ladeStellenDetail(sb: SupabaseClient, nutzer: Nutzer | nul
     nutzer ? sb.rpc("firmen_verlauf", { p_firma: firma }) : { data: [], error: null },
     nutzer ? bewerbungenBei(sb, firma) : 0,
     // Gäste haben kein Leserecht auf ki (Migration 009); die Abfrage würde scheitern.
-    nutzer ? sb.from("jobs").select("ki,ki_modell").eq("id", id).maybeSingle() : leer,
+    nutzer ? sb.from("jobs").select("id,ki,ki_modell").in("id", [id, haupt]).then((r) => ({ ...r, data: kiZeile(r.data, id, haupt) })) : leer,
     // Fehlt die Tabelle (Migration 013), gilt der Standard: Admin aus, alle anderen an.
     nutzer ? sb.from("sprach_einstellung").select("zeigen").maybeSingle() : leer,
     // Fehlt Migration 018, scheitert nur diese Abfrage: dann kein CV-Abgleich.

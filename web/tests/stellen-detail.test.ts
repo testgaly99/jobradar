@@ -77,3 +77,18 @@ test("Stelle fehlt: null", async () => {
   const { sb } = attrappe(() => ({ data: null, error: null }));
   assert.equal(await ladeStellenDetail(sb, nutzer, "s:1", abgleich), null);
 });
+
+// Dubletten wertet die KI nicht aus: sie zeigen die Auswertung des Haupteintrags, eine eigene (ältere) nur als Rückfall.
+test("Dublette zeigt die KI-Auswertung des Haupteintrags, sonst die eigene", async () => {
+  const lade = async (zeilen: object[], extra: object = { dublette_von: "X" }) => {
+    const basis = antwortStelle(extra);
+    const { sb } = attrappe((q) => q.calls.some(([n, a]) => n === "select" && String(a[0]).includes("ki_modell")) ? { data: zeilen, error: null } : basis(q));
+    return (await ladeStellenDetail(sb, nutzer, "s:1", abgleich))!.kr.data;
+  };
+  const eigene = { id: "s:1", ki: { a: 1 }, ki_modell: "m" }, haupt = { id: "X", ki: { b: 2 }, ki_modell: "m" };
+  assert.deepEqual(await lade([eigene, haupt]), haupt);
+  assert.deepEqual(await lade([eigene, { ...haupt, ki: null, ki_modell: null }]), eigene);
+  assert.deepEqual(await lade([{ ...eigene, ki: null }, { ...haupt, ki: null, ki_modell: "fehler" }]), { ...haupt, ki: null, ki_modell: "fehler" });
+  assert.deepEqual(await lade([eigene], {}), eigene);
+  assert.equal(await lade([], {}), null);
+});

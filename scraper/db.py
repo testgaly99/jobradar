@@ -326,13 +326,15 @@ def ki_version_da():
 
 
 def ki_kandidaten():
-    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent).
+    """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent,
+    Dubletten auch nicht: die Website zeigt bei ihnen die Auswertung des Haupteintrags).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
     zeilen, spalten = [], ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
                            + (",entfernung_km" if rollieren_da() else ""))
     while True:
         teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", **_MIT_INHALT, "order": "id", "limit": SEITE, "offset": len(zeilen)})
+                                           "status": "eq.offen", "sichtbar": "eq.true", "dublette_von": "is.null", **_MIT_INHALT,
+                                           "order": "id", "limit": SEITE, "offset": len(zeilen)})
         zeilen += teil
         if len(teil) < SEITE:
             return zeilen
@@ -878,6 +880,31 @@ def neuer_stoebern_link(titel, url):
     schreibe_linksammlung([], [{'titel': titel, 'url': url}])
 
 
+def _schliesse(ids, mit_bewerbung):
+    """Stellen schließen; mit Bewerbung (vorher gelesen: _mit_bewerbung) bleiben Text und Sichtbarkeit erhalten."""
+    # shortcut: setzt die Spalten der Migrationen 018/036 voraus, sobald Migration 005 da ist (ist live lange so); sonst nur der Text
+    mini = MINI_NOTIZ if _spalten_da() else {"text": None}
+    for liste, patch in (([i for i in ids if i not in mit_bewerbung],
+                          {"status": "geschlossen", "sichtbar": False, **mini}),
+                         ([i for i in ids if i in mit_bewerbung], {"status": "geschlossen"})):
+        for i in range(0, len(liste), CHUNK):
+            _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
+
+
+def schliesse_verstummte(heute, tage=14):
+    """Firmen, von denen seit `tage` Tagen keine offene Stelle bestätigt wurde (gesperrt, nicht erreichbar, nicht mehr
+    abgerufen): ihre offenen Stellen schließen. Wieder lesbare Firmen öffnen sie über schreibe(). Gibt (Firmen, Stellen) zurück."""
+    grenze = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
+    je_firma = {}
+    for z in _alle_zeilen("jobs", {"select": "id,unternehmen", "status": "eq.offen", "zuletzt_gesehen": "lte." + grenze, "order": "id"}):
+        je_firma.setdefault(z["unternehmen"], []).append(z["id"])
+    stumm = [f for f in je_firma if not _req("GET", "jobs", params={
+        "select": "id", "unternehmen": "eq." + f, "status": "eq.offen", "zuletzt_gesehen": "gt." + grenze, "limit": 1})]
+    ids = [i for f in stumm for i in je_firma[f]]
+    _schliesse(ids, _mit_bewerbung(ids))
+    return len(stumm), len(ids)
+
+
 def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     """Gibt (Anzahl neuer, Anzahl geschlossener Stellen) zurueck. `unveraendert`: ext_ids, nur zuletzt_gesehen wird gesetzt.
     `schliessen=False`: nicht gesehene Stellen bleiben offen (Lauf hat Einzelstellen übersprungen)."""
@@ -920,19 +947,13 @@ def schreibe(firma, neue, heute, unveraendert=(), schliessen=True):
     gesehen_alle = gesehen | set(unv)
     fehlend = [i for i, z in alt.items() if schliessen and z["status"] == "offen" and i not in gesehen_alle]
     mit_bewerbung = _mit_bewerbung(fehlend)
-    # shortcut: setzt die Spalten der Migrationen 018/036 voraus, sobald Migration 005 da ist (ist live lange so); sonst nur der Text
-    mini = MINI_NOTIZ if neue_spalten else {"text": None}
     # Erst nach allen kritischen Schutzlesungen schreiben; keine HTTP-Transaktion behaupten.
     _upsert("jobs", zeilen, "id")
     for i in range(0, len(unv), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(unv[i:i + CHUNK])}, json={"zuletzt_gesehen": heute})
     for i in range(0, len(umgezogen), CHUNK):
         _req("PATCH", "jobs", params={"id": _in(umgezogen[i:i + CHUNK])}, json={"entfernung_km": None})
-    for liste, patch in (([i for i in fehlend if i not in mit_bewerbung],
-                          {"status": "geschlossen", "sichtbar": False, **mini}),
-                         ([i for i in fehlend if i in mit_bewerbung], {"status": "geschlossen"})):
-        for i in range(0, len(liste), CHUNK):
-            _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
+    _schliesse(fehlend, mit_bewerbung)
     return sum(1 for i in gesehen if i not in alt), len(fehlend)
 
 
@@ -1135,7 +1156,7 @@ def digest_erfolg(owner, ids, ab):
 
 def neue_stellen_seit(datum):
     date.fromisoformat(datum)
-    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version','status':'eq.offen','sichtbar':'eq.true',
+    return _alle_zeilen('jobs',{'select':'id,unternehmen,titel,ki_version,dublette_von','status':'eq.offen','sichtbar':'eq.true',
                                'erstmals_gesehen':'gt.'+datum,'order':'id'})
 
 
