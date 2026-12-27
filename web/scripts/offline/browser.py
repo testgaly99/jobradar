@@ -203,11 +203,12 @@ with sync_playwright() as p:
             print(f"OK {width}px: Hand-Liste nur Text, Vorschau, synthetisches Speichern, fehlende Kategorie")
         records = [json.loads(line) for line in LOG.read_text().splitlines()[STARTZEILE:]]
         assert not any("ranking_" in r.get("pfad", "") and r["mode"] == "gast" for r in records)
-        gast_jobs = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and r.get("methode") == "GET" and "select=id," in r.get("suche", "") and "sichtbar=eq.true" in r.get("suche", "")]
+        gast_jobs = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and r.get("methode") == "GET" and "select=id," in r.get("suche", "") and "sichtbar=eq.true" in r.get("suche", "")
+                     and "select=id,text_hash" not in r["suche"]]  # KI-Stand im Admin-Bereich: Server-Schlüssel, steht hier auch als „gast“
         assert gast_jobs and all("dublette_von=is.null" in r["suche"] for r in gast_jobs), gast_jobs  # Q869: auch Gäste sehen nur Haupteinträge
         gast_dubl = [r for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs" and "dublette_von=eq." in r.get("suche", "")]
         assert gast_dubl and all("select=id,ort,staedte,remote&" in r["suche"] for r in gast_dubl), gast_dubl  # Q973: Gäste fragen weitere Einträge nur mit lesbaren Spalten ab
-        assert any("select=dublette_von" in r.get("suche", "") for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs"), "Gast fragt dublette_von der Detailseite nicht ab"
+        assert any("select=" in r.get("suche", "") and "dublette_von" in r["suche"].split("&")[0] for r in records if r["mode"] == "gast" and r.get("pfad") == "/rest/v1/jobs"), "Gast fragt dublette_von der Detailseite nicht ab"
         assert not any(r["mode"].startswith("merken-fehler-") and r.get("methode") == "DELETE" for r in records)
         konflikte = [r for r in records if r.get("ereignis") == "statusupdate"]
         assert len(konflikte) == 2 and all(r["status"] == "im_gespraech" and not r["passend"] for r in konflikte)
