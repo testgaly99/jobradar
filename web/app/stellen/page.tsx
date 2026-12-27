@@ -12,6 +12,7 @@ import { stellenMitRueckfall, trefferOhneFilter } from "@/lib/stellen-rueckfall"
 import { zaehleNeueFilter } from "@/lib/stellendaten";
 import { sucheSpeichern } from "./actions";
 import { sucheLoeschen } from "../konto/actions";
+import { LoeschForm } from "../bewerbungen/knoepfe";
 import { ladeListenAnsicht } from "@/lib/listen-ansicht";
 import { passungVerfuegbar } from "@/lib/passung";
 import CvAbgleichStart from "../cv-abgleich-start";
@@ -318,7 +319,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
             <details className="gruppe meine-suchen">
               <summary>Meine Suchen</summary>
               {(suchen?.data ?? []).length > 0 && (
-                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><SuchLink href={x.adresse} name={x.name} /><form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form></li>)}</ul>
+                <ul>{(suchen?.data ?? []).map((x: { id: number; name: string; adresse: string }) => <li key={x.id}><SuchLink href={x.adresse} name={x.name} /><LoeschForm action={sucheLoeschen.bind(null, String(x.id))} frage={`Suche „${x.name}“ löschen?`} label={`Suche ${x.name} löschen`} /></li>)}</ul>
               )}
               {aktiv > 0 && (
                 /* Name abfragen; die Adresse bleibt auf dem Server und wird in sucheSpeichern erneut geprüft */

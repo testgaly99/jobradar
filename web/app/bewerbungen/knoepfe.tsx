@@ -8,9 +8,9 @@ import { merkStufeSetzen } from "./zug-actions";
 import type { MerkStufe } from "@/lib/tracker-karte";
 
 // Absende-Knopf: sperrt sich, solange das Formular läuft.
-export function SendeKnopf({ text, klasse = "knopf", warte = "Bitte warten …", gedrueckt, title, gesperrt }: { text: string; klasse?: string; warte?: string; gedrueckt?: boolean; title?: string; gesperrt?: boolean }) {
+export function SendeKnopf({ text, klasse = "knopf", warte = "Bitte warten …", gedrueckt, title, gesperrt, label }: { text: string; klasse?: string; warte?: string; gedrueckt?: boolean; title?: string; gesperrt?: boolean; label?: string }) {
   const { pending } = useFormStatus();
-  return <button className={klasse} type="submit" disabled={pending || gesperrt} aria-pressed={gedrueckt} title={title}>{pending ? warte : text}</button>;
+  return <button className={klasse} type="submit" disabled={pending || gesperrt} aria-pressed={gedrueckt} aria-label={pending ? undefined : label} title={title}>{pending ? warte : text}</button>;
 }
 
 export function DruckKnopf() {
@@ -18,12 +18,12 @@ export function DruckKnopf() {
 }
 
 // Formular mit Rückfrage vor dem Absenden (Löschen).
-export function LoeschForm({ action, frage, text = "Löschen" }: { action: () => Promise<void>; frage: string; text?: string }) {
+export function LoeschForm({ action, frage, text = "Löschen", label }: { action: () => Promise<void>; frage: string; text?: string; label?: string }) {
   const [bereit, setBereit] = useState(false); // vor der Hydration wäre die Rückfrage unwirksam: nativer Submit löscht sofort
   useEffect(() => setBereit(true), []);
   return (
     <form action={action} onSubmit={(e) => { if (!confirm(frage)) e.preventDefault(); }}>
-      <SendeKnopf text={text} klasse="knopf knopf-gefahr knopf-schmal" gesperrt={!bereit} />
+      <SendeKnopf text={text} klasse="knopf knopf-gefahr knopf-schmal" gesperrt={!bereit} label={label} />
     </form>
   );
 }

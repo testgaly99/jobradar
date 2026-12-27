@@ -20,7 +20,7 @@ export function Konten({konten,fehler}:{konten:KontoMerker[];fehler:boolean}){
   return <section aria-labelledby="konten-titel">
     <h2 id="konten-titel">Konten auf Karriereseiten</h2>
     <p className="gedaempft klein">Merkt nur Hostname und E-Mail. Passwörter bleiben in deinem Passwort-Manager.</p>
-    {fehler?<p className="meldung fehler" role="alert">Konto-Merker konnten nicht geladen werden.</p>:<ul className="eintraege">{konten.map(k=><li key={k.host}><div><strong>{k.host}</strong><p>{k.email??'Keine E-Mail hinterlegt'} · seit {datumDe(k.angelegt_am)}</p></div><button type="button" disabled={laeuft} className="knopf knopf-rand knopf-schmal" onClick={()=>senden(k.host)}>Konto-Merker für {k.host} löschen</button></li>)}</ul>}
+    {fehler?<p className="meldung fehler" role="alert">Konto-Merker konnten nicht geladen werden.</p>:<ul className="eintraege">{konten.map(k=><li key={k.host}><div><strong>{k.host}</strong><p>{k.email??'Keine E-Mail hinterlegt'} · seit {datumDe(k.angelegt_am)}</p></div><button type="button" disabled={laeuft} className="knopf knopf-rand knopf-schmal" onClick={()=>{if(confirm(`Konto-Merker für ${k.host} löschen?`))void senden(k.host);}}>Konto-Merker für {k.host} löschen</button></li>)}</ul>}
     {!fehler&&!konten.length&&<p className="gedaempft">Noch keine Konto-Merker.</p>}
     <form className="formular" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void senden(String(f.get('host')??''),String(f.get('email')??''));}}>
       <label>Hostname der Karriereseite<input name="host" required maxLength={253} placeholder="karriere.beispiel.de" /></label>

@@ -7,7 +7,7 @@ import erweiterung from "@/lib/erweiterung-version.json";
 import { AdresseKopieren } from "./erweiterung";
 import AdminBereich from "./admin-bereich";
 import { aktuellerNutzer } from "@/lib/nutzer";
-import { SendeKnopf } from "../bewerbungen/knoepfe";
+import { LoeschForm, SendeKnopf } from "../bewerbungen/knoepfe";
 import { selbstLoeschenErlaubt, nutzerZeilen } from "@/lib/nutzerliste";
 import { STATUS, STATUS_LABEL } from "@/lib/bewerbung";
 import { FELDER, FELD_TITEL, waehleFelder } from "@/lib/steckbrief";
@@ -63,12 +63,12 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
       {n?.admin&&<GoogleKonto ergebnis={google}/>}
       {pendel && (pendel.verfuegbar && !pendel.fehler ? <Pendeln start={pendel.start} /> : <section className="abschnitt"><h2>Pendeln</h2><p>{pendel.fehler ? 'Pendeln konnte gerade nicht geladen werden.' : OHNE_PENDEL}</p></section>)}
       {n&&<section className="abschnitt"><h2>Wunscharbeitgeber</h2>
-        {wunsch.error?<p>Wunscharbeitgeber sind nach Migration 017 verfügbar.</p>:<ul>{(wunsch.data??[]).map(f=><li key={f.unternehmen}>{f.unternehmen}<form action={wunschfirmaUmschalten}><input type="hidden" name="firma" value={f.unternehmen}/><input type="hidden" name="wert" value="aus"/><button className="knopf knopf-leise">Entfernen</button></form></li>)}</ul>}
+        {wunsch.error?<p>Wunscharbeitgeber sind nach Migration 017 verfügbar.</p>:<ul>{(wunsch.data??[]).map(f=><li key={f.unternehmen}>{f.unternehmen}<form action={wunschfirmaUmschalten}><input type="hidden" name="firma" value={f.unternehmen}/><input type="hidden" name="wert" value="aus"/><SendeKnopf text="Entfernen" klasse="knopf knopf-leise" label={`${f.unternehmen} entfernen`}/></form></li>)}</ul>}
         <p className="gedaempft klein">Den Stern setzt du auf der Stellenseite im Abschnitt über die Firma.</p>
       </section>}
       {n&&<section className="abschnitt"><h2>Automatisch abgleichen bei</h2>
         <p>Titel-Stichwörter für den täglichen Digest. Der spätere CV-Abgleich verwendet dieselbe Liste.</p>
-        {stichwoerter.error?<p>Stichwörter sind nach Migration 017 verfügbar.</p>:<ul>{(stichwoerter.data??[]).map(w=><li key={w.id}>{w.begriff}<form action={stichwortEntfernen}><input type="hidden" name="id" value={w.id}/><button className="knopf knopf-leise">Entfernen</button></form></li>)}</ul>}
+        {stichwoerter.error?<p>Stichwörter sind nach Migration 017 verfügbar.</p>:<ul>{(stichwoerter.data??[]).map(w=><li key={w.id}>{w.begriff}<form action={stichwortEntfernen}><input type="hidden" name="id" value={w.id}/><SendeKnopf text="Entfernen" klasse="knopf knopf-leise" label={`${w.begriff} entfernen`}/></form></li>)}</ul>}
         <form action={stichwortHinzufuegen} className="formular"><label>Titel-Stichwort<input name="begriff" required minLength={2} maxLength={60}/></label><SendeKnopf text="Stichwort hinzufügen"/></form>
         <p className="gedaempft klein">Bis zu 50 Stichwörter. Ganze Wörter und Wortanfänge zählen.</p>
       </section>}
@@ -76,7 +76,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
         <p>{ZUSATZFIRMA_HINWEIS}</p>
         {eigene.error?<p>Eigene Firmen sind nach Migration 016 verfügbar.</p>:<ul>{(eigene.data??[]).map(f=><li key={f.unternehmen}>
           {f.unternehmen} <span className="gedaempft">{(f.companies as unknown as {ats_typ?:string}|null)?.ats_typ??''}</span>
-          <form action={zusatzfirmaEntfernen}><input type="hidden" name="unternehmen" value={f.unternehmen}/><button className="knopf knopf-leise">Entfernen</button></form>
+          <LoeschForm action={zusatzfirmaEntfernen.bind(null, f.unternehmen)} frage={`Eigene Firma „${f.unternehmen}“ entfernen?`} text="Entfernen" label={`${f.unternehmen} entfernen`}/>
         </li>)}</ul>}
         <form action={zusatzfirmaHinzufuegen} className="formular">
           <label>Firmenname<input name="name" required minLength={2} maxLength={80}/></label>
@@ -113,7 +113,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
                   <input aria-label="Begriffe der Gruppe" name="begriffe" defaultValue={g.begriffe.join(", ")} required maxLength={700} />
                   <button className="knopf knopf-rand knopf-schmal" type="submit">Speichern</button>
                 </form>
-                <form action={synonymgruppeLoeschen.bind(null, String(g.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+                <LoeschForm action={synonymgruppeLoeschen.bind(null, String(g.id))} frage={`Synonymgruppe „${g.begriffe.join(", ")}“ löschen?`} label={`Gruppe ${g.begriffe.join(", ")} löschen`} />
               </li>
             ))}</ul>
             <form className="formular" action={async (fd: FormData) => { "use server"; await synonymgruppeSpeichern(null, String(fd.get("begriffe") ?? "")); }}>
@@ -132,7 +132,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<{ 
                     <input aria-label={"Neuer Name für " + x.name} name="name" defaultValue={x.name} required maxLength={60} />
                     <button className="knopf knopf-rand knopf-schmal" type="submit">Umbenennen</button>
                   </form>
-                  <form action={sucheLoeschen.bind(null, String(x.id))}><button className="knopf knopf-leise knopf-schmal" type="submit">Löschen</button></form>
+                  <LoeschForm action={sucheLoeschen.bind(null, String(x.id))} frage={`Suche „${x.name}“ löschen?`} label={`Suche ${x.name} löschen`} />
                 </li>
               ))}</ul>
             ) : <p className="gedaempft">Noch keine Suche gespeichert. In der Stellenliste speicherst du die aktuellen Filter mit „Suche speichern“.</p>}

@@ -4,8 +4,7 @@ import { useEffect } from "react";
 const FRAGE = "Du hast Änderungen, die noch nicht gespeichert sind. Seite trotzdem verlassen?";
 
 // B3: Warnt, wenn ein Formular der Bewerbungsseite geändert, aber nicht gespeichert wurde und man die Seite verlässt
-// (Tab schließen, neu laden, Link klicken). Gespeichert = das Formular wurde abgeschickt.
-// shortcut: Schließen des Seitenfensters per Esc/Klick daneben warnt nicht; nachrüsten im Fenster, falls es stört.
+// (Tab schließen, neu laden, Link klicken, Seitenfenster schließen). Gespeichert = das Formular wurde abgeschickt.
 export default function Ungespeichert({ bereich }: { bereich: string }) {
   useEffect(() => {
     const offen = new Set<HTMLFormElement>();
@@ -23,11 +22,14 @@ export default function Ungespeichert({ bereich }: { bereich: string }) {
       if (confirm(FRAGE)) offen.clear();
       else { e.preventDefault(); e.stopPropagation(); }
     };
+    const schliessen = (e: Event) => { if (offen.size && !confirm(FRAGE)) e.preventDefault(); };
+    document.addEventListener("bewerbung-verlassen", schliessen);
     document.addEventListener("input", geaendert);
     document.addEventListener("submit", gespeichert, true);
     document.addEventListener("click", klick, true);
     window.addEventListener("beforeunload", verlassen);
     return () => {
+      document.removeEventListener("bewerbung-verlassen", schliessen);
       document.removeEventListener("input", geaendert);
       document.removeEventListener("submit", gespeichert, true);
       document.removeEventListener("click", klick, true);
