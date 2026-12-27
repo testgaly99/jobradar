@@ -173,6 +173,14 @@ def belegt(antwort, firma, holen):
         return False
 
 
+def _bringt_neues(antwort, firma, frueher):
+    """False: Adresse ist schon bekannt, ungenauer als die bekannte oder wurde schon einmal ersetzt (PR #214 hätte bessere überschrieben)."""
+    adresse = lambda u: http._adresse(u)[0].split('?')[0].rstrip('/') + '/'
+    fund = adresse(antwort['careers_url'])
+    bekannt = firma.get('careers_url')
+    return not (bekannt and adresse(bekannt).startswith(fund)) and (firma['name'], fund) not in {(n, adresse(u)) for n, u in frueher}
+
+
 def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
     """Schreibt belegte Funde: oeffentlich als Korrekturzeilen (name, feld, wert, quelle), privat direkt in die Datenbank.
 
@@ -299,7 +307,11 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 f['website'] = identisch[f['name']]['website']
         auswahl = kandidaten(firmen, diagnosen)[:GRENZE]
         print('Karriere-Suche:', len(auswahl), 'Firmen ausgewählt', flush=True)
-        geschrieben = vorschlaege = 0
+        geschrieben = vorschlaege = bekannte = 0
+        frueher = []
+        if modus == 'oeffentlich' and pfad.exists():
+            with open(pfad, encoding='utf-8-sig', newline='') as f:
+                frueher = [(z['name'], z['wert']) for z in csv.DictReader(f) if z['feld'] == 'careers_url' and z['wert']]
         for i in range(0, len(auswahl), BUENDEL):
             buendel = auswahl[i:i + BUENDEL]
             print(f'Karriere-Suche: Bündel {i // BUENDEL + 1} von {-(-len(auswahl) // BUENDEL)}', flush=True)
@@ -316,6 +328,9 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 print('Ungültiges Bündel übersprungen:', len(buendel))
                 continue
             firmen_map = {f['name']: f for f in buendel}
+            gefunden = len(antwort)
+            antwort = [a for a in antwort if _bringt_neues(a, firmen_map[a['name']], frueher)]
+            bekannte += gefunden - len(antwort)
             vorschlaege += len(antwort)
             antwort = [a for a in antwort if belegt(a, firmen_map[a['name']], holen)]
             uebernehmen(modus, [dict(name=a['name'], felder={k: a[k] for k in ('website', 'careers_url')},
@@ -333,7 +348,7 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 db.speichere_suchstand(f['name'], 'websuche_treffer' if f['name'] in treffer else 'claude_nicht_eindeutig',
                                       {'hash': such_hash(basis), 'am': heute.isoformat(), 'gesperrte_hosts': sorted(sperrhosts(f))})
             geschrieben += len(antwort)
-        print('Geprüft:', len(auswahl), 'Gefunden:', geschrieben, 'Vorschläge ohne Beleg:', vorschlaege - geschrieben)
+        print('Geprüft:', len(auswahl), 'Gefunden:', geschrieben, 'Vorschläge ohne Beleg:', vorschlaege - geschrieben, 'Schon bekannt:', bekannte)
         return 0
     except claude_cli.AboLimit:
         print('Abo-Limit erreicht; aktuelles Bündel nicht geschrieben')
