@@ -476,3 +476,79 @@ def test_such_hash_haengt_nicht_an_suchversion(monkeypatch):
     monkeypatch.setattr(k, 'SUCHVERSION', 99, raising=False)  # falls wieder direkt importiert
     assert k.SUCHHASH_VERSION == 2
     assert k.such_hash(firma) == erwartet
+
+
+GESPERRT = {**FIRMA, 'website': 'https://www.beispiel.example', 'status_grund': 'lehnt Abruf ab (403)'}
+A_GESPERRT = {**ANTWORT, 'website': 'https://www.beispiel.example', 'quelle': 'https://www.beispiel.example/karriere'}
+
+
+def nur_karriereseite(text, ziel=None):
+    """Hauptdomain gesperrt: jeder Abruf dort ist ein Fehler im Test, nur die Karriereseite antwortet."""
+    def holen(url):
+        assert 'www.beispiel.example' not in url, 'gesperrter Host wurde abgerufen'
+        return SimpleNamespace(text=text, url=ziel or url)
+    return holen
+
+
+def test_gesperrte_hauptdomain_karriereseite_der_eigenen_domain_reicht(tmp_path):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [GESPERRT])
+    assert k.main('privat', frage=lambda *a, **kw: [A_GESPERRT], db=db, korrektur_pfad=pfad,
+                  holen=nur_karriereseite('<h1>Offene Stellen</h1>')) == 0
+    assert patches[0][1]['careers_url'] == ANTWORT['careers_url']
+    assert db.staende['Beispiel']['gesperrte_hosts'] == ['beispiel.example']
+
+
+@pytest.mark.parametrize('text, erwartet', [
+    ('<h1>Jobs bei Beispiel</h1><a href="https://www.beispiel.example/impressum">Impressum</a>', True),
+    ('<h1>Jobs bei Beispiel</h1>', False),                                                  # Namensvetter: kein Link zur Firma
+    ('<h1>Jobs bei Andere</h1><a href="https://www.beispiel.example">Partner</a>', False),  # Link, aber anderer Name
+])
+def test_gesperrte_hauptdomain_fremdes_board_braucht_name_und_link(text, erwartet):
+    a = {**A_GESPERRT, 'careers_url': 'https://boards.greenhouse.io/beispiel'}
+    assert k.belegt(a, GESPERRT, nur_karriereseite(text)) is erwartet
+
+
+def test_nicht_erreichbare_hauptdomain_nutzt_ebenfalls_die_karriereseite():
+    def holen(url):
+        if 'www.' in url:
+            raise OSError('Timeout')
+        return SimpleNamespace(text='<h1>Stellen</h1>', url=url)
+    assert k.belegt(A_GESPERRT, {**GESPERRT, 'status_grund': 'Website nicht erreichbar'}, holen) is True
+
+
+def test_karriereseite_die_auf_gesperrten_host_weiterleitet_gilt_nicht():
+    assert k.belegt(A_GESPERRT, GESPERRT, nur_karriereseite('x', 'https://www.beispiel.example/jobs')) is False
+
+
+def test_ohne_bekannte_website_kein_ersatzbeleg():
+    def holen(url):
+        if 'www.' in url:
+            raise OSError('403')
+        return SimpleNamespace(text='<h1>Beispiel</h1>', url=url)
+    assert k.belegt(A_GESPERRT, {**FIRMA, 'website': ''}, holen) is False
+
+
+def test_lesbare_belegseite_ohne_link_wird_nicht_durch_die_karriereseite_ersetzt():
+    assert k.belegt(ANTWORT, FIRMA, lambda u: SimpleNamespace(text='<p>Beispiel</p>', url=u)) is False
+
+
+def test_gesperrte_firmen_werden_einmal_neu_gesucht_und_nur_einmal(tmp_path):
+    alt = hashlib.sha256(json.dumps(['Beispiel', GESPERRT['website'], None, 2], ensure_ascii=False).encode()).hexdigest()
+    assert k.kandidaten([{**GESPERRT, '_suchstand': {'hash': alt}}], {}) and not k.kandidaten([{**FIRMA, 'website': GESPERRT['website'], '_suchstand': {'hash': alt}}], {})
+    pfad, db, _, _ = umgebung(tmp_path, [], [GESPERRT])
+    assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad, holen=belege) == 0
+    assert not k.kandidaten([{**GESPERRT, '_suchstand': db.staende['Beispiel']}], {})
+
+
+def test_treffer_bei_gesperrter_firma_loest_nach_der_einrichtung_keine_neue_suche_aus(tmp_path):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [GESPERRT])
+    k.main('privat', frage=lambda *a, **kw: [A_GESPERRT], db=db, korrektur_pfad=pfad, holen=nur_karriereseite('<h1>Stellen</h1>'))
+    danach = {**GESPERRT, **patches[0][1], 'status_grund': 'Karriereseite nicht gefunden', '_suchstand': db.staende['Beispiel']}
+    assert k.kandidaten([danach], {}) == []
+
+
+def test_log_nennt_vorschlaege_ohne_beleg_nur_als_zahl(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
+    k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=lambda u: SimpleNamespace(text='', url=u))
+    aus = capsys.readouterr().out
+    assert 'Geprüft: 1 Gefunden: 0 Vorschläge ohne Beleg: 1' in aus and 'Beispiel' not in aus
