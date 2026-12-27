@@ -180,7 +180,8 @@ def test_main_suchen_vor_wunsch_und_geliefert(monkeypatch, tmp_path):
     eigene = [dict(id='A:1', unternehmen='A', titel='Eins', ki_version=1),
               dict(id='A:2', unternehmen='W', titel='Zwei', ki_version=None),
               dict(id='A:3', unternehmen='A', titel='Drei', ki_version=None),
-              dict(id='A:4', unternehmen='A', titel='Vier', ki_version=1)]
+              dict(id='A:4', unternehmen='A', titel='Vier', ki_version=1),
+              dict(id='A:5', unternehmen='A', titel='Vier', ki_version=None, dublette_von='A:4')]  # Dublette: wird nie bewertet, gilt trotzdem sofort als gemeldet
     erfolge = []
     gesendet = _admin_lauf(monkeypatch, eigene, erfolge)
     p = tmp_path / 's.json'
@@ -189,8 +190,8 @@ def test_main_suchen_vor_wunsch_und_geliefert(monkeypatch, tmp_path):
     digest.main('2026-11-21')
     t = gesendet[0]
     assert t.index('Suche „S“') < t.index('Wunschfirmen und Stichwörter') < t.index('/stellen/A%3A2')
-    assert t.count('/stellen/A%3A1') == 1 and '2 weitere neue Stellen' in t
-    assert erfolge == [({'A:1', 'A:2', 'A:4'}, '2026-11-18')]
+    assert t.count('/stellen/A%3A1') == 1 and '3 weitere neue Stellen' in t
+    assert erfolge == [({'A:1', 'A:2', 'A:4', 'A:5'}, '2026-11-18')]
 
 
 def test_main_ohne_datei_wie_bisher(monkeypatch):

@@ -86,7 +86,7 @@ export function UploadFormular({ einwilligung }: { einwilligung: string | null }
         <input name="name" required maxLength={120} placeholder="z. B. CV Produktmanagement v3…" />
       </label>
       <label>Versionsdatum
-        <input name="version_datum" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+        <input name="version_datum" type="date" required defaultValue={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" })} />
       </label>
       <label>Datei (PDF, Word, JPG oder PNG, höchstens 50 MB)
         <input name="datei" type="file" accept={Object.keys(DATEIARTEN).join(",")} required />

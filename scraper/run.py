@@ -14,6 +14,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
@@ -110,6 +111,12 @@ ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gek�
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
 ALARM_BELEGT = 450_000_000
 _MELDUNGEN = {"kein Objekt", "doppelte ID", "isListed ungültig", "Status ungültig", "vertagt", "unvollstaendig"}  # feste Adapter-Gründe
+
+
+# Trotz dieser Gründe ist die Adressliste vollständig, Verschwundenes darf schließen: „vertagt“ = nur neue Seiten auf morgen
+# verschoben, „doppelte ID“ = die Stelle steht ja in der Liste (Randstad: sonst 18 Tage lang nichts geschlossen).
+_LISTE_VOLLSTAENDIG = {"vertagt", "doppelte ID"}
+VERSTUMMT_TAGE = 14  # Q1087
 
 
 def _grund(s, bekannte, gesehen):
@@ -222,9 +229,8 @@ def _firma(f, heute):
                     ausland_orte.setdefault((s["ort"] or "(leer)")[:60])
         schritt = "Abgleich"
         # Eine übersprungene Stelle könnte eine bestehende sein: dann nichts schließen.
-        # „vertagt“ heißt: Adressliste vollständig, nur neue Seiten auf morgen verschoben -> Verschwundenes darf schließen
         neu, geschlossen = db.schreibe(name, behalten, heute, unveraendert,
-                                       schliessen=not (set(uebersprungen) - {"vertagt"}))
+                                       schliessen=not (set(uebersprungen) - _LISTE_VOLLSTAENDIG))
         if ausland_orte:  # Beispiele zum Nachsehen: überall „(leer)“ hieße, der Ort wird nicht gelesen
             zeile["ausland_orte"] = list(ausland_orte)[:3]
         zeile.update(gefunden=len(stellen) + bereits, gefiltert=len(voll) - len(behalten) + bereits,
@@ -309,7 +315,8 @@ def _markdown(bericht):
             z.append(f"- {f['name']}: {ohne_ort} Stellen ohne zugeordneten Ort behalten (deutsch)")
         if f.get("uebersprungen"):
             z.append(f"- {f['name']}: {sum(f['uebersprungen'].values())} Stellen übersprungen ("
-                     + ", ".join(f"{g}: {n}" for g, n in f["uebersprungen"].items()) + "), nichts geschlossen")
+                     + ", ".join(f"{g}: {n}" for g, n in f["uebersprungen"].items()) + ")"
+                     + (", nichts geschlossen" if set(f["uebersprungen"]) - _LISTE_VOLLSTAENDIG else ""))
     if bericht.get("deutsch"):
         z.append(f"- Deutschniveau nachgerüstet: {bericht['deutsch']}")
     if bericht.get("ki"):
@@ -560,6 +567,30 @@ def _platzwart(senden=telegram.sende):
         return {}
 
 
+def _verstummte_schliessen(heute, firmen_ok, firmen_gesamt, hinweise):
+    """Stellen von Firmen schließen, die VERSTUMMT_TAGE lang nicht lesbar waren; antwortet höchstens die Hälfte aller
+    Firmen, liegt es eher an uns und es bleibt alles offen."""
+    if firmen_ok * 2 <= firmen_gesamt:
+        return {}
+    try:
+        firmen, stellen = db.schliesse_verstummte(heute, VERSTUMMT_TAGE)
+    except Exception as e:
+        print(f"Hinweis: Verstummte Firmen nicht geprüft: {kurzfehler(e)}")
+        _fange("verstummt", e)
+        return {}
+    if firmen:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
+        hinweise.append(f"{firmen} Firmen seit {VERSTUMMT_TAGE} Tagen nicht lesbar: {stellen} Stellen geschlossen.")
+    return {"firmen": firmen, "stellen": stellen}
+
+
+def _jobboersen_aufraeumen(firmen, heute):
+    """DB-Firmen, deren gespeicherte Quelle eine Jobbörse ist (http.PORTALE): deren Stellen gehören anderen Firmen.
+    Stellen schließen (mit Bewerbung bleiben sie erhalten), Zuordnung löschen; leerer Grund = Einrichtung sucht nachts neu."""
+    for f in firmen:
+        db.schreibe(f['name'], [], heute)
+        db.setze_einrichtung(f['name'], dict(careers_url='', ats_typ='', ats_id='', status='offen', aktiv='nein', status_grund=''))
+
+
 def lauf(heute, datenordner="data", uhr=time.monotonic):
     start = uhr()
     LAUFSTAND.clear()
@@ -620,6 +651,14 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     # DB-Firmen nie in öffentliche Workflow-Logs (auch nicht über Fehlermeldungen beim Lesen).
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         private_firmen = db.db_firmen()
+        boersen = [f for f in private_firmen if f.get('status') == 'aktiv' and http.ist_portal(urlsplit(f.get('ats_id') or '').hostname)]
+        try:
+            _jobboersen_aufraeumen(boersen, heute)
+        except Exception as e:  # nächster Lauf räumt weiter auf; abgerufen wird die Jobbörse trotzdem nie
+            _fange("jobboersen", e)
+    if boersen:
+        hinweise.append(f'{len(boersen)} Firmen mit einer Jobbörse als Quelle: nicht abgerufen, Zuordnung wird gelöscht und neu gesucht.')
+        private_firmen = [f for f in private_firmen if f not in boersen]
     auswahl = []
     for f in private_firmen:
         if f.get('status')=='aktiv' and f.get('aktiv')=='ja':
@@ -681,6 +720,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     # erst nach dem Speichern: ohne laeufe-Zeile gibt es auch keinen Digest, dann soll das Mindestergebnis rot werden
     LAUFSTAND["ergebnis"] = sum(1 for z in bericht["firmen"] if not z["fehler"])  # Firmen ohne Fehler; private zählen nicht mit
     try:
+        bericht["verstummt"] = _verstummte_schliessen(heute, LAUFSTAND["ergebnis"], len(bericht["firmen"]), hinweise)
         db.snapshot_nachruesten()  # nach allen Firmen
         bericht["entfernung"] = _entfernung_nachruesten(stopp)  # vor der KI: die Reihenfolge der Warteschlange nutzt sie
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)

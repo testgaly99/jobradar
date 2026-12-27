@@ -191,6 +191,34 @@ def pruefe_persoenlich(browser, width, context, session, base, log):
     ctx.close()
     print(f"OK {width}px: 11b Kästen nach Status, Alle Felder zeigen, Stellenkopf mit ✎")
 
+    # Seitenfenster: ungespeicherte Eingaben überstehen Esc (auch mehrfach) und „Schließen“, ohne Eingabe keine Rückfrage.
+    ctx, p = starten("tracker-fenster", "/bewerbungen")
+    fragen, zusage = [], [False]
+    p.on("dialog", lambda d: (fragen.append(d.message), d.accept() if zusage[0] else d.dismiss()))
+    fenster = p.locator("dialog.fenster")
+    p.locator('a[href^="/bewerbung/0"]:visible').first.click()
+    expect(fenster).to_be_visible()
+    p.keyboard.press("Escape")
+    expect(fenster).to_have_count(0)
+    assert fragen == [], fragen
+    p.locator('a[href^="/bewerbung/0"]:visible').first.click()
+    feld = fenster.locator('#bewerbung-formulare input[name="titel"]')
+    feld.fill("Ungespeichert")
+    for n in (1, 2, 3):
+        p.keyboard.press("Escape")
+        expect(fenster).to_be_visible()
+        p.wait_for_timeout(200)
+        assert len(fragen) == n, fragen
+    fenster.get_by_role("button", name="Schließen", exact=True).click()
+    expect(feld).to_have_value("Ungespeichert")
+    assert len(fragen) == 4 and "noch nicht gespeichert" in fragen[0], fragen
+    zusage[0] = True
+    fenster.get_by_role("button", name="Schließen", exact=True).click()
+    expect(fenster).to_have_count(0)
+    expect(p).to_have_url(base + "/bewerbungen")
+    ctx.close()
+    print(f"OK {width}px: Seitenfenster schützt ungespeicherte Eingaben")
+
     # Echte Tastaturbedienung des Boards, Undo und persistierter Kommentar.
     ctx, p = starten("tracker-normal", "/bewerbungen")
     board = p.get_by_role("region", name="Kanban-Ansicht", exact=True)

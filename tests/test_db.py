@@ -305,6 +305,7 @@ def test_ki_kandidaten_und_lade_anzeige(fake):
     stelle(fake, "acme:4", text=None, abschnitte=[{"titel": "A", "punkte": ["b"]}])  # Text liegt nur in den Abschnitten
     stelle(fake, "acme:5", text="", abschnitte=[])  # echte Adapter-Form einer leeren Anzeige: bliebe ewig wartend
     stelle(fake, "acme:6", text=None, abschnitte=[])
+    stelle(fake, "acme:7", dublette_von="acme:1")  # gleiche Stelle, weiterer Ort: die Website zeigt die Auswertung von acme:1
     assert [z["id"] for z in db.ki_kandidaten()] == ["acme:1", "acme:4"]
     assert db.lade_anzeige("acme:1") == ("T", [{"titel": "Aufgaben", "punkte": ["a"]}])
     assert db.lade_anzeige("acme:2") == ("T", None)
@@ -622,3 +623,14 @@ def test_platzwart_ruft_die_funktion(fake):
     fake.platzwart.append({"gekuerzt": 4})
     assert db.platzwart(True) == {"gekuerzt": 4}
     assert fake.platzwart_aufrufe == [{"p_weiter": True}]
+
+
+def test_titel_ausblenden_liest_bewerbungen_nur_einmal(fake, monkeypatch):
+    """27.12.2026: je Treffer eine komplette Bewerbungsabfrage, rund 47.000 Anfragen, Lauf lief in die Notbremse."""
+    for i in range(5):
+        stelle(fake, f"acme:{i}", titel="Zusteller")
+    fake.t["applications"] = ["acme:3"]
+    abfragen, echt = [], db._req
+    monkeypatch.setattr(db, "_req", lambda m, p, **kw: (abfragen.append(p), echt(m, p, **kw))[1])
+    assert db.titel_ausblenden(lambda t: t == "Zusteller") == 4
+    assert abfragen.count("applications") == 1

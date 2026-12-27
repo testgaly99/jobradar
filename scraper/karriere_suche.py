@@ -23,11 +23,15 @@ from scraper.run import _schreibe_text
 BUENDEL, GRENZE = 10, 40
 KEINE_WEBSITE = 'keine Website bekannt'  # Grund aus einrichtung._finde_portal_geprueft
 SPERRGRUENDE = ('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')
+OHNE_BELEGSEITE = (*SPERRGRUENDE[:2], 'Website nicht erreichbar')  # Belegseite auf der Hauptdomain ist nicht abrufbar
+_NICHT_ABRUFBAR = (ValueError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, OSError)
 
 
 SUCHHASH_VERSION = 2  # Q1053 (26.12.2026): bewusst von einrichtung.SUCHVERSION entkoppelt; eine Neu-Einrichtung soll keine neue Claude-Karrieresuche auslösen (R12)
 def such_hash(firma):
-    return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [SUCHHASH_VERSION], ensure_ascii=False).encode()).hexdigest()
+    # +1 nur für diese Gründe: ihre Funde konnten bis 27.12.2026 nie belegt werden, sie werden einmal neu gesucht.
+    version = SUCHHASH_VERSION + (firma.get('status_grund') or '').startswith(OHNE_BELEGSEITE)
+    return hashlib.sha256(json.dumps([firma.get(k) for k in ('name','website','careers_url')] + [version], ensure_ascii=False).encode()).hexdigest()
 
 
 def _vergeben(f, diagnosen):
@@ -121,15 +125,35 @@ def _name_auf_seite(name, text):
     return len(kern) >= 3 and ' ' + kern + ' ' in _wortfolge(sichtbar)
 
 
+def _hole_geprueft(url, pruefung, holen):
+    pruefung(url)
+    with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
+        seite = holen(url)
+    ziel = getattr(seite, 'url', None) or url
+    pruefung(ziel)
+    return seite, ziel
+
+
+def _karriereseite_belegt(antwort, firma, pruefung, holen):
+    """Hauptdomain gesperrt oder nicht erreichbar (nie erneut abrufen): Die gefundene Karriereseite muss sich selbst ausweisen.
+
+    Eigene Domain der Firma reicht; auf fremdem Host (Bewerbersystem) braucht es Firmenname und Link zur Firmendomain."""
+    firmendomain = http.registrierbare_domain(hostname(firma['website']))
+    seite, ziel = _hole_geprueft(antwort['careers_url'], pruefung, holen)
+    if http.registrierbare_domain(hostname(ziel)) == firmendomain:
+        return True
+    return _name_auf_seite(firma['name'], seite.text) and any(
+        hostname(u) and http.registrierbare_domain(hostname(u)) == firmendomain for u in _Links(seite.text, ziel).links)
+
+
 def belegt(antwort, firma, holen):
     pruefung = host_pruefung(sperrhosts(firma))
+    unbekannt = not hostname(firma.get('website'))
     try:
-        pruefung(antwort['quelle'])
-        with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
-            seite = holen(antwort['quelle'])
-        quelle = getattr(seite, 'url', None) or antwort['quelle']
-        pruefung(quelle)
-        unbekannt = not hostname(firma.get('website'))
+        try:
+            seite, quelle = _hole_geprueft(antwort['quelle'], pruefung, holen)
+        except _NICHT_ABRUFBAR:
+            return not unbekannt and _karriereseite_belegt(antwort, firma, pruefung, holen)
         if http.registrierbare_domain(hostname(quelle)) != http.registrierbare_domain(hostname(antwort['website'] if unbekannt else firma['website'])):
             return False
         ziel = lambda u: http._adresse(u)[0].rstrip('/')
@@ -140,17 +164,21 @@ def belegt(antwort, firma, holen):
                               and http.registrierbare_domain(hostname(u)) == http.registrierbare_domain(hostname(quelle))), None)
             if not impressum:
                 return False
-            pruefung(impressum)
-            with http.zielschutz(pruefung), http.zielschutz(pruefe_ziel, gepinnt=True):
-                s = holen(impressum)
-            ziel_impressum = getattr(s, 'url', None) or impressum
-            pruefung(ziel_impressum)  # Weiterleitung des Impressums: Sperrhosts und Domain wie bei der Belegseite
+            s, ziel_impressum = _hole_geprueft(impressum, pruefung, holen)  # Weiterleitung: Sperrhosts und Domain wie bei der Belegseite
             if (http.registrierbare_domain(hostname(ziel_impressum)) != http.registrierbare_domain(hostname(quelle))
                     or not _name_auf_seite(firma['name'], s.text)):
                 return False
         return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
-    except (ValueError, http.VerbotenDurchRobots, http.RobotsNichtErreichbar, OSError):
+    except _NICHT_ABRUFBAR:
         return False
+
+
+def _bringt_neues(antwort, firma, frueher):
+    """False: Adresse ist schon bekannt, ungenauer als die bekannte oder wurde schon einmal ersetzt (PR #214 hätte bessere überschrieben)."""
+    adresse = lambda u: http._adresse(u)[0].split('?')[0].rstrip('/') + '/'
+    fund = adresse(antwort['careers_url'])
+    bekannt = firma.get('careers_url')
+    return not (bekannt and adresse(bekannt).startswith(fund)) and (firma['name'], fund) not in {(n, adresse(u)) for n, u in frueher}
 
 
 def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
@@ -238,7 +266,7 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
                                      quelle=f"ChatGPT {heute.isoformat()}: {a['quelle']}", gesperrt=gesperrt,
                                      suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
             if modus == 'privat':
-                db.speichere_suchstand(name, 'websuche_treffer', {'hash': such_hash(dict(firma, website=a['website'], careers_url=a['careers_url'])),
+                db.speichere_suchstand(name, 'websuche_treffer', {'hash': such_hash(dict(firma, website=a['website'], careers_url=a['careers_url'], status_grund='')),
                                                                   'am': heute.isoformat(), 'gesperrte_hosts': gesperrt})
             zaehler[modus] += 1
         print('ChatGPT-Import: geprüft {}, privat {privat}, öffentlich {oeffentlich}, abgelehnt {abgelehnt}, '
@@ -279,7 +307,11 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 f['website'] = identisch[f['name']]['website']
         auswahl = kandidaten(firmen, diagnosen)[:GRENZE]
         print('Karriere-Suche:', len(auswahl), 'Firmen ausgewählt', flush=True)
-        geschrieben = 0
+        geschrieben = vorschlaege = bekannte = 0
+        frueher = []
+        if modus == 'oeffentlich' and pfad.exists():
+            with open(pfad, encoding='utf-8-sig', newline='') as f:
+                frueher = [(z['name'], z['wert']) for z in csv.DictReader(f) if z['feld'] == 'careers_url' and z['wert']]
         for i in range(0, len(auswahl), BUENDEL):
             buendel = auswahl[i:i + BUENDEL]
             print(f'Karriere-Suche: Bündel {i // BUENDEL + 1} von {-(-len(auswahl) // BUENDEL)}', flush=True)
@@ -296,6 +328,10 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 print('Ungültiges Bündel übersprungen:', len(buendel))
                 continue
             firmen_map = {f['name']: f for f in buendel}
+            gefunden = len(antwort)
+            antwort = [a for a in antwort if _bringt_neues(a, firmen_map[a['name']], frueher)]
+            bekannte += gefunden - len(antwort)
+            vorschlaege += len(antwort)
             antwort = [a for a in antwort if belegt(a, firmen_map[a['name']], holen)]
             uebernehmen(modus, [dict(name=a['name'], felder={k: a[k] for k in ('website', 'careers_url')},
                                      quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}",
@@ -308,11 +344,11 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 basis = f
                 if modus == 'privat' and f['name'] in treffer:
                     a = next(a for a in antwort if a['name'] == f['name'])
-                    basis = dict(f, website=a['website'], careers_url=a['careers_url'])
+                    basis = dict(f, website=a['website'], careers_url=a['careers_url'], status_grund='')  # wie uebernehmen()
                 db.speichere_suchstand(f['name'], 'websuche_treffer' if f['name'] in treffer else 'claude_nicht_eindeutig',
                                       {'hash': such_hash(basis), 'am': heute.isoformat(), 'gesperrte_hosts': sorted(sperrhosts(f))})
             geschrieben += len(antwort)
-        print('Geprüft:', len(auswahl), 'Gefunden:', geschrieben)
+        print('Geprüft:', len(auswahl), 'Gefunden:', geschrieben, 'Vorschläge ohne Beleg:', vorschlaege - geschrieben, 'Schon bekannt:', bekannte)
         return 0
     except claude_cli.AboLimit:
         print('Abo-Limit erreicht; aktuelles Bündel nicht geschrieben')

@@ -148,7 +148,7 @@ def main(heute=None):
                         kopf = 'Wunschfirmen und Stichwörter' + chr(10) if treffer else ''
                         nachricht = such_text + (LEERZEILE + kopf + nachricht if nachricht else '')
                     # shortcut: unbewertete, nicht gezeigte Stellen zählen bis zu 3 Tage in "weitere" mit; ändern, falls das stört.
-                    zeigen = gezeigt + [s['id'] for s in treffer[:20]] + [s['id'] for s in eigene if s.get('ki_version') is not None]
+                    zeigen = gezeigt + [s['id'] for s in treffer[:20]] + [s['id'] for s in eigene if s.get('ki_version') is not None or s.get('dublette_von')]
                 nachricht = (nachricht + LEERZEILE + faellig) if nachricht and faellig else (nachricht or faellig)
                 if nachricht and telegram.sende(nachricht, chat=admin['telegram_chat_id']):
                     db.digest_erfolg(admin['user_id'],zeigen,abgeschlossen)

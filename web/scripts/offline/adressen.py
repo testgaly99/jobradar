@@ -46,7 +46,7 @@ def pruefe_adressen(browser, width, context, session, base, log):
     zeile.get_by_role("button", name="Entfernen", exact=True).click()
     expect(p.get_by_role("cell", name=adresse, exact=True)).to_have_count(0)
     assert zusagen == [f"{adresse} aus der Liste entfernen?"] * 2, zusagen
-    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Horizontaler Überlauf auf /admin/nutzer"
+    p.wait_for_function("document.documentElement.scrollWidth <= innerWidth", timeout=5000)  # kein Überlauf; direkt nach dem Löschen baut sich die Seite noch auf
     ctx.close()
     eintraege = [json.loads(z) for z in log.read_text(encoding="utf-8").splitlines()[start:]]
     schreiben = [(r["methode"], r["email"]) for r in eintraege if r.get("ereignis") == "adressen" and r["mode"] == modus and r["methode"] != "GET"]

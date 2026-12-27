@@ -40,7 +40,7 @@ def _oeffentliche_adresse(url):
 
 def _ats_erlaubt(firma):
     typ, kennung = firma.get('ats_typ'), firma.get('ats_id', '')
-    if typ in {'ashby', 'greenhouse', 'personio'}:
+    if typ in {'ashby', 'greenhouse', 'lever', 'personio'}:
         return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,199}', kennung) is not None
     if typ == 'recruitee':
         return isinstance(kennung, str) and re.fullmatch(r'[A-Za-z0-9.-]+', kennung) is not None and _oeffentliche_adresse('https://' + kennung)
@@ -65,7 +65,7 @@ def korrektur_gruende(alt, neu, namen):
         if feld in ('ats_typ', 'ats_id'):
             ats.setdefault(name, {})[feld] = wert
     for k in ats.values():
-        if set(k) != {'ats_typ', 'ats_id'} or k['ats_typ'] not in {'ashby', 'greenhouse', 'personio', 'recruitee'} or not _ats_erlaubt(k):
+        if set(k) != {'ats_typ', 'ats_id'} or k['ats_typ'] not in {'ashby', 'greenhouse', 'lever', 'personio', 'recruitee'} or not _ats_erlaubt(k):
             g.append('Korrekturen: ungültige ATS-Angabe')
     return g
 

@@ -29,6 +29,7 @@ def pruefe_bewerben(browser, width, context, session, base, log):
     p.get_by_label("E-Mail für dieses Konto", exact=True).fill("bewerbung@example.invalid")
     p.get_by_role("button", name="Konto hinzufügen", exact=True).click()
     expect(p.get_by_text("bewerbung@example.invalid", exact=False)).to_be_visible()
+    p.once("dialog", lambda d: d.accept())
     p.get_by_role("button", name="Konto-Merker für karriere.example.invalid löschen", exact=True).click()
     expect(p.get_by_text("Noch keine Konto-Merker.", exact=True)).to_be_visible()
     ctx.close()
