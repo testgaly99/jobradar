@@ -106,10 +106,6 @@ def pruefe_antwort(antwort, buendel):
             continue
         if not _gleiche_firma(website, quelle):
             continue
-        ats = erkenne_portal(a['careers_url']).status == 'erkannt' or portal_art(a['careers_url'])
-        ats = ats or karriere.endswith('.recruitee.com')
-        if not (_gleiche_firma(website, karriere) or ats):
-            continue
         if karriere.removeprefix('www.') in sperrhosts(f):
             continue
         gesehen.add(name)
@@ -137,6 +133,13 @@ def _hole_geprueft(url, pruefung, holen):
     return seite, ziel
 
 
+def _darf_sich_ausweisen(antwort):
+    """Eigene Domain oder bekanntes Bewerbersystem; jeder andere Host zählt nur mit wörtlichem Link der Firmenseite."""
+    url = antwort['careers_url']
+    return (_gleiche_firma(hostname(antwort['website']), hostname(url)) or erkenne_portal(url).status == 'erkannt'
+            or bool(portal_art(url)) or hostname(url).endswith('.recruitee.com'))
+
+
 def _karriereseite_belegt(antwort, firma, pruefung, holen):
     """Ohne wörtlichen Link auf der Belegseite (gesperrt, Weiterleitung, JavaScript-Menü): Die gefundene Karriereseite muss sich selbst ausweisen.
 
@@ -158,7 +161,7 @@ def belegt(antwort, firma, holen):
         try:
             seite, quelle = _hole_geprueft(antwort['quelle'], pruefung, holen)
         except _NICHT_ABRUFBAR:
-            return not unbekannt and _karriereseite_belegt(antwort, firma, pruefung, holen)
+            return not unbekannt and _darf_sich_ausweisen(antwort) and _karriereseite_belegt(antwort, firma, pruefung, holen)
         if http.registrierbare_domain(hostname(quelle)) != http.registrierbare_domain(hostname(antwort['website'] if unbekannt else firma['website'])):
             return False
         ziel = lambda u: http._adresse(u)[0].rstrip('/')
@@ -175,7 +178,8 @@ def belegt(antwort, firma, holen):
                 return False
         if ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links):
             return True
-        return _karriereseite_belegt(antwort, dict(firma, website=antwort['website']) if unbekannt else firma, pruefung, holen)
+        return _darf_sich_ausweisen(antwort) and _karriereseite_belegt(
+            antwort, dict(firma, website=antwort['website']) if unbekannt else firma, pruefung, holen)
     except _NICHT_ABRUFBAR:
         return False
 

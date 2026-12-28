@@ -18,10 +18,8 @@ ANTWORT = {'name': 'Beispiel', 'website': 'https://beispiel.example',
 
 
 @pytest.mark.parametrize('felder', [
-    {'careers_url': 'https://fremde.example/jobs'},
     {'website': 'https://namensvetter.example'},
     {'careers_url': 'https://linkedin.com/jobs'},
-    {'careers_url': 'https://boards.greenhouse.io.evil.example/beispiel'},
     {'careers_url': 'https://127.0.0.1/'},
     {'quelle': ''}, {'quelle': 'https://fremde.example/beleg'},
     {'name': 'Unbekannt'}, {'careers_url': 'http://jobs.beispiel.example'},
@@ -397,7 +395,7 @@ def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
               f('Genauer', careers_url='https://genauer.example/jobs/suche'), f('Workday')]
     pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
     db.firmen_diagnosen = lambda: {'Workday': 'anbieter_workday'}
-    zeilen = [['Fremd', 'careers_url', 'https://fremde.example/jobs', 'https://fremd.example/karriere']]
+    zeilen = [['Fremd', 'careers_url', 'https://fremd.example/jobs', 'https://fremde.example/karriere']]
     zeilen.append(['Unbelegt', 'careers_url', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example/karriere'])
     for name in ('Aktiv', 'Fertig', 'Genauer', 'Workday', 'Unbekannt'):
         zeilen += chatgpt_zeile(name)
@@ -566,6 +564,22 @@ def test_karriereseite_auf_eigener_domain_braucht_keinen_woertlichen_link(websit
     basis = 'https://beispiel.example'
     tabelle = {basis + u: (basis + z, text) for u, (z, text) in seiten_.items()}
     assert k.belegt({**EIGENE, 'quelle': basis + quelle}, {**FIRMA, 'website': website}, umleitend(tabelle)) is erwartet
+
+
+@pytest.mark.parametrize('firmenseite, erwartet', [
+    ('<a href="https://beispiel.careers/jobs">Karriere</a>', True),   # Lufthansa -> lufthansagroup.careers
+    ('<a href="https://beispiel.careers/">Karriere</a>', False),
+    ('<p>Beispiel</p>', False),
+    (None, False),                                                    # Firmenseite nicht abrufbar
+])
+def test_eigene_karriere_domain_nur_mit_woertlichem_link_der_firmenseite(firmenseite, erwartet):
+    a = {**ANTWORT, 'careers_url': 'https://beispiel.careers/jobs'}
+    # Die fremde Seite nennt Firma und Firmenlink: Das kann jedes Firmenprofil einer Jobseite und zählt deshalb nicht.
+    tabelle = {a['careers_url']: (a['careers_url'], '<h1>Beispiel</h1><a href="https://beispiel.example">Website</a>')}
+    if firmenseite is not None:
+        tabelle[a['quelle']] = (a['quelle'], firmenseite)
+    assert k.pruefe_antwort([a], [FIRMA]) == [a]
+    assert k.belegt(a, FIRMA, umleitend(tabelle)) is erwartet
 
 
 def test_karriereseite_die_auf_fremde_domain_umleitet_gilt_nicht():
