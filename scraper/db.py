@@ -771,8 +771,8 @@ def sync_companies(firmen):
                     belegt.setdefault((firma['ats_typ'], firma['ats_id']), firma['name']) != firma['name']:
                 konflikt.append(firma['name'])
                 # Die übersprungene Zeile hielt in der DB oft die Wikidata-Kennung, die jetzt der gewählte Name trägt (409 23505).
-                _req('PATCH','companies',params={'name':'eq.'+firma['name'],'herkunft':'eq.datei','wikidata_id':'not.is.null'},
-                     json={'wikidata_id':None})
+                _req('PATCH','companies',params={'name':'eq.'+firma['name'],'herkunft':'eq.datei'},
+                     json={'wikidata_id':None,'careers_url':firma['careers_url']})
         firmen = [f for f in firmen if f['name'] not in konflikt]
         # Private Daten bleiben unberührt: hält eine Privatfirma die Kennung, schreibt die Dateizeile keine.
         privat_ids = {f['wikidata_id']: n for n, f in privat.items() if f.get('wikidata_id')}

@@ -127,8 +127,9 @@ def test_uebersprungene_portaldublette_gibt_kennung_frei_private_behaelt_sie(mon
     assert db.sync_companies([dict(firma('ROCHE'),wikidata_id='Q1'), dict(firma('Hoffmann-La Roche'),ats_id='ROCHE'),
                               dict(firma('Y'),wikidata_id='Q9')]) == ['Hoffmann-La Roche']
     (patch,frei),(rpc,daten) = calls
-    assert patch == ('PATCH','companies') and frei['json'] == {'wikidata_id': None}
-    assert frei['params'] == {'name':'eq.Hoffmann-La Roche','herkunft':'eq.datei','wikidata_id':'not.is.null'}
+    # Die Adresse kommt trotzdem an: 28.12.2026 galten 34 solche Zweitnamen (ABB, DB Regio …) als „ohne Karriereseite“.
+    assert patch == ('PATCH','companies') and frei['json'] == {'wikidata_id': None, 'careers_url': firma('ROCHE')['careers_url']}
+    assert frei['params'] == {'name':'eq.Hoffmann-La Roche','herkunft':'eq.datei'}
     assert rpc == ('POST','rpc/sync_dateifirmen')
     assert {z['name']: z['wikidata_id'] for z in daten['json']['p_firmen']} == {'ROCHE':'Q1','Y':None}
 
