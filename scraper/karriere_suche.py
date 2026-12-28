@@ -103,7 +103,7 @@ def _mit_website(firma, website):
     if firma.get('careers_url') or not _host(website) or not hostname(firma.get('website')) \
             or http.registrierbare_domain(hostname(website)) == http.registrierbare_domain(hostname(firma['website'])):
         return firma
-    return dict(firma, website='', _suchstand={**(firma.get('_suchstand') or {}), 'gesperrte_hosts': sorted(sperrhosts(firma))})
+    return dict(firma, website='', _website_ersetzt=True, _suchstand={**(firma.get('_suchstand') or {}), 'gesperrte_hosts': sorted(sperrhosts(firma))})
 
 
 def pruefe_antwort(antwort, buendel):
@@ -245,8 +245,9 @@ def _bringt_neues(antwort, firma, frueher):
     return not (bekannt and adresse(bekannt).startswith(fund)) and (firma['name'], fund) not in {(n, adresse(u)) for n, u in frueher}
 
 
-def _felder(antwort):
-    return {k: antwort[k] for k in ('website', 'careers_url') if antwort[k]}
+def _felder(antwort, ersetzt=False):
+    """ersetzt: Die bisherige Website gehörte einem Namensvetter, also auch dessen Wikidata-Kennung."""
+    return {k: antwort[k] for k in ('website', 'careers_url') if antwort[k]} | ({'wikidata_id': None} if ersetzt else {})
 
 
 def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
@@ -332,8 +333,11 @@ def _recherche_pruefen(eintrag, firma, holen):
             raise gemerkt[url]
         return gemerkt[url]
 
+    reserve = None  # gesperrte Adresse: zählt erst, wenn kein anderer Kandidat lesbar ist
     nur_website = [] if hostname(firma.get('website')) else [('', website, False)]
     for careers, quelle, websuche in eintrag['kandidaten'] + nur_website:
+        if reserve and not careers:
+            break
         fehler = []
         # Von der Websuche gezeigt: Auch eine Adresse auf gesperrtem Host ist ein Fund, sie wird nur nie abgerufen.
         regel = dict(firma, status_grund='', _suchstand={}) if websuche else firma
@@ -348,7 +352,8 @@ def _recherche_pruefen(eintrag, firma, holen):
         host = hostname(a['careers_url']).removeprefix('www.')
         if host and host in gesperrt:
             alt = firma.get('status_grund') or ''
-            return (a, alt if alt.startswith('lehnt Abruf ab (403)') else 'robots.txt verbietet Abruf', host), gruende
+            reserve = reserve or (a, alt if alt.startswith('lehnt Abruf ab (403)') else 'robots.txt verbietet Abruf', host)
+            continue
         if belegt(a, firma, einmal):
             return (a, '', None), gruende
         if careers:
@@ -358,9 +363,9 @@ def _recherche_pruefen(eintrag, firma, holen):
                 _hole_geprueft(a['careers_url'], host_pruefung(gesperrt), einmal)
             except _NICHT_ABRUFBAR as e:
                 if websuche and (grund := _sperrgrund(e)) is not None:
-                    return (a, grund, host if grund else None), gruende
+                    reserve = reserve or (a, grund, host if grund else None)
         gruende.append((careers or website, ', '.join(['Beleg', *fehler[-1:]])))
-    return None, gruende
+    return reserve, gruende
 
 
 def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='data/firmen_korrekturen.csv', ausgabe=None, budget_min=100):
@@ -403,9 +408,10 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
                 print(f"ChatGPT-Import {'übersprungen' if nur_bekannt else 'abgelehnt'} ({gruende[-1][1] if gruende else 'nur Website, schon bekannt'}): {name}{einzeln}", flush=True)
                 continue
             a, grund, host = fund
+            ersetzt = _mit_website(firma, a['website']) is not firma
             gesperrt = sorted(sperrhosts(firma) | ({host} if host else set()))
             firma = dict(firma, _suchstand={**firma['_suchstand'], 'gesperrte_hosts': gesperrt})
-            uebernehmen(modus, [dict(name=name, felder=_felder(a), status_grund=grund,
+            uebernehmen(modus, [dict(name=name, felder=_felder(a, modus == 'privat' and ersetzt), status_grund=grund,
                                      quelle=f"ChatGPT {heute.isoformat()}: {a['quelle']}", gesperrt=gesperrt,
                                      suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
             if modus == 'privat':
@@ -509,7 +515,7 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
             stufen = ((a, dict(a, careers_url='', quelle=a['website'])) if a['careers_url'] and not hostname(firmen_map[a['name']].get('website'))
                       else (a,) for a in antwort)
             antwort = [b for s in stufen if (b := next((x for x in s if belegt(x, firmen_map[x['name']], holen)), None))]
-            uebernehmen(modus, [dict(name=a['name'], felder=_felder(a),
+            uebernehmen(modus, [dict(name=a['name'], felder=_felder(a, modus == 'privat' and firmen_map[a['name']].get('_website_ersetzt')),
                                      quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}",
                                      gesperrt=sorted(sperrhosts(firmen_map[a['name']])), suchstand=firmen_map[a['name']]['_suchstand'])
                                 for a in antwort], pfad, db)

@@ -853,6 +853,7 @@ def test_recherche_ersetzt_falsche_website_nur_mit_namen(tmp_path, startseite, c
     assert bool(patches) is ersetzt
     if ersetzt:
         assert patches[0][1]['website'] == 'https://muster.example' and patches[0][1]['careers_url'] == 'https://muster.example/karriere'
+        assert patches[0][1]['wikidata_id'] is None  # die Kennung gehörte zum Namensvetter
 
 
 def test_recherche_kurzname_zaehlt_als_firmenname(tmp_path):
@@ -886,6 +887,14 @@ def test_recherche_gesperrte_karriereseite_nur_mit_fund_in_der_websuche(tmp_path
     else:
         assert patches == [('Muster', {'website': 'https://beispiel.example', 'careers_url': 'https://beispiel.example/karriere',
                                        'status_grund': erwartet, 'status': 'offen'})]
+
+
+def test_recherche_lesbare_adresse_schlaegt_gesperrte(tmp_path):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [
+        ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'websuche'],
+        ['careers_url', 'https://jobs.beispiel.example/', 'https://beispiel.example/', '']],
+        {'https://beispiel.example/karriere': http_fehler(403), 'https://beispiel.example': '<p>Muster</p>', 'https://jobs.beispiel.example': '<p>Muster</p>'})
+    assert [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [('https://jobs.beispiel.example/', '')]
 
 
 def test_recherche_gespeicherte_sperre_wird_nie_abgerufen_und_bleibt(tmp_path):
@@ -926,4 +935,5 @@ def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tm
         db.staende['Muster'] = {'am': '2026-12-01', 'versuche': versuche}
         assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, holen=holen, heute=date(2026, 12, 28)) == 0
         assert bool(patches) is ersetzt
+    assert patches[0][1]['wikidata_id'] is None
     assert '"hauptsitz": "Oslo"' in prompts[0] and '"website_unsicher": true' in prompts[1] and 'website_unsicher": true' not in prompts[0]
