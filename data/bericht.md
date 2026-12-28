@@ -1,443 +1,305 @@
-# Lauf vom 2026-12-27
+# Lauf vom 2026-12-28
 
 | Unternehmen | gefunden | gefiltert | neu | geschlossen | Fehler |
 |---|---|---|---|---|---|
-| dm-drogerie markt | 78 | 30 | 0 | 0 |  |
-| Deutsche Bundesbank | 40 | 27 | 0 | 0 |  |
-| Porsche | 692 | 585 | 0 | 0 |  |
-| Volkswagen AG | 662 | 641 | 0 | 0 |  |
-| DHL | 4759 | 4518 | 0 | 0 |  |
-| Schwarz-Gruppe | 271 | 87 | 0 | 0 |  |
+| Deutsche Bundesbank | 42 | 27 | 2 | 0 |  |
+| DHL | 4713 | 4474 | 1 | 3 |  |
 | Deutsche Bahn | 2390 | 1255 | 0 | 0 |  |
-| Siemens | 895 | 821 | 0 | 0 |  |
-| Fresenius | 1942 | 444 | 0 | 0 |  |
-| Sparkassen-Finanzgruppe | 1499 | 256 | 0 | 0 |  |
-| REWE Group | 339 | 70 | 0 | 0 |  |
+| Fresenius | 1942 | 443 | 2 | 1 |  |
 | Continental AG | 374 | 356 | 0 | 0 |  |
 | Aldi Süd | 762 | 317 | 0 | 0 |  |
-| REWE | 467 | 5 | 0 | 0 |  |
-| thyssenkrupp AG | 877 | 530 | 0 | 0 |  |
-| Allianz SE | 1352 | 1252 | 0 | 0 |  |
-| Bayerische Motoren Werke Aktiengesellschaft | 281 | 281 | 0 | 0 |  |
-| Fresenius Medical Care | 3416 | 3356 | 0 | 0 |  |
-| BASF | 630 | 630 | 0 | 0 |  |
-| SAP | 1458 | 1286 | 0 | 0 |  |
-| Siemens Energy | 56 | 56 | 0 | 0 |  |
+| Allianz SE | 1348 | 1248 | 1 | 1 |  |
+| Bayerische Motoren Werke Aktiengesellschaft | 281 | 241 | 40 | 0 |  |
+| Fresenius Medical Care | 3365 | 3306 | 0 | 1 |  |
+| BASF | 297 | 266 | 30 | 0 |  |
 | METRO Group | 111 | 44 | 0 | 0 |  |
-| Bayer AG | 3528 | 3315 | 0 | 0 |  |
-| DB Schenker | 99 | 5 | 0 | 0 |  |
-| Mahle GmbH | 352 | 352 | 0 | 0 |  |
-| MediaMarktSaturn Retail Group | 750 | 750 | 0 | 0 |  |
-| Dussmann | 235 | 49 | 0 | 0 |  |
-| Rossmann | 119 | 10 | 0 | 0 |  |
-| Merck | 917 | 871 | 0 | 0 |  |
-| Adidas | 601 | 600 | 0 | 0 |  |
+| Bayer AG | 3525 | 3330 | 0 | 18 |  |
+| DB Schenker | 98 | 5 | 1 | 2 |  |
+| Mahle GmbH | 301 | 281 | 19 | 0 |  |
+| MediaMarktSaturn Retail Group | 299 | 206 | 92 | 0 |  |
+| Dussmann | 242 | 54 | 3 | 1 |  |
+| Merck | 913 | 867 | 0 | 0 |  |
+| Adidas | 301 | 300 | 0 | 0 |  |
 | Heidelberg Materials | 16 | 0 | 0 | 0 |  |
-| TK Elevator | 293 | 292 | 0 | 0 |  |
-| Otto Group | 31 | 0 | 0 | 0 |  |
 | Delivery Hero | 609 | 585 | 0 | 0 |  |
-| E.ON SE | 218 | 124 | 0 | 0 |  |
-| Ford of Europe | 725 | 715 | 0 | 0 |  |
-| OBI | 197 | 0 | 0 | 0 |  |
-| Munich Re | 992 | 245 | 0 | 0 |  |
-| Siemens Mobility | 707 | 636 | 0 | 0 |  |
+| E.ON SE | 223 | 127 | 7 | 5 |  |
+| Ford of Europe | 715 | 705 | 0 | 0 |  |
+| Munich Re | 995 | 245 | 3 | 0 |  |
 | Deutsche Vermögensberatung | 30 | 1 | 0 | 0 |  |
 | Dr. August Oetker KG | 52 | 52 | 0 | 0 |  |
-| Knorr-Bremse | 264 | 264 | 0 | 0 |  |
-| Randstad Deutschland | 3618 | 1915 | 300 | 0 |  |
+| Knorr-Bremse | 265 | 208 | 57 | 0 |  |
 | Evonik Industries | 337 | 270 | 0 | 0 |  |
 | Kaefer Isoliertechnik | 23 | 23 | 0 | 0 |  |
-| Rheinmetall | 2706 | 778 | 54 | 0 |  |
-| EnBW | 88 | 20 | 0 | 0 |  |
-| TÜV Süd | 713 | 713 | 0 | 0 |  |
-| DZ Bank | 56 | 56 | 0 | 0 |  |
+| EnBW | 91 | 21 | 3 | 1 |  |
+| DZ Bank | 56 | 3 | 53 | 0 |  |
 | Knauf Gips | 13 | 9 | 0 | 0 |  |
-| Fraport | 51 | 1 | 0 | 0 |  |
-| TÜV Rheinland | 496 | 301 | 0 | 0 |  |
-| Beiersdorf AG | 129 | 125 | 0 | 0 |  |
+| Fraport | 52 | 1 | 1 | 1 |  |
+| Beiersdorf AG | 126 | 122 | 0 | 0 |  |
 | Franz Haniel & Cie. | 1 | 0 | 0 | 0 |  |
 | Apleona | 392 | 57 | 0 | 0 |  |
-| Jungheinrich AG | 168 | 168 | 0 | 0 |  |
+| Jungheinrich AG | 167 | 167 | 0 | 0 |  |
 | Miele | 37 | 14 | 0 | 0 |  |
-| Vattenfall | 334 | 300 | 0 | 0 |  |
-| Stihl | 34 | 20 | 0 | 0 |  |
-| Douglas Holding | 280 | 280 | 0 | 0 |  |
-| RWE | 168 | 144 | 0 | 0 |  |
-| Hornbach | 79 | 79 | 0 | 0 |  |
-| Securitas Deutschland | 384 | 384 | 0 | 0 |  |
-| Puma SE | 635 | 540 | 0 | 0 |  |
-| Staples Advantage | 184 | 163 | 0 | 0 |  |
-| Südzucker AG | 42 | 10 | 0 | 0 |  |
-| Hugo Boss | 724 | 700 | 0 | 0 |  |
+| Douglas Holding | 289 | 195 | 94 | 0 |  |
+| Hornbach | 78 | 5 | 73 | 0 |  |
+| Hugo Boss | 719 | 695 | 0 | 0 |  |
 | Heraeus | 232 | 119 | 0 | 0 |  |
 | BLG Logistics Group | 54 | 0 | 0 | 0 |  |
-| Dormakaba | 230 | 230 | 0 | 0 |  |
-| Vodafone Deutschland | 583 | 550 | 1 | 0 |  |
-| R+V Versicherung | 557 | 329 | 1 | 0 |  |
-| SMS Group | 86 | 11 | 0 | 0 |  |
-| IKEA Deutschland | 1097 | 1051 | 0 | 0 |  |
-| Selgros | 75 | 2 | 0 | 0 |  |
-| Zalando | 121 | 9 | 0 | 0 |  |
-| Bausparkasse Schwäbisch Hall | 27 | 27 | 0 | 0 |  |
-| Agfa | 68 | 68 | 0 | 0 |  |
-| Kärcher | 151 | 151 | 0 | 0 |  |
-| Webasto SE | 157 | 115 | 0 | 0 |  |
-| Lanxess | 78 | 69 | 0 | 0 |  |
-| Fujitsu Technology Solutions | 480 | 480 | 0 | 0 |  |
-| REHAU | 60 | 60 | 0 | 0 |  |
-| RTL Group | 853 | 853 | 0 | 0 |  |
-| Vonovia | 270 | 3 | 0 | 0 |  |
-| TÜV Nord | 98 | 23 | 0 | 0 |  |
-| Dr. Oetker GmbH | 41 | 41 | 0 | 0 |  |
-| Bertrandt | 1078 | 1078 | 0 | 0 |  |
+| Dormakaba | 230 | 205 | 25 | 0 |  |
+| IKEA Deutschland | 1089 | 1045 | 0 | 2 |  |
+| K+S | 72 | 48 | 24 | 0 |  |
+| Bausparkasse Schwäbisch Hall | 28 | 3 | 25 | 0 |  |
+| Agfa | 68 | 67 | 1 | 0 |  |
+| Kärcher | 151 | 105 | 46 | 0 |  |
+| Lanxess | 77 | 68 | 0 | 0 |  |
+| Fujitsu Technology Solutions | 211 | 180 | 30 | 0 |  |
+| Dr. Oetker GmbH | 41 | 31 | 10 | 0 |  |
+| Bertrandt | 296 | 2 | 293 | 0 |  |
 | Messer Group | 8 | 2 | 0 | 0 |  |
-| Uniper | 116 | 116 | 0 | 0 |  |
-| Giesecke+Devrient | 150 | 150 | 0 | 0 |  |
+| Giesecke+Devrient | 149 | 100 | 49 | 0 |  |
 | Friedhelm Loh Group | 59 | 17 | 0 | 0 |  |
-| Landesbank Baden-Württemberg | 50 | 0 | 0 | 0 |  |
+| Landesbank Baden-Württemberg | 52 | 0 | 2 | 0 |  |
 | Kraftverkehr Nagel | 101 | 18 | 0 | 0 |  |
-| PricewaterhouseCoopers (Deutschland) | 276 | 7 | 0 | 0 |  |
-| Hager SE | 174 | 122 | 0 | 0 |  |
-| MTU Aero Engines | 153 | 153 | 0 | 0 |  |
-| DERTOUR Group | 111 | 0 | 0 | 0 |  |
-| Hartmann Gruppe | 159 | 159 | 0 | 0 |  |
+| Hager SE | 173 | 121 | 0 | 0 |  |
+| MTU Aero Engines | 155 | 88 | 67 | 0 |  |
+| DERTOUR Group | 109 | 0 | 1 | 3 |  |
+| Hartmann Gruppe | 162 | 121 | 41 | 0 |  |
 | HUK-Coburg | 3 | 0 | 0 | 0 |  |
-| msg systems ag | 124 | 1 | 0 | 0 |  |
-| Wilh. Werhahn KG | 8 | 4 | 0 | 0 |  |
-| Ifm electronic | 37 | 37 | 0 | 0 |  |
-| TKMS | 207 | 2 | 0 | 0 |  |
+| Ifm electronic | 37 | 0 | 37 | 0 |  |
 | Flughafen München GmbH | 21 | 12 | 0 | 0 |  |
-| Neoplan | 130 | 130 | 0 | 0 |  |
-| ZAG – Zeitarbeits-Gesellschaft | 538 | 2 | 0 | 0 |  |
+| Neoplan | 129 | 33 | 96 | 0 |  |
 | Deutsche Börse | 124 | 92 | 0 | 0 |  |
-| Scout24 | 18 | 1 | 0 | 0 |  |
-| Siemens Healthineers | 778 | 713 | 0 | 0 |  |
-| Hannover Rück SE | 43 | 43 | 0 | 0 |  |
+| Hannover Rück SE | 43 | 14 | 29 | 0 |  |
 | Elmos Semiconductor | 10 | 0 | 0 | 0 |  |
-| flatexDEGIRO | 74 | 12 | 0 | 0 |  |
-| Rational AG | 48 | 48 | 0 | 0 |  |
 | LEG Immobilien | 22 | 1 | 0 | 0 |  |
-| Hensoldt | 920 | 920 | 0 | 0 |  |
-| Siltronic | 6 | 0 | 0 | 0 |  |
-| Ströer | 107 | 13 | 0 | 0 |  |
-| Suss Microtec | 103 | 44 | 0 | 0 |  |
-| TAG Immobilien | 31 | 17 | 0 | 0 |  |
+| Hensoldt | 301 | 7 | 293 | 0 |  |
 | Jenoptik | 137 | 74 | 0 | 0 |  |
-| Schaeffler Gruppe | 565 | 565 | 0 | 0 |  |
-| Auto1 Group | 379 | 311 | 0 | 0 |  |
-| Aurubis | 33 | 14 | 0 | 0 |  |
+| Auto1 Group | 378 | 311 | 1 | 2 |  |
+| Aurubis | 34 | 14 | 1 | 0 |  |
 | Deutz AG | 53 | 37 | 0 | 0 |  |
-| Wacker Chemie AG | 71 | 71 | 0 | 0 |  |
-| Nordex SE | 438 | 432 | 0 | 0 |  |
-| TUI | 285 | 251 | 0 | 0 |  |
-| Salzgitter AG | 106 | 19 | 0 | 0 |  |
-| Nemetschek SE | 8 | 8 | 0 | 0 |  |
-| Krones AG | 63 | 63 | 0 | 0 |  |
-| Bechtle AG | 464 | 464 | 0 | 0 |  |
-| Fuchs Petrolub SE | 84 | 64 | 0 | 0 |  |
+| Nemetschek SE | 8 | 3 | 5 | 0 |  |
+| Krones AG | 61 | 61 | 0 | 0 |  |
+| Bechtle AG | 301 | 150 | 150 | 0 |  |
+| Fuchs Petrolub SE | 83 | 63 | 0 | 0 |  |
 | Cancom SE | 137 | 52 | 0 | 0 |  |
 | Friedrich Vorwerk Group | 291 | 0 | 0 | 0 |  |
-| Schott Pharma AG & Co. KGaA | 181 | 109 | 0 | 0 |  |
-| Tonies | 21 | 10 | 0 | 0 |  |
-| 1&1 AG | 41 | 41 | 0 | 0 |  |
+| 1&1 AG | 41 | 6 | 35 | 0 |  |
 | Dürr AG | 25 | 17 | 0 | 0 |  |
 | Hamborner | 5 | 1 | 0 | 0 |  |
 | Einhell Germany | 24 | 0 | 0 | 0 |  |
 | Evotec | 51 | 42 | 0 | 0 |  |
 | Asta Energy Solutions | 11 | 2 | 0 | 0 |  |
-| GFT Technologies | 326 | 326 | 0 | 0 |  |
-| Grenke AG | 34 | 34 | 0 | 0 |  |
+| GFT Technologies | 301 | 269 | 31 | 0 |  |
+| Grenke AG | 34 | 12 | 22 | 0 |  |
 | Hypoport | 359 | 165 | 0 | 0 |  |
 | Mutares | 22 | 11 | 0 | 0 |  |
 | Jost Werke | 6 | 0 | 0 | 0 |  |
 | Basler AG | 17 | 7 | 0 | 0 |  |
-| Ottobock | 46 | 17 | 0 | 0 |  |
-| KWS Saat | 100 | 69 | 0 | 0 |  |
-| CWS International | 211 | 4 | 30 | 34 |  |
-| Deutsches Zentrum für Luft- und Raumfahrt | 218 | 218 | 0 | 0 |  |
+| KWS Saat | 100 | 68 | 1 | 0 |  |
+| CWS International | 214 | 4 | 3 | 17 |  |
+| Deutsches Zentrum für Luft- und Raumfahrt | 218 | 101 | 117 | 0 |  |
 | MICROSOFT CORPORATION | 12 | 0 | 0 | 0 |  |
-| Johnson & Johnson | 600 | 15 | 300 | 1 |  |
-| MSD Sharp & Dohme | 230 | 230 | 0 | 0 |  |
+| Johnson & Johnson | 878 | 15 | 300 | 22 |  |
+| MSD Sharp & Dohme | 226 | 226 | 0 | 0 |  |
 | ASTRAZENECA PLC | 473 | 464 | 0 | 0 |  |
-| NOVARTIS AG | 868 | 834 | 0 | 0 |  |
-| GENERAL MOTORS COMPANY | 1040 | 1040 | 0 | 0 |  |
-| Qualcomm | 2122 | 2108 | 0 | 0 |  |
-| ABBVIE INC. | 1726 | 1706 | 0 | 0 |  |
-| Sanofi | 873 | 847 | 0 | 0 |  |
-| C.B. BOEHRINGER SOHN AG & CO. KG | 797 | 795 | 0 | 0 |  |
-| AMGEN INCORPORATED | 1275 | 1272 | 0 | 0 |  |
-| Novo | 601 | 600 | 0 | 0 |  |
-| TAKEDA PHARMACEUTICAL COMPANY LIMITED | 856 | 802 | 0 | 0 |  |
-| ASML HOLDING N.V. | 21 | 0 | 0 | 0 |  |
-| Adobe | 238 | 238 | 0 | 0 |  |
-| Tata Motors | 144 | 144 | 0 | 0 |  |
-| BOEING COMPANY (THE) | 928 | 912 | 0 | 0 |  |
-| Applied Materials | 1790 | 1750 | 0 | 0 |  |
-| UBER TECHNOLOGIES, INC. | 600 | 587 | 7 | 0 |  |
-| ZF FRIEDRICHSHAFEN AG | 723 | 670 | 0 | 0 |  |
-| AB VOLVO | 532 | 532 | 0 | 0 |  |
-| INTUIT INC | 569 | 569 | 0 | 0 |  |
-| ABBOTT LABORATORIES | 1667 | 1627 | 0 | 7 |  |
-| DAIICHI SANKYO COMPANY LIMITED | 194 | 194 | 0 | 0 |  |
+| NOVARTIS AG | 441 | 419 | 0 | 12 |  |
+| GENERAL MOTORS COMPANY | 301 | 300 | 0 | 0 |  |
+| ABBVIE INC. | 1721 | 1701 | 0 | 0 |  |
+| C.B. BOEHRINGER SOHN AG & CO. KG | 805 | 803 | 0 | 0 |  |
+| AMGEN INCORPORATED | 1266 | 1263 | 0 | 0 |  |
+| ASML HOLDING N.V. | 21 | 9 | 0 | 0 |  |
+| Adobe | 237 | 237 | 0 | 0 |  |
+| BOEING COMPANY (THE) | 915 | 899 | 0 | 0 |  |
+| Applied Materials | 1782 | 1742 | 0 | 0 |  |
+| AB VOLVO | 301 | 292 | 8 | 0 |  |
+| INTUIT INC | 301 | 300 | 0 | 0 |  |
+| ABBOTT LABORATORIES | 1830 | 1785 | 0 | 0 |  |
+| DAIICHI SANKYO COMPANY LIMITED | 193 | 168 | 25 | 0 |  |
 | ELECTRONIC ARTS INC | 276 | 276 | 0 | 0 |  |
-| SERVICENOW, INC. | 600 | 574 | 15 | 0 |  |
-| LEONARDO S.P.A. | 372 | 372 | 0 | 0 |  |
-| BIONTECH SE | 149 | 99 | 0 | 0 |  |
-| HEWLETT PACKARD ENTERPRISE COMPANY | 1516 | 1505 | 0 | 0 |  |
-| FORVIA SE | 320 | 320 | 0 | 0 |  |
-| LENOVO GROUP LIMITED | 1064 | 1064 | 0 | 0 |  |
+| LEONARDO S.P.A. | 301 | 300 | 0 | 0 |  |
+| BIONTECH SE | 147 | 98 | 0 | 1 |  |
+| HEWLETT PACKARD ENTERPRISE COMPANY | 1512 | 1501 | 0 | 0 |  |
+| FORVIA SE | 298 | 294 | 3 | 0 |  |
+| LENOVO GROUP LIMITED | 301 | 300 | 0 | 0 |  |
 | MIDEA GROUP CO.,LTD. | 31 | 26 | 0 | 0 |  |
-| CATERPILLAR INC | 601 | 2 | 300 | 0 |  |
-| THE PROCTER & GAMBLE COMPANY | 6 | 2 | 0 | 0 |  |
+| CATERPILLAR INC | 885 | 128 | 209 | 15 |  |
 | ASTELLAS PHARMA INC | 57 | 55 | 0 | 0 |  |
-| SYNOPSYS INC | 739 | 729 | 0 | 0 |  |
-| AIRBNB, INC. | 385 | 376 | 4 | 0 |  |
-| PALO ALTO NETWORKS, INC. | 1145 | 1118 | 0 | 0 |  |
+| AIRBNB, INC. | 385 | 376 | 4 | 4 |  |
 | KONINKLIJKE PHILIPS N.V. | 672 | 654 | 0 | 0 |  |
-| SNOWFLAKE, INC. | 392 | 378 | 0 | 0 |  |
-| UCB S.A | 349 | 328 | 0 | 0 |  |
-| HITACHI LTD | 3467 | 3327 | 0 | 0 |  |
-| RENESAS ELECTRONICS CORPORATION | 552 | 541 | 0 | 0 |  |
-| DANAHER CORP | 1434 | 1397 | 0 | 0 |  |
-| BARCLAYS PLC | 337 | 336 | 0 | 0 |  |
+| HITACHI LTD | 3447 | 3307 | 0 | 0 |  |
+| DANAHER CORP | 1425 | 1388 | 0 | 0 |  |
+| BARCLAYS PLC | 333 | 332 | 0 | 0 |  |
 | AISIN CORPORATION | 155 | 155 | 0 | 0 |  |
-| ABB LTD | 1949 | 1855 | 0 | 1 |  |
-| ROBLOX CORPORATION | 254 | 254 | 0 | 0 |  |
-| THERMO FISHER SCIENTIFIC INC. | 2698 | 2655 | 0 | 6 |  |
+| ABB LTD | 1915 | 1823 | 0 | 3 |  |
 | CSL LIMITED | 1230 | 1193 | 0 | 0 |  |
-| Signify | 154 | 152 | 0 | 0 |  |
-| Philip Morris International | 634 | 631 | 0 | 0 |  |
-| BECTON, DICKINSON | 934 | 913 | 0 | 0 |  |
-| Unilever | 288 | 282 | 0 | 0 |  |
-| British American Tobacco | 300 | 296 | 0 | 0 |  |
-| Thales Group | 3332 | 3244 | 0 | 0 |  |
-| JT INTERNATIONAL | 347 | 347 | 0 | 0 |  |
-| GE AEROSPACE | 568 | 568 | 0 | 0 |  |
-| Hilti | 5563 | 5099 | 35 | 0 |  |
-| Illinois Tool Works | 669 | 662 | 0 | 0 |  |
-| GE VERNOVA | 5118 | 4937 | 12 | 0 |  |
+| BECTON, DICKINSON | 932 | 911 | 0 | 0 |  |
+| British American Tobacco | 298 | 294 | 0 | 0 |  |
+| JT INTERNATIONAL | 301 | 283 | 17 | 0 |  |
+| GE AEROSPACE | 296 | 295 | 0 | 0 |  |
+| Hilti | 5839 | 5368 | 7 | 0 |  |
+| Illinois Tool Works | 681 | 674 | 0 | 0 |  |
+| GE VERNOVA | 5340 | 5150 | 9 | 0 |  |
 | SCHNEIDER | 0 | 0 | 0 | 0 | Abruf: RobotsNichtErreichbar: Ursache Timeout: Ursache TimeoutError |
-| Mitsubishi Heavy Industries | 373 | 355 | 0 | 0 |  |
+| Mitsubishi Heavy Industries | 371 | 353 | 0 | 0 |  |
 
-- dm-drogerie markt gefiltert: bereits verworfen: 30
 - Deutsche Bundesbank gefiltert: bereits verworfen: 27
-- Porsche gefiltert: bereits verworfen: 585
-- Volkswagen AG gefiltert: bereits verworfen: 641
-- DHL gefiltert: bereits verworfen: 4518
-- Schwarz-Gruppe gefiltert: bereits verworfen: 87
+- DHL gefiltert: bereits verworfen: 4445, Ausland: 29
 - Deutsche Bahn gefiltert: bereits verworfen: 1255
-- Siemens gefiltert: bereits verworfen: 819, Ausland: 2
-- Siemens: 1 Stellen übersprungen (unvollstaendig: 1), nichts geschlossen
-- Fresenius gefiltert: bereits verworfen: 444
-- Sparkassen-Finanzgruppe gefiltert: bereits verworfen: 256
-- REWE Group gefiltert: bereits verworfen: 70
-- Continental AG gefiltert: bereits verworfen: 356
+- Fresenius gefiltert: bereits verworfen: 440, Ausland: 2, Stellenart: teilzeit: 1
+- Continental AG gefiltert: bereits verworfen: 355, Ausland: 1
 - Aldi Süd gefiltert: bereits verworfen: 317
-- REWE gefiltert: bereits verworfen: 5
-- thyssenkrupp AG gefiltert: bereits verworfen: 530
-- Allianz SE gefiltert: bereits verworfen: 1252
-- Bayerische Motoren Werke Aktiengesellschaft gefiltert: bereits verworfen: 281
-- Fresenius Medical Care gefiltert: bereits verworfen: 3356
-- BASF gefiltert: bereits verworfen: 630
-- SAP gefiltert: bereits verworfen: 1286
-- Siemens Energy gefiltert: bereits verworfen: 54, Ausland: 2
+- Allianz SE gefiltert: bereits verworfen: 1242, Ausland: 6
+- Bayerische Motoren Werke Aktiengesellschaft gefiltert: Ausland: 241
+- Fresenius Medical Care gefiltert: bereits verworfen: 3286, Ausland: 20
+- BASF gefiltert: Ausland: 266
+- BASF: 1 Stellen übersprungen (vertagt: 1)
 - METRO Group gefiltert: bereits verworfen: 44
-- Bayer AG gefiltert: bereits verworfen: 3315
+- Bayer AG gefiltert: bereits verworfen: 3234, Ausland: 96
 - DB Schenker gefiltert: bereits verworfen: 5
-- Mahle GmbH gefiltert: bereits verworfen: 352
-- MediaMarktSaturn Retail Group gefiltert: bereits verworfen: 750
-- Dussmann gefiltert: bereits verworfen: 49
-- Rossmann gefiltert: bereits verworfen: 10
-- Merck gefiltert: bereits verworfen: 871
-- Adidas gefiltert: bereits verworfen: 300, Ausland: 288, Stellenart: teilzeit: 12
-- Adidas: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- TK Elevator gefiltert: bereits verworfen: 292
-- Delivery Hero gefiltert: bereits verworfen: 585
-- E.ON SE gefiltert: bereits verworfen: 124
-- Ford of Europe gefiltert: bereits verworfen: 715
+- Mahle GmbH gefiltert: Ausland: 281
+- Mahle GmbH: 1 Stellen übersprungen (vertagt: 1)
+- MediaMarktSaturn Retail Group gefiltert: Ausland: 194, Stellenart: teilzeit: 12
+- MediaMarktSaturn Retail Group: 1 Stellen übersprungen (vertagt: 1)
+- Dussmann gefiltert: bereits verworfen: 49, Stellenart: pflegefachkraft: 3, Stellenart: ausbildung: 2
+- Merck gefiltert: bereits verworfen: 862, Ausland: 5
+- Adidas gefiltert: Ausland: 288, Stellenart: teilzeit: 12
+- Adidas: 1 Stellen übersprungen (vertagt: 1)
+- Delivery Hero gefiltert: bereits verworfen: 580, Ausland: 5
+- E.ON SE gefiltert: bereits verworfen: 123, Ausland: 3, Stellenart: kundenbetreuer: 1
+- Ford of Europe gefiltert: bereits verworfen: 704, Ausland: 1
 - Munich Re gefiltert: bereits verworfen: 245
-- Siemens Mobility gefiltert: bereits verworfen: 634, Ausland: 2
 - Deutsche Vermögensberatung gefiltert: bereits verworfen: 1
-- Dr. August Oetker KG gefiltert: bereits verworfen: 52
-- Knorr-Bremse gefiltert: bereits verworfen: 264
-- Randstad Deutschland gefiltert: bereits verworfen: 1915
-- Randstad Deutschland: 300 Stellen ohne zugeordneten Ort behalten (deutsch)
-- Randstad Deutschland: 4 Stellen übersprungen (doppelte ID: 3, vertagt: 1), nichts geschlossen
+- Dr. August Oetker KG gefiltert: Ausland: 51, Stellenart: teilzeit: 1
+- Knorr-Bremse gefiltert: Ausland: 207, Stellenart: teilzeit: 1
 - Evonik Industries gefiltert: bereits verworfen: 270
-- Kaefer Isoliertechnik gefiltert: bereits verworfen: 23
-- Rheinmetall gefiltert: bereits verworfen: 757, Ausland: 21
-- Rheinmetall: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- EnBW gefiltert: bereits verworfen: 20
-- TÜV Süd gefiltert: bereits verworfen: 713
-- DZ Bank gefiltert: bereits verworfen: 56
+- Kaefer Isoliertechnik gefiltert: Ausland: 23
+- EnBW gefiltert: bereits verworfen: 19, Ausland: 2
+- DZ Bank gefiltert: Stellenart: teilzeit: 3
 - Knauf Gips gefiltert: bereits verworfen: 9
 - Fraport gefiltert: bereits verworfen: 1
-- TÜV Rheinland gefiltert: bereits verworfen: 301
-- Beiersdorf AG gefiltert: bereits verworfen: 125
+- Beiersdorf AG gefiltert: bereits verworfen: 121, Ausland: 1
 - Apleona gefiltert: bereits verworfen: 57
-- Jungheinrich AG gefiltert: bereits verworfen: 168
+- Jungheinrich AG gefiltert: Ausland: 167
 - Miele gefiltert: bereits verworfen: 14
-- Vattenfall gefiltert: bereits verworfen: 300
-- Stihl gefiltert: bereits verworfen: 20
-- Douglas Holding gefiltert: bereits verworfen: 280
-- RWE gefiltert: bereits verworfen: 144
-- Hornbach gefiltert: bereits verworfen: 79
-- Securitas Deutschland gefiltert: bereits verworfen: 384
-- Puma SE gefiltert: bereits verworfen: 540
-- Staples Advantage gefiltert: bereits verworfen: 163
-- Südzucker AG gefiltert: bereits verworfen: 10
-- Hugo Boss gefiltert: bereits verworfen: 700
+- Douglas Holding gefiltert: Stellenart: teilzeit: 2, Ausland: 193
+- Douglas Holding: 6 Stellen ohne zugeordneten Ort behalten (deutsch)
+- Hornbach gefiltert: Stellenart: teilzeit: 3, Ausland: 2
+- Hugo Boss gefiltert: bereits verworfen: 695
 - Heraeus gefiltert: bereits verworfen: 119
-- Dormakaba gefiltert: bereits verworfen: 230
-- Vodafone Deutschland gefiltert: bereits verworfen: 269, Ausland: 269, Stellenart: teilzeit: 12
-- Vodafone Deutschland: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- R+V Versicherung gefiltert: bereits verworfen: 74, Ausland: 255
-- R+V Versicherung: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- SMS Group gefiltert: bereits verworfen: 11
-- IKEA Deutschland gefiltert: bereits verworfen: 1051
-- Selgros gefiltert: bereits verworfen: 2
-- Zalando gefiltert: bereits verworfen: 9
-- Bausparkasse Schwäbisch Hall gefiltert: bereits verworfen: 27
-- Agfa gefiltert: bereits verworfen: 68
-- Kärcher gefiltert: bereits verworfen: 151
-- Webasto SE gefiltert: bereits verworfen: 115
-- Lanxess gefiltert: bereits verworfen: 69
-- Fujitsu Technology Solutions gefiltert: bereits verworfen: 480
-- REHAU gefiltert: bereits verworfen: 60
-- RTL Group gefiltert: bereits verworfen: 853
-- Vonovia gefiltert: bereits verworfen: 3
-- TÜV Nord gefiltert: bereits verworfen: 23
-- Dr. Oetker GmbH gefiltert: bereits verworfen: 41
-- Bertrandt gefiltert: bereits verworfen: 1078
+- Dormakaba gefiltert: Ausland: 204, Stellenart: teilzeit: 1
+- Dormakaba: 18 Stellen ohne zugeordneten Ort behalten (deutsch)
+- IKEA Deutschland gefiltert: bereits verworfen: 1012, Ausland: 29, Stellenart: teilzeit: 4
+- K+S gefiltert: Stellenart: schülerpraktikum: 10, Stellenart: praktikum: 2, Stellenart: großgerätefahrer: 3, Stellenart: elektroniker: 2, Stellenart: mechatroniker: 1, Stellenart: ausbildung: 18, Stellenart: elektriker: 2, Stellenart: industriemechaniker: 1, Stellenart: anlagenfahrer: 1, Stellenart: maschinenbediener: 1, Stellenart: jahrespraktikum: 2, Stellenart: werkstudent: 1, Stellenart: aushilfe: 1, Stellenart: kauffrau für: 1, Stellenart: baumaschinenmechatroniker: 1, Stellenart: mechaniker: 1
+- K+S: 12 Stellen ohne zugeordneten Ort behalten (deutsch)
+- Bausparkasse Schwäbisch Hall gefiltert: Stellenart: teilzeit: 2, Stellenart: kundenbetreuer: 1
+- Agfa gefiltert: Ausland: 67
+- Kärcher gefiltert: Ausland: 104, Stellenart: teilzeit: 1
+- Lanxess gefiltert: bereits verworfen: 68
+- Fujitsu Technology Solutions gefiltert: Ausland: 180
+- Fujitsu Technology Solutions: 1 Stellen übersprungen (vertagt: 1)
+- Dr. Oetker GmbH gefiltert: Ausland: 30, Stellenart: teilzeit: 1
+- Bertrandt gefiltert: Ausland: 1, Stellenart: teilzeit: 1
+- Bertrandt: 1 Stellen übersprungen (vertagt: 1)
 - Messer Group gefiltert: bereits verworfen: 2
-- Uniper gefiltert: bereits verworfen: 116
-- Giesecke+Devrient gefiltert: bereits verworfen: 150
+- Giesecke+Devrient gefiltert: Stellenart: teilzeit: 1, Ausland: 99
 - Friedhelm Loh Group gefiltert: bereits verworfen: 17
+- Landesbank Baden-Württemberg: 2 Stellen ohne zugeordneten Ort behalten (deutsch)
 - Kraftverkehr Nagel gefiltert: bereits verworfen: 18
-- PricewaterhouseCoopers (Deutschland) gefiltert: bereits verworfen: 7
-- Hager SE gefiltert: bereits verworfen: 122
-- MTU Aero Engines gefiltert: bereits verworfen: 153
-- Hartmann Gruppe gefiltert: bereits verworfen: 159
-- msg systems ag gefiltert: bereits verworfen: 1
-- Wilh. Werhahn KG gefiltert: bereits verworfen: 4
-- Ifm electronic gefiltert: bereits verworfen: 37
-- TKMS gefiltert: bereits verworfen: 2
+- Hager SE gefiltert: bereits verworfen: 121
+- MTU Aero Engines gefiltert: Ausland: 88
+- Hartmann Gruppe gefiltert: Stellenart: teilzeit: 11, Ausland: 108, Stellenart: kundenbetreuer: 2
 - Flughafen München GmbH gefiltert: bereits verworfen: 12
-- Neoplan gefiltert: bereits verworfen: 130
-- ZAG – Zeitarbeits-Gesellschaft gefiltert: bereits verworfen: 2
+- Neoplan gefiltert: Ausland: 33
+- Neoplan: 23 Stellen ohne zugeordneten Ort behalten (deutsch)
 - Deutsche Börse gefiltert: bereits verworfen: 92
-- Scout24 gefiltert: bereits verworfen: 1
-- Siemens Healthineers gefiltert: bereits verworfen: 713
-- Hannover Rück SE gefiltert: bereits verworfen: 43
-- flatexDEGIRO gefiltert: bereits verworfen: 12
-- Rational AG gefiltert: bereits verworfen: 48
+- Hannover Rück SE gefiltert: Ausland: 14
 - LEG Immobilien gefiltert: bereits verworfen: 1
-- Hensoldt gefiltert: bereits verworfen: 920
-- Ströer gefiltert: bereits verworfen: 13
-- Suss Microtec gefiltert: bereits verworfen: 44
-- TAG Immobilien gefiltert: bereits verworfen: 17
+- Hensoldt gefiltert: Ausland: 7
+- Hensoldt: 1 Stellen übersprungen (vertagt: 1)
 - Jenoptik gefiltert: bereits verworfen: 74
-- Schaeffler Gruppe gefiltert: bereits verworfen: 565
-- Auto1 Group gefiltert: bereits verworfen: 311
+- Auto1 Group gefiltert: bereits verworfen: 310, Ausland: 1
 - Aurubis gefiltert: bereits verworfen: 14
-- Deutz AG gefiltert: bereits verworfen: 37
-- Wacker Chemie AG gefiltert: bereits verworfen: 71
-- Nordex SE gefiltert: bereits verworfen: 432
-- TUI gefiltert: bereits verworfen: 251
-- Salzgitter AG gefiltert: bereits verworfen: 19
-- Nemetschek SE gefiltert: bereits verworfen: 8
-- Krones AG gefiltert: bereits verworfen: 63
-- Bechtle AG gefiltert: bereits verworfen: 464
-- Fuchs Petrolub SE gefiltert: bereits verworfen: 64
+- Deutz AG gefiltert: bereits verworfen: 36, Ausland: 1
+- Nemetschek SE gefiltert: Ausland: 3
+- Krones AG gefiltert: Ausland: 61
+- Bechtle AG gefiltert: Ausland: 149, Stellenart: teilzeit: 1
+- Bechtle AG: 1 Stellen übersprungen (vertagt: 1)
+- Fuchs Petrolub SE gefiltert: bereits verworfen: 63
 - Cancom SE gefiltert: bereits verworfen: 52
-- Schott Pharma AG & Co. KGaA gefiltert: bereits verworfen: 109
-- Tonies gefiltert: Ausland: 8, Stellenart: working student: 1, Stellenart: werkstudent: 1
-- 1&1 AG gefiltert: bereits verworfen: 41
+- 1&1 AG gefiltert: Ausland: 6
 - Dürr AG gefiltert: bereits verworfen: 17
 - Hamborner gefiltert: Stellenart: initiativbewerbung: 1
 - Evotec gefiltert: bereits verworfen: 42
 - Asta Energy Solutions gefiltert: bereits verworfen: 2
-- GFT Technologies gefiltert: bereits verworfen: 326
-- Grenke AG gefiltert: bereits verworfen: 34
+- GFT Technologies gefiltert: Ausland: 269
+- GFT Technologies: 1 Stellen übersprungen (vertagt: 1)
+- Grenke AG gefiltert: Ausland: 12
 - Hypoport gefiltert: bereits verworfen: 165
 - Mutares gefiltert: bereits verworfen: 11
 - Basler AG gefiltert: bereits verworfen: 7
-- Ottobock gefiltert: bereits verworfen: 17
-- KWS Saat gefiltert: bereits verworfen: 69
+- KWS Saat gefiltert: bereits verworfen: 68
 - CWS International gefiltert: bereits verworfen: 4
-- CWS International: 28 Stellen ohne zugeordneten Ort behalten (deutsch)
-- Deutsches Zentrum für Luft- und Raumfahrt gefiltert: bereits verworfen: 218
+- CWS International: 20 Stellen ohne zugeordneten Ort behalten (deutsch)
+- Deutsches Zentrum für Luft- und Raumfahrt gefiltert: Stellenart: teilzeit: 2, Ausland: 96, Stellenart: masterarbeit: 2, Stellenart: praktikum: 1
 - MICROSOFT CORPORATION: 2 Stellen übersprungen (vertagt: 1, unvollstaendig: 1), nichts geschlossen
 - Johnson & Johnson gefiltert: bereits verworfen: 15
-- Johnson & Johnson: 284 Stellen ohne zugeordneten Ort behalten (deutsch)
-- Johnson & Johnson: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- MSD Sharp & Dohme gefiltert: bereits verworfen: 230
-- ASTRAZENECA PLC gefiltert: bereits verworfen: 464
-- NOVARTIS AG gefiltert: bereits verworfen: 834
-- GENERAL MOTORS COMPANY gefiltert: bereits verworfen: 1040
-- Qualcomm gefiltert: bereits verworfen: 2108
-- ABBVIE INC. gefiltert: bereits verworfen: 1706
-- Sanofi gefiltert: bereits verworfen: 847
-- C.B. BOEHRINGER SOHN AG & CO. KG gefiltert: bereits verworfen: 795
-- AMGEN INCORPORATED gefiltert: bereits verworfen: 1272
-- Novo gefiltert: bereits verworfen: 300, Ausland: 300
-- Novo: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- TAKEDA PHARMACEUTICAL COMPANY LIMITED gefiltert: bereits verworfen: 802
-- Adobe gefiltert: bereits verworfen: 238
-- Tata Motors gefiltert: bereits verworfen: 144
-- BOEING COMPANY (THE) gefiltert: bereits verworfen: 912
-- Applied Materials gefiltert: bereits verworfen: 1750
-- UBER TECHNOLOGIES, INC. gefiltert: bereits verworfen: 295, Ausland: 290, Stellenart: intern: 2
-- UBER TECHNOLOGIES, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- ZF FRIEDRICHSHAFEN AG gefiltert: bereits verworfen: 670
-- AB VOLVO gefiltert: bereits verworfen: 532
-- INTUIT INC gefiltert: bereits verworfen: 569
-- ABBOTT LABORATORIES gefiltert: bereits verworfen: 1627
-- DAIICHI SANKYO COMPANY LIMITED gefiltert: bereits verworfen: 194
-- ELECTRONIC ARTS INC gefiltert: bereits verworfen: 276
-- SERVICENOW, INC. gefiltert: bereits verworfen: 289, Ausland: 285
-- SERVICENOW, INC.: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- LEONARDO S.P.A. gefiltert: bereits verworfen: 372
-- BIONTECH SE gefiltert: bereits verworfen: 99
-- HEWLETT PACKARD ENTERPRISE COMPANY gefiltert: bereits verworfen: 1505
-- FORVIA SE gefiltert: bereits verworfen: 320
-- LENOVO GROUP LIMITED gefiltert: bereits verworfen: 1064
+- Johnson & Johnson: 283 Stellen ohne zugeordneten Ort behalten (deutsch)
+- Johnson & Johnson: 1 Stellen übersprungen (vertagt: 1)
+- MSD Sharp & Dohme gefiltert: Ausland: 226
+- ASTRAZENECA PLC gefiltert: bereits verworfen: 461, Ausland: 3
+- NOVARTIS AG gefiltert: bereits verworfen: 419
+- GENERAL MOTORS COMPANY gefiltert: Ausland: 300
+- GENERAL MOTORS COMPANY: 1 Stellen übersprungen (vertagt: 1)
+- ABBVIE INC. gefiltert: bereits verworfen: 1697, Ausland: 4
+- C.B. BOEHRINGER SOHN AG & CO. KG gefiltert: bereits verworfen: 791, Ausland: 12
+- AMGEN INCORPORATED gefiltert: bereits verworfen: 1255, Ausland: 8
+- ASML HOLDING N.V. gefiltert: bereits verworfen: 9
+- Adobe gefiltert: Ausland: 237
+- BOEING COMPANY (THE) gefiltert: bereits verworfen: 898, Ausland: 1
+- Applied Materials gefiltert: bereits verworfen: 1739, Ausland: 3
+- AB VOLVO gefiltert: Ausland: 292
+- AB VOLVO: 1 Stellen übersprungen (vertagt: 1)
+- INTUIT INC gefiltert: Ausland: 300
+- INTUIT INC: 1 Stellen übersprungen (vertagt: 1)
+- ABBOTT LABORATORIES gefiltert: bereits verworfen: 1785
+- DAIICHI SANKYO COMPANY LIMITED gefiltert: Ausland: 168
+- ELECTRONIC ARTS INC gefiltert: Ausland: 276
+- LEONARDO S.P.A. gefiltert: Ausland: 300
+- LEONARDO S.P.A.: 1 Stellen übersprungen (vertagt: 1)
+- BIONTECH SE gefiltert: bereits verworfen: 98
+- HEWLETT PACKARD ENTERPRISE COMPANY gefiltert: bereits verworfen: 1494, Ausland: 7
+- FORVIA SE gefiltert: Ausland: 286, Stellenart: intern: 8
+- FORVIA SE: 1 Stellen übersprungen (vertagt: 1)
+- LENOVO GROUP LIMITED gefiltert: Ausland: 299, Stellenart: internship: 1
+- LENOVO GROUP LIMITED: 1 Stellen übersprungen (vertagt: 1)
 - MIDEA GROUP CO.,LTD. gefiltert: Ausland: 23, Stellenart: praktikum: 2, Stellenart: werkstudent: 1
-- CATERPILLAR INC gefiltert: bereits verworfen: 2
-- CATERPILLAR INC: 294 Stellen ohne zugeordneten Ort behalten (deutsch)
-- CATERPILLAR INC: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- THE PROCTER & GAMBLE COMPANY gefiltert: bereits verworfen: 2
-- ASTELLAS PHARMA INC gefiltert: bereits verworfen: 55
-- SYNOPSYS INC gefiltert: bereits verworfen: 729
+- CATERPILLAR INC gefiltert: bereits verworfen: 37, Ausland: 91
+- CATERPILLAR INC: 197 Stellen ohne zugeordneten Ort behalten (deutsch)
+- CATERPILLAR INC: 1 Stellen übersprungen (vertagt: 1)
+- ASTELLAS PHARMA INC gefiltert: bereits verworfen: 53, Ausland: 2
 - AIRBNB, INC. gefiltert: bereits verworfen: 190, Ausland: 175, Stellenart: intern: 11
-- PALO ALTO NETWORKS, INC. gefiltert: bereits verworfen: 1117, Ausland: 1
-- KONINKLIJKE PHILIPS N.V. gefiltert: bereits verworfen: 654
-- SNOWFLAKE, INC. gefiltert: bereits verworfen: 378
-- UCB S.A gefiltert: bereits verworfen: 328
-- HITACHI LTD gefiltert: bereits verworfen: 3327
-- RENESAS ELECTRONICS CORPORATION gefiltert: bereits verworfen: 541
-- DANAHER CORP gefiltert: bereits verworfen: 1397
-- BARCLAYS PLC gefiltert: bereits verworfen: 336
-- AISIN CORPORATION gefiltert: bereits verworfen: 155
-- ABB LTD gefiltert: bereits verworfen: 1854, Ausland: 1
-- ROBLOX CORPORATION gefiltert: bereits verworfen: 254
-- THERMO FISHER SCIENTIFIC INC. gefiltert: bereits verworfen: 2655
-- CSL LIMITED gefiltert: bereits verworfen: 1192, Ausland: 1
-- Signify gefiltert: bereits verworfen: 151, Ausland: 1
-- Philip Morris International gefiltert: bereits verworfen: 631
-- BECTON, DICKINSON gefiltert: bereits verworfen: 913
-- Unilever gefiltert: bereits verworfen: 282
-- British American Tobacco gefiltert: bereits verworfen: 296
-- Thales Group gefiltert: bereits verworfen: 3244
-- JT INTERNATIONAL gefiltert: bereits verworfen: 347
-- GE AEROSPACE gefiltert: bereits verworfen: 568
-- Hilti gefiltert: bereits verworfen: 4834, Ausland: 265
-- Hilti: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Illinois Tool Works gefiltert: bereits verworfen: 662
-- GE VERNOVA gefiltert: bereits verworfen: 4649, Ausland: 288
-- GE VERNOVA: 1 Stellen übersprungen (vertagt: 1), nichts geschlossen
-- Mitsubishi Heavy Industries gefiltert: bereits verworfen: 355
-- KI: titel_ausgeblendet: 2849, nein_geloescht: 112, titel_geprueft: 1237, titel_nein: 53, ausgewertet: 156, fehler: 3, wartend: 33445, wartend_region: 33425, nachgefuellt: 0, tokens: {'openai/gpt-oss-20b': {'anfragen': 30, 'eingabe': 36432, 'zwischengespeichert': 3328, 'ausgabe': 14642, 'denken': 8415, 'anfragen_je_tag': '100'}, 'openai/gpt-oss-120b': {'anfragen': 100, 'eingabe': 305271, 'zwischengespeichert': 197888, 'ausgabe': 58929, 'denken': 37400, 'anfragen_je_tag': '100'}, '@cf/openai/gpt-oss-120b': {'anfragen': 88, 'eingabe': 258390, 'zwischengespeichert': 0, 'ausgabe': 55292, 'denken': 0}}
+- KONINKLIJKE PHILIPS N.V. gefiltert: bereits verworfen: 653, Ausland: 1
+- HITACHI LTD gefiltert: bereits verworfen: 3285, Ausland: 22
+- DANAHER CORP gefiltert: bereits verworfen: 1382, Ausland: 6
+- BARCLAYS PLC gefiltert: bereits verworfen: 325, Ausland: 7
+- AISIN CORPORATION gefiltert: Ausland: 155
+- ABB LTD gefiltert: bereits verworfen: 1790, Ausland: 32, Stellenart: teilzeit: 1
+- CSL LIMITED gefiltert: bereits verworfen: 1193
+- BECTON, DICKINSON gefiltert: bereits verworfen: 908, Ausland: 3
+- British American Tobacco gefiltert: bereits verworfen: 292, Ausland: 2
+- JT INTERNATIONAL gefiltert: Ausland: 282, Stellenart: teilzeit: 1
+- JT INTERNATIONAL: 1 Stellen übersprungen (vertagt: 1)
+- GE AEROSPACE gefiltert: Ausland: 294, Stellenart: teilzeit: 1
+- GE AEROSPACE: 1 Stellen übersprungen (vertagt: 1)
+- Hilti gefiltert: bereits verworfen: 5075, Ausland: 293
+- Hilti: 1 Stellen übersprungen (vertagt: 1)
+- Illinois Tool Works gefiltert: bereits verworfen: 674
+- GE VERNOVA gefiltert: bereits verworfen: 4859, Ausland: 291
+- GE VERNOVA: 1 Stellen übersprungen (vertagt: 1)
+- Mitsubishi Heavy Industries gefiltert: bereits verworfen: 352, Ausland: 1
+- KI: titel_ausgeblendet: 0, nein_geloescht: 35, titel_geprueft: 789, titel_nein: 33, ausgewertet: 71, fehler: 1, wartend: 24614, wartend_region: 10090, nachgefuellt: 0, tokens: {'openai/gpt-oss-20b': {'anfragen': 30, 'eingabe': 28659, 'zwischengespeichert': 768, 'ausgabe': 10854, 'denken': 6841, 'anfragen_je_tag': '100'}, 'openai/gpt-oss-120b': {'anfragen': 91, 'eingabe': 310250, 'zwischengespeichert': 175872, 'ausgabe': 59349, 'denken': 39005, 'anfragen_je_tag': '100'}}
 - Bewerbungen nachgerüstet: nachgeruestet: 0, uebersprungen: 0
+- Platzwart: physisch 392.2 MB, belegt 367.4 MB, 0 Stellen gekürzt (0.0 MB), Grenze – km
 - Firmen mit Namenskonflikt (gleicher Name oder gleiches Portal) übersprungen: 49 (mit Claude prüfen).
-- Laufzeit: 199.8 min
+- Zeitbudget: 154 Firmen auf den nächsten Lauf verschoben, nichts geschlossen.
+- 3 Firmen seit 14 Tagen nicht lesbar: 54 Stellen geschlossen.
+- Laufzeit: 287.0 min
