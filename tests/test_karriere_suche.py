@@ -887,7 +887,7 @@ def recherche(tmp_path, firma, zeilen, seiten, staende=None):
         inhalt = seiten.get(url, seiten.get(url.rstrip('/'), http_fehler(404)))
         if isinstance(inhalt, Exception):
             raise inhalt
-        return SimpleNamespace(text=inhalt, url=url)
+        return inhalt if isinstance(inhalt, SimpleNamespace) else SimpleNamespace(text=inhalt, url=url)
     assert k.chatgpt(ordner, db=db, holen=holen, heute=date(2026, 12, 28), korrektur_pfad=pfad) == 0
     return patches, aufrufe, db
 
@@ -1026,6 +1026,40 @@ def test_recherche_karriere_domain_mit_markenname(tmp_path, careers, text, erwar
     patches, _, _ = recherche(tmp_path, {'name': 'Beispiel AG', 'status_grund': 'lehnt Abruf ab (403)'}, [
         ['careers_url', careers, 'https://beispiel.example/', '']], {careers: text})
     assert bool(patches) is erwartet
+
+
+@pytest.mark.parametrize('ziel,text,erwartet', [
+    ('https://jobs.ashbyhq.com/beispiel', '<title>Beispiel Jobs</title>', True),         # Bewerbersystem ohne Rücklink
+    ('https://jobs.ashbyhq.com/anders', '<title>Andere Jobs</title>', False),            # nennt eine andere Firma
+    ('https://jobsammler.example/beispiel', '<title>Beispiel Jobs</title>', False),      # irgendeine fremde Seite
+    ('https://beispiel.example/', '<title>Beispiel</title>', False),                     # Karriereseite gibt es nicht mehr
+])
+def test_recherche_eigene_adresse_leitet_zum_bewerbersystem(tmp_path, ziel, text, erwartet):
+    adresse = 'https://beispiel.example/careers'
+    patches, _, _ = recherche(tmp_path, {'name': 'Beispiel AG'}, [['careers_url', adresse, adresse, 'websuche']],
+                              {adresse: SimpleNamespace(text=text, url=ziel), 'https://beispiel.example': '<p>Start</p>'})
+    assert [p[1].get('careers_url') for p in patches] == ([adresse] if erwartet else [])
+
+
+@pytest.mark.parametrize('name,website,beleg,erwartet', [
+    ('Milch der Sonne', 'https://milchdersonne.example', 'websuche', True),   # Name steht nur in der Domain
+    ('Milch der Sonne', 'https://milchdersonne.example', '', False),          # geratene Adresse: Domain allein reicht nicht
+    ('Milch der Sonne', 'https://sonnenmilch.example', 'websuche', False),
+    ('Abc', 'https://abc.example', 'websuche', False),                        # Kurzname: zu viele Namensvetter
+])
+def test_recherche_javascript_seite_ohne_namen_im_quelltext(tmp_path, name, website, beleg, erwartet):
+    adresse = website + '/jobs/'
+    patches, _, _ = recherche(tmp_path, {'name': name, 'website': ''}, [['website', website, '', ''], ['careers_url', adresse, adresse, beleg]],
+                              {adresse: '<title>Karriere</title><div id="root"></div>', website: '<div id="root"></div>'})
+    assert [p[1].get('careers_url') for p in patches] == ([adresse] if erwartet else [])
+
+
+def test_recherche_nennt_weiterleitung_und_fehlertext(tmp_path, capsys):
+    a, b = 'https://beispiel.example/careers', 'https://beispiel.example/jobs'
+    recherche(tmp_path, {'name': 'Muster'}, [['careers_url', a, a, 'websuche'], ['careers_url', b, b, 'websuche']],
+              {a: SimpleNamespace(text='<p>x</p>', url='https://neu.example/jobs'), b: ValueError('HTTP-Antwort zu groß')})
+    aus = capsys.readouterr().out
+    assert f'{a}: Beleg, leitet auf neu.example' in aus and f'{b}: Beleg, ValueError: HTTP-Antwort zu groß' in aus
 
 
 def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tmp_path):

@@ -382,12 +382,28 @@ def _reserve_erlaubt(antwort, firma, pruefung, holen):
         return not firma.get('_website_ersetzt')
 
 
-def _recherche_beleg(antwort, firma, pruefung, holen):
+def _domain_nennt(firma, website):
+    """Der ganze Firmenname ist die Domain (musterfirma.example). Kurznamen zählen nicht: zu viele Namensvetter."""
+    marke = http.registrierbare_domain(hostname(website)).split('.')[0].replace('-', '')
+    namen = {''.join(re.findall(r'[^\W_]+', _ohne_akzente(_kern(n)).casefold())) for n in (firma['name'], *firma.get('alias', ()))}
+    return len(marke) >= 5 and marke in namen
+
+
+def _recherche_beleg(antwort, firma, pruefung, holen, websuche=False):
     """Nur für ausgesuchte Adressen (nicht für die Nachtsuche): Sperrt oder verschweigt die Firmenseite den Link, genügt die Karriereseite selbst.
 
-    Sie muss die Firma nennen und auf deren Domain liegen oder deren Marke im Domainnamen tragen (rabobank.jobs) und zurückverlinken."""
-    return (_host_der_firma(antwort) and _nennt(firma, _hole_geprueft(antwort['careers_url'], pruefung, holen)[0].text)
-            and _karriereseite_belegt(antwort, dict(firma, website=antwort['website']), pruefung, holen))
+    Sie muss die Firma nennen und auf deren Domain liegen oder deren Marke im Domainnamen tragen (rabobank.jobs) und zurückverlinken.
+    Von der Websuche gezeigt: Baut erst JavaScript die Seite auf, fehlt der Name im Quelltext; dann genügt er als Domain."""
+    if not _host_der_firma(antwort):
+        return False
+    seite, ziel = _hole_geprueft(antwort['careers_url'], pruefung, holen)
+    genannt = _nennt(firma, seite.text)
+    domain = lambda u: http.registrierbare_domain(hostname(u))
+    # Eigene Adresse leitet selbst zum Bewerbersystem weiter: Die Firma weist den Weg, ein Rücklink ist nicht nötig.
+    if domain(antwort['careers_url']) == domain(antwort['website']) != domain(ziel) and _darf_sich_ausweisen({**antwort, 'careers_url': ziel}):
+        return genannt
+    return (genannt or websuche and _domain_nennt(firma, antwort['website'])) and _karriereseite_belegt(
+        antwort, dict(firma, website=antwort['website']), pruefung, holen)
 
 
 def _recherche_pruefen(eintrag, firma, holen):
@@ -404,8 +420,10 @@ def _recherche_pruefen(eintrag, firma, holen):
             except _NICHT_ABRUFBAR as e:
                 gemerkt[url] = e
         if isinstance(gemerkt[url], Exception):
-            fehler.append(kurzfehler(gemerkt[url]))
+            fehler.append(kurzfehler(gemerkt[url]) + (f': {gemerkt[url]}' if type(gemerkt[url]) is ValueError else ''))
             raise gemerkt[url]
+        if (ziel := hostname(getattr(gemerkt[url], 'url', None) or url)) != hostname(url):
+            fehler.append(f'leitet auf {ziel}')
         return gemerkt[url]
 
     reserve = None  # gesperrte Adresse: zählt erst, wenn kein anderer Kandidat lesbar ist
@@ -439,7 +457,7 @@ def _recherche_pruefen(eintrag, firma, holen):
             return (a, '', None), gruende
         if careers:
             try:
-                if _recherche_beleg(a, firma, pruefung, einmal) and glaubhaft():
+                if _recherche_beleg(a, firma, pruefung, einmal, websuche) and glaubhaft():
                     return (a, '', None), gruende
                 _hole_geprueft(a['careers_url'], pruefung, einmal)
             except _NICHT_ABRUFBAR as e:
