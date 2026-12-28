@@ -104,7 +104,7 @@ NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
 VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501; Q850: 90 statt 30, sonst läuft eine Welle gemerkter Seiten auf einmal ab)
 # Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
-# vergessen ältere Sperren einmal. Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
+# vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
@@ -175,7 +175,7 @@ def _firma(f, heute):
         if db.verworfene_da():
             grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
-                if seiten and not bekannte and heute >= ORT_FEHLT_BIS:
+                if seiten and (not bekannte or "/fr/" in f["ats_id"]) and heute >= ORT_FEHLT_BIS:
                     db.bereinige_verworfene(ORT_FEHLT_BIS, name)
                 verworfen = db.lade_verworfene(name, grenze)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
