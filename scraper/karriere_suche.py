@@ -181,8 +181,8 @@ def _status(fehler):
 
 
 # In Seitentitel oder Überschrift einer Karriereseite, in den Sprachen der Firmensitze
-_KARRIEREWORT = re.compile(r'karriere|career|\bjobs?\b|stellen|vacanc|vacature|werken bij|recrut|recruit|rejoi|emploi|carri[eè]re|empleo|trabaj|lavor'
-                           r'|join|work (?:with|at|for)|kariyer|i̇?nsan kaynak|jobb|карьер|ваканс|работа|招聘|人才|加入|采用|採用|채용', re.I)
+_KARRIEREWORT = re.compile(r'karriere|career|\bjobs?\b|\bstellen|arbeiten bei|vacanc|vacature|werken bij|recrut|recruit|rejoi|emploi|carri[eè]re|empleo|trabaj|lavor'
+                           r'|\bjoin\b(?!.*newsletter)|work (?:with|at|for)|kariyer|i̇?nsan kaynak|jobb|карьер|ваканс|работа|招聘|人才|加入|采用|採用|채용', re.I)
 
 
 def _zeigt_karriere(antwort, pruefung, holen):
@@ -202,7 +202,7 @@ def _zeigt_karriere(antwort, pruefung, holen):
 
 
 def _absagen_merken(holen):
-    """Q288: Ein 403 gilt für den ganzen Host. Weitere Adressen dort ruft dieser Lauf nicht mehr ab, auch nicht über Weiterleitungen."""
+    """Q288: Ein 403 gilt für den ganzen Host, auch über Weiterleitungen. Je Firma anlegen: Gemeinsame Bewerbersysteme bleiben für andere lesbar."""
     absagen = {}
 
     def pruefe(url):
@@ -339,7 +339,7 @@ def lies_chatgpt(ordner):
                     eintrag['website'] = wert
                 elif feld == 'alias':
                     eintrag['alias'].append(wert)
-                elif feld == 'careers_url':
+                elif feld == 'careers_url' and wert:
                     eintrag['kandidaten'].append((wert, (z['quelle'] or '').strip(), (z.get('beleg') or '').strip() == 'websuche'))
     return [e for e in firmen.values() if e['kandidaten'] or e['website']]
 
@@ -355,7 +355,7 @@ def _sperrgrund(fehler):
     while kette:  # Host gibt es nicht
         if isinstance(kette, socket.gaierror) or 'NameResolution' in repr(kette):
             return None
-        kette = kette.__cause__ or kette.__context__
+        kette = kette.__cause__  # nicht __context__: Der gehört oft zu einem anderen, vorher gescheiterten Abruf
     if status == 403:
         return 'lehnt Abruf ab (403)'
     return '' if not isinstance(fehler, ValueError) and (status is None or status == 429 or status >= 500) else None
@@ -454,7 +454,6 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
     heute = heute or date.today()
     pfad = Path(korrektur_pfad)
     frist = time.monotonic() + budget_min * 60
-    holen = _absagen_merken(holen)
     zaehler = dict(privat=0, oeffentlich=0, abgelehnt=0, uebersprungen=0, vertagt=0)
     try:
         antworten = lies_chatgpt(ordner)
@@ -482,7 +481,7 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
             if time.monotonic() >= frist:
                 zaehler['vertagt'] += 1
                 continue
-            fund, gruende = _recherche_pruefen(a, firma, holen)
+            fund, gruende = _recherche_pruefen(a, firma, _absagen_merken(holen))
             if not fund:
                 nur_bekannt = {g for _, g in gruende} == {'genauer bekannt'}
                 zaehler['uebersprungen' if nur_bekannt else 'abgelehnt'] += 1
@@ -515,7 +514,6 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
     heute = heute or date.today()
     frist = time.monotonic() + budget_min * 60
     pfad = Path(korrektur_pfad)
-    holen = _absagen_merken(holen)
     try:
         oeffentlich = wende_korrekturen_an(lade_unternehmen(pfad.parent / 'companies.csv'), pfad)
         db_namen = db.oeffentliche_firmennamen()
@@ -545,6 +543,10 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
         print('Karriere-Suche:', len(auswahl), 'Firmen ausgewählt', flush=True)
         geschrieben = vorschlaege = bekannte = gesucht = ungueltig = 0
         haengend = []  # Bündel, bei denen Claude ausfiel (z. B. Zeitüberschreitung)
+
+        def ans_ende(buendel):  # sonst blockiert dasselbe Bündel jeden Lauf; der Versuch zählt nicht
+            for f in buendel:
+                db.speichere_suchstand(f['name'], diagnosen.get(f['name']) or 'claude_nicht_eindeutig', _neuer_stand(f, heute, _versuche(f)))
         je_art = {art: [0, 0] for art in SUCHARTEN}  # Treffer, Versuche
         frueher = []
         if modus == 'oeffentlich' and pfad.exists():
@@ -585,18 +587,18 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                 antwort = pruefe_antwort(roh, buendel)
             except claude_cli.ClaudeFehler:
                 haengend.append(buendel)
-                if len(haengend) == 3:  # dreimal in Folge: Claude ist weg, nicht das Bündel schuld
+                if len(haengend) == 3:  # dreimal in Folge: Claude ist weg; nur das erste rückt ans Ende, damit jeder Lauf vorankommt
+                    ans_ende(haengend[0])
                     raise
                 continue
             except (claude_cli.UngueltigeAntwort, ValueError):
                 print('Ungültiges Bündel übersprungen:', len(buendel))
                 ungueltig += 1
-                for f in buendel:  # ans Ende der Schlange, sonst blockiert dasselbe Bündel jeden Lauf; der Versuch zählt nicht
-                    db.speichere_suchstand(f['name'], diagnosen.get(f['name']) or 'claude_nicht_eindeutig', _neuer_stand(f, heute, _versuche(f)))
+                ans_ende(buendel)
                 continue
             gesucht += 1
-            for f in [f for b in haengend for f in b]:  # Claude antwortet wieder: Es lag am Bündel, ans Ende damit; der Versuch zählt nicht
-                db.speichere_suchstand(f['name'], diagnosen.get(f['name']) or 'claude_nicht_eindeutig', _neuer_stand(f, heute, _versuche(f)))
+            for b in haengend:  # Claude antwortet wieder: Es lag am Bündel
+                ans_ende(b)
             haengend = []
             firmen_map = {f['name']: f for f in buendel}
             gefunden = len(antwort)
@@ -606,7 +608,8 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
             # Karriereseite nicht belegbar, Firma bisher ohne Website: wenigstens die Website prüfen und behalten.
             stufen = ((a, dict(a, careers_url='', quelle=a['website'])) if a['careers_url'] and not hostname(firmen_map[a['name']].get('website'))
                       else (a,) for a in antwort)
-            antwort = [b for s in stufen if (b := next((x for x in s if belegt(x, firmen_map[x['name']], holen)), None))]
+            antwort = [b for s in stufen for hole in [_absagen_merken(holen)]
+                       if (b := next((x for x in s if belegt(x, firmen_map[x['name']], hole)), None))]
             uebernehmen(modus, [dict(name=a['name'], felder=_felder(a, modus == 'privat' and firmen_map[a['name']].get('_website_ersetzt')),
                                      quelle=f"Claude-Websuche {heute.isoformat()}: {a['quelle']}",
                                      gesperrt=sorted(sperrhosts(firmen_map[a['name']])), suchstand=firmen_map[a['name']]['_suchstand'])

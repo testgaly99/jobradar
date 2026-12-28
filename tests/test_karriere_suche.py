@@ -769,6 +769,40 @@ def test_ein_haengendes_buendel_blockiert_die_suche_nicht(tmp_path):
     assert (db.staende['Firma00']['am'], db.staende['Firma00']['versuche']) == ('2026-12-28', 0)  # ans Ende, Versuch zählt nicht
 
 
+def test_drei_haengende_buendel_kosten_nicht_jede_nacht_die_ganze_suche(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(20)]
+    pfad, db, _, _ = umgebung(tmp_path, [], firmen)
+    def frage(prompt, **kw):
+        if any(f'Firma{i:02}' in prompt for i in range(15)):
+            raise ClaudeFehler('Zeitüberschreitung')
+        return []
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28)) == 1
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 29)) == 0
+    assert db.staende['Firma19']['versuche'] == 1
+
+
+def test_403_einer_firma_sperrt_das_bewerbersystem_nicht_fuer_andere(tmp_path):
+    privat = [{**FIRMA, 'name': n, 'website': f'https://{n.lower()}.example'} for n in ('Alfa', 'Beta')]
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
+    zeilen = [[n, 'careers_url', f'https://boards.greenhouse.io/{n.lower()}', f'https://{n.lower()}.example/'] for n in ('Alfa', 'Beta')]
+    def holen(url):
+        if url.endswith('/alfa'):
+            raise http_fehler(403)
+        return SimpleNamespace(text='<title>Jobs bei Beta</title><a href="https://beta.example/">Start</a>', url=url)
+    assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad) == 0
+    assert [p[0] for p in patches] == ['Beta'] and db.staende['Beta']['gesperrte_hosts'] == []
+
+
+def test_sperrgrund_verwechselt_zwei_abrufe_nicht():
+    try:
+        try:
+            raise socket.gaierror('alte Website weg')
+        except OSError:
+            raise http_fehler(403)
+    except OSError as e:
+        assert k._sperrgrund(e) == 'lehnt Abruf ab (403)'
+
+
 def test_403_gilt_im_lauf_fuer_den_ganzen_host():
     aufrufe = []
     def holen(url):
@@ -896,6 +930,8 @@ def test_recherche_ersetzt_falsche_website_nur_mit_namen(tmp_path, startseite, c
     ('<title>Muster - Startseite</title>', '', '', False),                       # Website antwortet auf jede Adresse mit der Startseite
     ('<title>Lavora con noi | Muster</title>', '', '', True),
     ('<title>Muster</title><h2>Offene Stellen</h2>', '', '', True),
+    ('<title>Arbeiten bei Muster</title>', '', '', True),
+    ('<title>Muster: jetzt bestellen</title><h2>Join our newsletter</h2>', '', '', False),
     ('<title>Muster</title>', '<a href="/karriere">Karriere</a>', '', True),    # die Firma verlinkt sie selbst
     ('<title>Muster</title>', '', 'websuche', True),                             # die Websuche hat sie gezeigt
 ])
@@ -955,6 +991,7 @@ def test_recherche_kandidat_ohne_quelle_verdeckt_den_richtigen_nicht(tmp_path):
     patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': ''}, [
         ['website', 'https://muster.example', '', ''],
         ['careers_url', 'https://muster.example/alt', '', ''],
+        ['careers_url', '', 'https://muster.example/', ''],
         ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']],
         {'https://muster.example': '<title>Muster</title>', 'https://muster.example/karriere': '<h1>Karriere bei Muster</h1>'})
     assert patches[0][1]['careers_url'] == 'https://muster.example/karriere'
