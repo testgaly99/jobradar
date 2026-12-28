@@ -2314,13 +2314,13 @@
     "korrektur_hash": "4c29224b2f246b5071724a8b1a78db6384e0b1a4e78fbf12e65f9918e0145e84"
   },
   "Stellantis": {
-    "datum": "2026-12-17",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "8ddc156a28e82587daf63200156c1362c87177e814931f1ad781d7fcde2917c5"
   },
   "Sto": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "ddc9e4f34a5f2af0a4d1964f1bc7e44d09b26e90a154cea91a08469ab72ead60"
   },
   "Ströer": {
@@ -2332,8 +2332,8 @@
     "suche": 1
   },
   "Symrise": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "b309697f767f6bc5155afedc8a699f66c92072499350616bea5b8d344af60481"
   },
   "TAG Immobilien": {
@@ -2341,8 +2341,8 @@
     "suche": 1
   },
   "TENCENT": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "346ecb712c2f31bb818000d438a2f18a7eac803e88b18d91a84577c80e2c2782"
   },
   "TUI": {
@@ -2350,13 +2350,13 @@
     "suche": 1
   },
   "Tata-Gruppe": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "c0efc6bf0af3f2a40b54b25eb283470c7e2b03a4f8b234f3d810cc96ae228fb5"
   },
   "Tetra Laval": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "7d336facde498ff76286446bbaf34a29cd8170ce37d9b21d3066666e6e1cd236"
   },
   "Thales Group": {
@@ -2372,13 +2372,13 @@
     "suche": 1
   },
   "United Internet": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "544de536e3f1825565375c2cc0d03413084901d28c99ff367d1e5a8ed8dc1718"
   },
   "VALEO (Zuordnung offen)": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "8043c2a50cbd479f39d99a2cb64dea727c67823cc547c05b18703a40390894c6"
   },
   "VOLKSWAGEN": {
@@ -2386,13 +2386,13 @@
     "suche": 1
   },
   "Verbio": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "9adaab6dd7e70cd014c69ced0c4a33348f486443198c9e6b3732dc4d8c8aea58"
   },
   "Vincorion": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "47f40416eff76be04c642e4b4eef2413f68de94335bdd77cea3e3bc69c312016"
   },
   "Volvo": {
@@ -2400,8 +2400,8 @@
     "suche": 1
   },
   "Vossloh": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "e7026744dff12d1894022df1aec3f96ce8d9d6861a96912bfcf5597a1a3696e1"
   },
   "Wacker Chemie AG": {
@@ -2409,8 +2409,8 @@
     "suche": 1
   },
   "Wacker Neuson SE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "e57958d94a05adf8268f3156e88da5e272ee8a8c29f53b53cc56e6e1803f7132"
   },
   "ZF Friedrichshafen AG": {
@@ -2418,8 +2418,8 @@
     "suche": 1
   },
   "ZTE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "9b61ac9963b8478e196f3054b6a9f7dc4d0f9c8c79307a17595964e8ceb8d454"
   },
   "flatexDEGIRO": {
@@ -2427,8 +2427,8 @@
     "suche": 1
   },
   "secunet Security Networks": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "53f727b0ec8b0449ea0b5a3cbff4debe6dd8899900aeea7f12389d1033972673"
   },
   "HUAWEI INVESTMENT & HOLDING CO., LTD.": {
@@ -2622,18 +2622,18 @@
     "korrektur_hash": "1c9ddab9ed0bb45c3d0bfca371003a1cb5c5725e7de62caf0b30a9b7c7eb9bfe"
   },
   "TOYOTA MOTOR": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "d571f1188f92db0e855c6caa4abe68a675b6210c621e9ba510a75c5ddb58fb44"
   },
   "VIVO MOBILE": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "d17116c1d30b4b327aeebdc4be96f8d209e26e51fb30ebe15de7cde24f8af756"
   },
   "ZITIAO NETWORK": {
-    "datum": "2026-12-10",
-    "suche": 2,
+    "datum": "2026-12-28",
+    "suche": 3,
     "korrektur_hash": "5f6fbcf22e9609fa9f9577b8b9b91d3055317988f6053086fd648c3ab1ceb40e"
   },
   "C.B. BOEHRINGER SOHN AG & CO. KG": {
@@ -2696,5 +2696,10 @@
     "datum": "2026-12-27",
     "suche": 3,
     "korrektur_hash": "6684f85fabb8cdb9cdf8c3f334fa1fe8c634c2a60c1472de5da3cf2c40f16dae"
+  },
+  "K+S": {
+    "datum": "2026-12-28",
+    "suche": 3,
+    "korrektur_hash": "481f31442e327dbcd93de425922d93e5e1bff85b636943dc70c528d37d8a3361"
   }
 }
