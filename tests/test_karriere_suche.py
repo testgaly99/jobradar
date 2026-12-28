@@ -1,5 +1,6 @@
 import csv
 import json
+import socket
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -312,6 +313,13 @@ def test_sperre_gilt_auch_fuer_www_und_vereinigt_alte_und_neue_hosts():
     assert sperrhosts(g) == {'alt.example', 'neu.example'}
 
 
+def test_vermerkte_karrieresperre_sperrt_die_lesbare_website_nicht():
+    from scraper.einrichtung import sperrhosts
+    f = {**FIRMA, 'website': 'https://www.firma.example', 'careers_url': 'https://jobs.firma.example/', 'status_grund': 'robots.txt verbietet Abruf'}
+    assert sperrhosts({**f, '_suchstand': {'gesperrte_hosts': ['jobs.firma.example']}}) == {'jobs.firma.example'}
+    assert sperrhosts(f) == {'jobs.firma.example', 'firma.example'}  # ohne Vermerk bleibt unklar, wer abgelehnt hat
+
+
 def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
     # N2: holen(impressum) landet nach Weiterleitung auf einer fremden Domain, die den Namen nennt.
     def holen(url):
@@ -335,6 +343,10 @@ def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
     ('H&Z', '<p>H&amp;Z</p>', True),
     ('Wave', '<p>Microwave</p>', False),
     ('Check 24', '<p>Check in 24 Stunden</p>', False),
+    ('Müller GmbH', '<p>M&uuml;ller</p>', True),
+    ('S&T AG', '<p>St. Gallen</p>', False),   # Kurznamen nur wörtlich
+    ('S&T AG', '<p>S&amp;T</p>', True),
+    ('C&A', '<p>ca. 5 Tage</p>', False),
 ])
 def test_name_auf_seite_gross_klein_und_kurze_namen(name, text, erwartet):
     assert k._name_auf_seite(name, text) is erwartet
@@ -745,6 +757,30 @@ def test_dienstausfall_ist_rot_und_verliert_keine_firma(tmp_path, wo):
     assert not db.staende and not patches
 
 
+def test_ein_haengendes_buendel_blockiert_die_suche_nicht(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(11)]
+    pfad, db, _, _ = umgebung(tmp_path, [], firmen)
+    def frage(prompt, **kw):
+        if 'Firma00' in prompt:
+            raise ClaudeFehler('Zeitüberschreitung')
+        return []
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28)) == 0
+    assert db.staende['Firma10']['versuche'] == 1
+    assert (db.staende['Firma00']['am'], db.staende['Firma00']['versuche']) == ('2026-12-28', 0)  # ans Ende, Versuch zählt nicht
+
+
+def test_403_gilt_im_lauf_fuer_den_ganzen_host():
+    aufrufe = []
+    def holen(url):
+        aufrufe.append(url)
+        raise http_fehler(403)
+    hole = k._absagen_merken(holen)
+    for url in ('https://www.beispiel.example/a', 'https://beispiel.example/b'):
+        with pytest.raises(OSError):
+            hole(url)
+    assert aufrufe == ['https://www.beispiel.example/a']
+
+
 def test_zeitbudget_beginnt_kein_neues_buendel(tmp_path, capsys):
     pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
     def frage(*a, **kw):
@@ -876,6 +912,7 @@ def test_recherche_ohne_karriereseite_behaelt_wenigstens_die_website(tmp_path):
     ('websuche', http_fehler(403), 'lehnt Abruf ab (403)'),
     ('websuche', OSError('Timeout'), ''),        # nur gerade nicht erreichbar: die Einrichtung versucht es später
     ('websuche', http_fehler(404), None),        # Seite gibt es nicht
+    ('websuche', socket.gaierror('unbekannt'), None),  # Host gibt es nicht
     ('', http_fehler(403), None),                # Vorwissen ohne Fund in der Websuche reicht nicht
 ])
 def test_recherche_gesperrte_karriereseite_nur_mit_fund_in_der_websuche(tmp_path, beleg, fehler, erwartet):
@@ -887,6 +924,27 @@ def test_recherche_gesperrte_karriereseite_nur_mit_fund_in_der_websuche(tmp_path
     else:
         assert patches == [('Muster', {'website': 'https://beispiel.example', 'careers_url': 'https://beispiel.example/karriere',
                                        'status_grund': erwartet, 'status': 'offen'})]
+
+
+@pytest.mark.parametrize('firma,website,careers', [
+    ({}, 'https://beispiel.example', 'https://jobsammler.example/beispiel'),                                   # fremde Jobseite sperrt
+    ({'careers_url': 'https://beispiel.example/karriere'}, 'https://beispiel.example', 'https://jobs.beispiel.example/'),  # Bekanntes bleibt
+    ({}, 'https://namensvetter.example', 'https://namensvetter.example/jobs'),                                 # Titel nennt andere Firma
+])
+def test_recherche_gesperrte_adresse_braucht_firmenbezug(tmp_path, firma, website, careers):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', **firma}, [
+        ['website', website, '', ''], ['careers_url', careers, website, 'websuche']],
+        {careers: http_fehler(403), 'https://beispiel.example': '<title>Muster</title>', 'https://namensvetter.example': '<title>Andere</title>'})
+    assert patches == []
+
+
+def test_recherche_kandidat_ohne_quelle_verdeckt_den_richtigen_nicht(tmp_path):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': ''}, [
+        ['website', 'https://muster.example', '', ''],
+        ['careers_url', 'https://muster.example/alt', '', ''],
+        ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']],
+        {'https://muster.example': '<title>Muster</title>', 'https://muster.example/karriere': '<p>Muster</p>'})
+    assert patches[0][1]['careers_url'] == 'https://muster.example/karriere'
 
 
 def test_recherche_lesbare_adresse_schlaegt_gesperrte(tmp_path):

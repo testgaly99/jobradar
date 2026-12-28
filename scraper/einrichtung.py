@@ -435,7 +435,9 @@ def hostname(url):
 def sperrhosts(firma):
     hosts = set((firma.get('_suchstand') or {}).get('gesperrte_hosts', []))
     if (firma.get('status_grund') or '').startswith(('robots.txt verbietet Abruf', 'lehnt Abruf ab (403)', 'Website ist ein Jobportal')):
-        hosts.update(hostname(firma.get(k)) for k in ('website', 'careers_url'))
+        # Steht die Karriereseite schon einzeln im Vermerk, hat nur sie abgelehnt: Die Website bleibt lesbar.
+        if hostname(firma.get('careers_url')).removeprefix('www.') not in hosts - {''}:
+            hosts.update(hostname(firma.get(k)) for k in ('website', 'careers_url'))
     return {h.removeprefix('www.') for h in hosts} - {''}  # www. und Hauptdomain gelten als derselbe Host
 
 
