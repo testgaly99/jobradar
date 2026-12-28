@@ -1,13 +1,12 @@
 import csv
-import hashlib
 import json
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
 
-from scraper import einrichtung, karriere_suche as k
-from scraper.claude_cli import AboLimit, UngueltigeAntwort
+from scraper import karriere_suche as k
+from scraper.claude_cli import AboLimit, ClaudeFehler, UngueltigeAntwort
 from scraper.ranglisten_holen import schreibe_firmen
 
 
@@ -88,27 +87,27 @@ def test_oeffentlich_nie_private_und_vorhandene_korrekturen_bleiben(tmp_path, ca
     assert 'Beispiel' not in out and 'https' not in out
 
 
-def test_buendel_zehn_grenze_vierzig_und_rang(tmp_path):
-    firmen = [{**FIRMA, 'name': f'Firma{i:02}', 'rang': 50-i} for i in range(45)]
-    assert k.kandidaten(firmen, {})[0]['name'] == 'Firma44'
+def test_buendel_zehn_grenze_achtzig_und_rang(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}', 'rang': 90-i} for i in range(85)]
+    assert k.kandidaten(firmen, {})[0]['name'] == 'Firma84'
     pfad, db, _, _ = umgebung(tmp_path, firmen)
     laengen = []
     def frage(prompt, **kw):
         laengen.append(len(json.loads(prompt.split('\n')[-1])))
         return []
     assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert laengen == [10, 10, 10, 10]
+    assert laengen == [10] * 8
 
 
 def test_wikidata_nur_fuer_die_auswahl_und_fortschritt_sichtbar(tmp_path, capsys):
-    ohne_website = [{**FIRMA, 'name': f'Firma{i:02}', 'website': ''} for i in range(45)]
+    ohne_website = [{**FIRMA, 'name': f'Firma{i:02}', 'website': ''} for i in range(85)]
     pfad, db, _, _ = umgebung(tmp_path, [], ohne_website)
     gefragt = []
     assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad,
                   identitaeten=lambda namen, **kw: gefragt.extend(namen) or {}) == 0
     assert len(gefragt) == k.GRENZE  # 09.12.: Wikidata für alle privaten Firmen fraß die 90 Minuten
     out = capsys.readouterr().out
-    assert 'Karriere-Suche: 40 Firmen ausgewählt' in out and 'Bündel 4 von 4' in out and 'Firma' not in out
+    assert 'Karriere-Suche: 80 Firmen ausgewählt' in out and 'Bündel 8 von 8' in out and 'Firma' not in out
 
 
 def test_wikidata_nicht_erneut_fuer_keine_website_bekannt_und_statistik_im_log(tmp_path, capsys):
@@ -151,12 +150,12 @@ def test_ungueltiges_json_ueberspringt_buendel(tmp_path):
 def test_nicht_eindeutig_privat_diagnose_ohne_datei(tmp_path):
     pfad, db, patches, diagnosen = umgebung(tmp_path, [], [FIRMA])
     assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad) == 0
-    assert db.staende['Beispiel']['hash']
+    assert db.staende['Beispiel']['versuche'] == 1
     assert not patches and not pfad.exists()
 
 
-def test_zweiter_lauf_sucht_firma_41_statt_dieselben_vierzig(tmp_path):
-    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(41)]
+def test_zweiter_lauf_sucht_firma_81_statt_dieselben_achtzig(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(81)]
     pfad, db, _, _ = umgebung(tmp_path, firmen)
     prompts = []
     def frage(prompt, **kw):
@@ -164,7 +163,7 @@ def test_zweiter_lauf_sucht_firma_41_statt_dieselben_vierzig(tmp_path):
         return []
     for _ in range(2):
         assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert len(prompts) == 5 and prompts[-1][0]['name'] == 'Firma40'
+    assert len(prompts) == 9 and prompts[-1][0]['name'] == 'Firma80'
 
 
 def test_http_firmenbezug_wird_nicht_umgangen():
@@ -224,7 +223,7 @@ def test_robots_nicht_erreichbar_ist_nur_nicht_belegt_und_bricht_den_lauf_nicht_
         raise http.RobotsNichtErreichbar('synthetisch')
     assert k.belegt(ANTWORT, FIRMA, holen) is False
     assert k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=holen) == 0
-    assert not patches and db.staende['Beispiel']['hash']
+    assert not patches and db.staende['Beispiel']['versuche'] == 1
 
 
 @pytest.mark.parametrize('felder, diagnosen', [
@@ -292,13 +291,14 @@ def test_ohne_website_name_nur_im_impressum_reicht(tmp_path):
 ])
 def test_ohne_website_ohne_gegenprobe_kein_treffer(tmp_path, tabelle):
     db, patches = privat_lauf(tmp_path, {**OHNE, 'name': 'Beispiel Technik'}, seiten(tabelle))
-    assert not patches and db.staende['Beispiel Technik']['hash']
+    assert not patches and db.staende['Beispiel Technik']['versuche'] == 1
 
 
-def test_oeffentlicher_treffer_schreibt_keinen_suchstand_vor_dem_pr(tmp_path):
+def test_oeffentlicher_treffer_rueckt_ans_ende_der_schlange(tmp_path):
+    # Sonst stünde ein Fund, den die Einrichtung nicht lesen kann, jede Nacht wieder ganz vorn.
     pfad, db, _, _ = umgebung(tmp_path, [FIRMA])
     assert k.main('oeffentlich', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=belege) == 0
-    assert pfad.exists() and 'Beispiel' not in db.staende
+    assert pfad.exists() and db.staende['Beispiel']['am'] == date.today().isoformat()
 
 
 def test_sperre_gilt_auch_fuer_www_und_vereinigt_alte_und_neue_hosts():
@@ -382,7 +382,7 @@ def test_chatgpt_privat_in_db_oeffentlich_als_korrekturzeilen(tmp_path, capsys):
     assert k.chatgpt(ordner, db=db, holen=holen, heute=date(2026, 12, 20), korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
     assert patches == [('Privat', {'website': ANTWORT['website'], 'careers_url': ANTWORT['careers_url'], 'status_grund': '', 'status': 'offen'}),
                        ('OhneWebsite', {'website': 'https://ohne.example', 'careers_url': 'https://ohne.example/jobs', 'status_grund': '', 'status': 'offen'})]
-    assert db.staende['Privat']['hash'] == k.such_hash({**private, 'careers_url': ANTWORT['careers_url']})
+    assert db.staende['Privat'] == {'am': '2026-12-20', 'versuche': 0, 'gesperrte_hosts': [], 'abgelehnt': []}
     assert (tmp_path / 'aus.csv').read_text(encoding='utf-8-sig') == 'name,feld,wert,quelle\nBeispiel,website,https://beispiel.example,ChatGPT 2026-12-20: https://beispiel.example/karriere\nBeispiel,careers_url,https://jobs.beispiel.example,ChatGPT 2026-12-20: https://beispiel.example/karriere\n'
     assert not pfad.exists()  # data/firmen_korrekturen.csv bleibt unberührt
     assert 'ChatGPT-Import: geprüft 3, privat 2, öffentlich 1, abgelehnt 0, übersprungen 0, vertagt 0' in capsys.readouterr().out
@@ -473,15 +473,6 @@ def test_chatgpt_leerer_ordner_schlaegt_fehl(tmp_path, capsys):
     leer.mkdir()
     assert k.chatgpt(leer, db=db, holen=chatgpt_seite, korrektur_pfad=pfad) == 1
     assert 'ChatGPT-Import fehlgeschlagen; keine Korrekturzeilen in' in capsys.readouterr().out
-
-
-def test_such_hash_haengt_nicht_an_suchversion(monkeypatch):
-    firma = {'name': 'Muster GmbH', 'website': 'https://muster.example', 'careers_url': ''}
-    erwartet = hashlib.sha256(json.dumps(['Muster GmbH', 'https://muster.example', '', 2], ensure_ascii=False).encode()).hexdigest()
-    monkeypatch.setattr(einrichtung, 'SUCHVERSION', 99)
-    monkeypatch.setattr(k, 'SUCHVERSION', 99, raising=False)  # falls wieder direkt importiert
-    assert k.SUCHHASH_VERSION == 2
-    assert k.such_hash(firma) == erwartet
 
 
 GESPERRT = {**FIRMA, 'website': 'https://www.beispiel.example', 'status_grund': 'lehnt Abruf ab (403)'}
@@ -587,21 +578,6 @@ def test_karriereseite_die_auf_fremde_domain_umleitet_gilt_nicht():
     assert k.belegt(ANTWORT, FIRMA, umleitend(tabelle)) is False
 
 
-def test_gesperrte_firmen_werden_einmal_neu_gesucht_und_nur_einmal(tmp_path):
-    alt = hashlib.sha256(json.dumps(['Beispiel', GESPERRT['website'], None, 2], ensure_ascii=False).encode()).hexdigest()
-    assert k.kandidaten([{**GESPERRT, '_suchstand': {'hash': alt}}], {}) and not k.kandidaten([{**FIRMA, 'website': GESPERRT['website'], '_suchstand': {'hash': alt}}], {})
-    pfad, db, _, _ = umgebung(tmp_path, [], [GESPERRT])
-    assert k.main('privat', frage=lambda *a, **kw: [], db=db, korrektur_pfad=pfad, holen=belege) == 0
-    assert not k.kandidaten([{**GESPERRT, '_suchstand': db.staende['Beispiel']}], {})
-
-
-def test_treffer_bei_gesperrter_firma_loest_nach_der_einrichtung_keine_neue_suche_aus(tmp_path):
-    pfad, db, patches, _ = umgebung(tmp_path, [], [GESPERRT])
-    k.main('privat', frage=lambda *a, **kw: [A_GESPERRT], db=db, korrektur_pfad=pfad, holen=nur_karriereseite('<h1>Stellen</h1>'))
-    danach = {**GESPERRT, **patches[0][1], 'status_grund': 'Karriereseite nicht gefunden', '_suchstand': db.staende['Beispiel']}
-    assert k.kandidaten([danach], {}) == []
-
-
 def test_log_nennt_vorschlaege_ohne_beleg_nur_als_zahl(tmp_path, capsys):
     pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
     k.main('privat', frage=lambda *a, **kw: [{**ANTWORT, 'careers_url': 'https://boards.greenhouse.io/beispiel'}], db=db, korrektur_pfad=pfad,
@@ -636,3 +612,174 @@ def test_frueher_ersetzte_korrektur_kommt_nicht_zurueck(tmp_path, capsys):
     assert k.main('oeffentlich', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=belege) == 0
     assert pfad.read_text(encoding='utf-8') == alt
     assert 'Schon bekannt: 1' in capsys.readouterr().out
+
+
+# --- P197 (28.12.2026): Die Suche gibt nie auf ---
+
+def eingaben(prompt):
+    return json.loads(prompt.split('\n')[-1])
+
+
+def test_keine_offene_firma_faellt_dauerhaft_heraus(tmp_path):
+    """40 Tage mit einem Lauf je Tag und nie einem Fund: Jede Firma kommt immer wieder dran, jedes Mal mit anderer Suchart."""
+    namen = [f'Firma{i:03}' for i in range(200)]
+    besonders = [{'status_grund': 'mehrere Portale: lever, personio'}, {'status_grund': 'irgendein neuer Grund'},
+                 {'website': 'https://www.stepstone.de/firma', 'status_grund': 'Website ist ein Jobportal (nicht abgerufen)'},
+                 {'website': '', 'status_grund': 'keine Website bekannt'}, {'careers_url': 'https://beispiel.example/jobs'}, GESPERRT]
+    privat = [{**FIRMA, **(besonders[i] if i < len(besonders) else {}), 'name': n} for i, n in enumerate(namen)]
+    pfad, db, _, _ = umgebung(tmp_path, [], privat)
+    gesucht = {n: [] for n in namen}
+    start = date(2027, 1, 1)
+    for tag in range(40):
+        def frage(prompt, **kw):
+            for e in eingaben(prompt):
+                gesucht[e['name']].append((tag, e['suchhinweis']))
+            return []
+        assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=start + timedelta(days=tag), identitaeten=KEINE_IDENTITAET) == 0
+    for n, liste in gesucht.items():
+        tage = [t for t, _ in liste]
+        assert len(tage) >= 4 and tage[0] <= 3 and all(7 <= b - a <= 10 for a, b in zip(tage, tage[1:])), (n, tage)
+        assert len({h for _, h in liste[:4]}) == 4, n
+
+
+def test_nie_gesuchte_zuerst_dann_aelteste_suche_und_ohne_adresse_vor_mit_adresse():
+    def f(name, am=None, **felder):
+        return {**FIRMA, 'name': name, '_suchstand': {'am': am} if am else {}, **felder}
+    firmen = [f('Jung', '2026-12-20'), f('Alt', '2026-12-11'), f('NieMit', careers_url='https://a.example/jobs', rang=1), f('Nie'),
+              f('Gestern', '2026-12-27'), f('Siebter', '2026-12-21')]
+    assert [x['name'] for x in k.kandidaten(firmen, {}, date(2026, 12, 28))] == ['Nie', 'NieMit', 'Alt', 'Jung', 'Siebter']
+
+
+def test_ratenbegrenzung_bleibt_bei_der_einrichtung():
+    assert k.kandidaten([{**FIRMA, 'status_grund': 'Ratenbegrenzung, später erneut'}], {}) == []
+
+
+def test_alter_eintrag_ohne_zaehler_gilt_als_ein_versuch(tmp_path):
+    pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
+    db.staende['Beispiel'] = {'hash': 'alt', 'am': '2026-12-15', 'gesperrte_hosts': ['alt.example']}
+    hinweise = []
+    k.main('privat', frage=lambda p, **kw: hinweise.append(eingaben(p)[0]['suchhinweis']) or [], db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28))
+    assert hinweise == [k.SUCHHINWEISE[1]]
+    assert db.staende['Beispiel'] == {'am': '2026-12-28', 'versuche': 2, 'gesperrte_hosts': ['alt.example'], 'abgelehnt': []}
+
+
+def test_abgelehnte_adressen_gehen_mit_ausser_bei_der_normalen_suche(tmp_path):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [FIRMA])
+    gesehen = []
+    def frage(prompt, **kw):
+        e = eingaben(prompt)[0]
+        gesehen.append(e.get('schon_geprueft'))
+        # einmal am Beleg gescheitert, einmal an der Regel (fremde Domain)
+        fremd = {} if len(gesehen) % 2 else {'website': 'https://namensvetter.example'}
+        return [{**ANTWORT, 'careers_url': f'https://jobs{len(gesehen)}.beispiel.example', **fremd}]
+    def holen(url):
+        raise OSError('synthetisch: nicht abrufbar')
+    for n in range(8):
+        assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2027, 1, 1) + timedelta(days=7 * n), holen=holen) == 0
+    adresse = lambda *n: [f'https://jobs{i}.beispiel.example' for i in n]
+    assert gesehen[:5] == [None, adresse(1), adresse(1, 2), adresse(1, 2, 3), None]
+    assert gesehen[7] == adresse(3, 4, 5, 6, 7) and not patches  # höchstens fünf, die neuesten
+
+
+def test_ungueltiges_buendel_rueckt_ans_ende_ohne_versuch(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(11)]
+    pfad, db, _, _ = umgebung(tmp_path, [], firmen)
+    def frage(prompt, **kw):
+        if len(eingaben(prompt)) == 10:
+            raise UngueltigeAntwort('synthetisch')
+        return []
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28)) == 0
+    assert (db.staende['Firma00']['am'], db.staende['Firma00']['versuche']) == ('2026-12-28', 0)
+    assert db.staende['Firma10']['versuche'] == 1
+
+
+# ausfall("claude", "ungueltig")
+def test_nur_ungueltige_antworten_machen_den_lauf_rot(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
+    def frage(*a, **kw):
+        raise UngueltigeAntwort('synthetisch')
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad) == 1
+    assert 'keine einzige gültige Antwort' in capsys.readouterr().out
+
+
+# ausfall("claude", "limit")
+def test_abo_limit_behaelt_fertige_buendel_und_laesst_den_rest_vorn(tmp_path):
+    firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(11)]
+    pfad, db, _, _ = umgebung(tmp_path, [], firmen)
+    def frage(prompt, **kw):
+        if len(eingaben(prompt)) < 10:
+            raise AboLimit('synthetisch')
+        return []
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad) == 1
+    assert len(db.staende) == 10 and 'Firma10' not in db.staende
+
+
+# ausfall("claude", "ausfall")
+# ausfall("supabase", "5xx")
+@pytest.mark.parametrize('wo', ['claude', 'supabase'])
+def test_dienstausfall_ist_rot_und_verliert_keine_firma(tmp_path, wo):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [FIRMA])
+    def frage(*a, **kw):
+        if wo == 'claude':
+            raise ClaudeFehler('synthetisch')
+        return []
+    if wo == 'supabase':
+        def kaputt(*a):
+            raise OSError('502')
+        db.speichere_suchstand = kaputt
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad) == 1
+    assert not db.staende and not patches
+
+
+def test_zeitbudget_beginnt_kein_neues_buendel(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
+    def frage(*a, **kw):
+        raise AssertionError('nach Fristende darf nicht gesucht werden')
+    assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, budget_min=0) == 0
+    assert not db.staende and 'Zeitbudget erreicht' in capsys.readouterr().out
+
+
+NUR_WEBSITE = {'name': 'Beispiel', 'website': 'https://beispiel.example', 'careers_url': '', 'quelle': ''}
+START = 'https://beispiel.example/'
+IMPRESSUM = '<a href="/impressum">Impressum</a>'
+
+
+@pytest.mark.parametrize('tabelle, erwartet', [
+    ({START: '<title>Beispiel | Startseite</title>'}, True),
+    ({START: '<title>Willkommen</title>' + IMPRESSUM, START + 'impressum': '<p>Beispiel GmbH</p>'}, True),
+    ({START: '<title>Tageszeitung</title><p>Beispiel meldet Gewinn</p>' + IMPRESSUM, START + 'impressum': '<p>Verlag</p>'}, False),
+    ({START: '<title>Willkommen</title>'}, False),
+    ({}, False),
+])
+def test_firma_ohne_website_website_allein_ist_ein_fund(tmp_path, tabelle, erwartet):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [OHNE])
+    assert k.main('privat', frage=lambda *a, **kw: [NUR_WEBSITE], db=db, korrektur_pfad=pfad, holen=seiten(tabelle), identitaeten=KEINE_IDENTITAET) == 0
+    assert patches == ([('Beispiel', {'website': 'https://beispiel.example', 'status_grund': '', 'status': 'offen'})] if erwartet else [])
+
+
+def test_unbelegte_karriereseite_laesst_die_belegte_website_uebrig(tmp_path):
+    pfad, db, patches, _ = umgebung(tmp_path, [], [OHNE])
+    a = {**ANTWORT, 'careers_url': 'https://boards.greenhouse.io/fremde'}
+    assert k.main('privat', frage=lambda *x, **kw: [a], db=db, korrektur_pfad=pfad, holen=seiten({START: '<title>Beispiel</title>'}),
+                  identitaeten=KEINE_IDENTITAET) == 0
+    assert patches == [('Beispiel', {'website': 'https://beispiel.example', 'status_grund': '', 'status': 'offen'})]
+    assert db.staende['Beispiel']['abgelehnt'] == ['https://boards.greenhouse.io/fremde']
+
+
+def test_website_allein_ist_bei_bekannter_website_kein_fund():
+    assert k.pruefe_antwort([NUR_WEBSITE], [FIRMA]) == []
+
+
+def test_oeffentlicher_website_fund_schreibt_nur_die_website(tmp_path):
+    pfad, db, _, _ = umgebung(tmp_path, [OHNE])
+    assert k.main('oeffentlich', frage=lambda *a, **kw: [NUR_WEBSITE], db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28),
+                  holen=seiten({START: '<title>Beispiel</title>'}), identitaeten=KEINE_IDENTITAET) == 0
+    assert pfad.read_text(encoding='utf-8') == ('name,feld,wert,quelle\nBeispiel,website,https://beispiel.example,'
+                                                'Claude-Websuche 2026-12-28: https://beispiel.example\n')
+
+
+def test_log_nennt_treffer_je_suchart(tmp_path, capsys):
+    pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA, {**FIRMA, 'name': 'Zweite'}])
+    db.staende['Zweite'] = {'am': '2026-12-01', 'versuche': 2}
+    k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28), holen=belege)
+    assert 'Treffer je Suchart: normal 1/1, Landessprache 0/0, Bewerbersystem 0/1, Konzern 0/0' in capsys.readouterr().out
