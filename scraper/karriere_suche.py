@@ -9,18 +9,19 @@ from pathlib import Path
 import re
 import sys
 import time
+import unicodedata
 from urllib.parse import urlsplit
 
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
-from scraper.einrichtung import _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
+from scraper.einrichtung import _GENERISCH, _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
 from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import websites_zu_namen, _kern
 from scraper.run import _schreibe_text
 from scraper.fehler import kurzfehler
 
-BUENDEL, GRENZE = 10, 80
+BUENDEL, GRENZE = 5, 80  # 28.12.2026: zu zehnt suchte Claude je Firma zu oberflächlich
 RUHE_TAGE = 7  # so lange wartet eine Firma nach jeder Suche; dazwischen richtet die Einrichtung Funde ein
 ABGELEHNT_MAX = 5
 KEINE_WEBSITE = 'keine Website bekannt'  # Grund aus einrichtung._finde_portal_geprueft
@@ -95,6 +96,16 @@ def _host(url):
     return None
 
 
+def _mit_website(firma, website):
+    """Falsche Website (Namensvetter aus dem Wikidata-Abgleich): Eine andere darf sie ersetzen, solange keine Karriereseite bekannt ist.
+
+    Die Firma gilt dann als „ohne Website“: belegt() verlangt den Firmennamen auf der neuen Seite. Alte Sperrhosts bleiben."""
+    if firma.get('careers_url') or not _host(website) or not hostname(firma.get('website')) \
+            or http.registrierbare_domain(hostname(website)) == http.registrierbare_domain(hostname(firma['website'])):
+        return firma
+    return dict(firma, website='', _suchstand={**(firma.get('_suchstand') or {}), 'gesperrte_hosts': sorted(sperrhosts(firma))})
+
+
 def pruefe_antwort(antwort, buendel):
     if not isinstance(antwort, list) or len(antwort) > BUENDEL:
         raise ValueError('Antwort muss ein begrenztes Array sein')
@@ -134,11 +145,21 @@ def _wortfolge(text):
     return ' ' + re.sub(r'[^\w&-]+', ' ', html.unescape(text).casefold()).strip() + ' '
 
 
+def _ohne_akzente(text):
+    return ''.join(z for z in unicodedata.normalize('NFKD', text) if not unicodedata.combining(z))
+
+
 def _name_auf_seite(name, text):
-    """Ganzer Firmenname (ohne Rechtsform, wie bei Wikidata normalisiert) als Wortfolge im sichtbaren Text."""
-    kern = _wortfolge(_kern(name)).strip()
-    sichtbar = re.sub(r'(?is)<(script|style)\b.*?</\1>|<[^>]+>', ' ', text)
-    return len(kern) >= 3 and ' ' + kern + ' ' in _wortfolge(sichtbar)
+    """Ganzer Firmenname (ohne Rechtsform, wie bei Wikidata normalisiert) als Wortfolge im sichtbaren Text.
+
+    Bindestrich, Leerzeichen und Akzente zählen nicht: „Knorr Bremse“ = „Knorr-Bremse“, „Check 24“ = „CHECK24“."""
+    kern = _wortfolge(_ohne_akzente(_kern(name))).strip()
+    sichtbar = _wortfolge(_ohne_akzente(re.sub(r'(?is)<(script|style)\b.*?</\1>|<[^>]+>', ' ', text)))
+    return len(kern) >= 3 and bool(re.search(r'(?<!\w)' + r'[\W_]{0,3}'.join(map(re.escape, re.findall(r'[^\W_]+', kern))) + r'(?!\w)', sichtbar))
+
+
+def _nennt(firma, text):
+    return any(_name_auf_seite(n, text) for n in (firma['name'], *firma.get('alias', ())))
 
 
 def _hole_geprueft(url, pruefung, holen):
@@ -167,18 +188,18 @@ def _karriereseite_belegt(antwort, firma, pruefung, holen):
     if http.registrierbare_domain(hostname(ziel)) == firmendomain:
         startseite = lambda u: not urlsplit(u).path.strip('/')
         return not startseite(ziel) or (startseite(antwort['careers_url']) and hostname(ziel) == hostname(antwort['careers_url']))
-    return _name_auf_seite(firma['name'], seite.text) and any(
+    return _nennt(firma, seite.text) and any(
         hostname(u) and http.registrierbare_domain(hostname(u)) == firmendomain for u in _Links(seite.text, ziel).links)
 
 
-def _impressum_nennt(name, links, quelle, pruefung, holen):
+def _impressum_nennt(firma, links, quelle, pruefung, holen):
     """Gegenprobe über das Impressum derselben Domain (gleiche Fairness-Regeln über holen/zielschutz)."""
     domain = lambda u: http.registrierbare_domain(hostname(u))
     impressum = next((u for u in links if re.search(r'impressum|imprint|legal-notice', urlsplit(u).path, re.I) and domain(u) == domain(quelle)), None)
     if not impressum:
         return False
     seite, ziel = _hole_geprueft(impressum, pruefung, holen)  # Weiterleitung: Sperrhosts und Domain wie bei der Belegseite
-    return domain(ziel) == domain(quelle) and _name_auf_seite(name, seite.text)
+    return domain(ziel) == domain(quelle) and _nennt(firma, seite.text)
 
 
 def _website_belegt(antwort, firma, pruefung, holen):
@@ -187,7 +208,7 @@ def _website_belegt(antwort, firma, pruefung, holen):
     if http.registrierbare_domain(hostname(ziel)) != http.registrierbare_domain(hostname(antwort['website'])):
         return False
     titel = ' '.join(re.findall(r'(?is)<title\b[^>]*>(.*?)</title>', seite.text))
-    return _name_auf_seite(firma['name'], titel) or _impressum_nennt(firma['name'], _Links(seite.text, ziel).links, ziel, pruefung, holen)
+    return _nennt(firma, titel) or _impressum_nennt(firma, _Links(seite.text, ziel).links, ziel, pruefung, holen)
 
 
 def belegt(antwort, firma, holen):
@@ -204,7 +225,7 @@ def belegt(antwort, firma, holen):
             return False
         ziel = lambda u: http._adresse(u)[0].rstrip('/')
         links = _Links(seite.text, quelle).links + _quelltext_adressen(seite.text)
-        if unbekannt and not _name_auf_seite(firma['name'], seite.text) and not _impressum_nennt(firma['name'], links, quelle, pruefung, holen):
+        if unbekannt and not _nennt(firma, seite.text) and not _impressum_nennt(firma, links, quelle, pruefung, holen):
             return False
         if ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links):
             return True
@@ -231,7 +252,8 @@ def _felder(antwort):
 def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
     """Schreibt belegte Funde: oeffentlich als Korrekturzeilen (name, feld, wert, quelle), privat direkt in die Datenbank.
 
-    Jeder Fund: name, felder (feld -> wert), quelle (nur öffentlich), gesperrt (Sperrhosts der Firma), suchstand.
+    Jeder Fund: name, felder (feld -> wert), quelle (nur öffentlich), gesperrt (Sperrhosts der Firma), suchstand,
+    status_grund (nur Recherche-Import: Seite bekannt, sperrt aber Abrufe).
     Gemeinsam für Karriere-Suche und Mandantenliste; privat sichert Sperrhosts vor dem Schreiben.
     """
     pfad = Path(pfad)
@@ -239,7 +261,7 @@ def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
         for a in funde:
             if a['gesperrt']:
                 db.speichere_suchstand(a['name'], code, {**a['suchstand'], 'gesperrte_hosts': a['gesperrt']})
-            db.setze_einrichtung(a['name'], a['felder'] | {'status_grund': '', 'status': 'offen'})
+            db.setze_einrichtung(a['name'], a['felder'] | {'status_grund': a.get('status_grund', ''), 'status': 'offen'})
     elif funde:
         s = io.StringIO(newline='')
         w = csv.DictWriter(s, fieldnames=['name', 'feld', 'wert', 'quelle'], lineterminator='\n')
@@ -254,18 +276,91 @@ def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
 
 
 def lies_chatgpt(ordner):
-    """Liest korrekturen-teil-*.csv (name, feld, wert, quelle): je Firma website (optional) und careers_url samt Quelle; Firmen ohne careers_url entfallen."""
+    """Liest korrekturen-teil-*.csv (name, feld, wert, quelle[, beleg]) und sammelt je Firma website, alias (Kurzname auf der eigenen Seite)
+    und alle careers_url als Kandidaten (Adresse, Quelle, von der Websuche gezeigt?) in Dateireihenfolge."""
     firmen = {}
     for datei in sorted(Path(ordner).glob('korrekturen-teil-*.csv')):
         with open(datei, encoding='utf-8-sig', newline='') as f:
             for z in csv.DictReader(f):
-                name, feld = z['name'].strip(), z['feld'].strip()
-                eintrag = firmen.setdefault(name, {'name': name, 'website': None, 'careers_url': None, 'quelle': None})
+                name, feld, wert = z['name'].strip(), z['feld'].strip(), z['wert'].strip()
+                eintrag = firmen.setdefault(name, {'name': name, 'website': None, 'alias': [], 'kandidaten': []})
                 if feld == 'website':
-                    eintrag['website'] = z['wert'].strip()
+                    eintrag['website'] = wert
+                elif feld == 'alias':
+                    eintrag['alias'].append(wert)
                 elif feld == 'careers_url':
-                    eintrag['careers_url'], eintrag['quelle'] = z['wert'].strip(), z['quelle'].strip()
-    return [e for e in firmen.values() if e['careers_url']]
+                    eintrag['kandidaten'].append((wert, (z['quelle'] or '').strip(), (z.get('beleg') or '').strip() == 'websuche'))
+    return [e for e in firmen.values() if e['kandidaten'] or e['website']]
+
+
+def _sperrgrund(fehler):
+    """Grund für „Seite gibt es, wir dürfen oder können sie nur nicht abrufen“; None: Seite fehlt oder Adresse ist unzulässig."""
+    status = getattr(getattr(fehler, 'response', None), 'status_code', None) or getattr(fehler, 'status', None)
+    if isinstance(fehler, http.VerbotenDurchRobots):
+        return 'robots.txt verbietet Abruf'
+    if status == 403:
+        return 'lehnt Abruf ab (403)'
+    return '' if not isinstance(fehler, ValueError) and (status is None or status == 429 or status >= 500) else None
+
+
+def _recherche_beleg(antwort, firma, pruefung, holen):
+    """Nur für ausgesuchte Adressen (nicht für die Nachtsuche): Sperrt oder verschweigt die Firmenseite den Link, genügt die Karriereseite selbst.
+
+    Sie muss die Firma nennen und auf deren Domain liegen oder deren Marke im Domainnamen tragen (rabobank.jobs) und zurückverlinken."""
+    marke = lambda u: http.registrierbare_domain(hostname(u)).split('.')[0]
+    eigene = marke(antwort['website'])
+    if not (_darf_sich_ausweisen(antwort) or len(eigene) >= 4 and eigene not in _GENERISCH and eigene in marke(antwort['careers_url'])):
+        return False
+    return (_nennt(firma, _hole_geprueft(antwort['careers_url'], pruefung, holen)[0].text)
+            and _karriereseite_belegt(antwort, dict(firma, website=antwort['website']), pruefung, holen))
+
+
+def _recherche_pruefen(eintrag, firma, holen):
+    """Erste belegbare Karriereadresse, sonst wenigstens die Website. Ergebnis: (Antwort, status_grund, gesperrter Host) oder None, dazu die Gründe."""
+    website = eintrag['website'] or firma.get('website')
+    firma = dict(_mit_website(firma, website), alias=eintrag['alias'])
+    gesperrt, gemerkt, gruende = sperrhosts(firma), {}, []
+
+    def einmal(url):  # Startseite ist Quelle mehrerer Kandidaten: je Firma nur ein Abruf
+        if url not in gemerkt:
+            try:
+                gemerkt[url] = holen(url)
+            except _NICHT_ABRUFBAR as e:
+                gemerkt[url] = e
+        if isinstance(gemerkt[url], Exception):
+            fehler.append(kurzfehler(gemerkt[url]))
+            raise gemerkt[url]
+        return gemerkt[url]
+
+    nur_website = [] if hostname(firma.get('website')) else [('', website, False)]
+    for careers, quelle, websuche in eintrag['kandidaten'] + nur_website:
+        fehler = []
+        # Von der Websuche gezeigt: Auch eine Adresse auf gesperrtem Host ist ein Fund, sie wird nur nie abgerufen.
+        regel = dict(firma, status_grund='', _suchstand={}) if websuche else firma
+        geprueft = pruefe_antwort([dict(name=eintrag['name'], website=website, careers_url=careers, quelle=quelle)], [regel])
+        if not geprueft:
+            gruende.append((careers, 'Regel'))
+            continue
+        a = geprueft[0]
+        if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
+            gruende.append((careers, 'genauer bekannt'))
+            continue
+        host = hostname(a['careers_url']).removeprefix('www.')
+        if host and host in gesperrt:
+            alt = firma.get('status_grund') or ''
+            return (a, alt if alt.startswith('lehnt Abruf ab (403)') else 'robots.txt verbietet Abruf', host), gruende
+        if belegt(a, firma, einmal):
+            return (a, '', None), gruende
+        if careers:
+            try:
+                if _recherche_beleg(a, firma, host_pruefung(gesperrt), einmal):
+                    return (a, '', None), gruende
+                _hole_geprueft(a['careers_url'], host_pruefung(gesperrt), einmal)
+            except _NICHT_ABRUFBAR as e:
+                if websuche and (grund := _sperrgrund(e)) is not None:
+                    return (a, grund, host if grund else None), gruende
+        gruende.append((careers or website, ', '.join(['Beleg', *fehler[-1:]])))
+    return None, gruende
 
 
 def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='data/firmen_korrekturen.csv', ausgabe=None, budget_min=100):
@@ -291,7 +386,8 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
             name = a['name']
             modus, firma = firmen.get(name, (None, None))
             grund = ('unbekannt' if not firma else 'aktiv' if firma.get('status') == 'aktiv' or firma.get('aktiv') in (True, 'ja')
-                     else 'vergeben' if _vergeben(firma, diagnosen) else 'eingetragen' if firma.get('careers_url') == a['careers_url'] else None)
+                     else 'vergeben' if _vergeben(firma, diagnosen)
+                     else 'eingetragen' if firma.get('careers_url') in [u for u, _, _ in a['kandidaten']] else None)
             if grund:
                 zaehler['uebersprungen'] += 1
                 print(f'ChatGPT-Import übersprungen ({grund}): {name}', flush=True)
@@ -299,35 +395,23 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
             if time.monotonic() >= frist:
                 zaehler['vertagt'] += 1
                 continue
-            a = dict(a, website=a['website'] or firma.get('website'))
-            geprueft = pruefe_antwort([a], [firma])
-            if not geprueft:
-                zaehler['abgelehnt'] += 1
-                print(f'ChatGPT-Import abgelehnt (Regel): {name}', flush=True)
+            fund, gruende = _recherche_pruefen(a, firma, holen)
+            if not fund:
+                nur_bekannt = {g for _, g in gruende} == {'genauer bekannt'}
+                zaehler['uebersprungen' if nur_bekannt else 'abgelehnt'] += 1
+                einzeln = ''.join(f' | {u}: {g}' for u, g in gruende) if len(gruende) > 1 else ''
+                print(f"ChatGPT-Import {'übersprungen' if nur_bekannt else 'abgelehnt'} ({gruende[-1][1] if gruende else 'nur Website, schon bekannt'}): {name}{einzeln}", flush=True)
                 continue
-            a = geprueft[0]
-            if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
-                zaehler['uebersprungen'] += 1
-                print(f'ChatGPT-Import übersprungen (genauer bekannt): {name}', flush=True)
-                continue
-            ausfall = []
-
-            def notiert(url):
-                try:
-                    return holen(url)
-                except _NICHT_ABRUFBAR as e:
-                    ausfall.append(kurzfehler(e))
-                    raise
-            if not belegt(a, firma, notiert):
-                zaehler['abgelehnt'] += 1
-                print(f"ChatGPT-Import abgelehnt ({', '.join(['Beleg', *ausfall[-1:]])}): {name}", flush=True)
-                continue
-            gesperrt = sorted(sperrhosts(firma))
-            uebernehmen(modus, [dict(name=name, felder=_felder(a),
+            a, grund, host = fund
+            gesperrt = sorted(sperrhosts(firma) | ({host} if host else set()))
+            firma = dict(firma, _suchstand={**firma['_suchstand'], 'gesperrte_hosts': gesperrt})
+            uebernehmen(modus, [dict(name=name, felder=_felder(a), status_grund=grund,
                                      quelle=f"ChatGPT {heute.isoformat()}: {a['quelle']}", gesperrt=gesperrt,
                                      suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
             if modus == 'privat':
                 db.speichere_suchstand(name, 'websuche_treffer', _neuer_stand(firma, heute, _versuche(firma)))
+            if grund or not a['careers_url']:
+                print(f"ChatGPT-Import übernommen ({'nur Website' if not a['careers_url'] else grund}): {name}", flush=True)
             zaehler[modus] += 1
         print('ChatGPT-Import: geprüft {}, privat {privat}, öffentlich {oeffentlich}, abgelehnt {abgelehnt}, '
               'übersprungen {uebersprungen}, vertagt {vertagt}'.format(len(antworten), **zaehler), flush=True)
@@ -385,7 +469,10 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
             eingabe = []
             for f in buendel:
                 art = _versuche(f) % len(SUCHARTEN)
-                eingabe.append({k: f.get(k) for k in ('name', 'website', 'careers_url', 'status_grund')} | {'suchhinweis': SUCHHINWEISE[art]})
+                eingabe.append({k: f.get(k) for k in ('name', 'website', 'careers_url', 'status_grund', 'kategorie', 'hauptsitz')}
+                               | {'suchhinweis': SUCHHINWEISE[art]})
+                if _versuche(f) and f.get('website') and not f.get('careers_url'):
+                    eingabe[-1]['website_unsicher'] = True
                 # Die normale Suche bekommt sie nicht: Eine richtige, damals nur nicht erreichbare Adresse soll wiederkommen dürfen.
                 if art and f['_suchstand'].get('abgelehnt'):
                     eingabe[-1]['schon_geprueft'] = f['_suchstand']['abgelehnt']
@@ -395,12 +482,16 @@ def main(modus, frage=claude_cli.frage, db=datenbank, korrektur_pfad='data/firme
                       'Beachte je Firma das Feld suchhinweis. Eine vorhandene careers_url führte bisher zu keinen lesbaren Stellen: '
                       'suche die Seite, auf der die Stellen wirklich aufgelistet sind. '
                       'Adressen in schon_geprueft ließen sich nicht belegen: suche eine andere. '
+                      'Suche jede Firma einzeln. website_unsicher: Die website stammt aus einem automatischen Namensabgleich und gehört '
+                      'vielleicht einem Namensvetter; passt sie nicht zu name, kategorie und hauptsitz, nenne die richtige. '
                       'Nur eindeutige Firmenzuordnung, keine Namensvetter. Beleg quelle muss auf der offiziellen Firmendomain liegen. '
                       'Antworte nur als JSON-Array mit name, website, careers_url, quelle (je https); '
                       'ist bei einer Firma ohne website nur die offizielle Website eindeutig, lass careers_url leer; '
                       'ohne eindeutigen Beleg den Eintrag weglassen.\n' + json.dumps(eingabe, ensure_ascii=False))
             try:
                 roh = frage(prompt, websuche=True)
+                neue = {a['name']: a.get('website') for a in roh if isinstance(a, dict) and isinstance(a.get('name'), str)} if isinstance(roh, list) else {}
+                buendel = [_mit_website(f, neue.get(f['name'])) if _versuche(f) else f for f in buendel]
                 antwort = pruefe_antwort(roh, buendel)
             except (claude_cli.UngueltigeAntwort, ValueError):
                 print('Ungültiges Bündel übersprungen:', len(buendel))

@@ -87,7 +87,7 @@ def test_oeffentlich_nie_private_und_vorhandene_korrekturen_bleiben(tmp_path, ca
     assert 'Beispiel' not in out and 'https' not in out
 
 
-def test_buendel_zehn_grenze_achtzig_und_rang(tmp_path):
+def test_buendel_fuenf_grenze_achtzig_und_rang(tmp_path):
     firmen = [{**FIRMA, 'name': f'Firma{i:02}', 'rang': 90-i} for i in range(85)]
     assert k.kandidaten(firmen, {})[0]['name'] == 'Firma84'
     pfad, db, _, _ = umgebung(tmp_path, firmen)
@@ -96,7 +96,7 @@ def test_buendel_zehn_grenze_achtzig_und_rang(tmp_path):
         laengen.append(len(json.loads(prompt.split('\n')[-1])))
         return []
     assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert laengen == [10] * 8
+    assert laengen == [5] * 16
 
 
 def test_wikidata_nur_fuer_die_auswahl_und_fortschritt_sichtbar(tmp_path, capsys):
@@ -107,7 +107,7 @@ def test_wikidata_nur_fuer_die_auswahl_und_fortschritt_sichtbar(tmp_path, capsys
                   identitaeten=lambda namen, **kw: gefragt.extend(namen) or {}) == 0
     assert len(gefragt) == k.GRENZE  # 09.12.: Wikidata für alle privaten Firmen fraß die 90 Minuten
     out = capsys.readouterr().out
-    assert 'Karriere-Suche: 80 Firmen ausgewählt' in out and 'Bündel 8 von 8' in out and 'Firma' not in out
+    assert 'Karriere-Suche: 80 Firmen ausgewählt' in out and 'Bündel 16 von 16' in out and 'Firma' not in out
 
 
 def test_wikidata_nicht_erneut_fuer_keine_website_bekannt_und_statistik_im_log(tmp_path, capsys):
@@ -144,7 +144,7 @@ def test_ungueltiges_json_ueberspringt_buendel(tmp_path):
             raise UngueltigeAntwort('synthetisch')
         return []
     assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert len(aufrufe) == 2
+    assert len(aufrufe) == 3
 
 
 def test_nicht_eindeutig_privat_diagnose_ohne_datei(tmp_path):
@@ -163,7 +163,7 @@ def test_zweiter_lauf_sucht_firma_81_statt_dieselben_achtzig(tmp_path):
         return []
     for _ in range(2):
         assert k.main('oeffentlich', frage=frage, db=db, korrektur_pfad=pfad) == 0
-    assert len(prompts) == 9 and prompts[-1][0]['name'] == 'Firma80'
+    assert len(prompts) == 17 and prompts[-1][0]['name'] == 'Firma80'
 
 
 def test_http_firmenbezug_wird_nicht_umgangen():
@@ -328,22 +328,36 @@ def test_impressum_weiterleitung_auf_fremde_domain_gilt_nicht(tmp_path):
     ('Beispiel AG & Co. KG', '<p>BeIsPiEl</p>', True),
     ('AB GmbH', '<p>AB</p>', False),   # Kern unter 3 Zeichen
     ('X SE', '<p>X</p>', False),
+    ('Knorr Bremse', '<p>Knorr-Bremse</p>', True),
+    ('Check 24', '<p>CHECK24</p>', True),
+    ('Arcelor-Mittal', '<p>ArcelorMittal</p>', True),
+    ('Işbank', '<p>İşbank</p>', True),
+    ('H&Z', '<p>H&amp;Z</p>', True),
+    ('Wave', '<p>Microwave</p>', False),
+    ('Check 24', '<p>Check in 24 Stunden</p>', False),
 ])
 def test_name_auf_seite_gross_klein_und_kurze_namen(name, text, erwartet):
     assert k._name_auf_seite(name, text) is erwartet
 
 
-def test_lies_chatgpt_eine_antwort_je_firma(tmp_path):
+def test_lies_chatgpt_sammelt_alle_kandidaten_je_firma(tmp_path):
     kopf = 'name,feld,wert,quelle\r\n'
-    (tmp_path / 'korrekturen-teil-2.csv').write_bytes(('﻿' + kopf
+    (tmp_path / 'korrekturen-teil-2.csv').write_bytes(('\ufeff' + kopf
         + 'Zwei,careers_url,https://jobs.zwei.example,https://zwei.example/karriere\r\n').encode('utf-8'))
     (tmp_path / 'korrekturen-teil-1.csv').write_bytes((kopf
         + '"Eins, AG",website,https://eins.example,https://eins.example/impressum\r\n'
         + '"Eins, AG",careers_url,https://eins.example/jobs,https://eins.example/karriere\r\n'
+        + '"Eins, AG",careers_url,https://jobs.eins.example,https://eins.example\r\n'
+        + '"Eins, AG",alias,EINS,\r\n'
         + 'NurWebsite,website,https://nur.example,https://nur.example\r\n').encode('utf-8'))
+    (tmp_path / 'korrekturen-teil-3.csv').write_bytes(('name,feld,wert,quelle,beleg\r\n'
+        + 'Zwei,careers_url,https://zwei.example/jobs,https://zwei.example,websuche\r\n').encode('utf-8'))
     assert k.lies_chatgpt(tmp_path) == [
-        {'name': 'Eins, AG', 'website': 'https://eins.example', 'careers_url': 'https://eins.example/jobs', 'quelle': 'https://eins.example/karriere'},
-        {'name': 'Zwei', 'website': None, 'careers_url': 'https://jobs.zwei.example', 'quelle': 'https://zwei.example/karriere'}]
+        {'name': 'Eins, AG', 'website': 'https://eins.example', 'alias': ['EINS'], 'kandidaten': [
+            ('https://eins.example/jobs', 'https://eins.example/karriere', False), ('https://jobs.eins.example', 'https://eins.example', False)]},
+        {'name': 'NurWebsite', 'website': 'https://nur.example', 'alias': [], 'kandidaten': []},
+        {'name': 'Zwei', 'website': None, 'alias': [], 'kandidaten': [
+            ('https://jobs.zwei.example', 'https://zwei.example/karriere', False), ('https://zwei.example/jobs', 'https://zwei.example', True)]}]
 
 
 def chatgpt_ordner(tmp_path, zeilen):
@@ -685,7 +699,7 @@ def test_ungueltiges_buendel_rueckt_ans_ende_ohne_versuch(tmp_path):
     firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(11)]
     pfad, db, _, _ = umgebung(tmp_path, [], firmen)
     def frage(prompt, **kw):
-        if len(eingaben(prompt)) == 10:
+        if len(eingaben(prompt)) == 5:
             raise UngueltigeAntwort('synthetisch')
         return []
     assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28)) == 0
@@ -707,7 +721,7 @@ def test_abo_limit_behaelt_fertige_buendel_und_laesst_den_rest_vorn(tmp_path):
     firmen = [{**FIRMA, 'name': f'Firma{i:02}'} for i in range(11)]
     pfad, db, _, _ = umgebung(tmp_path, [], firmen)
     def frage(prompt, **kw):
-        if len(eingaben(prompt)) < 10:
+        if len(eingaben(prompt)) < 5:
             raise AboLimit('synthetisch')
         return []
     assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad) == 1
@@ -783,3 +797,133 @@ def test_log_nennt_treffer_je_suchart(tmp_path, capsys):
     db.staende['Zweite'] = {'am': '2026-12-01', 'versuche': 2}
     k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, heute=date(2026, 12, 28), holen=belege)
     assert 'Treffer je Suchart: normal 1/1, Landessprache 0/0, Bewerbersystem 0/1, Konzern 0/0' in capsys.readouterr().out
+
+
+# --- 28.12.2026: Recherche-Import (jede Firma braucht eine Karriereseite) ---
+
+def recherche(tmp_path, firma, zeilen, seiten, staende=None):
+    """seiten: Adresse -> Text oder Ausnahme; alles andere ist 404. Liefert (patches, abgerufene Adressen)."""
+    pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, **firma}])
+    db.staende.update(staende or {})
+    ordner = tmp_path / 'recherche'
+    ordner.mkdir()
+    with open(ordner / 'korrekturen-teil-1.csv', 'w', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['name', 'feld', 'wert', 'quelle', 'beleg'])
+        w.writerows([firma['name'], *z] for z in zeilen)
+    aufrufe = []
+    def holen(url):
+        aufrufe.append(url)
+        inhalt = seiten.get(url, seiten.get(url.rstrip('/'), http_fehler(404)))
+        if isinstance(inhalt, Exception):
+            raise inhalt
+        return SimpleNamespace(text=inhalt, url=url)
+    assert k.chatgpt(ordner, db=db, holen=holen, heute=date(2026, 12, 28), korrektur_pfad=pfad) == 0
+    return patches, aufrufe, db
+
+
+def http_fehler(status):
+    e = OSError(f'HTTP {status}')
+    e.response = SimpleNamespace(status_code=status)
+    return e
+
+
+def test_recherche_nimmt_den_ersten_belegbaren_kandidaten(tmp_path):
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster'}, [
+        ['website', 'https://beispiel.example', '', ''],
+        ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', ''],
+        ['careers_url', 'https://jobs.beispiel.example/', 'https://beispiel.example/', ''],
+        ['careers_url', 'https://beispiel.example/nie', 'https://beispiel.example/', '']],
+        {'https://beispiel.example': '<p>Start</p>', 'https://jobs.beispiel.example': '<p>Stellen</p>'})
+    assert [p[1]['careers_url'] for p in patches] == ['https://jobs.beispiel.example/']
+    assert aufrufe.count('https://beispiel.example/') == 1  # dieselbe Seite je Firma nur einmal abrufen
+    assert 'https://beispiel.example/nie' not in aufrufe
+
+
+@pytest.mark.parametrize('startseite,careers,ersetzt', [
+    ('<title>Muster</title>', '', True),        # neue Website nennt die Firma
+    ('<title>Andere</title>', '', False),       # Namensvetter bleibt draußen
+    ('<title>Muster</title>', 'https://falsch.example/jobs', False),  # bekannte Karriereseite schützt die Website
+])
+def test_recherche_ersetzt_falsche_website_nur_mit_namen(tmp_path, startseite, careers, ersetzt):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': 'https://falsch.example', 'careers_url': careers}, [
+        ['website', 'https://muster.example', '', ''],
+        ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']],
+        {'https://muster.example': startseite, 'https://muster.example/karriere': '<p>Stellen</p>'})
+    assert bool(patches) is ersetzt
+    if ersetzt:
+        assert patches[0][1]['website'] == 'https://muster.example' and patches[0][1]['careers_url'] == 'https://muster.example/karriere'
+
+
+def test_recherche_kurzname_zaehlt_als_firmenname(tmp_path):
+    zeilen = [['website', 'https://muster.example', '', ''], ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']]
+    seiten = {'https://muster.example': '<title>MHL Hafen</title>', 'https://muster.example/karriere': '<p>Stellen</p>'}
+    firma = {'name': 'MHL Muster Hafen und Logistik', 'website': ''}
+    (tmp_path / 'a').mkdir(); (tmp_path / 'b').mkdir()
+    assert recherche(tmp_path / 'a', firma, zeilen, seiten)[0] == []
+    assert recherche(tmp_path / 'b', firma, zeilen + [['alias', 'MHL', '', '']], seiten)[0][0][1]['careers_url'] == 'https://muster.example/karriere'
+
+
+def test_recherche_ohne_karriereseite_behaelt_wenigstens_die_website(tmp_path):
+    zeilen = [['website', 'https://muster.example', '', ''], ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']]
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': ''}, zeilen, {'https://muster.example': '<title>Muster</title>'})
+    assert patches == [('Muster', {'website': 'https://muster.example', 'status_grund': '', 'status': 'offen'})]
+
+
+@pytest.mark.parametrize('beleg,fehler,erwartet', [
+    ('websuche', k.http.VerbotenDurchRobots('x'), 'robots.txt verbietet Abruf'),
+    ('websuche', http_fehler(403), 'lehnt Abruf ab (403)'),
+    ('websuche', OSError('Timeout'), ''),        # nur gerade nicht erreichbar: die Einrichtung versucht es später
+    ('websuche', http_fehler(404), None),        # Seite gibt es nicht
+    ('', http_fehler(403), None),                # Vorwissen ohne Fund in der Websuche reicht nicht
+])
+def test_recherche_gesperrte_karriereseite_nur_mit_fund_in_der_websuche(tmp_path, beleg, fehler, erwartet):
+    patches, aufrufe, db = recherche(tmp_path, {'name': 'Muster'}, [
+        ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', beleg]],
+        {'https://beispiel.example': fehler, 'https://beispiel.example/karriere': fehler})
+    if erwartet is None:
+        assert patches == []
+    else:
+        assert patches == [('Muster', {'website': 'https://beispiel.example', 'careers_url': 'https://beispiel.example/karriere',
+                                       'status_grund': erwartet, 'status': 'offen'})]
+
+
+def test_recherche_gespeicherte_sperre_wird_nie_abgerufen_und_bleibt(tmp_path):
+    firma = {'name': 'Muster', 'status_grund': 'lehnt Abruf ab (403)'}
+    patches, aufrufe, db = recherche(tmp_path, firma, [
+        ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'websuche']], {})
+    assert aufrufe == []
+    assert patches == [('Muster', {'website': 'https://beispiel.example', 'careers_url': 'https://beispiel.example/karriere',
+                                   'status_grund': 'lehnt Abruf ab (403)', 'status': 'offen'})]
+    assert db.staende['Muster']['gesperrte_hosts'] == ['beispiel.example']
+
+
+@pytest.mark.parametrize('careers,text,erwartet', [
+    ('https://beispielkarriere.jobs/', '<p>Beispiel</p><a href="https://beispiel.example/">Start</a>', True),
+    ('https://beispielkarriere.jobs/', '<p>Beispiel</p>', False),   # ohne Rücklink
+    ('https://beispielkarriere.jobs/', '<p>Andere</p><a href="https://beispiel.example/">Start</a>', False),
+    ('https://jobsammler.jobs/', '<p>Beispiel</p><a href="https://beispiel.example/">Start</a>', False),  # Firmenprofil einer Jobseite
+])
+def test_recherche_karriere_domain_mit_markenname(tmp_path, careers, text, erwartet):
+    # rabobank.com sperrt Abrufe, rabobank.jobs nennt die Firma und verlinkt zurück
+    patches, _, _ = recherche(tmp_path, {'name': 'Beispiel AG', 'status_grund': 'lehnt Abruf ab (403)'}, [
+        ['careers_url', careers, 'https://beispiel.example/', '']], {careers: text})
+    assert bool(patches) is erwartet
+
+
+def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tmp_path):
+    private = {**FIRMA, 'name': 'Muster', 'website': 'https://falsch.example', 'hauptsitz': 'Oslo'}
+    fund = {'name': 'Muster', 'website': 'https://muster.example', 'careers_url': 'https://muster.example/jobs', 'quelle': 'https://muster.example'}
+    holen = lambda url: SimpleNamespace(text='<title>Muster</title><a href="/jobs">Jobs</a>', url=url)
+    prompts = []
+    def frage(prompt, **kw):
+        prompts.append(prompt)
+        return [fund]
+    for versuche, ersetzt in ((0, False), (1, True)):
+        ordner = tmp_path / str(versuche)
+        ordner.mkdir()
+        pfad, db, patches, _ = umgebung(ordner, [FIRMA], [private])
+        db.staende['Muster'] = {'am': '2026-12-01', 'versuche': versuche}
+        assert k.main('privat', frage=frage, db=db, korrektur_pfad=pfad, holen=holen, heute=date(2026, 12, 28)) == 0
+        assert bool(patches) is ersetzt
+    assert '"hauptsitz": "Oslo"' in prompts[0] and '"website_unsicher": true' in prompts[1] and 'website_unsicher": true' not in prompts[0]
