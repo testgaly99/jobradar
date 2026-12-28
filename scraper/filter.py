@@ -51,7 +51,7 @@ _STAEDTE = (
     "Magdeburg", "Freiburg", "Krefeld", "Mainz", "Lübeck", "Erfurt", "Rostock", "Potsdam",
     "Gilching", "Gauting", "Metzingen", "Weissach", "Zuffenhausen",
 )
-_DE_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + r"|Germany|Deutschland)\b", re.IGNORECASE)
+_DE_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + r"|Germany|Deutschland|Allemagne|Alemania|Germania)\b", re.IGNORECASE)
 _DE_CODE = re.compile(r"\bDE\b")
 _REMOTE_RE = re.compile(r"\b(Europe|EMEA|EU)\b", re.IGNORECASE)
 # Remote ohne Länderbeschränkung (Q44): Ortstext nur aus "Remote" und Weltweit-Wörtern, z. B. "Remote - Worldwide", "Anywhere".

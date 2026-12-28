@@ -590,6 +590,22 @@ def test_firma_sitemap_reicht_verworfene_durch(aufbau):
     assert len(gesehen) == 1 and len(gesehen[0]) == 1 and "alt" in gesehen[0] and "uralt" not in gesehen[0]
 
 
+@pytest.mark.parametrize("ats_id, offen, vergisst", [
+    ("https://x.example/sitemap.xml#/job/", False, True),        # noch nie eine offene Stelle (Ort fehlte)
+    ("https://x.example/sitemap.xml#/job/", True, False),
+    ("https://x.example/ca/fr/sitemap.xml#/job/", True, True),   # „Allemagne“ galt als Ausland
+])
+def test_alte_sperren_werden_einmal_vergessen(aufbau, ats_id, offen, vergisst):
+    adapter, gesehen = _spion([stelle("1")] if offen else [])
+    d, t = aufbau([{**firma("Firma", "sitemap"), "ats_id": ats_id}], {"sitemap": adapter})
+    run.lauf("2026-12-20", d)
+    for ext_id, am in (("alt", "2026-12-27"), ("neu", "2026-12-28")):
+        k = db.abdruck(ext_id)
+        t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
+    run.lauf("2026-12-29", d)
+    assert "neu" in gesehen[-1] and ("alt" not in gesehen[-1]) is vergisst
+
+
 def test_firma_merkt_filter_und_adapter_verworfene(aufbau):
     adapter, _ = _spion([stelle("gut"), stelle("aus", ort="Austin, TX"), {"ext_id": "weg", "verworfen": True}])
     d, t = aufbau([firma("Firma", "sitemap")], {"sitemap": adapter})

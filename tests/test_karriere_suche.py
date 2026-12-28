@@ -18,13 +18,11 @@ ANTWORT = {'name': 'Beispiel', 'website': 'https://beispiel.example',
 
 
 @pytest.mark.parametrize('felder', [
-    {'careers_url': 'https://fremde.example/jobs'},
     {'website': 'https://namensvetter.example'},
     {'careers_url': 'https://linkedin.com/jobs'},
-    {'careers_url': 'https://boards.greenhouse.io.evil.example/beispiel'},
     {'careers_url': 'https://127.0.0.1/'},
     {'quelle': ''}, {'quelle': 'https://fremde.example/beleg'},
-    {'name': 'Unbekannt'}, {'website': 'http://beispiel.example'},
+    {'name': 'Unbekannt'}, {'careers_url': 'http://jobs.beispiel.example'},
 ])
 def test_fremde_domain_und_ungueltige_antwort_verworfen(felder):
     assert k.pruefe_antwort([{**ANTWORT, **felder}], [FIRMA]) == []
@@ -36,6 +34,11 @@ def test_belegtes_bewerbersystem_und_sperrhost():
     gesperrt = {**FIRMA, 'status_grund': 'lehnt Abruf ab (403)'}
     assert k.pruefe_antwort([ANTWORT], [gesperrt]) == [ANTWORT]
     assert k.pruefe_antwort([{**ANTWORT, 'careers_url': FIRMA['website']}], [gesperrt]) == []
+
+
+def test_website_mit_http_wird_als_https_gelesen():
+    # 28.12.2026: 12 öffentliche Firmen (Atoss, Kontron …) scheiterten nur an http:// in unserer eigenen Website-Spalte
+    assert k.pruefe_antwort([{**ANTWORT, 'website': 'http://beispiel.example'}], [{**FIRMA, 'website': 'http://beispiel.example'}]) == [ANTWORT]
 
 
 def umgebung(tmp_path, firmen, privat=()):
@@ -392,7 +395,7 @@ def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
               f('Genauer', careers_url='https://genauer.example/jobs/suche'), f('Workday')]
     pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
     db.firmen_diagnosen = lambda: {'Workday': 'anbieter_workday'}
-    zeilen = [['Fremd', 'careers_url', 'https://fremde.example/jobs', 'https://fremd.example/karriere']]
+    zeilen = [['Fremd', 'careers_url', 'https://fremd.example/jobs', 'https://fremde.example/karriere']]
     zeilen.append(['Unbelegt', 'careers_url', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example/karriere'])
     for name in ('Aktiv', 'Fertig', 'Genauer', 'Workday', 'Unbekannt'):
         zeilen += chatgpt_zeile(name)
@@ -434,7 +437,7 @@ def test_chatgpt_firmenseite_ausfall_nur_diese_firma(tmp_path, capsys):
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert [p[0] for p in patches] == ['C']
     out = capsys.readouterr().out
-    assert 'abgelehnt (Beleg): A' in out and 'abgelehnt (Beleg): B' in out
+    assert 'abgelehnt (Beleg, VerbotenDurchRobots): A' in out and 'abgelehnt (Beleg, OSError): B' in out
 
 
 # ausfall("supabase", "5xx")
@@ -561,6 +564,22 @@ def test_karriereseite_auf_eigener_domain_braucht_keinen_woertlichen_link(websit
     basis = 'https://beispiel.example'
     tabelle = {basis + u: (basis + z, text) for u, (z, text) in seiten_.items()}
     assert k.belegt({**EIGENE, 'quelle': basis + quelle}, {**FIRMA, 'website': website}, umleitend(tabelle)) is erwartet
+
+
+@pytest.mark.parametrize('firmenseite, erwartet', [
+    ('<a href="https://beispiel.careers/jobs">Karriere</a>', True),   # Lufthansa -> lufthansagroup.careers
+    ('<a href="https://beispiel.careers/">Karriere</a>', False),
+    ('<p>Beispiel</p>', False),
+    (None, False),                                                    # Firmenseite nicht abrufbar
+])
+def test_eigene_karriere_domain_nur_mit_woertlichem_link_der_firmenseite(firmenseite, erwartet):
+    a = {**ANTWORT, 'careers_url': 'https://beispiel.careers/jobs'}
+    # Die fremde Seite nennt Firma und Firmenlink: Das kann jedes Firmenprofil einer Jobseite und zählt deshalb nicht.
+    tabelle = {a['careers_url']: (a['careers_url'], '<h1>Beispiel</h1><a href="https://beispiel.example">Website</a>')}
+    if firmenseite is not None:
+        tabelle[a['quelle']] = (a['quelle'], firmenseite)
+    assert k.pruefe_antwort([a], [FIRMA]) == [a]
+    assert k.belegt(a, FIRMA, umleitend(tabelle)) is erwartet
 
 
 def test_karriereseite_die_auf_fremde_domain_umleitet_gilt_nicht():

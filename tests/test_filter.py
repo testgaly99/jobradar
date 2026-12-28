@@ -45,6 +45,7 @@ from scraper.filter import deutsche_staedte, erfahrungslevel, ist_relevant, rele
     ("Key Account Manager Kurierdienste", "Berlin", False),
     ("Referent Sicherheitstechnik", "Berlin", False),
     ("Servicemanager (m/w/d) Premiumkundenservice Post", "München", False),
+    ("Data Engineer", "Böblingen, Allemagne", False),  # HPE und UCB liefern die französische Fassung
 ])
 def test_bleibt(titel, ort, remote):
     assert ist_relevant(titel, ort, remote) == (True, "")
