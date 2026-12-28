@@ -870,7 +870,7 @@ def test_recherche_nimmt_den_ersten_belegbaren_kandidaten(tmp_path):
         ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', ''],
         ['careers_url', 'https://jobs.beispiel.example/', 'https://beispiel.example/', ''],
         ['careers_url', 'https://beispiel.example/nie', 'https://beispiel.example/', '']],
-        {'https://beispiel.example': '<p>Start</p>', 'https://jobs.beispiel.example': '<p>Stellen</p>'})
+        {'https://beispiel.example': '<p>Start</p>', 'https://jobs.beispiel.example': '<h1>Stellen</h1>'})
     assert [p[1]['careers_url'] for p in patches] == ['https://jobs.beispiel.example/']
     assert aufrufe.count('https://beispiel.example/') == 1  # dieselbe Seite je Firma nur einmal abrufen
     assert 'https://beispiel.example/nie' not in aufrufe
@@ -885,16 +885,29 @@ def test_recherche_ersetzt_falsche_website_nur_mit_namen(tmp_path, startseite, c
     patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': 'https://falsch.example', 'careers_url': careers}, [
         ['website', 'https://muster.example', '', ''],
         ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']],
-        {'https://muster.example': startseite, 'https://muster.example/karriere': '<p>Stellen</p>'})
+        {'https://muster.example': startseite, 'https://muster.example/karriere': '<h1>Stellen</h1>'})
     assert bool(patches) is ersetzt
     if ersetzt:
         assert patches[0][1]['website'] == 'https://muster.example' and patches[0][1]['careers_url'] == 'https://muster.example/karriere'
         assert patches[0][1]['wikidata_id'] is None  # die Kennung gehörte zum Namensvetter
 
 
+@pytest.mark.parametrize('seite,start,beleg,erwartet', [
+    ('<title>Muster - Startseite</title>', '', '', False),                       # Website antwortet auf jede Adresse mit der Startseite
+    ('<title>Lavora con noi | Muster</title>', '', '', True),
+    ('<title>Muster</title><h2>Offene Stellen</h2>', '', '', True),
+    ('<title>Muster</title>', '<a href="/karriere">Karriere</a>', '', True),    # die Firma verlinkt sie selbst
+    ('<title>Muster</title>', '', 'websuche', True),                             # die Websuche hat sie gezeigt
+])
+def test_recherche_vermutete_adresse_muss_eine_karriereseite_zeigen(tmp_path, seite, start, beleg, erwartet):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', beleg]],
+                              {'https://beispiel.example': '<title>Muster</title>' + start, 'https://beispiel.example/karriere': seite})
+    assert bool(patches) is erwartet
+
+
 def test_recherche_kurzname_zaehlt_als_firmenname(tmp_path):
     zeilen = [['website', 'https://muster.example', '', ''], ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']]
-    seiten = {'https://muster.example': '<title>MHL Hafen</title>', 'https://muster.example/karriere': '<p>Stellen</p>'}
+    seiten = {'https://muster.example': '<title>MHL Hafen</title>', 'https://muster.example/karriere': '<h1>Stellen</h1>'}
     firma = {'name': 'MHL Muster Hafen und Logistik', 'website': ''}
     (tmp_path / 'a').mkdir(); (tmp_path / 'b').mkdir()
     assert recherche(tmp_path / 'a', firma, zeilen, seiten)[0] == []
@@ -943,7 +956,7 @@ def test_recherche_kandidat_ohne_quelle_verdeckt_den_richtigen_nicht(tmp_path):
         ['website', 'https://muster.example', '', ''],
         ['careers_url', 'https://muster.example/alt', '', ''],
         ['careers_url', 'https://muster.example/karriere', 'https://muster.example/', '']],
-        {'https://muster.example': '<title>Muster</title>', 'https://muster.example/karriere': '<p>Muster</p>'})
+        {'https://muster.example': '<title>Muster</title>', 'https://muster.example/karriere': '<h1>Karriere bei Muster</h1>'})
     assert patches[0][1]['careers_url'] == 'https://muster.example/karriere'
 
 
@@ -951,7 +964,7 @@ def test_recherche_lesbare_adresse_schlaegt_gesperrte(tmp_path):
     patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [
         ['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'websuche'],
         ['careers_url', 'https://jobs.beispiel.example/', 'https://beispiel.example/', '']],
-        {'https://beispiel.example/karriere': http_fehler(403), 'https://beispiel.example': '<p>Muster</p>', 'https://jobs.beispiel.example': '<p>Muster</p>'})
+        {'https://beispiel.example/karriere': http_fehler(403), 'https://beispiel.example': '<p>Muster</p>', 'https://jobs.beispiel.example': '<h1>Jobs bei Muster</h1>'})
     assert [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [('https://jobs.beispiel.example/', '')]
 
 
@@ -966,8 +979,8 @@ def test_recherche_gespeicherte_sperre_wird_nie_abgerufen_und_bleibt(tmp_path):
 
 
 @pytest.mark.parametrize('careers,text,erwartet', [
-    ('https://beispielkarriere.jobs/', '<p>Beispiel</p><a href="https://beispiel.example/">Start</a>', True),
-    ('https://beispielkarriere.jobs/', '<p>Beispiel</p>', False),   # ohne Rücklink
+    ('https://beispielkarriere.jobs/', '<h1>Jobs</h1><p>Beispiel</p><a href="https://beispiel.example/">Start</a>', True),
+    ('https://beispielkarriere.jobs/', '<h1>Jobs</h1><p>Beispiel</p>', False),   # ohne Rücklink
     ('https://beispielkarriere.jobs/', '<p>Andere</p><a href="https://beispiel.example/">Start</a>', False),
     ('https://jobsammler.jobs/', '<p>Beispiel</p><a href="https://beispiel.example/">Start</a>', False),  # Firmenprofil einer Jobseite
 ])

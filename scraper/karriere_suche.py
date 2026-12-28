@@ -180,6 +180,27 @@ def _status(fehler):
     return getattr(getattr(fehler, 'response', None), 'status_code', None) or getattr(fehler, 'status', None)
 
 
+# In Seitentitel oder Überschrift einer Karriereseite, in den Sprachen der Firmensitze
+_KARRIEREWORT = re.compile(r'karriere|career|\bjobs?\b|stellen|vacanc|vacature|werken bij|recrut|recruit|rejoi|emploi|carri[eè]re|empleo|trabaj|lavor'
+                           r'|join|work (?:with|at|for)|kariyer|i̇?nsan kaynak|jobb|карьер|ваканс|работа|招聘|人才|加入|采用|採用|채용', re.I)
+
+
+def _zeigt_karriere(antwort, pruefung, holen):
+    """Vermutete Adresse: Manche Websites antworten auf jede Adresse mit ihrer Startseite. Es braucht einen wörtlichen Link der Firma oder Titel/Überschrift."""
+    ziel = lambda u: http._adresse(u)[0].rstrip('/')
+    try:
+        seite, quelle = _hole_geprueft(antwort['quelle'], pruefung, holen)
+        if any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in _Links(seite.text, quelle).links):
+            return True
+    except _NICHT_ABRUFBAR:
+        pass
+    try:
+        seite, _ = _hole_geprueft(antwort['careers_url'], pruefung, holen)
+    except _NICHT_ABRUFBAR:
+        return False
+    return any(_KARRIEREWORT.search(html.unescape(re.sub(r'<[^>]+>', ' ', t))) for t in re.findall(r'(?is)<(?:title|h1|h2)\b[^>]*>(.*?)</(?:title|h1|h2)>', seite.text))
+
+
 def _absagen_merken(holen):
     """Q288: Ein 403 gilt für den ganzen Host. Weitere Adressen dort ruft dieser Lauf nicht mehr ab, auch nicht über Weiterleitungen."""
     absagen = {}
@@ -413,11 +434,12 @@ def _recherche_pruefen(eintrag, firma, holen):
                 reserve = (a, alt if alt.startswith('lehnt Abruf ab (403)') else 'robots.txt verbietet Abruf', host)
             gruende.append((careers, 'gesperrt'))
             continue
-        if belegt(a, firma, einmal):
+        glaubhaft = lambda: websuche or not careers or _zeigt_karriere(a, pruefung, einmal)
+        if belegt(a, firma, einmal) and glaubhaft():
             return (a, '', None), gruende
         if careers:
             try:
-                if _recherche_beleg(a, firma, pruefung, einmal):
+                if _recherche_beleg(a, firma, pruefung, einmal) and glaubhaft():
                     return (a, '', None), gruende
                 _hole_geprueft(a['careers_url'], pruefung, einmal)
             except _NICHT_ABRUFBAR as e:
