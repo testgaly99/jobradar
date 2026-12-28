@@ -135,13 +135,15 @@ def _hole_geprueft(url, pruefung, holen):
 
 
 def _karriereseite_belegt(antwort, firma, pruefung, holen):
-    """Hauptdomain gesperrt oder nicht erreichbar (nie erneut abrufen): Die gefundene Karriereseite muss sich selbst ausweisen.
+    """Ohne wörtlichen Link auf der Belegseite (gesperrt, Weiterleitung, JavaScript-Menü): Die gefundene Karriereseite muss sich selbst ausweisen.
 
-    Eigene Domain der Firma reicht; auf fremdem Host (Bewerbersystem) braucht es Firmenname und Link zur Firmendomain."""
+    Eigene Domain der Firma reicht, außer die Adresse führt nur noch auf die Startseite (Seite gibt es nicht mehr);
+    auf fremdem Host (Bewerbersystem) braucht es Firmenname und Link zur Firmendomain."""
     firmendomain = http.registrierbare_domain(hostname(firma['website']))
     seite, ziel = _hole_geprueft(antwort['careers_url'], pruefung, holen)
     if http.registrierbare_domain(hostname(ziel)) == firmendomain:
-        return True
+        startseite = lambda u: not urlsplit(u).path.strip('/')
+        return not startseite(ziel) or (startseite(antwort['careers_url']) and hostname(ziel) == hostname(antwort['careers_url']))
     return _name_auf_seite(firma['name'], seite.text) and any(
         hostname(u) and http.registrierbare_domain(hostname(u)) == firmendomain for u in _Links(seite.text, ziel).links)
 
@@ -168,7 +170,9 @@ def belegt(antwort, firma, holen):
             if (http.registrierbare_domain(hostname(ziel_impressum)) != http.registrierbare_domain(hostname(quelle))
                     or not _name_auf_seite(firma['name'], s.text)):
                 return False
-        return ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links)
+        if ziel(quelle) == ziel(antwort['careers_url']) or any(hostname(u) and ziel(u) == ziel(antwort['careers_url']) for u in links):
+            return True
+        return _karriereseite_belegt(antwort, dict(firma, website=antwort['website']) if unbekannt else firma, pruefung, holen)
     except _NICHT_ABRUFBAR:
         return False
 
@@ -256,6 +260,10 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
             if not pruefe_antwort([a], [firma]):
                 zaehler['abgelehnt'] += 1
                 print(f'ChatGPT-Import abgelehnt (Regel): {name}', flush=True)
+                continue
+            if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
+                zaehler['uebersprungen'] += 1
+                print(f'ChatGPT-Import übersprungen (genauer bekannt): {name}', flush=True)
                 continue
             if not belegt(a, firma, holen):
                 zaehler['abgelehnt'] += 1

@@ -388,23 +388,26 @@ def test_chatgpt_privat_in_db_oeffentlich_als_korrekturzeilen(tmp_path, capsys):
 def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
     def f(name, **felder):
         return {**FIRMA, 'name': name, 'website': f'https://{name.lower()}.example', **felder}
-    privat = [f('Fremd'), f('Unbelegt'), f('Aktiv', status='aktiv'), f('Fertig', careers_url='https://fertig.example/jobs'), f('Workday')]
+    privat = [f('Fremd'), f('Unbelegt'), f('Aktiv', status='aktiv'), f('Fertig', careers_url='https://fertig.example/jobs'),
+              f('Genauer', careers_url='https://genauer.example/jobs/suche'), f('Workday')]
     pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], privat)
     db.firmen_diagnosen = lambda: {'Workday': 'anbieter_workday'}
     zeilen = [['Fremd', 'careers_url', 'https://fremde.example/jobs', 'https://fremd.example/karriere']]
-    for name in ('Unbelegt', 'Aktiv', 'Fertig', 'Workday', 'Unbekannt'):
+    zeilen.append(['Unbelegt', 'careers_url', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example/karriere'])
+    for name in ('Aktiv', 'Fertig', 'Genauer', 'Workday', 'Unbekannt'):
         zeilen += chatgpt_zeile(name)
     aufrufe = []
     def holen(url):
         aufrufe.append(url)
         return SimpleNamespace(text='<p>nichts</p>', url=url)
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
-    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == ['https://unbelegt.example/karriere']
+    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == ['https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt']
     out = capsys.readouterr().out
     for zeile in ('abgelehnt (Regel): Fremd', 'abgelehnt (Beleg): Unbelegt', 'übersprungen (aktiv): Aktiv', 'übersprungen (eingetragen): Fertig',
+                  'übersprungen (genauer bekannt): Genauer',
                   'übersprungen (unbekannt): Unbekannt', 'übersprungen (vergeben): Workday'):
         assert 'ChatGPT-Import ' + zeile in out
-    assert 'geprüft 6, privat 0, öffentlich 0, abgelehnt 2, übersprungen 4, vertagt 0' in out
+    assert 'geprüft 7, privat 0, öffentlich 0, abgelehnt 2, übersprungen 5, vertagt 0' in out
 
 
 def test_chatgpt_budget_vertagt(tmp_path, capsys):
@@ -528,8 +531,41 @@ def test_ohne_bekannte_website_kein_ersatzbeleg():
     assert k.belegt(A_GESPERRT, {**FIRMA, 'website': ''}, holen) is False
 
 
-def test_lesbare_belegseite_ohne_link_wird_nicht_durch_die_karriereseite_ersetzt():
-    assert k.belegt(ANTWORT, FIRMA, lambda u: SimpleNamespace(text='<p>Beispiel</p>', url=u)) is False
+# 28.12.2026: Der ChatGPT-Import verwarf 161 Vorschläge am Beleg, 66 davon mit Belegseite = Karriereseite (Weiterleitung, JavaScript-Menü).
+EIGENE = {**ANTWORT, 'careers_url': 'https://beispiel.example/karriere'}
+
+
+def umleitend(tabelle):
+    def holen(url):
+        if url not in tabelle:
+            raise OSError('synthetisch: nicht abrufbar')
+        ziel, text = tabelle[url]
+        return SimpleNamespace(text=text, url=ziel)
+    return holen
+
+
+@pytest.mark.parametrize('website, quelle, seiten_, erwartet', [
+    # Belegseite = Karriereseite, die Firma leitet nur auf die Sprachfassung um
+    (FIRMA['website'], '/karriere', {'/karriere': ('/de/karriere/', '<h1>Jobs</h1>')}, True),
+    ('', '/karriere', {'/karriere': ('/de/karriere/', '<h1>Beispiel: Jobs</h1>')}, True),
+    ('', '/karriere', {'/karriere': ('/de/karriere/', '<h1>Andere: Jobs</h1>')}, False),       # Namensvetter bleibt draußen
+    # Startseite nennt die Karriereseite nicht wörtlich: anderer Link, Zusatz ?utm=, JavaScript-Menü
+    (FIRMA['website'], '', {'': ('', '<a href="/de/karriere/">Jobs</a>'), '/karriere': ('/de/karriere/', '')}, True),
+    (FIRMA['website'], '', {'': ('', '<a href="/karriere?utm=nav">Jobs</a>'), '/karriere': ('/karriere', '')}, True),
+    (FIRMA['website'], '', {'': ('', '<div id="app"></div>'), '/karriere': ('/karriere', '')}, True),
+    # Seite gibt es nicht mehr: nicht abrufbar oder Umleitung auf die Startseite
+    (FIRMA['website'], '', {'': ('', '')}, False),
+    (FIRMA['website'], '', {'': ('', ''), '/karriere': ('/', '<h1>Willkommen</h1>')}, False),
+])
+def test_karriereseite_auf_eigener_domain_braucht_keinen_woertlichen_link(website, quelle, seiten_, erwartet):
+    basis = 'https://beispiel.example'
+    tabelle = {basis + u: (basis + z, text) for u, (z, text) in seiten_.items()}
+    assert k.belegt({**EIGENE, 'quelle': basis + quelle}, {**FIRMA, 'website': website}, umleitend(tabelle)) is erwartet
+
+
+def test_karriereseite_die_auf_fremde_domain_umleitet_gilt_nicht():
+    tabelle = {ANTWORT['quelle']: (ANTWORT['quelle'], ''), ANTWORT['careers_url']: ('https://fremd.example/jobs', '<h1>Beispiel</h1>')}
+    assert k.belegt(ANTWORT, FIRMA, umleitend(tabelle)) is False
 
 
 def test_gesperrte_firmen_werden_einmal_neu_gesucht_und_nur_einmal(tmp_path):
@@ -549,7 +585,8 @@ def test_treffer_bei_gesperrter_firma_loest_nach_der_einrichtung_keine_neue_such
 
 def test_log_nennt_vorschlaege_ohne_beleg_nur_als_zahl(tmp_path, capsys):
     pfad, db, _, _ = umgebung(tmp_path, [], [FIRMA])
-    k.main('privat', frage=lambda *a, **kw: [ANTWORT], db=db, korrektur_pfad=pfad, holen=lambda u: SimpleNamespace(text='', url=u))
+    k.main('privat', frage=lambda *a, **kw: [{**ANTWORT, 'careers_url': 'https://boards.greenhouse.io/beispiel'}], db=db, korrektur_pfad=pfad,
+           holen=lambda u: SimpleNamespace(text='', url=u))
     aus = capsys.readouterr().out
     assert 'Geprüft: 1 Gefunden: 0 Vorschläge ohne Beleg: 1' in aus and 'Beispiel' not in aus
 
