@@ -19,6 +19,7 @@ from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import websites_zu_namen, _kern
 from scraper.run import _schreibe_text
+from scraper.fehler import kurzfehler
 
 BUENDEL, GRENZE = 10, 40
 KEINE_WEBSITE = 'keine Website bekannt'  # Grund aus einrichtung._finde_portal_geprueft
@@ -94,6 +95,8 @@ def pruefe_antwort(antwort, buendel):
         if name not in bekannt or name in gesehen or name in doppelt:
             continue
         f = bekannt[name]
+        if isinstance(a.get('website'), str):  # unsere eigene Website-Spalte nennt oft noch http://
+            a = {**a, 'website': re.sub('^http:', 'https:', a['website'])}
         website, karriere, quelle = (_host(a.get(k)) for k in ('website', 'careers_url', 'quelle'))
         if not all((website, karriere, quelle)):
             continue
@@ -257,17 +260,27 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
                 zaehler['vertagt'] += 1
                 continue
             a = dict(a, website=a['website'] or firma.get('website'))
-            if not pruefe_antwort([a], [firma]):
+            geprueft = pruefe_antwort([a], [firma])
+            if not geprueft:
                 zaehler['abgelehnt'] += 1
                 print(f'ChatGPT-Import abgelehnt (Regel): {name}', flush=True)
                 continue
+            a = geprueft[0]
             if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
                 zaehler['uebersprungen'] += 1
                 print(f'ChatGPT-Import übersprungen (genauer bekannt): {name}', flush=True)
                 continue
-            if not belegt(a, firma, holen):
+            ausfall = []
+
+            def notiert(url):
+                try:
+                    return holen(url)
+                except _NICHT_ABRUFBAR as e:
+                    ausfall.append(kurzfehler(e))
+                    raise
+            if not belegt(a, firma, notiert):
                 zaehler['abgelehnt'] += 1
-                print(f'ChatGPT-Import abgelehnt (Beleg): {name}', flush=True)
+                print(f"ChatGPT-Import abgelehnt ({', '.join(['Beleg', *ausfall[-1:]])}): {name}", flush=True)
                 continue
             gesperrt = sorted(sperrhosts(firma))
             uebernehmen(modus, [dict(name=name, felder={'website': a['website'], 'careers_url': a['careers_url']},

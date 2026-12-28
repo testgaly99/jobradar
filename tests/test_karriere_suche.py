@@ -24,7 +24,7 @@ ANTWORT = {'name': 'Beispiel', 'website': 'https://beispiel.example',
     {'careers_url': 'https://boards.greenhouse.io.evil.example/beispiel'},
     {'careers_url': 'https://127.0.0.1/'},
     {'quelle': ''}, {'quelle': 'https://fremde.example/beleg'},
-    {'name': 'Unbekannt'}, {'website': 'http://beispiel.example'},
+    {'name': 'Unbekannt'}, {'careers_url': 'http://jobs.beispiel.example'},
 ])
 def test_fremde_domain_und_ungueltige_antwort_verworfen(felder):
     assert k.pruefe_antwort([{**ANTWORT, **felder}], [FIRMA]) == []
@@ -36,6 +36,11 @@ def test_belegtes_bewerbersystem_und_sperrhost():
     gesperrt = {**FIRMA, 'status_grund': 'lehnt Abruf ab (403)'}
     assert k.pruefe_antwort([ANTWORT], [gesperrt]) == [ANTWORT]
     assert k.pruefe_antwort([{**ANTWORT, 'careers_url': FIRMA['website']}], [gesperrt]) == []
+
+
+def test_website_mit_http_wird_als_https_gelesen():
+    # 28.12.2026: 12 öffentliche Firmen (Atoss, Kontron …) scheiterten nur an http:// in unserer eigenen Website-Spalte
+    assert k.pruefe_antwort([{**ANTWORT, 'website': 'http://beispiel.example'}], [{**FIRMA, 'website': 'http://beispiel.example'}]) == [ANTWORT]
 
 
 def umgebung(tmp_path, firmen, privat=()):
@@ -434,7 +439,7 @@ def test_chatgpt_firmenseite_ausfall_nur_diese_firma(tmp_path, capsys):
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert [p[0] for p in patches] == ['C']
     out = capsys.readouterr().out
-    assert 'abgelehnt (Beleg): A' in out and 'abgelehnt (Beleg): B' in out
+    assert 'abgelehnt (Beleg, VerbotenDurchRobots): A' in out and 'abgelehnt (Beleg, OSError): B' in out
 
 
 # ausfall("supabase", "5xx")
