@@ -107,7 +107,8 @@ class RechtlichGesperrt(Jobportal):
 
 
 # Q708 (08.12.2026): Workday-Site-Terms verbieten Robots zur Datenextraktion auch auf „associated websites“
-RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com")
+# SmartRecruiters bleibt nach Q1019 (25.12.2026) ebenfalls draußen
+RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com", "smartrecruiters.com")
 
 
 def rechtlich_gesperrt(host):

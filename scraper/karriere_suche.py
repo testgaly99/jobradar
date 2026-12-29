@@ -5,6 +5,7 @@ import io
 import ipaddress
 from itertools import chain
 import html
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
-from scraper.einrichtung import _GENERISCH, _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
+from scraper.einrichtung import NICHT_FOLGEN, ohne_marken, _GENERISCH, _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
 from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import websites_zu_namen, _kern
@@ -410,14 +411,38 @@ def _recherche_beleg(antwort, firma, pruefung, holen, websuche=False):
 
 
 # Karriere-Punkt im Menü, in Linktext oder Adresse. Strenger als _KARRIEREWORT, weil hier niemand die Adresse ausgesucht hat:
-# „Lavori“ sind Projekte, „Work with us“ wirbt oft um Kunden, „mode d'emploi“ ist eine Gebrauchsanleitung.
-_KARRIERELINK = re.compile(r'karriere|careers?\b|carri[eè]res?\b|kari[eé]r|karjer|\bjob(?:s|b)?\b|\bjob(?:angebot|b[oö]rse|portal|suche)'
-                           r'|\bstellen(?:angebot|anzeige|markt|b[oö]rse|\b)|arbeiten bei|work(?:ing)? (?:at|for)\b|werken bij|vacanc|vacature|hiring'
+# „Lavori“ sind Projekte, „Work with us“ wirbt oft um Kunden, „mode d'emploi“ ist eine Gebrauchsanleitung, „Vacances“ sind Ferien.
+_KARRIERELINK = re.compile(r'karri(?:ere|är|er\b)|careers?\b|carri[eè]res?\b(?! de )|carreiras?\b|carier[aeă]\b|kari[eé]r[ay]?\b|karije?r[ae]\b|karjer'
+                           r'|\bjob(?:s|b|b[ae] (?:med|hos))\b|^jobb?$|\bjob(?:angebot|b[oö]rse|portal|suche)|\bstellen(?:angebot|anzeige|markt|b[oö]rse|\b)'
+                           r'|arbeiten bei|\bwork(?:ing)? (?:at|for) (?:us\b|(?-i:[A-Z]))|werken bij|vacanc(?:y|ies)|vacature|\bvacantes\b|hiring'
                            r'|(?:open|view|job|career|current) (?:positions|roles|openings|opportunities)|join (?:our|the) team'
-                           r'|recrut|nous rejoindre|rejoignez[ -]nous|(?<!mode d.)\bemplois?\b|empleo|trabaja con|\blavora (?:con|in)\b|posizioni aperte'
-                           r'|\bpraca\b|ledige? still|avoimet ty|kariyer|i̇?nsan kaynak|карьер|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
+                           r'|recrut|nous rejoindre|rejoignez[ -]nous|(?<!mode d.)(?<!modes d.)\bemplois?\b|(?<!modo de )\bempleos?\b|trabaja con|trabalhe con'
+                           r'|\blavora (?:con|in)\b|posizioni aperte|ledig[ae]? (?:still|job)|avoimet ty|kariyer|i̇?nsan kaynak'
+                           r'|карьер|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
 _KEIN_MENUE = re.compile(r'\b(?:blog|news|press|presse|artikel|articles?|magazin|magazine|insights|podcast|events?)\b', re.I)
 _UEBER_UNS = re.compile(r'about|(?:über|ueber) uns|unternehmen|company|chi siamo|qui sommes|propos|nosotros|over ons|om oss|o nas|\bteam\b|kontakt|contact|contatti', re.I)
+
+
+class _Linktexte(HTMLParser):
+    """Adresse und sichtbarer Text je Link; ein nicht geschlossenes <a> endet am nächsten Link oder Listenpunkt."""
+    def __init__(self, seite):
+        super().__init__(convert_charrefs=True)
+        self.links, self.offen = [], False
+        self.feed(ohne_marken(seite))
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('a', 'li'):
+            self.offen = tag == 'a'
+        if tag == 'a':
+            self.links.append([dict(attrs).get('href') or '', []])
+
+    def handle_endtag(self, tag):
+        if tag in ('a', 'li', 'ul'):
+            self.offen = False
+
+    def handle_data(self, data):
+        if self.offen:
+            self.links[-1][1].append(data)
 
 
 def _menue(website, pruefung, holen):
@@ -426,25 +451,39 @@ def _menue(website, pruefung, holen):
     for adresse in seiten:  # wächst um die Über-uns-Seiten der Startseite
         try:
             seite, quelle = _hole_geprueft(adresse, pruefung, holen)
+            links = _Linktexte(seite.text).links
         except _NICHT_ABRUFBAR:
             continue
-        for href, text in re.findall(r'(?is)<a\b[^>]*?\shref\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a>', seite.text):
+        for href, text in links:
             try:
-                url = re.sub('^http:', 'https:', urldefrag(urljoin(quelle, html.unescape(href)))[0])
-                pfad, host = urlsplit(url).path.strip('/'), hostname(url)
+                url = re.sub('^http:', 'https:', urldefrag(urljoin(quelle, href))[0])
+                teile, host = urlsplit(url), hostname(url)
             except ValueError:
                 continue
-            text = ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', text)).split())
-            if not host or len(text) > 40 or not pfad and host == hostname(quelle):  # Anreißer; Startseite und Aufklappmenü
+            text, pfad = ' '.join(''.join(text).split()), teile.path.strip('/')
+            if not host or http.ist_portal(host) or NICHT_FOLGEN.search(host):
                 continue
-            worte = re.sub(r'[-_.+]', ' ', f"{text} | {unquote(pfad.rsplit('/', 1)[-1]) or host}")
-            if _KARRIERELINK.search(worte) and not _KEIN_MENUE.search(f'{text} {pfad}'):
-                funde.setdefault(url, quelle)
-            elif adresse == seiten[0] and len(seiten) < 4 and url not in seiten and _UEBER_UNS.search(worte) and host == hostname(quelle):
+            if len(text) > 40 or not pfad and not teile.query and host == hostname(quelle):  # Anreißer; Startseite und Aufklappmenü
+                continue
+            letzter = re.sub(r'[-_.+]', ' ', unquote(pfad.rsplit('/', 1)[-1]) or host)
+            if any(map(_KARRIERELINK.search, (text, letzter))) and not _KEIN_MENUE.search(f'{text} {pfad}'):
+                funde.setdefault(url, (len(text) or 99, quelle))  # „Karriere“ vor „Unsere Jobs im Vertrieb“ vor Bildern
+            elif adresse == seiten[0] and len(seiten) < 4 and url not in seiten and _UEBER_UNS.search(f'{text} {letzter}') and host == hostname(quelle):
                 seiten.append(url)
         if funde:
             break
-    return [(url, quelle, 'menue') for url, quelle in list(funde.items())[:3]]
+    return [(url, quelle, 'menue') for url, (_, quelle) in sorted(funde.items(), key=lambda z: z[1][0])[:3]]
+
+
+def _fuehrt_hin(antwort, ziel, menue):
+    """Endet der Abruf auf einer Karriereseite? Nicht auf der Startseite (auch /de/) und beim Menü nicht auf einem fremden Host."""
+    startseite = lambda u: re.fullmatch(r'(?:[a-z]{2}(?:[-_][a-z]{2})?)?', urlsplit(u).path.strip('/'), re.I) and not urlsplit(u).query
+    host = lambda u: hostname(u).removeprefix('www.')
+    gleich = host(ziel) == host(antwort['careers_url'])
+    karrierehost = _KARRIERELINK.search(re.sub(r'[-.]', ' ', host(ziel)))
+    if startseite(ziel) and not (gleich and startseite(antwort['careers_url'])) and not (karrierehost and not gleich):
+        return False
+    return bool(not menue or gleich or karrierehost or _host_der_firma({**antwort, 'careers_url': ziel}))
 
 
 def _recherche_pruefen(eintrag, firma, holen):
@@ -496,7 +535,8 @@ def _recherche_pruefen(eintrag, firma, holen):
         if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
             gruende.append((careers, 'genauer bekannt'))
             continue
-        if beleg == 'menue' and not belegt(a, firma, einmal):  # neue Website, die die Firma nicht nennt
+        # Neue Website: Titel oder Impressum muss die Firma nennen. Ein Verzeichnis nennt sie nur im Text und verlinkt die eigene Karriereseite.
+        if beleg == 'menue' and not belegt(a if hostname(firma.get('website')) else {**a, 'careers_url': ''}, firma, einmal):
             gruende.append((careers, 'Beleg'))
             continue
         host = hostname(a['careers_url']).removeprefix('www.')
@@ -514,10 +554,11 @@ def _recherche_pruefen(eintrag, firma, holen):
                 if not von_hand and _recherche_beleg(a, firma, pruefung, einmal, websuche) and glaubhaft():
                     return (a, '', None), gruende
                 _, ziel = _hole_geprueft(a['careers_url'], pruefung, einmal)
-                if von_hand and (urlsplit(ziel).path.strip('/') or not urlsplit(a['careers_url']).path.strip('/')):  # nicht nur noch die Startseite
+                if von_hand and _fuehrt_hin(a, ziel, beleg == 'menue'):
                     return (a, '', None), gruende
             except _NICHT_ABRUFBAR as e:
-                if websuche and not reserve and (grund := _sperrgrund(e)) is not None and (von_hand or _reserve_erlaubt(a, firma, pruefung, einmal)):
+                ausfall = beleg == 'menue' and not isinstance(e, http.RechtlichGesperrt)  # nur gerade nicht erreichbar: kein Fund, nächstes Mal wieder
+                if websuche and not reserve and (grund := _sperrgrund(e)) is not None and (grund or not ausfall) and (von_hand or _reserve_erlaubt(a, firma, pruefung, einmal)):
                     reserve = (a, grund, host if grund else None)
         gruende.append((careers or website, ', '.join(['Beleg', *fehler[-1:]])))
     return reserve, gruende

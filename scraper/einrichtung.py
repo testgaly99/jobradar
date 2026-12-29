@@ -81,11 +81,17 @@ def portal_art(url):
     return next((art for art, muster in PORTAL_HOSTS.items() if re.search(muster, host)), None)
 
 
+def ohne_marken(html):
+    """„<![ endif]-->“ und Ähnliches (Reste von Word und altem Internet Explorer) lassen HTMLParser mit AssertionError abbrechen.
+    Nur entschärfen, nicht löschen: „<![endif]-->“ schließt auch „<!--[if IE]>“, sonst fehlen alle Links dahinter."""
+    return html.replace('<![', '[')
+
+
 class _Links(HTMLParser):
     def __init__(self, html, basis):
         super().__init__(convert_charrefs=True)
         self.links, self.basis = [], basis
-        self.feed(html)
+        self.feed(ohne_marken(html))
 
     def handle_starttag(self, tag, attrs):
         if tag == 'a':

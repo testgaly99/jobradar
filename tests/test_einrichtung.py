@@ -277,3 +277,9 @@ def test_microsoft_datenreset_synthetisch_bis_zum_adapter(monkeypatch, tmp_path)
     assert not e.sperrhosts(roh['MICROSOFT'])
     r = e.richte_ein(f, adapter={'eightfold': _ms_probe(proben)}, ats_korrektur={k: korr[k] for k in KORR_MS})
     assert proben and r['status_grund'] == '' and r['aktiv'] == 'ja'
+
+
+def test_links_ueberstehen_marken_von_word_und_altem_internet_explorer():
+    link = '<a href="https://a.example/jobs">Jobs</a>'
+    for marke in ('<![ endif]-->', '<![abc]>', '<![CDATA[ x ]]>', '<!--[if lt IE 9]><script src="x"></script><![endif]-->'):
+        assert e._Links(marke + link, 'https://a.example').links == ['https://a.example/jobs'], marke
