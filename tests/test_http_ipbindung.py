@@ -152,10 +152,11 @@ GZIP = gzip.compress(b"<h1>Careers</h1>")
     (b"gzip", GZIP, "<h1>Careers</h1>"),                       # Server schickt gzip, obwohl wir identity verlangen (dunnesstores.com)
     (b"gzip", gzip.compress(b"x" * 101), "zu groß"),           # klein verpackt, ausgepackt über der Grenze
     (b"gzip", GZIP[:-9], "Unvollständige"),
+    (b"gzip", GZIP + GZIP, "Unvollständige"),                  # mehrteilig: nie still nach dem ersten Teil aufhören
     (b"gzip", b"<h1>gar kein gzip</h1>", "Inhaltskodierung"),
     (b"br", b"irgendwas", "Inhaltskodierung"),
     (b"gzip", b"", ""),                                       # leere Weiterleitung mit gzip-Kopf
-], ids=["gzip", "zu-gross", "abgeschnitten", "kein-gzip", "br", "leer"])
+], ids=["gzip", "zu-gross", "abgeschnitten", "mehrteilig", "kein-gzip", "br", "leer"])
 def test_gzip_wird_begrenzt_ausgepackt(monkeypatch, transport, kodierung, inhalt, erwartet):
     dns(monkeypatch, [[IP]])
     monkeypatch.setattr(http, "MAX_ANTWORT_BYTES", 100)

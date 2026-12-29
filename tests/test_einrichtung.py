@@ -283,3 +283,4 @@ def test_links_ueberstehen_marken_von_word_und_altem_internet_explorer():
     link = '<a href="https://a.example/jobs">Jobs</a>'
     for marke in ('<![ endif]-->', '<![abc]>', '<![CDATA[ x ]]>', '<!--[if lt IE 9]><script src="x"></script><![endif]-->'):
         assert e._Links(marke + link, 'https://a.example').links == ['https://a.example/jobs'], marke
+    e._Links('<!<![<' + link, 'https://a.example')  # verschluckt den Link wie ein Browser, darf aber nicht abbrechen

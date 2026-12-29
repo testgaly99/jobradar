@@ -218,7 +218,7 @@ def _gepinnt(methode, url, koerper=None):
                     raise ValueError("Unerwartete HTTP-Inhaltskodierung") from None
                 if len(inhalt) > MAX_ANTWORT_BYTES:
                     raise ValueError("HTTP-Antwort zu groß")
-                if not auspacker.eof:
+                if not auspacker.eof or auspacker.unused_data:
                     raise ValueError("Unvollständige HTTP-Antwort")
             antwort = requests.Response()
             antwort.url, antwort.status_code, antwort.reason = url, roh.status, roh.reason
