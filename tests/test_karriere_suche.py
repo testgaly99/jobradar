@@ -366,10 +366,10 @@ def test_lies_chatgpt_sammelt_alle_kandidaten_je_firma(tmp_path):
         + 'Zwei,careers_url,https://zwei.example/jobs,https://zwei.example,websuche\r\n').encode('utf-8'))
     assert k.lies_chatgpt(tmp_path) == [
         {'name': 'Eins, AG', 'website': 'https://eins.example', 'alias': ['EINS'], 'kandidaten': [
-            ('https://eins.example/jobs', 'https://eins.example/karriere', False), ('https://jobs.eins.example', 'https://eins.example', False)]},
+            ('https://eins.example/jobs', 'https://eins.example/karriere', ''), ('https://jobs.eins.example', 'https://eins.example', '')]},
         {'name': 'NurWebsite', 'website': 'https://nur.example', 'alias': [], 'kandidaten': []},
         {'name': 'Zwei', 'website': None, 'alias': [], 'kandidaten': [
-            ('https://jobs.zwei.example', 'https://zwei.example/karriere', False), ('https://zwei.example/jobs', 'https://zwei.example', True)]}]
+            ('https://jobs.zwei.example', 'https://zwei.example/karriere', ''), ('https://zwei.example/jobs', 'https://zwei.example', 'websuche')]}]
 
 
 def chatgpt_ordner(tmp_path, zeilen):
@@ -1060,6 +1060,34 @@ def test_recherche_nennt_weiterleitung_und_fehlertext(tmp_path, capsys):
               {a: SimpleNamespace(text='<p>x</p>', url='https://neu.example/jobs'), b: ValueError('HTTP-Antwort zu groß')})
     aus = capsys.readouterr().out
     assert f'{a}: Beleg, leitet auf neu.example' in aus and f'{b}: Beleg, ValueError: HTTP-Antwort zu groß' in aus
+
+
+@pytest.mark.parametrize('adresse,seite,erwartet', [
+    ('https://jobs.ashbyhq.com/muster', '<div id="root"></div>', ''),                 # Bewerbersystem ohne Namen und Rücklink im Quelltext
+    ('https://neu.example/karriere', http_fehler(403), 'lehnt Abruf ab (403)'),
+    ('https://neu.example/karriere', k.http.RobotsNichtErreichbar('x'), ''),          # nur gerade nicht erreichbar
+    ('https://neu.example/karriere', http_fehler(404), None),                         # Seite gibt es nicht mehr
+    ('https://neu.example/karriere', SimpleNamespace(text='x', url='https://neu.example/'), None),  # führt nur noch auf die Startseite
+])
+def test_recherche_von_hand_gepruefte_adresse_braucht_keinen_beleg_auf_der_seite(tmp_path, adresse, seite, erwartet):
+    # Die alte Website gehört einem Namensvetter, die neue ist tot: Beides verhinderte bisher jeden Fund.
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster', 'website': 'https://falsch.example'}, [
+        ['website', 'https://neu.example', '', ''], ['careers_url', adresse, 'https://neu.example/', 'geprueft']],
+        {adresse: seite, 'https://neu.example': socket.gaierror('unbekannt')})
+    assert [(p[1].get('careers_url'), p[1]['status_grund']) for p in patches] == ([] if erwartet is None else [(adresse, erwartet)])
+    assert 'https://falsch.example/' not in aufrufe
+
+
+def test_recherche_von_hand_geprueft_ueberschreibt_keine_bekannte_karriereseite(tmp_path, capsys):
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster', 'careers_url': 'https://beispiel.example/karriere'}, [
+        ['careers_url', 'https://jobs.beispiel.example/', 'https://beispiel.example/', 'geprueft']], {'https://jobs.beispiel.example': '<h1>Jobs</h1>'})
+    assert patches == [] and aufrufe == [] and 'übersprungen 1' in capsys.readouterr().out
+
+
+def test_recherche_von_hand_geprueft_achtet_gespeicherte_sperre(tmp_path):
+    firma = {'name': 'Muster', 'status_grund': 'robots.txt verbietet Abruf'}
+    patches, aufrufe, _ = recherche(tmp_path, firma, [['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'geprueft']], {})
+    assert aufrufe == [] and [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [('https://beispiel.example/karriere', 'robots.txt verbietet Abruf')]
 
 
 def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tmp_path):

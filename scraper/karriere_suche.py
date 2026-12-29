@@ -328,7 +328,9 @@ def uebernehmen(modus, funde, pfad, db, code='websuche_treffer'):
 
 def lies_chatgpt(ordner):
     """Liest korrekturen-teil-*.csv (name, feld, wert, quelle[, beleg]) und sammelt je Firma website, alias (Kurzname auf der eigenen Seite)
-    und alle careers_url als Kandidaten (Adresse, Quelle, von der Websuche gezeigt?) in Dateireihenfolge."""
+    und alle careers_url als Kandidaten (Adresse, Quelle, Beleg) in Dateireihenfolge.
+
+    Beleg: '' = vermutet, 'websuche' = von der Websuche gezeigt, 'geprueft' = dazu Firma und Adresse einzeln von Hand verglichen."""
     firmen = {}
     for datei in sorted(Path(ordner).glob('korrekturen-teil-*.csv')):
         with open(datei, encoding='utf-8-sig', newline='') as f:
@@ -340,7 +342,7 @@ def lies_chatgpt(ordner):
                 elif feld == 'alias':
                     eintrag['alias'].append(wert)
                 elif feld == 'careers_url' and wert:
-                    eintrag['kandidaten'].append((wert, (z['quelle'] or '').strip(), (z.get('beleg') or '').strip() == 'websuche'))
+                    eintrag['kandidaten'].append((wert, (z['quelle'] or '').strip(), (z.get('beleg') or '').strip()))
     return [e for e in firmen.values() if e['kandidaten'] or e['website']]
 
 
@@ -427,11 +429,16 @@ def _recherche_pruefen(eintrag, firma, holen):
         return gemerkt[url]
 
     reserve = None  # gesperrte Adresse: zählt erst, wenn kein anderer Kandidat lesbar ist
-    nur_website = [] if hostname(firma.get('website')) else [('', website, False)]
-    for careers, quelle, websuche in eintrag['kandidaten'] + nur_website:
+    nur_website = [] if hostname(firma.get('website')) else [('', website, '')]
+    for careers, quelle, beleg in eintrag['kandidaten'] + nur_website:
         if reserve and not careers:
             break
         fehler = []
+        von_hand = beleg == 'geprueft'  # nur noch nachsehen, ob es die Seite gibt
+        websuche = von_hand or beleg == 'websuche'
+        if von_hand and firma.get('careers_url'):
+            gruende.append((careers, 'genauer bekannt'))
+            continue
         # Von der Websuche gezeigt: Auch eine Adresse auf gesperrtem Host ist ein Fund, sie wird nur nie abgerufen.
         regel = dict(firma, status_grund='', _suchstand={}) if websuche else firma
         geprueft = pruefe_antwort([dict(name=eintrag['name'], website=website, careers_url=careers, quelle=quelle)], [regel])
@@ -448,20 +455,22 @@ def _recherche_pruefen(eintrag, firma, holen):
         host = hostname(a['careers_url']).removeprefix('www.')
         if host and host in gesperrt:
             alt = firma.get('status_grund') or ''
-            if not reserve and _reserve_erlaubt(a, firma, pruefung, einmal):
+            if not reserve and (von_hand or _reserve_erlaubt(a, firma, pruefung, einmal)):
                 reserve = (a, alt if alt.startswith('lehnt Abruf ab (403)') else 'robots.txt verbietet Abruf', host)
             gruende.append((careers, 'gesperrt'))
             continue
         glaubhaft = lambda: websuche or not careers or _zeigt_karriere(a, pruefung, einmal)
-        if belegt(a, firma, einmal) and glaubhaft():
+        if not von_hand and belegt(a, firma, einmal) and glaubhaft():
             return (a, '', None), gruende
         if careers:
             try:
-                if _recherche_beleg(a, firma, pruefung, einmal, websuche) and glaubhaft():
+                if not von_hand and _recherche_beleg(a, firma, pruefung, einmal, websuche) and glaubhaft():
                     return (a, '', None), gruende
-                _hole_geprueft(a['careers_url'], pruefung, einmal)
+                _, ziel = _hole_geprueft(a['careers_url'], pruefung, einmal)
+                if von_hand and (urlsplit(ziel).path.strip('/') or not urlsplit(a['careers_url']).path.strip('/')):  # nicht nur noch die Startseite
+                    return (a, '', None), gruende
             except _NICHT_ABRUFBAR as e:
-                if websuche and not reserve and (grund := _sperrgrund(e)) is not None and _reserve_erlaubt(a, firma, pruefung, einmal):
+                if websuche and not reserve and (grund := _sperrgrund(e)) is not None and (von_hand or _reserve_erlaubt(a, firma, pruefung, einmal)):
                     reserve = (a, grund, host if grund else None)
         gruende.append((careers or website, ', '.join(['Beleg', *fehler[-1:]])))
     return reserve, gruende
