@@ -891,6 +891,19 @@ def _schliesse(ids, mit_bewerbung):
             _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
 
 
+def unzugeordnete_offene(seit):
+    """Offene Stellen ohne erkanntes Land, erstmals gesehen ab `seit`; behalten wurden sie nur über die Ersatzregeln des Filters."""
+    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,ort,text,abschnitte", "status": "eq.offen", "land": "eq.",
+                                 "remote": "eq.false", "erstmals_gesehen": "gte." + seit, "order": "id"})
+
+
+def schliesse_ausland(firma, ids, heute):
+    """Zu Unrecht behaltene Auslandsstellen schließen (mit Bewerbung bleiben sie erhalten) und ihre Seiten als verworfen merken."""
+    _schliesse(ids, _mit_bewerbung(ids))
+    if verworfene_da():
+        merke_verworfene(firma, [i[len(firma) + 1:] for i in ids], heute)
+
+
 def schliesse_verstummte(heute, tage=14):
     """Firmen, von denen seit `tage` Tagen keine offene Stelle bestätigt wurde (gesperrt, nicht erreichbar, nicht mehr
     abgerufen): ihre offenen Stellen schließen. Wieder lesbare Firmen öffnen sie über schreibe(). Gibt (Firmen, Stellen) zurück."""

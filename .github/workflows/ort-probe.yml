@@ -4,6 +4,11 @@ name: Ort-Probe
 
 on:
   workflow_dispatch:
+    inputs:
+      firma:
+        description: 'Firma aus data/companies.csv'
+        type: string
+        default: Schwarz-Gruppe
 
 permissions:
   contents: read
@@ -24,5 +29,6 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m scraper.ort_probe
         env:
+          FIRMA: ${{ inputs.firma }}  # Umgebungsvariable statt Ausdruck im Skript: Eingabe bleibt Text
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
