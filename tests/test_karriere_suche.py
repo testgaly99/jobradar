@@ -1303,3 +1303,11 @@ def test_recherche_liest_die_sitemap_nicht_wenn_das_menue_reicht(tmp_path, capsy
 def test_sitemap_mit_unbekannter_kodierung_bricht_nicht_ab():
     xml = b'<?xml version="1.0" encoding="quatsch"?><urlset><url><loc>https://beispiel.example/jobs</loc></url></urlset>'
     assert [x.text for x in k.sitemap.xml_aus(xml).iter('loc')] == ['https://beispiel.example/jobs']
+
+
+def test_sitemap_bilder_dateien_und_schlagwortseiten_sind_keine_karriereseiten():
+    xml = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+        <url><loc>{HAUS}/ueber-uns</loc><image:image><image:loc>{HAUS}/uploads/karriere.jpg</image:loc></image:image></url>
+        <url><loc>{HAUS}/uploads/stellenangebot.pdf</loc></url><url><loc>{HAUS}/tag/jobs</loc></url><url><loc>{HAUS}/products/print-jobs</loc></url></urlset>"""
+    notiz = []
+    assert k._aus_sitemap(HAUS, lambda u: None, lambda u: SimpleNamespace(content=xml.encode(), url=u), notiz) == [] and notiz == ['Sitemap 4 Adressen']

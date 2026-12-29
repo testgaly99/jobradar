@@ -428,6 +428,7 @@ _KARRIERELINK = re.compile(r'karri(?:ere(?!beratung)|är|er\b|erleh)|careers?\b|
                            r'|kariyer|i̇?nsan kaynak|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
 _BEWERBERSYSTEM = re.compile(r'\b(?:apply|bewerb|recruit|talent)', re.I)  # apply.workable.com, muster.recruitee.com, /bewerber-web/
 _KEIN_MENUE = re.compile(r'\b(?:blog|news|press|presse|artikel|articles?|magazin|magazine|insights|podcast|events?)\b', re.I)
+_KEINE_SEITE = re.compile(r'/(?:tag|category|kategorie|products?|author)/|\.(?:pdf|jpe?g|png|webp|docx?)$', re.I)  # nur in der Sitemap
 _UEBER_UNS = re.compile(r'about|(?:über|ueber) uns|unternehmen|company|chi siamo|qui sommes|propos|nosotros|over ons|om oss|o nas|\bteam\b|kontakt|contact|contatti', re.I)
 
 
@@ -465,7 +466,7 @@ def _aus_sitemap(website, pruefung, holen, notiz):
                 notiz.append('Sitemap: ' + kurzfehler(e))
                 return []
             continue
-        eintraege = [(x.text or '').strip() for x in xml.iter() if x.tag.endswith('loc')]
+        eintraege = [(x.findtext('{*}loc') or '').strip() for x in xml]  # nur die Seiten selbst, nicht ihre <image:loc>
         eintraege = [u for u in eintraege if u.startswith('https://') and hostname(u).removeprefix('www.') == hostname(website).removeprefix('www.')]
         if not xml.tag.endswith('sitemapindex'):
             adressen += eintraege
@@ -475,7 +476,7 @@ def _aus_sitemap(website, pruefung, holen, notiz):
     for url in adressen:
         teile = urlsplit(url).path.strip('/').split('/')
         n = next((i for i, w in enumerate(teile, 1) if _KARRIERELINK.search(re.sub(r'[-_.+]', ' ', unquote(w)))), 0)
-        if n and not _KEIN_MENUE.search(' '.join(teile)):  # „/careers/junior-dev“: die Übersicht darüber
+        if n and not _KEINE_SEITE.search(url) and not _KEIN_MENUE.search(' '.join(teile)):  # „/careers/junior-dev“: die Übersicht darüber
             funde.add(url if n == len(teile) else urljoin(url, '/' + '/'.join(teile[:n])))
     notiz.append(f'Sitemap {len(adressen)} Adressen')
     return sorted(funde, key=lambda u: (len(u), u))
