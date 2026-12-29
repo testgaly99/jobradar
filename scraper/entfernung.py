@@ -27,6 +27,11 @@ def _finde(name, verzeichnis):
     return verzeichnis.get(name)
 
 
+def bekannt(ort, verzeichnis):
+    """Steht einer der genannten Orte („Norderstedt / Ulm“) im Verzeichnis deutscher Orte?"""
+    return any(_finde(ortsname(o), verzeichnis or {}) for o in re.split(r"[/;|]", ort or ""))
+
+
 def entfernung_km(stelle, verzeichnis):
     """Kleinste gerundete Entfernung der Arbeitsorte (sonst Städte, sonst Ort); kein Ort bekannt → None."""
     orte = [a.get("addressLocality") for a in stelle.get("arbeitsorte") or [] if isinstance(a, dict)]

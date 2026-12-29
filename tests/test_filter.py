@@ -230,3 +230,42 @@ def test_unbekannter_ort_auf_deutscher_stellenseite(ort, sprache, erwartet):
 def test_ohne_hilfsschluessel_bleibt_unbekannter_ort_ausland():
     stelle = {"titel": "Analyst", "ort": "Neckarsulm", "remote": False}
     assert relevant_fuer_firma(stelle, {"hauptsitz": "München", "careers_url": "https://x.de"}) == (False, "Ausland")
+
+
+# 29.12.2026: weltweite Portale (Johnson & Johnson, Caterpillar) zeigen jede Stelle auch unter /de/: deutsches Menü, englischer Text
+_EN = "You will lead site contracting for clinical trials and work with teams across the region. " * 5
+_DE = "Du verantwortest die Verträge mit Studienzentren und arbeitest für ein Team, das wir gerade aufbauen. " * 5
+_KRONEN = _EN + "The base pay range for this position is kr784,000 to kr1,285,700."
+
+
+@pytest.mark.parametrize("ort, text, erwartet", [
+    ("København Ø", _KRONEN, (False, "Ausland")),
+    ("Peoria, Illinois", _EN, (False, "Ausland")),
+    ("青岛", "负责区域销售 " * 60, (False, "Ausland")),
+    ("Norderstedt", _EN, (True, "ort nicht zugeordnet, deutsch")),  # deutscher Ort laut Ortsverzeichnis, auch bei englischem Text
+    ("Birkerød / Norderstedt", _EN, (True, "ort nicht zugeordnet, deutsch")),
+    ("Neckarsulm", _DE, (True, "ort nicht zugeordnet, deutsch")),
+    ("Kopenhagen, Dänemark", _DE, (False, "Ausland")),
+    ("Norderstedt, Denmark", _DE, (False, "Ausland")),
+    ("Bern", _DE + "Lohn: CHF 90'000 oder 90.000 - 110.000 CHF pro Jahr", (False, "Ausland")),
+    ("München", _KRONEN, (True, "")),  # ausdrücklich deutscher Ort: Währung zählt nicht
+])
+def test_deutsches_menue_macht_keine_deutsche_stelle(ort, text, erwartet):
+    s = _s(ort=ort, ort_unbekannt=False, sprache="de", text=text)
+    assert relevant_fuer_firma(s, {"hauptsitz": "New Brunswick"}, {"norderstedt": (53.7, 10.0)}) == erwartet
+
+
+@pytest.mark.parametrize("text, bleibt", [
+    (_EN, True),  # Q1062: Sitz in Deutschland, Ort nicht lesbar
+    (_KRONEN, False),
+    (_EN + "Salary: 550.000 - 700.000 DKK per year", False),
+    (_EN + "$128,470.00 - $192,710.00", False),
+    (_EN + "Pay: USD 120,000 – 150,000 (US) or €80,000 – €95,000 (Germany)", True),
+    (_EN + "We grew revenue from $5 to 7 billion and serve 10,000 to 20,000 customers.", True),
+])
+def test_ort_unbekannt_fremdwaehrung(text, bleibt):
+    assert relevant_fuer_firma(_s(text=text), {"hauptsitz": "München"})[0] is bleibt
+
+
+def test_ort_unbekannt_deutsches_menue_englischer_text():
+    assert relevant_fuer_firma(_s(sprache="de", text=_EN), {"hauptsitz": "New Brunswick"}) == (False, "Ausland")

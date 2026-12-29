@@ -2,6 +2,8 @@
 import re
 from urllib.parse import urlsplit
 
+from scraper import entfernung
+
 _TITEL_WOERTER = (
     "Ausbildung", "Duales Studium", r"Dual(?:e[rsn]?)?(?![- ]?use\b)", r"\w*Praktikum", "Intern", "Internship", "Working Student",
     "Bachelorarbeit", "Masterarbeit", "Abschlussarbeit", "Thesis", "Filiale",
@@ -92,19 +94,55 @@ def ist_relevant(titel: str, ort_text: str, remote: bool) -> tuple[bool, str]:
     return False, "Ausland"
 
 
-def relevant_fuer_firma(stelle: dict, firma: dict) -> tuple[bool, str]:
-    """Wie ist_relevant; Stellen ohne erkennbaren Ort bleiben bei deutscher Seite, deutschem Sitz oder .de-Adresse (Q1062)."""
+_DE_WORT = re.compile(r"\b(?:und|für|wir|mit|ist|nicht|eine[nrms]?|bei|auf|sie|ihre?[nrm]?|zur|zum|das|werden|oder|sowie|du|deine?[nrm]?)\b", re.IGNORECASE)
+
+
+def _deutscher_text(text: str) -> bool:
+    """Anzeigentext selbst deutsch? Gemessen an Beispielseiten: deutsch 16–22 % solcher Wörter, englisch 0 %. Unter 30 Wörtern: im Zweifel ja."""
+    woerter = len(re.findall(r"\w+", text))
+    return woerter < 30 or len(_DE_WORT.findall(text)) >= 0.05 * woerter
+
+
+# Nur Gegenbeweis, wenn kein deutscher Ort erkannt ist; mehrdeutige Namen (Georgia, Jordan) fehlen absichtlich
+_AUSLAND_RE = re.compile(
+    r"\b(?:Dänemark|Denmark|Schweden|Sweden|Norwegen|Norway|Finnland|Finland|Island|Iceland|Irland|Ireland|Niederlande|Netherlands"
+    r"|Belgien|Belgium|Luxemburg|Luxembourg|Frankreich|France|Spanien|Spain|Portugal|Italien|Italy|Griechenland|Greece|Polen|Poland"
+    r"|Tschechien|Czech(?:ia| Republic)|Slowakei|Slovakia|Slowenien|Slovenia|Ungarn|Hungary|Rumänien|Romania|Bulgarien|Bulgaria"
+    r"|Kroatien|Croatia|Serbien|Serbia|Ukraine|Türkei|Turkey|Türkiye|Großbritannien|Vereinigtes Königreich|United Kingdom|England|UK"
+    r"|Vereinigte Staaten|United States|USA|Kanada|Canada|Mexiko|Mexico|Brasilien|Brazil|Argentinien|Argentina|Chile|Kolumbien|Colombia"
+    r"|China|Taiwan|Hongkong|Hong Kong|Japan|Südkorea|South Korea|Korea|Indien|India|Singapur|Singapore|Malaysia|Thailand|Vietnam"
+    r"|Indonesien|Indonesia|Philippinen|Philippines|Australien|Australia|Neuseeland|New Zealand|Südafrika|South Africa|Ägypten|Egypt"
+    r"|Israel|Saudi[- ]Arabi(?:en|a)|Vereinigte Arabische Emirate|United Arab Emirates|Marokko|Morocco)\b", re.IGNORECASE)
+_W = r"(EUR|€|DKK|SEK|NOK|kr\.?|CHF|GBP|£|PLN|zł|CZK|HUF|RON|USD|US\$|\$|CAD|AUD|SGD|INR|JPY|CNY|BRL|MXN)"
+_Z = r"\d{1,3}(?:[.,'’ \u00a0]\d{3})+(?:[.,]\d{2})?|\d{4,7}"
+# Gehaltsspanne: zwei Beträge ab 1.000 mit Währung; einzelne Beträge (Umsatz, Bonus) zählen nicht
+_SPANNE_RE = re.compile(rf"(?:(?<![A-Za-z]){_W}\s?(?:{_Z})|(?:{_Z})\s?{_W}(?![A-Za-z])|(?:{_Z}))\s*(?:[-–—]|to|bis|and|und)\s*"
+                        rf"(?:{_W}\s?(?:{_Z})|(?:{_Z})\s?{_W}(?![A-Za-z])|(?:{_Z}))", re.IGNORECASE)
+
+
+def _nur_fremdwaehrung(text: str) -> bool:
+    """Gehaltsspannen genannt, aber keine in Euro (Nutzer 29.12.2026: Stelle in Dänemark, Gehalt in Kronen)."""
+    waehrungen = {w.upper() for m in _SPANNE_RE.finditer(text) for w in m.groups() if w}
+    return bool(waehrungen) and not waehrungen & {"EUR", "€"}
+
+
+def relevant_fuer_firma(stelle: dict, firma: dict, orte=()) -> tuple[bool, str]:
+    """Wie ist_relevant; Stellen ohne erkennbaren Ort bleiben bei deutscher Seite, deutschem Sitz oder .de-Adresse (Q1062).
+    `orte`: Ortsverzeichnis (db.ortsverzeichnis), belegt deutsche Orte außerhalb der Städteliste."""
+    ort, text = stelle.get("ort", ""), stelle.get("text") or ""
+    # „sprache“ setzt nur der Stellenseiten-Leser und meint das Menü: weltweite Portale zeigen jede Stelle auch unter /de/
+    deutsch = stelle.get("sprache") == "de" and _deutscher_text(text)
     if stelle.get("ort_unbekannt") and (
-        stelle.get("sprache") == "de"
+        deutsch
         or deutsche_staedte(firma.get("hauptsitz") or "")
         or (urlsplit(firma.get("careers_url") or "").hostname or "").endswith(".de")
-    ):
+    ) and not _nur_fremdwaehrung(text):
         ok, grund = ist_relevant(stelle["titel"], "", True)
         return ok, "ort unbekannt, deutsch" if ok else grund
-    ort = stelle.get("ort", "")
     ok, grund = ist_relevant(stelle["titel"], ort, stelle.get("remote", False))
-    # R15: deutsche Stellenseite mit Ort außerhalb der Städteliste; „sprache“ setzt nur der Stellenseiten-Leser
-    if grund == "Ausland" and stelle.get("sprache") == "de" and land(ort) not in ("Österreich", "Schweiz"):
+    # R15: deutsche Stellenseite mit Ort außerhalb der Städteliste
+    if (grund == "Ausland" and not stelle.get("ort_unbekannt") and (deutsch or stelle.get("sprache") == "de" and entfernung.bekannt(ort, orte))
+            and land(ort) not in ("Österreich", "Schweiz") and not _AUSLAND_RE.search(ort) and not _nur_fremdwaehrung(text)):
         return True, "ort nicht zugeordnet, deutsch"
     return ok, grund
 

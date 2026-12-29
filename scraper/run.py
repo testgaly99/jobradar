@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from scraper.abschnitte import als_text
 from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
 from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
@@ -106,6 +107,9 @@ VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten 
 # Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
 # vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
+# 26.–29.12.2026 galt jede Seite mit deutschem Menü als deutsche Stelle (Johnson & Johnson: Stelle in Dänemark im Digest).
+# Gespeicherte Seiten lädt der Abruf nicht neu, darum prüfen die Läufe bis zu diesem Tag den Bestand nach. Ab April 2027 samt Aufruf löschen.
+AUSLAND_SEIT, AUSLAND_BIS = "2026-12-26", "2027-01-03"
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
@@ -209,7 +213,7 @@ def _firma(f, heute):
         behalten, ausland_orte, gruende = [], {}, Counter({"bereits verworfen": bereits} if bereits else {})
         schritt = "Filterung"
         for s in voll:
-            ok, grund = relevant_fuer_firma(s, f)
+            ok, grund = relevant_fuer_firma(s, f, ORTE)
             if ok:
                 try:
                     sbr = steckbrief(s.get("abschnitte"), s["text"])
@@ -243,6 +247,43 @@ def _firma(f, heute):
     except Exception as e:
         zeile["fehler"] = f"{schritt}: {kurzfehler(e)}"[:200]
     return zeile
+
+
+ORTE = {}  # Ortsverzeichnis des Laufs (Ortsname -> Koordinate); leer = nur Städteliste
+
+
+def _orte_laden():
+    ORTE.clear()
+    try:
+        if db.rollieren_da():
+            ORTE.update(db.ortsverzeichnis())
+    except Exception as e:  # nur ein Zusatzbeleg: der Filter arbeitet auch ohne
+        print(f"Hinweis: Ortsverzeichnis nicht geladen: {kurzfehler(e)}")
+        _fange("ortsverzeichnis", e)
+
+
+def _ausland_nachpruefen(firmen, heute, hinweise):
+    """Bestand einmal mit dem heutigen Filter prüfen; darf den Lauf nie kippen."""
+    if heute > AUSLAND_BIS or not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
+        return
+    try:
+        je_firma, geprueft = {}, 0
+        firmen = {f["name"]: f for f in firmen}
+        for z in db.unzugeordnete_offene(AUSLAND_SEIT):
+            text = z.get("text") or als_text(z.get("abschnitte"))
+            if z["unternehmen"] not in firmen:
+                continue
+            geprueft += 1
+            s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de", "text": text}
+            if relevant_fuer_firma(s, firmen[z["unternehmen"]], ORTE)[1] == "Ausland":
+                je_firma.setdefault(z["unternehmen"], []).append(z["id"])
+        for name, ids in je_firma.items():
+            db.schliesse_ausland(name, ids, heute)
+        if geprueft:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
+            hinweise.append(f"Auslandsstellen im Bestand: {geprueft} geprüft, {sum(map(len, je_firma.values()))} geschlossen ({len(je_firma)} Firmen).")
+    except Exception as e:
+        print(f"Hinweis: Auslandsstellen im Bestand nicht geprüft: {kurzfehler(e)}")
+        _fange("ausland", e)
 
 
 def _frist(ende, uhr):
@@ -682,6 +723,8 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         _fange("reihenfolge", e)
     reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
                    key=lambda e: (zuletzt.get(e[0]['name'], ''), e[0]['name']))
+    _orte_laden()
+    _ausland_nachpruefen(aktive + auswahl, heute, hinweise)
     zeilen = _parallel([f for f, _ in reihe], heute, in_zeit, privat={id(f) for f in auswahl})
     vertagt = zeilen.count(None)
     erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
