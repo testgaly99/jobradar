@@ -18,6 +18,7 @@ from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
 from scraper.einrichtung import NICHT_FOLGEN, ohne_marken, _GENERISCH, _gleiche_firma, _raenge, portal_art, hostname, sperrhosts, host_pruefung, _Links, _quelltext_adressen
+from scraper.ats import sitemap
 from scraper.ats_erkennung import erkenne_portal
 from scraper.nachruesten import pruefe_ziel
 from scraper.quellen.websites import websites_zu_namen, _kern
@@ -362,7 +363,7 @@ def _sperrgrund(fehler):
         kette = kette.__cause__  # nicht __context__: Der gehört oft zu einem anderen, vorher gescheiterten Abruf
     if status == 403:
         return 'lehnt Abruf ab (403)'
-    return '' if not isinstance(fehler, ValueError) and (status is None or status == 429 or status >= 500) else None
+    return '' if not isinstance(fehler, ValueError) and (status is None or status in (412, 429) or status >= 500) else None
 
 
 def _host_der_firma(antwort):
@@ -419,7 +420,7 @@ _KARRIERELINK = re.compile(r'karri(?:ere(?!beratung)|är|er\b|erleh)|careers?\b|
                            r'|^stellen(?:$| (?:&|und |bei ))|arbeiten bei|\bwork(?:ing)? (?:at|for) (?!heights?\b)(?:us\b|(?-i:[A-Z]))|^employment$|employment opportunit'
                            r'|werken bij|vacanc(?:y|ies)|vacature|\bvacantes\b|\bvagas\b|hiring'
                            r'|(?:open|view|job|career|current) (?:positions|roles|openings|opportunities)|join (?:our|the) team'
-                           r'|recrut|nous rejoindre|rejoignez[ -]nous(?! sur\b)|offres? (?:d.)?emploi|\bemplois\b|^emploi(?:$| (?:et|&) )|travailler (?:chez|avec)'
+                           r'|recrut(?!eur)|nous rejoindre|rejoignez[ -]nous(?! sur\b)|offres? (?:d.)?emploi|\bemplois\b|^emploi(?:$| (?:et|&) )|travailler (?:chez|avec)'
                            r'|(?<!modo de )\bempleos?\b|\bempregos?\b|trabaja (?:con|en)\b|trabalhe con|\blavora (?:con|in)\b|\blavorare (?:con|in|da|per)\b|posizioni aperte'
                            r'|ledig[ae]? (?:still|job|tj)|avoimet ty|ty[oö]paik|^praca$|praca (?:u|w) |oferty pracy|voln[áa] m[íi]sta|[áa]ll[áa]s(?:ok|aj)|locuri de munc|\bjoburi\b'
                            r'|mitarbeiter(?:in|innen)? gesucht|(?:offerte|opportunit[àa]) di lavoro|bolsa de (?:trabajo|empleo)|trabajar en\b|werken voor|rekrutacja'
@@ -453,15 +454,48 @@ class _Linktexte(HTMLParser):
             self.links[-1][1].append(data)
 
 
-def _menue(website, pruefung, holen):
-    """Karriere-Links der Startseite, sonst von höchstens drei Über-uns- und Kontaktseiten: [(Adresse, Fundseite, 'menue')], höchstens drei."""
+def _aus_sitemap(website, pruefung, holen, notiz):
+    """Karriereseiten aus /sitemap.xml und höchstens drei Unterverzeichnissen, „pages“ zuerst: Shops verlinken sie oft nur dort."""
+    karten, adressen = [urljoin(website, '/sitemap.xml')], []
+    for karte in karten:
+        try:
+            xml = sitemap.xml_aus(_hole_geprueft(karte, pruefung, holen)[0].content)
+        except _NICHT_ABRUFBAR as e:
+            if karte == karten[0]:
+                notiz.append('Sitemap: ' + kurzfehler(e))
+                return []
+            continue
+        eintraege = [(x.text or '').strip() for x in xml.iter() if x.tag.endswith('loc')]
+        eintraege = [u for u in eintraege if u.startswith('https://') and hostname(u).removeprefix('www.') == hostname(website).removeprefix('www.')]
+        if not xml.tag.endswith('sitemapindex'):
+            adressen += eintraege
+        elif karte == karten[0]:
+            karten += sorted(eintraege, key=lambda u: 'page' not in u)[:3]
+    funde = set()
+    for url in adressen:
+        teile = urlsplit(url).path.strip('/').split('/')
+        n = next((i for i, w in enumerate(teile, 1) if _KARRIERELINK.search(re.sub(r'[-_.+]', ' ', unquote(w)))), 0)
+        if n and not _KEIN_MENUE.search(' '.join(teile)):  # „/careers/junior-dev“: die Übersicht darüber
+            funde.add(url if n == len(teile) else urljoin(url, '/' + '/'.join(teile[:n])))
+    notiz.append(f'Sitemap {len(adressen)} Adressen')
+    return sorted(funde, key=lambda u: (len(u), u))
+
+
+def _menue(website, pruefung, holen, notiz):
+    """Karriere-Links der Startseite, sonst von höchstens drei Über-uns- und Kontaktseiten, sonst aus der Sitemap: [(Adresse, Fundseite, 'menue')], höchstens drei.
+
+    notiz sammelt, was statt eines Karriere-Links da war (Fehler, Jobportal, Zahl der Links)."""
     seiten, funde = [re.sub('^http:', 'https:', website)], {}
+    start, anzahl = seiten[0], ''
     for adresse in seiten:  # wächst um die Über-uns-Seiten der Startseite
         try:
             seite, quelle = _hole_geprueft(adresse, pruefung, holen)
             links = _Linktexte(seite.text).links
-        except _NICHT_ABRUFBAR:
+        except _NICHT_ABRUFBAR as e:
+            notiz.append(kurzfehler(e))
             continue
+        if adresse == seiten[0]:
+            start, anzahl = quelle, f'{len(links)} Links'  # 0 bis 3 Links: Die Seite entsteht erst per JavaScript
         for href, text in links:
             try:
                 url = re.sub('^http:', 'https:', urldefrag(urljoin(quelle, href))[0])
@@ -470,6 +504,8 @@ def _menue(website, pruefung, holen):
                 continue
             text, pfad = ' '.join(re.sub(r'\([^()]*\)', '', ''.join(text)).split()), teile.path.strip('/')  # „(öffnet in neuem Fenster)“
             if not host or http.ist_portal(host) or NICHT_FOLGEN.search(host) or pfad.lower().endswith('.pdf'):
+                if host and len(text) <= 40 and _KARRIERELINK.search(text) and f'Portal {host}' not in notiz:
+                    notiz.append(f'Portal {host}')
                 continue
             if len(text) > 40 or not pfad and not teile.query and host == hostname(quelle):  # Anreißer; Startseite und Aufklappmenü
                 continue
@@ -480,6 +516,11 @@ def _menue(website, pruefung, holen):
                 seiten.append(url)
         if funde:
             break
+    if not funde:
+        if anzahl:
+            notiz.append(anzahl)
+        return [(url, start, 'menue') for url in _aus_sitemap(start, pruefung, holen, notiz)[:3]]
+    notiz.clear()
     return [(url, quelle, 'menue') for url, (_, quelle) in sorted(funde.items(), key=lambda z: z[1][0])[:3]]
 
 
@@ -530,7 +571,11 @@ def _recherche_pruefen(eintrag, firma, holen):
 
     def menue():  # erst lesen, wenn keine gelieferte Adresse gepasst hat
         if website and not reserve and not firma.get('careers_url'):
-            yield from _menue(website, pruefung, einmal)
+            notiz = []
+            kandidaten = _menue(website, pruefung, einmal, notiz)
+            if notiz:
+                print(f"  Menü ohne Karriere-Link: {eintrag['name']} | {'; '.join(notiz)}", flush=True)
+            yield from kandidaten
 
     for careers, quelle, beleg in chain(eintrag['kandidaten'], menue(), nur_website):
         if reserve and not careers:

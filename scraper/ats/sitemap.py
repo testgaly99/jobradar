@@ -55,11 +55,11 @@ def xml_aus(inhalt):
             raise ValueError("Entpackte Sitemap zu groß")
     try:
         return ET.fromstring(inhalt)
-    except ET.ParseError:  # häufigster Formfehler echter Sitemaps: „&“ in Adressen nicht als &amp; geschrieben
+    except (ET.ParseError, LookupError):  # LookupError: unbekannte Zeichenkodierung; häufigster Formfehler echter Sitemaps: „&“ in Adressen nicht als &amp; geschrieben
         pass
     try:
         return ET.fromstring(re.sub(rb"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", b"&amp;", inhalt))
-    except ET.ParseError:  # z. B. thyssenkrupp: Anführungszeichen mitten in einer Adresse; nur die <loc>-Einträge zählen
+    except (ET.ParseError, LookupError):  # z. B. thyssenkrupp: Anführungszeichen mitten in einer Adresse; nur die <loc>-Einträge zählen
         pass
     # Nur eine vollständige Sitemap: eine abgeschnittene Datei würde sonst als ganze Liste gelten und offene Stellen schließen
     ende = re.search(rb"</(urlset|sitemapindex)>\s*$", inhalt)
