@@ -1274,7 +1274,8 @@ def karte(*adressen, index=False):
 
 @pytest.mark.parametrize('adressen,ziel', [
     ([HAUS + '/pages/kontakt', HAUS + '/pages/lavora-con-noi'], HAUS + '/pages/lavora-con-noi'),
-    ([HAUS + '/careers/junior-dev', HAUS + '/careers/senior-dev'], HAUS + '/careers'),       # nur Anzeigen gelistet: die Übersicht darüber
+    ([HAUS + '/a/jobs', HAUS + '/b/jobs', HAUS + '/unternehmen/karriere-bei-muster'], HAUS + '/unternehmen/karriere-bei-muster'),
+    ([HAUS + '/careers/junior-dev', HAUS + '/bilder/jobs/team-foto'], None),                 # keine Adresse erfinden, die nicht gelistet ist
     ([HAUS + '/blog/karriere', HAUS + '/news/jobs', HAUS + '/produkte'], None),
     (['https://fremd.example/jobs'], None)])
 def test_recherche_liest_die_sitemap_wenn_das_menue_nichts_zeigt(tmp_path, capsys, adressen, ziel):
@@ -1311,3 +1312,29 @@ def test_sitemap_bilder_dateien_und_schlagwortseiten_sind_keine_karriereseiten()
         <url><loc>{HAUS}/uploads/stellenangebot.pdf</loc></url><url><loc>{HAUS}/tag/jobs</loc></url><url><loc>{HAUS}/products/print-jobs</loc></url></urlset>"""
     notiz = []
     assert k._aus_sitemap(HAUS, lambda u: None, lambda u: SimpleNamespace(content=xml.encode(), url=u), notiz) == [] and notiz == ['Sitemap 4 Adressen']
+
+
+def aus_sitemap(inhalt):
+    return k._aus_sitemap(HAUS, lambda u: None, lambda u: SimpleNamespace(content=inhalt, url=u), [])
+
+
+def test_sitemap_nimmt_nur_adressen_die_im_ganzen_eine_karriereseite_nennen():
+    gut = ['/karriere', '/careers/', '/careers-2', '/de/jobs', '/de/unternehmen/karriere', '/ueber-uns/stellenangebote', '/pages/lavora-con-noi', '/pages/nous-recrutons', '/jobs-und-karriere',
+           '/karriere-bei-muster', '/offene-stellen', '/qui-sommes-nous/recrutement', '/about-us/careers', '/company/open-positions', '/karriere.html', '/join-our-team', '/offres-d-emploi',
+           '/lavora-con-noi', '/trabaja-con-nosotros', '/vacatures', '/kariera', '/en-gb/about/jobs', '/stellen', '/nous-rejoindre', '/we-are-hiring', '/unternehmen/karriere/']
+    schlecht = ['/karrieretag-an-der-hochschule', '/aktuelles/unser-azubi-startet-seine-karriere', '/blogs/stories/jobs-fair', '/produkt/print-jobs', '/collections/careers',
+                '/referenzen/karriereportal-stadtwerke', '/leistungen/stellenanzeigen', '/tags/karriere', '/a/jobs', '/jobs-to-be-done', '/news/careers', '/karriere-coaching',
+                '/recrutement-de-patients', '/espace-recruteur', '/fragen-stellen', '/bilder/jobs', '/karriere.jpg', '/print-jobs', '/team/dev']
+    treffer = lambda pfad: bool(aus_sitemap(karte(HAUS + pfad).content))
+    assert [p for p in gut if not treffer(p)] == [] and [p for p in schlecht if treffer(p)] == []
+
+
+def test_sitemap_kaputt_riesig_oder_http(monkeypatch):
+    import gzip
+    voll = gzip.compress(karte(HAUS + '/jobs').content)
+    assert aus_sitemap(voll) == [HAUS + '/jobs'] and aus_sitemap(karte(HAUS.replace('https', 'http') + '/jobs').content) == [HAUS + '/jobs']
+    for kaputt in (voll[:-12], voll[:12] + b'\xff\xff\xff' + voll[15:]):  # brach mit EOFError oder zlib.error den ganzen Lauf ab
+        assert aus_sitemap(kaputt) == []
+    start = k.time.monotonic()
+    assert aus_sitemap(b'<urlset>&' + b'<loc>' * 40000 + b'</urlset>') == [] and aus_sitemap(karte(*[HAUS + f'/p/{i}' for i in range(150000)]).content) == []
+    assert k.time.monotonic() - start < 20

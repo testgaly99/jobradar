@@ -428,7 +428,13 @@ _KARRIERELINK = re.compile(r'karri(?:ere(?!beratung)|är|er\b|erleh)|careers?\b|
                            r'|kariyer|i̇?nsan kaynak|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
 _BEWERBERSYSTEM = re.compile(r'\b(?:apply|bewerb|recruit|talent)', re.I)  # apply.workable.com, muster.recruitee.com, /bewerber-web/
 _KEIN_MENUE = re.compile(r'\b(?:blog|news|press|presse|artikel|articles?|magazin|magazine|insights|podcast|events?)\b', re.I)
-_KEINE_SEITE = re.compile(r'/(?:tag|category|kategorie|products?|author)/|\.(?:pdf|jpe?g|png|webp|docx?)$', re.I)  # nur in der Sitemap
+# In der Sitemap steht jede Seite, auch „unser-azubi-startet-seine-karriere“: Dort muss das letzte Wort der Adresse im Ganzen eine Karriereseite nennen.
+_BEGRIFF = (r'(?:karriere|careers?|jobs?|jobb|stellen|(?:stellen|job)(?:angebote?|ausschreibungen|portal|b[oö]rse)|vacanc(?:y|ies)|vacatures?|carri[eè]res?|recrutement|emplois?'
+            r'|offres? (?:d )?emplois?|nous (?:rejoindre|recrutons)|rejoignez nous|on recrute|lavora con noi|posizioni aperte|carriera|empleos?|carreras?|carreiras?|trabaja con nosotros'
+            r'|trabalhe con(?:n)?osco|kari[eé]ra|praca|oferty pracy|karrier|karri[aä]r|[aá]ll[aá]sok|lediga (?:jobb|tj[aä]nster)|ledige stillinger|kariyer|job (?:openings|opportunities)'
+            r'|open (?:positions|roles|jobs)|join our team|we are hiring|arbeiten bei uns|werken bij(?: ons)?|zhaopin)')
+_KARRIERESEITE = re.compile(rf'(?:(?:unsere|offene|freie|aktuelle|our|nos|current) )?{_BEGRIFF}(?: (?:(?:und|and|et|e|y) )?{_BEGRIFF}| (?:bei|at|chez) \w+(?: \w+)?| \d)?', re.I)
+_ELTERNSEITE = {'page', 'pages', 'firma', 'azienda', 'entreprise', 'empresa'}  # dazu alles aus _UEBER_UNS
 _UEBER_UNS = re.compile(r'about|(?:über|ueber) uns|unternehmen|company|chi siamo|qui sommes|propos|nosotros|over ons|om oss|o nas|\bteam\b|kontakt|contact|contatti', re.I)
 
 
@@ -466,7 +472,8 @@ def _aus_sitemap(website, pruefung, holen, notiz):
                 notiz.append('Sitemap: ' + kurzfehler(e))
                 return []
             continue
-        eintraege = [(x.findtext('{*}loc') or '').strip() for x in xml]  # nur die Seiten selbst, nicht ihre <image:loc>
+        # Nur die Seiten selbst, nicht ihre <image:loc>. shortcut: höchstens 5000 Einträge je Datei, erhöhen, falls Karriereseiten weiter hinten stehen
+        eintraege = [re.sub('^http:', 'https:', (x.findtext('{*}loc') or '').strip()) for x in xml[:5000]]
         eintraege = [u for u in eintraege if u.startswith('https://') and hostname(u).removeprefix('www.') == hostname(website).removeprefix('www.')]
         if not xml.tag.endswith('sitemapindex'):
             adressen += eintraege
@@ -474,10 +481,10 @@ def _aus_sitemap(website, pruefung, holen, notiz):
             karten += sorted(eintraege, key=lambda u: 'page' not in u)[:3]
     funde = set()
     for url in adressen:
-        teile = urlsplit(url).path.strip('/').split('/')
-        n = next((i for i, w in enumerate(teile, 1) if _KARRIERELINK.search(re.sub(r'[-_.+]', ' ', unquote(w)))), 0)
-        if n and not _KEINE_SEITE.search(url) and not _KEIN_MENUE.search(' '.join(teile)):  # „/careers/junior-dev“: die Übersicht darüber
-            funde.add(url if n == len(teile) else urljoin(url, '/' + '/'.join(teile[:n])))
+        *eltern, letzter = [re.sub(r'[-_+]', ' ', unquote(w)) for w in re.sub(r'^[a-z]{2}(?:[-_][a-z]{2})?/', '', urlsplit(url).path.strip('/'), flags=re.I).split('/')]
+        if _KARRIERESEITE.fullmatch(re.sub(r'\.(?:html?|php|aspx?)$', '', letzter)) and (
+                not eltern or len(eltern) == 1 and (eltern[0].lower() in _ELTERNSEITE or _UEBER_UNS.search(eltern[0]))):
+            funde.add(url)
     notiz.append(f'Sitemap {len(adressen)} Adressen')
     return sorted(funde, key=lambda u: (len(u), u))
 
