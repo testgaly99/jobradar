@@ -414,14 +414,16 @@ def _recherche_beleg(antwort, firma, pruefung, holen, websuche=False):
 # „Lavori“ sind Projekte, „Work with us“ wirbt oft um Kunden, „mode d'emploi“ ist eine Gebrauchsanleitung, „Vacances“ sind Ferien.
 _KARRIERELINK = re.compile(r'karri(?:ere(?!beratung)|är|er\b|erleh)|careers?\b|carri[eè]res?\b(?! de )|carriera\b|carreiras?\b|carreras\b|carier[aeă]\b'
                            r'|kari[eé]r(?:[ay]|n[eíi])?\b|karije?r[ae]\b|karjer|karjäär|кариер|карьер|καρι[εέ]ρα'
-                           r'|\bjob(?:s|b|b[ae] (?:med|hos))\b|^jobb?$|\bjobb? (?:bei|hos)\b|\bjob[ -]?(?:angebot|b[oö]rse|portal|suche)'
+                           r'|\bjob(?:s|b|b[ae] (?:med|hos))\b|^jobb?$|\bjobb? (?:bei|hos)\b|\bjob[ -]?(?:angebot|ausschreibung|b[oö]rse|portal|suche)'
                            r'|\bstellen(?:angebot|anzeige|ausschreibung|markt|b[oö]rse|suche|portal)|(?:offene|freie|unsere|aktuelle|alle|vakante|zu den|,|&|und) stellen\b'
                            r'|^stellen(?:$| (?:&|und |bei ))|arbeiten bei|\bwork(?:ing)? (?:at|for) (?!heights?\b)(?:us\b|(?-i:[A-Z]))|^employment$|employment opportunit'
                            r'|werken bij|vacanc(?:y|ies)|vacature|\bvacantes\b|\bvagas\b|hiring'
                            r'|(?:open|view|job|career|current) (?:positions|roles|openings|opportunities)|join (?:our|the) team'
                            r'|recrut|nous rejoindre|rejoignez[ -]nous(?! sur\b)|offres? (?:d.)?emploi|\bemplois\b|^emploi(?:$| (?:et|&) )|travailler (?:chez|avec)'
                            r'|(?<!modo de )\bempleos?\b|\bempregos?\b|trabaja (?:con|en)\b|trabalhe con|\blavora (?:con|in)\b|\blavorare (?:con|in|da|per)\b|posizioni aperte'
-                           r'|ledig[ae]? (?:still|job|tj)|avoimet ty|ty[oö]paik|^praca$|praca (?:u|w) |oferty pracy|voln[áa] m[íi]sta|[áa]ll[áa]sok|locuri de munc'
+                           r'|ledig[ae]? (?:still|job|tj)|avoimet ty|ty[oö]paik|^praca$|praca (?:u|w) |oferty pracy|voln[áa] m[íi]sta|[áa]ll[áa]s(?:ok|aj)|locuri de munc|\bjoburi\b'
+                           r'|mitarbeiter(?:in|innen)? gesucht|(?:offerte|opportunit[àa]) di lavoro|bolsa de (?:trabajo|empleo)|trabajar en\b|werken voor|rekrutacja'
+                           r'|voln[ée] poz|pr[áa]ce u n|pracovn[íi] p[řr]|nyitott poz|arbeta hos|arbejde? hos|töihin|zaposl(?:itev|enje)|θέσεις εργασ|vakances'
                            r'|kariyer|i̇?nsan kaynak|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
 _BEWERBERSYSTEM = re.compile(r'\b(?:apply|bewerb|recruit|talent)', re.I)  # apply.workable.com, muster.recruitee.com, /bewerber-web/
 _KEIN_MENUE = re.compile(r'\b(?:blog|news|press|presse|artikel|articles?|magazin|magazine|insights|podcast|events?)\b', re.I)
