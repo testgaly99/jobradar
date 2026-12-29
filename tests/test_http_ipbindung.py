@@ -1,4 +1,5 @@
 """Synthetische Antworten an der Socket-Grenze des privaten HTTP-Transports."""
+import gzip
 from io import BytesIO
 import json
 import socket
@@ -142,6 +143,29 @@ def test_groessenlimit_ohne_laengenheader_und_kontext_nach_fehler(monkeypatch, t
     standard.status_code = 200
     monkeypatch.setattr(requests, "get", lambda *args, **kw: standard)
     assert http.hole(BASIS) is standard
+
+
+GZIP = gzip.compress(b"<h1>Careers</h1>")
+
+
+@pytest.mark.parametrize("kodierung,inhalt,erwartet", [
+    (b"gzip", GZIP, "<h1>Careers</h1>"),                       # Server schickt gzip, obwohl wir identity verlangen (dunnesstores.com)
+    (b"gzip", gzip.compress(b"x" * 101), "zu groß"),           # klein verpackt, ausgepackt über der Grenze
+    (b"gzip", GZIP[:-9], "Unvollständige"),
+    (b"gzip", GZIP + GZIP, "Unvollständige"),                  # mehrteilig: nie still nach dem ersten Teil aufhören
+    (b"gzip", b"<h1>gar kein gzip</h1>", "Inhaltskodierung"),
+    (b"br", b"irgendwas", "Inhaltskodierung"),
+    (b"gzip", b"", ""),                                       # leere Weiterleitung mit gzip-Kopf
+], ids=["gzip", "zu-gross", "abgeschnitten", "mehrteilig", "kein-gzip", "br", "leer"])
+def test_gzip_wird_begrenzt_ausgepackt(monkeypatch, transport, kodierung, inhalt, erwartet):
+    dns(monkeypatch, [[IP]])
+    monkeypatch.setattr(http, "MAX_ANTWORT_BYTES", 100)
+    transport[3].append(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Encoding: " + kodierung + b"\r\n\r\n" + inhalt)
+    try:
+        ergebnis = http._get_gepinnt(BASIS + "/careers").text
+    except ValueError as fehler:
+        ergebnis = str(fehler)
+    assert erwartet in ergebnis if erwartet else ergebnis == ""
 
 
 def test_sende_gepinnt_post_mit_json_koerper_zertifikatsnamen_und_hostheader(monkeypatch, transport):

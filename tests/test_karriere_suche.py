@@ -430,7 +430,8 @@ def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
         aufrufe.append(url)
         return SimpleNamespace(text='<p>nichts</p>', url=url)
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
-    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == ['https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt']
+    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == [
+        'https://fremd.example', 'https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example']  # zuletzt das Menü
     out = capsys.readouterr().out
     for zeile in ('abgelehnt (Regel): Fremd', 'abgelehnt (Beleg): Unbelegt', 'übersprungen (aktiv): Aktiv', 'übersprungen (eingetragen): Fertig',
                   'übersprungen (genauer bekannt): Genauer',
@@ -480,7 +481,8 @@ def test_chatgpt_gespeicherter_sperrhost_wird_beachtet_und_bleibt(tmp_path, caps
     pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat'}])
     db.staende['Privat'] = {'gesperrte_hosts': ['jobs.beispiel.example']}
     def holen(url):
-        raise AssertionError('auf gesperrtem Host darf nichts abgerufen werden')
+        assert 'jobs.' not in url, 'auf gesperrtem Host darf nichts abgerufen werden'
+        return SimpleNamespace(text='<p>nichts</p>', url=url)
     ordner = chatgpt_ordner(tmp_path, [['Privat', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']]])
     assert k.chatgpt(ordner, db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert patches == [] and 'ChatGPT-Import abgelehnt (Regel): Privat' in capsys.readouterr().out
@@ -892,9 +894,9 @@ def recherche(tmp_path, firma, zeilen, seiten, staende=None):
     return patches, aufrufe, db
 
 
-def http_fehler(status):
+def http_fehler(status, url=None):
     e = OSError(f'HTTP {status}')
-    e.response = SimpleNamespace(status_code=status)
+    e.response = SimpleNamespace(status_code=status, url=url)
     return e
 
 
@@ -1088,6 +1090,152 @@ def test_recherche_von_hand_geprueft_achtet_gespeicherte_sperre(tmp_path):
     firma = {'name': 'Muster', 'status_grund': 'robots.txt verbietet Abruf'}
     patches, aufrufe, _ = recherche(tmp_path, firma, [['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'geprueft']], {})
     assert aufrufe == [] and [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [('https://beispiel.example/karriere', 'robots.txt verbietet Abruf')]
+
+
+HAUS = 'https://beispiel.example'
+
+
+@pytest.mark.parametrize('link,ziel', [
+    ('<a href="/lavora-con-noi">Lavora con noi</a>', HAUS + '/lavora-con-noi'),
+    ('<a class="x" href="/p/17"><span>Nous recrutons&nbsp;!</span></a>', HAUS + '/p/17'),              # nur der Text verrät es
+    ('<a href="/careers.aspx"><img src="x.png"></a>', HAUS + '/careers.aspx'),                         # nur die Adresse verrät es
+    ('<a href="https://muster.bamboohr.com/careers">Open positions</a>', 'https://muster.bamboohr.com/careers'),
+    ('<a href="http://beispiel.example/jobs">Jobs</a>', HAUS + '/jobs'),
+    ('<a href="/blog/career-tips">5 career tips</a>', None),                                            # Artikel
+    ('<a href="/lavori">Lavori</a><a href="/notice">Mode d’emploi</a>', None),                          # Projekte, Gebrauchsanleitung
+    ('<a href="#">Karriere</a><a href="/">Karriere</a>', None),                                         # Aufklappmenü
+    ('<a href="https://www.linkedin.com/company/muster/jobs">Jobs</a>', None),                          # Portale nie
+    ('<a href="https://www.instagram.com/muster_karriere">Karriere</a>', None),                         # soziale Netze nie
+    ('<a href="https://de.linkedin.com/a">Jobs</a><a href="https://facebook.com/b">Jobs</a><a href="https://x.kununu.com/c">Jobs</a><a href="/k">Jobs</a>', HAUS + '/k'),
+    ('<a href="https://x.com/MusterCareers">Careers</a><a href="https://www.threads.net/@muster">Jobs</a><a href="https://whatsapp.com/channel/muster">Jobs</a>', None),
+    ('<a href="/team/dev">Senior Developer Jobs</a><a href="/karriere">Karriere</a>', HAUS + '/karriere'),  # der Menüpunkt vor dem Anreißer
+    ('<a href="/karriere"><img src="x"></a><a href="/team/dev">Senior Developer Jobs</a><a href="/karriere">Karriere</a>', HAUS + '/karriere'),  # Bild zuerst
+    ('<a href="/frage">Frage stellen</a><a href="/k">Unsere Stellenangebote</a>', HAUS + '/k'),
+    ('<a href="/p/17"><li>Karriere</li></a>', HAUS + '/p/17'),
+    ('<a href="/p/17">Stellenangebote (öffnet in neuem Fenster)</a>', HAUS + '/p/17'),
+    ('<a href="/p/17"><svg><style>.a{fill:none;stroke:#000;stroke-width:2px;}</style></svg>Karriere</a>', HAUS + '/p/17'),
+    ('<a href="/stellenangebot.pdf">Stellenangebot</a>', None),                                         # eine einzelne Anzeige
+    ('<a href="/produkte">Produkte<li><a href="/karriere">Karriere</a>', HAUS + '/karriere'),           # <a> nicht geschlossen
+    ('<a href="/offres-d\'emploi">Offres</a>', HAUS + "/offres-d'emploi"),
+    ('<a href=/?page_id=17>Karriere</a>', HAUS + '/?page_id=17'),
+    ('<!--[if lt IE 9]><script src="x"></script><![endif]--><a href="/karriere">Karriere</a>', HAUS + '/karriere'),  # Kommentar muss zugehen
+    ('<![ endif]--><![abc]><a href="/karriere">Karriere</a>', HAUS + '/karriere'),                      # ließ früher den ganzen Lauf abstürzen
+])
+def test_recherche_liest_den_karriere_link_im_menue(tmp_path, link, ziel):
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']],
+                                    {HAUS: '<p>Willkommen</p>' + link, HAUS + '/team/dev': 'x', **({ziel: '<p>x</p>'} if ziel else {})})
+    assert [p[1]['careers_url'] for p in patches] == ([ziel] if ziel else [])
+    assert not any(w in u for u in aufrufe for w in ('linkedin', 'blog', 'instagram', 'facebook', 'kununu', 'x.com', 'threads', 'whatsapp', '.pdf'))
+
+
+@pytest.mark.parametrize('erwartet,texte', [
+    (True, ['HQ Careers', 'Jobangebote anzeigen', 'Stellen', 'Jobportal', 'Arbeiten bei uns', 'Working at Muster', 'Work for us', 'View opportunities', 'Hiring Now',
+            'Join our team', 'Carrière', 'Nous rejoindre', 'Rejoignez-nous', 'Offres d’emploi', 'Lavora con noi', 'Trabaja con nosotros', 'Vacatures', 'Karjera', 'Kariéra',
+            'Ledige stillinger', 'Lediga jobb', 'Avoimet työpaikat', 'İnsan Kaynakları', '招贤纳士', 'Job', 'Jobbe med oss', 'Postula a nuestras vacantes',
+            'Trabalhe conosco', 'Karijera', 'Cariere', 'Karriär', 'Karrier', 'Stellenausschreibungen', 'Offene Stellen', 'Jobs, Stellen', 'Zu den Stellen',
+            'Praca', 'Praca u nas', 'Oferty pracy', 'Kariérní příležitosti', 'Karierne priložnosti', 'Job-Angebote', 'Dein Job bei uns', 'Job hos os', 'Carriera',
+            'Lavorare in Muster', 'Carreras', 'Trabaja en Muster', 'Emprego', 'Vagas', 'Travailler chez Muster', 'Employment', 'Volná místa', 'Állások',
+            'Karrierlehetőségek', 'Lediga tjänster', 'Työpaikat', 'Locuri de muncă', 'Кариери', 'Καριέρα', 'ΚΑΡΙΕΡΑ', 'Karjäär', 'Nos emplois', 'offres emploi',
+            'Jobausschreibungen', 'Mitarbeiter gesucht', 'Offerte di lavoro', 'Opportunità di lavoro', 'Bolsa de trabajo', 'Trabajar en Muster', 'Werken voor Muster',
+            'Rekrutacja', 'Volné pozice', 'Práce u nás', 'Pracovní příležitosti', 'Állásajánlatok', 'Nyitott pozíciók', 'Arbeta hos oss', 'Arbejd hos os', 'Joburi',
+            'Töihin meille', 'Zaposlitev', 'Zaposlenje', 'Θέσεις εργασίας', 'Vakances']),
+    (False, ['Lavori', 'Trabajos', 'Mode d’emploi', 'Work with us', 'Join our newsletter', 'Rejoindre la newsletter', 'Stellenwert der Pflege', 'Bestellen', 'Herstellen',
+             'Recruiting-Software', 'Carrier', 'Vacances', 'Karierte Hemden', 'Modes d’emploi', 'Modo de empleo', 'Our work for clients', 'Working at heights',
+             'Antrag stellen', 'Frage stellen', 'Stellen Sie eine Frage', 'Conditions d’emploi', 'Précautions d’emploi', 'Prêt à l’emploi', 'Emploi du temps',
+             'Working At Heights', 'Karriereberatung', 'Rejoignez-nous sur Instagram', 'Employment law',
+             'Nos carrières de granit', 'Senior Developer Job', 'Business opportunities', 'Investment opportunities', 'Our team', 'Unternehmen']),
+])
+def test_karriere_link_woerter(erwartet, texte):
+    assert [x for x in texte if bool(k._KARRIERELINK.search(x)) != erwartet] == []
+
+
+@pytest.mark.parametrize('ziel,erwartet', [
+    (http_fehler(404), None), (SimpleNamespace(text='x', url=HAUS + '/'), None), (http_fehler(403), 'lehnt Abruf ab (403)'),
+    (http_fehler(503), None), (OSError('Timeout'), None), (k.http.RechtlichGesperrt('x'), ''),  # Ausfall ist kein Fund, Workday schon
+    (SimpleNamespace(text='x', url=HAUS + '/de/'), None), (SimpleNamespace(text='x', url='https://geparkt.example/lander'), None),
+    *((SimpleNamespace(text='x', url=HAUS + u), None) for u in ('/home', '/de/home', '/index.html', '/start', '/404', '/de/404')),
+    *((SimpleNamespace(text='x', url=u), '') for u in (
+        'https://karriere.beispiel.example/', 'https://muster.jobs.personio.de/', 'https://muster.recruitee.com/', 'https://muster.softgarden.io/',
+        'https://muster.teamtailor.com/jobs', 'https://muster.bamboohr.com/careers', 'https://apply.workable.com/muster/', 'https://konzern.example/de/karriere',
+        'https://recruitingapp-1.umantis.com/Jobs/All', 'https://beispiel.dvinci-hr.com/', 'https://x.pi-asp.de/bewerber-web/'))])
+@pytest.mark.parametrize('beleg', ['menue', 'geprueft'])
+def test_recherche_karriere_adresse_muss_zu_einer_seite_fuehren(tmp_path, ziel, erwartet, beleg):
+    zeile = ['website', HAUS, '', ''] if beleg == 'menue' else ['careers_url', HAUS + '/karriere', HAUS + '/', 'geprueft']
+    if beleg == 'geprueft' and (isinstance(ziel, OSError) and ziel.args[0] != 'HTTP 404' or 'geparkt' in getattr(ziel, 'url', '')):
+        pytest.skip('von Hand geprüft: Ausfall zählt, fremder Host auch')
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [zeile], {HAUS: '<a href="/karriere">Karriere</a>', HAUS + '/karriere': ziel})
+    assert [p[1]['status_grund'] for p in patches if p[1].get('careers_url')] == ([] if erwartet is None else [erwartet])
+
+
+def test_recherche_menue_startseite_mit_eigenem_namen_ist_keine_karriereseite(tmp_path):
+    seite = SimpleNamespace(text='<a href="/karriere">Karriere</a>', url=HAUS + '/willkommen')
+    assert recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']], {HAUS: seite, HAUS + '/karriere': seite})[0] == []
+
+
+@pytest.mark.parametrize('fehler,adresse,grund,gesperrt', [
+    (lambda u: k.http.VerbotenDurchRobots(u), 'https://muster.teamtailor.com/jobs', 'robots.txt verbietet Abruf', ['muster.teamtailor.com']),
+    (lambda u: http_fehler(403, u), 'https://muster.teamtailor.com/jobs', 'lehnt Abruf ab (403)', ['muster.teamtailor.com']),
+    (lambda u: http_fehler(403, u), 'https://geparkt.example/lander', None, None)])
+def test_recherche_absage_nach_weiterleitung_sperrt_nicht_die_eigene_website(tmp_path, fehler, adresse, grund, gesperrt):
+    patches, _, db = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']], {HAUS: '<a href="/karriere">Karriere</a>', HAUS + '/karriere': fehler(adresse)})
+    assert [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == ([(adresse, grund)] if grund else [])
+    if grund:
+        assert db.staende['Muster']['gesperrte_hosts'] == gesperrt
+        assert k.sperrhosts({'website': HAUS, 'careers_url': adresse, 'status_grund': grund, '_suchstand': db.staende['Muster']}) == set(gesperrt)
+
+
+def test_recherche_menue_link_steht_erst_auf_der_ueber_uns_seite(tmp_path, capsys):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', ''], ['careers_url', HAUS + '/jobs', HAUS + '/', '']], {
+        HAUS: '<a href="/ueber-uns">Über uns</a>', HAUS + '/ueber-uns': '<a href="/k">Offene Stellen</a>', HAUS + '/k': 'x'})
+    assert [p[1]['careers_url'] for p in patches] == [HAUS + '/k']
+    assert f'übernommen (Menü): Muster | {HAUS}/k' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('text,erwartet', [
+    ('<title>Muster GmbH</title>', 'https://neu.example/karriere'), ('<title>Andere Firma</title>', None),
+    ('<title>Verzeichnis</title><p>Neu dabei: Muster</p>', None)])
+def test_recherche_menue_einer_neuen_website_nur_wenn_sie_die_firma_nennt(tmp_path, text, erwartet):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': ''}, [['website', 'https://neu.example', '', '']], {
+        'https://neu.example': f'{text}<a href="/karriere">Karriere</a>', 'https://neu.example/karriere': 'x'})
+    assert [p[1].get('careers_url') for p in patches] == ([erwartet] if erwartet else [])
+
+
+@pytest.mark.parametrize('firma,text,erwartet', [
+    ({'website': HAUS}, 'x', 'robots.txt verbietet Abruf'),
+    ({'website': ''}, 'Muster', 'robots.txt verbietet Abruf'), ({'website': ''}, 'Andere Firma', None)])
+def test_recherche_menue_link_auf_gesperrten_host_wird_nie_abgerufen(tmp_path, firma, text, erwartet):
+    ziel = 'https://jobs.beispiel.example/alle'
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster', **firma}, [['website', HAUS, '', '']],
+                                    {HAUS: f'<title>{text}</title><a href="{ziel}">Karriere</a>'}, {'Muster': {'gesperrte_hosts': ['jobs.beispiel.example']}})
+    assert [p[1]['status_grund'] for p in patches if p[1].get('careers_url') == ziel] == ([erwartet] if erwartet else [])
+    assert not any('jobs.' in u for u in aufrufe)
+
+
+def test_recherche_menue_karriere_unteradresse_leitet_zur_startseite(tmp_path):
+    jobs = 'https://jobs.beispiel.example/'
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']],
+                              {HAUS: f'<a href="{jobs}">Jobs</a>', jobs: SimpleNamespace(text='x', url='https://www.beispiel.example/')})
+    assert patches == []
+
+
+def test_recherche_menue_uebersteht_kaputte_seiten(tmp_path):
+    class Kaputt(SimpleNamespace):
+        url = HAUS
+        text = property(lambda self: b'x'.decode('undefined'))  # charset=undefined im Antwortkopf
+    for i, seite in enumerate((Kaputt(), SimpleNamespace(text='<a href="/x">' * 8000, url=HAUS), SimpleNamespace(text='<a href="' * 1200, url=HAUS))):
+        (tmp_path / str(i)).mkdir()
+        start = k.time.monotonic()
+        patches, _, _ = recherche(tmp_path / str(i), {'name': 'Muster'}, [['website', HAUS, '', '']], {HAUS: seite})
+        assert patches == [] and k.time.monotonic() - start < 5
+
+
+def test_recherche_menue_nur_wenn_keine_adresse_bekannt_ist(tmp_path):
+    seiten = {HAUS: '<a href="/karriere">Karriere</a>', HAUS + '/karriere': '<h1>Karriere</h1>', HAUS + '/jobs': '<h1>Jobs</h1>'}
+    firma, website = {'name': 'Muster', 'careers_url': HAUS + '/stellen'}, ['website', HAUS, '', '']
+    assert recherche(tmp_path, firma, [website], seiten)[:2] == ([], [])
+    (tmp_path / 'b').mkdir()
+    patches, _, _ = recherche(tmp_path / 'b', {'name': 'Muster'}, [website, ['careers_url', HAUS + '/jobs', HAUS + '/', 'geprueft']], seiten)
+    assert [p[1]['careers_url'] for p in patches] == [HAUS + '/jobs']
 
 
 def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tmp_path):

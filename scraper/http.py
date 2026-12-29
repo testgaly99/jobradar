@@ -9,6 +9,7 @@ import socket
 import ssl
 import threading
 import time
+import zlib
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
@@ -106,7 +107,8 @@ class RechtlichGesperrt(Jobportal):
 
 
 # Q708 (08.12.2026): Workday-Site-Terms verbieten Robots zur Datenextraktion auch auf „associated websites“
-RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com")
+# SmartRecruiters bleibt nach Q1019 (25.12.2026) ebenfalls draußen
+RECHTLICH_GESPERRT = ("myworkdayjobs.com", "myworkdaysite.com", "smartrecruiters.com")
 
 
 def rechtlich_gesperrt(host):
@@ -198,7 +200,8 @@ def _gepinnt(methode, url, koerper=None):
             kopf["Content-Type"] = "application/json"
         verbindung.request(methode, pfad, body=koerper, headers=kopf)
         with verbindung.getresponse() as roh:
-            if roh.getheader("Content-Encoding", "identity").strip().lower() != "identity":
+            kodierung = roh.getheader("Content-Encoding", "identity").strip().lower()
+            if kodierung not in ("identity", "gzip"):
                 raise ValueError("Unerwartete HTTP-Inhaltskodierung")
             if roh.length is not None and roh.length > MAX_ANTWORT_BYTES:
                 raise ValueError("HTTP-Antwort zu groß")
@@ -207,6 +210,16 @@ def _gepinnt(methode, url, koerper=None):
                 raise ValueError("HTTP-Antwort zu groß")
             if roh.length:
                 raise ValueError("Unvollständige HTTP-Antwort")
+            if kodierung == "gzip" and inhalt:  # manche Server verpacken trotz „identity“; ausgepackt gilt dieselbe Grenze
+                auspacker = zlib.decompressobj(wbits=31)
+                try:
+                    inhalt = auspacker.decompress(inhalt, MAX_ANTWORT_BYTES + 1)
+                except zlib.error:
+                    raise ValueError("Unerwartete HTTP-Inhaltskodierung") from None
+                if len(inhalt) > MAX_ANTWORT_BYTES:
+                    raise ValueError("HTTP-Antwort zu groß")
+                if not auspacker.eof or auspacker.unused_data:
+                    raise ValueError("Unvollständige HTTP-Antwort")
             antwort = requests.Response()
             antwort.url, antwort.status_code, antwort.reason = url, roh.status, roh.reason
             antwort.headers.update(roh.getheaders())

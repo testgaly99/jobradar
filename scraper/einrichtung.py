@@ -59,7 +59,7 @@ BUDGET_MIN = 285  # einzige Zeitzahl; Schritt 330, Job 350
 BUDGET_S = BUDGET_MIN * 60  # danach keine Anfrage mehr (http.frist)
 KARRIERE = re.compile(r'karriere|career|jobs?(?:[./_-]|$)|stellen|join-?us|arbeiten-bei|createyourown', re.I)
 NICHT_FOLGEN = re.compile(r'linkedin|xing|stepstone|indeed|facebook|instagram|youtube|twitter|tiktok|pinterest'
-                          r'|glassdoor|kununu|wikipedia|apps\.apple|play\.google', re.I)
+                          r'|glassdoor|kununu|wikipedia|apps\.apple|play\.google|whatsapp\.com|(?:^|[/.])(?:x\.com|threads\.(?:net|com)|t\.me)(?:/|$)', re.I)
 _STELLENWORT = r'(?:job|jobs|stelle|stellen|stellenangebote?|stellenboerse|jobdetail|job-detail|offer|position|vacancy|requisition)s?'
 STELLE = re.compile(rf'/{_STELLENWORT}/[^/?#]{{3,}}|[?&]job[_-]?id=\w', re.I)
 LISTENENDE = re.compile(r'/(?:jobs|stellen|search|suche)/?$', re.I)
@@ -81,11 +81,17 @@ def portal_art(url):
     return next((art for art, muster in PORTAL_HOSTS.items() if re.search(muster, host)), None)
 
 
+def ohne_marken(html):
+    """„<![ endif]-->“ und Ähnliches (Reste von Word und altem Internet Explorer) lassen HTMLParser mit AssertionError abbrechen.
+    Nur entschärfen, nicht löschen: „<![endif]-->“ schließt auch „<!--[if IE]>“, sonst fehlen alle Links dahinter."""
+    return html.replace('<![', ' [')
+
+
 class _Links(HTMLParser):
     def __init__(self, html, basis):
         super().__init__(convert_charrefs=True)
         self.links, self.basis = [], basis
-        self.feed(html)
+        self.feed(ohne_marken(html))
 
     def handle_starttag(self, tag, attrs):
         if tag == 'a':

@@ -199,7 +199,8 @@ def test_workday_rechtlich_gesperrt_ohne_abruf(monkeypatch):
     # Q708: auch robots.txt und Weiterleitungsziele werden nie angefragt; wie ein Jobportal behandelt
     aufrufe = []
     monkeypatch.setattr(requests, "get", fake_get("User-agent: *\nAllow: /\n", aufrufe))
-    for url in ("https://nxp.myworkdayjobs.com/careers/siteMap.xml", "https://x.wd3.myworkdaysite.com/recruiting/x"):
+    for url in ("https://nxp.myworkdayjobs.com/careers/siteMap.xml", "https://x.wd3.myworkdaysite.com/recruiting/x",
+                "https://careers.smartrecruiters.com/Muster"):
         with pytest.raises(http.RechtlichGesperrt):
             http.hole(url)
     assert aufrufe == [] and issubclass(http.RechtlichGesperrt, http.Jobportal)
