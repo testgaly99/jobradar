@@ -428,10 +428,11 @@ def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
     aufrufe = []
     def holen(url):
         aufrufe.append(url)
-        return SimpleNamespace(text='<p>nichts</p>', url=url)
+        return SimpleNamespace(text='<p>nichts</p>', content=b'<p>nichts</p>', url=url)  # HTML auch statt der Sitemap
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
     assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == [
-        'https://fremd.example', 'https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example']  # zuletzt das Menü
+        'https://fremd.example', 'https://fremd.example/sitemap.xml', 'https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt',
+        'https://unbelegt.example', 'https://unbelegt.example/sitemap.xml']  # zuletzt Menü und Sitemap
     out = capsys.readouterr().out
     for zeile in ('abgelehnt (Regel): Fremd', 'abgelehnt (Beleg): Unbelegt', 'übersprungen (aktiv): Aktiv', 'übersprungen (eingetragen): Fertig',
                   'übersprungen (genauer bekannt): Genauer',
@@ -482,7 +483,7 @@ def test_chatgpt_gespeicherter_sperrhost_wird_beachtet_und_bleibt(tmp_path, caps
     db.staende['Privat'] = {'gesperrte_hosts': ['jobs.beispiel.example']}
     def holen(url):
         assert 'jobs.' not in url, 'auf gesperrtem Host darf nichts abgerufen werden'
-        return SimpleNamespace(text='<p>nichts</p>', url=url)
+        return SimpleNamespace(text='<p>nichts</p>', content=b'<p>nichts</p>', url=url)
     ordner = chatgpt_ordner(tmp_path, [['Privat', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']]])
     assert k.chatgpt(ordner, db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert patches == [] and 'ChatGPT-Import abgelehnt (Regel): Privat' in capsys.readouterr().out
@@ -790,7 +791,7 @@ def test_403_einer_firma_sperrt_das_bewerbersystem_nicht_fuer_andere(tmp_path):
     def holen(url):
         if url.endswith('/alfa'):
             raise http_fehler(403)
-        return SimpleNamespace(text='<title>Jobs bei Beta</title><a href="https://beta.example/">Start</a>', url=url)
+        return SimpleNamespace(text='<title>Jobs bei Beta</title><a href="https://beta.example/">Start</a>', content=b'', url=url)
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert [p[0] for p in patches] == ['Beta'] and db.staende['Beta']['gesperrte_hosts'] == []
 
@@ -1142,7 +1143,7 @@ def test_recherche_liest_den_karriere_link_im_menue(tmp_path, link, ziel):
     (False, ['Lavori', 'Trabajos', 'Mode d’emploi', 'Work with us', 'Join our newsletter', 'Rejoindre la newsletter', 'Stellenwert der Pflege', 'Bestellen', 'Herstellen',
              'Recruiting-Software', 'Carrier', 'Vacances', 'Karierte Hemden', 'Modes d’emploi', 'Modo de empleo', 'Our work for clients', 'Working at heights',
              'Antrag stellen', 'Frage stellen', 'Stellen Sie eine Frage', 'Conditions d’emploi', 'Précautions d’emploi', 'Prêt à l’emploi', 'Emploi du temps',
-             'Working At Heights', 'Karriereberatung', 'Rejoignez-nous sur Instagram', 'Employment law',
+             'Working At Heights', 'Karriereberatung', 'Rejoignez-nous sur Instagram', 'Employment law', 'Espace professionnel recruteur', 'ESN / Recruteurs',
              'Nos carrières de granit', 'Senior Developer Job', 'Business opportunities', 'Investment opportunities', 'Our team', 'Unternehmen']),
 ])
 def test_karriere_link_woerter(erwartet, texte):
@@ -1255,3 +1256,85 @@ def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tm
         assert bool(patches) is ersetzt
     assert patches[0][1]['wikidata_id'] is None
     assert '"hauptsitz": "Oslo"' in prompts[0] and '"website_unsicher": true' in prompts[1] and 'website_unsicher": true' not in prompts[0]
+
+
+def test_recherche_von_hand_geprueft_412_ist_eine_automatische_absage(tmp_path):
+    """Chinesische Schutzsysteme antworten Programmen mit 412 (zhaopin.cnpc.com.cn): Die Seite gibt es, nur nicht für uns."""
+    zeilen = [['website', HAUS, '', ''], ['careers_url', HAUS + '/zhaopin', HAUS + '/', 'geprueft']]
+    patches, _, db = recherche(tmp_path, {'name': 'Muster'}, zeilen, {HAUS + '/zhaopin': http_fehler(412)})
+    assert [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [(HAUS + '/zhaopin', '')]
+    assert db.staende['Muster']['gesperrte_hosts'] == []
+
+
+def karte(*adressen, index=False):
+    eintrag, wurzel = ('sitemap', 'sitemapindex') if index else ('url', 'urlset')
+    inhalt = ''.join(f'<{eintrag}><loc>{a}</loc></{eintrag}>' for a in adressen)
+    return SimpleNamespace(content=f'<?xml version="1.0"?><{wurzel} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{inhalt}</{wurzel}>'.encode(), text='')
+
+
+@pytest.mark.parametrize('adressen,ziel', [
+    ([HAUS + '/pages/kontakt', HAUS + '/pages/lavora-con-noi'], HAUS + '/pages/lavora-con-noi'),
+    ([HAUS + '/a/jobs', HAUS + '/b/jobs', HAUS + '/unternehmen/karriere-bei-muster'], HAUS + '/unternehmen/karriere-bei-muster'),
+    ([HAUS + '/careers/junior-dev', HAUS + '/bilder/jobs/team-foto'], None),                 # keine Adresse erfinden, die nicht gelistet ist
+    ([HAUS + '/blog/karriere', HAUS + '/news/jobs', HAUS + '/produkte'], None),
+    (['https://fremd.example/jobs'], None)])
+def test_recherche_liest_die_sitemap_wenn_das_menue_nichts_zeigt(tmp_path, capsys, adressen, ziel):
+    seiten = {HAUS: '<a href="/a">A</a>', HAUS + '/sitemap.xml': karte(HAUS + '/sitemap_products_1.xml', HAUS + '/sitemap_pages_1.xml', 'https://fremd.example/s.xml', index=True),
+              HAUS + '/sitemap_pages_1.xml': karte(*adressen), **({ziel: 'x'} if ziel else {})}
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']], seiten)
+    assert [p[1]['careers_url'] for p in patches] == ([ziel] if ziel else [])
+    assert aufrufe.index(HAUS + '/sitemap_pages_1.xml') < aufrufe.index(HAUS + '/sitemap_products_1.xml') and not any('fremd' in u for u in aufrufe)
+    assert f'Menü ohne Karriere-Link: Muster | 1 Links; Sitemap {sum(HAUS in a for a in adressen)} Adressen' in capsys.readouterr().out
+
+
+def test_recherche_sagt_warum_das_menue_nichts_bringt(tmp_path, capsys):
+    for i, (seite, grund) in enumerate((('<a href="https://www.welcometothejungle.com/fr/companies/muster">Recrutement</a>', 'Portal www.welcometothejungle.com; 1 Links; Sitemap: OSError: HTTP 404'),
+                                        (http_fehler(403), 'OSError: HTTP 403; Sitemap: OSError: HTTP 403'))):
+        (tmp_path / str(i)).mkdir()
+        _, aufrufe, _ = recherche(tmp_path / str(i), {'name': 'Muster'}, [['website', HAUS, '', '']], {HAUS: seite})
+        assert f'Menü ohne Karriere-Link: Muster | {grund}' in capsys.readouterr().out
+        assert not any('jungle' in u for u in aufrufe)
+
+
+def test_recherche_liest_die_sitemap_nicht_wenn_das_menue_reicht(tmp_path, capsys):
+    _, aufrufe, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']], {HAUS: '<a href="/k">Karriere</a>', HAUS + '/k': 'x'})
+    assert not any('sitemap' in u for u in aufrufe) and 'ohne Karriere-Link' not in capsys.readouterr().out
+
+
+def test_sitemap_mit_unbekannter_kodierung_bricht_nicht_ab():
+    xml = b'<?xml version="1.0" encoding="quatsch"?><urlset><url><loc>https://beispiel.example/jobs</loc></url></urlset>'
+    assert [x.text for x in k.sitemap.xml_aus(xml).iter('loc')] == ['https://beispiel.example/jobs']
+
+
+def test_sitemap_bilder_dateien_und_schlagwortseiten_sind_keine_karriereseiten():
+    xml = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+        <url><loc>{HAUS}/ueber-uns</loc><image:image><image:loc>{HAUS}/uploads/karriere.jpg</image:loc></image:image></url>
+        <url><loc>{HAUS}/uploads/stellenangebot.pdf</loc></url><url><loc>{HAUS}/tag/jobs</loc></url><url><loc>{HAUS}/products/print-jobs</loc></url></urlset>"""
+    notiz = []
+    assert k._aus_sitemap(HAUS, lambda u: None, lambda u: SimpleNamespace(content=xml.encode(), url=u), notiz) == [] and notiz == ['Sitemap 4 Adressen']
+
+
+def aus_sitemap(inhalt):
+    return k._aus_sitemap(HAUS, lambda u: None, lambda u: SimpleNamespace(content=inhalt, url=u), [])
+
+
+def test_sitemap_nimmt_nur_adressen_die_im_ganzen_eine_karriereseite_nennen():
+    gut = ['/karriere', '/careers/', '/careers-2', '/de/jobs', '/de/unternehmen/karriere', '/ueber-uns/stellenangebote', '/pages/lavora-con-noi', '/pages/nous-recrutons', '/jobs-und-karriere',
+           '/karriere-bei-muster', '/offene-stellen', '/qui-sommes-nous/recrutement', '/about-us/careers', '/company/open-positions', '/karriere.html', '/join-our-team', '/offres-d-emploi',
+           '/lavora-con-noi', '/trabaja-con-nosotros', '/vacatures', '/kariera', '/en-gb/about/jobs', '/stellen', '/nous-rejoindre', '/we-are-hiring', '/unternehmen/karriere/']
+    schlecht = ['/karrieretag-an-der-hochschule', '/aktuelles/unser-azubi-startet-seine-karriere', '/blogs/stories/jobs-fair', '/produkt/print-jobs', '/collections/careers',
+                '/referenzen/karriereportal-stadtwerke', '/leistungen/stellenanzeigen', '/tags/karriere', '/a/jobs', '/jobs-to-be-done', '/news/careers', '/karriere-coaching',
+                '/recrutement-de-patients', '/espace-recruteur', '/fragen-stellen', '/bilder/jobs', '/karriere.jpg', '/print-jobs', '/team/dev']
+    treffer = lambda pfad: bool(aus_sitemap(karte(HAUS + pfad).content))
+    assert [p for p in gut if not treffer(p)] == [] and [p for p in schlecht if treffer(p)] == []
+
+
+def test_sitemap_kaputt_riesig_oder_http(monkeypatch):
+    import gzip
+    voll = gzip.compress(karte(HAUS + '/jobs').content)
+    assert aus_sitemap(voll) == [HAUS + '/jobs'] and aus_sitemap(karte(HAUS.replace('https', 'http') + '/jobs').content) == [HAUS + '/jobs']
+    for kaputt in (voll[:-12], voll[:12] + b'\xff\xff\xff' + voll[15:]):  # brach mit EOFError oder zlib.error den ganzen Lauf ab
+        assert aus_sitemap(kaputt) == []
+    start = k.time.monotonic()
+    assert aus_sitemap(b'<urlset>&' + b'<loc>' * 40000 + b'</urlset>') == [] and aus_sitemap(karte(*[HAUS + f'/p/{i}' for i in range(150000)]).content) == []
+    assert k.time.monotonic() - start < 20

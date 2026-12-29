@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import re
+import zlib
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import date
@@ -50,22 +51,25 @@ def _xml(url):
 def xml_aus(inhalt):
     """Sitemap-XML aus Bytes; .xml.gz wird entpackt (auch für die Suche in scraper/einrichtung.py)."""
     if inhalt[:2] == b"\x1f\x8b":  # .xml.gz (z. B. db.jobs); entpackt höchstens so groß wie eine Antwort
-        inhalt = gzip.GzipFile(fileobj=io.BytesIO(inhalt)).read(http.MAX_ANTWORT_BYTES + 1)
+        try:
+            inhalt = gzip.GzipFile(fileobj=io.BytesIO(inhalt)).read(http.MAX_ANTWORT_BYTES + 1)
+        except (EOFError, OSError, zlib.error) as e:
+            raise ValueError("Sitemap ungültig oder unvollständig") from e
         if len(inhalt) > http.MAX_ANTWORT_BYTES:
             raise ValueError("Entpackte Sitemap zu groß")
     try:
         return ET.fromstring(inhalt)
-    except ET.ParseError:  # häufigster Formfehler echter Sitemaps: „&“ in Adressen nicht als &amp; geschrieben
+    except (ET.ParseError, LookupError):  # LookupError: unbekannte Zeichenkodierung; häufigster Formfehler echter Sitemaps: „&“ in Adressen nicht als &amp; geschrieben
         pass
     try:
         return ET.fromstring(re.sub(rb"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", b"&amp;", inhalt))
-    except ET.ParseError:  # z. B. thyssenkrupp: Anführungszeichen mitten in einer Adresse; nur die <loc>-Einträge zählen
+    except (ET.ParseError, LookupError):  # z. B. thyssenkrupp: Anführungszeichen mitten in einer Adresse; nur die <loc>-Einträge zählen
         pass
     # Nur eine vollständige Sitemap: eine abgeschnittene Datei würde sonst als ganze Liste gelten und offene Stellen schließen
     ende = re.search(rb"</(urlset|sitemapindex)>\s*$", inhalt)
     if not ende or b"<" + ende.group(1) not in inhalt:
         raise ValueError("Sitemap ungültig oder unvollständig")
-    locs = re.findall(rb"<loc>\s*(.*?)\s*</loc>", inhalt, re.S)
+    locs = [l.strip() for l in re.findall(rb"<loc>([^<]*)</loc>", inhalt)]  # [^<]: bleibt auch bei tausenden offenen <loc> schnell
     if not locs:
         raise ValueError("Sitemap nicht lesbar")
     index = ende.group(1) == b"sitemapindex"
