@@ -262,20 +262,25 @@ def _orte_laden():
         _fange("ortsverzeichnis", e)
 
 
+def auslandsstellen(firmen):
+    """Bestand mit dem heutigen Filter prüfen: (Stelle, Auslandsstelle?) je unzugeordneter offener Stelle dieser Firmen."""
+    firmen = {f["name"]: f for f in firmen}
+    for z in db.unzugeordnete_offene(AUSLAND_SEIT):
+        if f := firmen.get(z["unternehmen"]):
+            s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de",
+                 "text": z.get("text") or als_text(z.get("abschnitte"))}
+            yield z, relevant_fuer_firma(s, f, ORTE)[1] == "Ausland"
+
+
 def _ausland_nachpruefen(firmen, heute, hinweise):
     """Bestand einmal mit dem heutigen Filter prüfen; darf den Lauf nie kippen."""
     if heute > AUSLAND_BIS or not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
         return
     try:
         je_firma, geprueft = {}, 0
-        firmen = {f["name"]: f for f in firmen}
-        for z in db.unzugeordnete_offene(AUSLAND_SEIT):
-            text = z.get("text") or als_text(z.get("abschnitte"))
-            if z["unternehmen"] not in firmen:
-                continue
+        for z, ausland in auslandsstellen(firmen):
             geprueft += 1
-            s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de", "text": text}
-            if relevant_fuer_firma(s, firmen[z["unternehmen"]], ORTE)[1] == "Ausland":
+            if ausland:
                 je_firma.setdefault(z["unternehmen"], []).append(z["id"])
         for name, ids in je_firma.items():
             db.schliesse_ausland(name, ids, heute)
