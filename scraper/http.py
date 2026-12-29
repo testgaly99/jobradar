@@ -70,7 +70,7 @@ PORTALE = ["linkedin.com", "lnkd.in", "stepstone.*", "indeed.*", "xing.*", "glas
            "arbeitsagentur.de", "jobs.ch", "jobscout24.ch", "stellenwerk.de", "yourfirm.de", "experteer.*",
            "get-in-it.de", "staufenbiel.de", "jobvector.de", "academics.de", "hokify.*", "heyjobs.*", "jobrapido.*",
            "careerjet.*", "jooble.*", "adzuna.*", "kimeta.de", "jobteaser.com", "ziprecruiter.com", "totaljobs.com",
-           "flexa.careers", "faircompany.de"]
+           "flexa.careers", "faircompany.de", "51job.com"]
 _ZWEITE_EBENE = {"co", "com", "org", "net", "gv", "ac", "or", "gov", "edu"}
 
 

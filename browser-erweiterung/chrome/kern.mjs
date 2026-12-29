@@ -12,7 +12,7 @@ export const PORTALE = ["linkedin.com", "lnkd.in", "stepstone.*", "indeed.*", "x
   "arbeitsagentur.de", "jobs.ch", "jobscout24.ch", "stellenwerk.de", "yourfirm.de", "experteer.*",
   "get-in-it.de", "staufenbiel.de", "jobvector.de", "academics.de", "hokify.*", "heyjobs.*", "jobrapido.*",
   "careerjet.*", "jooble.*", "adzuna.*", "kimeta.de", "jobteaser.com", "ziprecruiter.com", "totaljobs.com",
-  "flexa.careers", "faircompany.de"];
+  "flexa.careers", "faircompany.de", "51job.com"];
 export const istPortal = (host) => passt(host, PORTALE);
 function passt(host, liste) {
   const l = String(host).toLowerCase().split(".");
