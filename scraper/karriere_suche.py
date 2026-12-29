@@ -3,6 +3,7 @@ import csv
 from datetime import date, timedelta
 import io
 import ipaddress
+from itertools import chain
 import html
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ import socket
 import sys
 import time
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 from scraper import claude_cli, db as datenbank, http
 from scraper.companies import lade_unternehmen, wende_korrekturen_an
@@ -408,6 +409,44 @@ def _recherche_beleg(antwort, firma, pruefung, holen, websuche=False):
         antwort, dict(firma, website=antwort['website']), pruefung, holen)
 
 
+# Karriere-Punkt im Menü, in Linktext oder Adresse. Strenger als _KARRIEREWORT, weil hier niemand die Adresse ausgesucht hat:
+# „Lavori“ sind Projekte, „Work with us“ wirbt oft um Kunden, „mode d'emploi“ ist eine Gebrauchsanleitung.
+_KARRIERELINK = re.compile(r'karriere|careers?\b|carri[eè]res?\b|kari[eé]r|karjer|\bjob(?:s|b)?\b|\bjob(?:angebot|b[oö]rse|portal|suche)'
+                           r'|\bstellen(?:angebot|anzeige|markt|b[oö]rse|\b)|arbeiten bei|work(?:ing)? (?:at|for)\b|werken bij|vacanc|vacature|hiring'
+                           r'|(?:open|view|job|career|current) (?:positions|roles|openings|opportunities)|join (?:our|the) team'
+                           r'|recrut|nous rejoindre|rejoignez[ -]nous|(?<!mode d.)\bemplois?\b|empleo|trabaja con|\blavora (?:con|in)\b|posizioni aperte'
+                           r'|\bpraca\b|ledige? still|avoimet ty|kariyer|i̇?nsan kaynak|карьер|ваканс|招聘|招贤|人才|采用|採用|채용', re.I)
+_KEIN_MENUE = re.compile(r'\b(?:blog|news|press|presse|artikel|articles?|magazin|magazine|insights|podcast|events?)\b', re.I)
+_UEBER_UNS = re.compile(r'about|(?:über|ueber) uns|unternehmen|company|chi siamo|qui sommes|propos|nosotros|over ons|om oss|o nas|\bteam\b|kontakt|contact|contatti', re.I)
+
+
+def _menue(website, pruefung, holen):
+    """Karriere-Links der Startseite, sonst von höchstens drei Über-uns- und Kontaktseiten: [(Adresse, Fundseite, 'menue')], höchstens drei."""
+    seiten, funde = [re.sub('^http:', 'https:', website)], {}
+    for adresse in seiten:  # wächst um die Über-uns-Seiten der Startseite
+        try:
+            seite, quelle = _hole_geprueft(adresse, pruefung, holen)
+        except _NICHT_ABRUFBAR:
+            continue
+        for href, text in re.findall(r'(?is)<a\b[^>]*?\shref\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a>', seite.text):
+            try:
+                url = re.sub('^http:', 'https:', urldefrag(urljoin(quelle, html.unescape(href)))[0])
+                pfad, host = urlsplit(url).path.strip('/'), hostname(url)
+            except ValueError:
+                continue
+            text = ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', text)).split())
+            if not host or len(text) > 40 or not pfad and host == hostname(quelle):  # Anreißer; Startseite und Aufklappmenü
+                continue
+            worte = re.sub(r'[-_.+]', ' ', f"{text} | {unquote(pfad.rsplit('/', 1)[-1]) or host}")
+            if _KARRIERELINK.search(worte) and not _KEIN_MENUE.search(f'{text} {pfad}'):
+                funde.setdefault(url, quelle)
+            elif adresse == seiten[0] and len(seiten) < 4 and url not in seiten and _UEBER_UNS.search(worte) and host == hostname(quelle):
+                seiten.append(url)
+        if funde:
+            break
+    return [(url, quelle, 'menue') for url, quelle in list(funde.items())[:3]]
+
+
 def _recherche_pruefen(eintrag, firma, holen):
     """Erste belegbare Karriereadresse, sonst wenigstens die Website. Ergebnis: (Antwort, status_grund, gesperrter Host) oder None, dazu die Gründe."""
     website = eintrag['website'] or firma.get('website')
@@ -428,13 +467,18 @@ def _recherche_pruefen(eintrag, firma, holen):
             fehler.append(f'leitet auf {ziel}')
         return gemerkt[url]
 
-    reserve = None  # gesperrte Adresse: zählt erst, wenn kein anderer Kandidat lesbar ist
+    reserve, fehler = None, []  # reserve: gesperrte Adresse, zählt erst, wenn kein anderer Kandidat lesbar ist
     nur_website = [] if hostname(firma.get('website')) else [('', website, '')]
-    for careers, quelle, beleg in eintrag['kandidaten'] + nur_website:
+
+    def menue():  # erst lesen, wenn keine gelieferte Adresse gepasst hat
+        if website and not reserve and not firma.get('careers_url'):
+            yield from _menue(website, pruefung, einmal)
+
+    for careers, quelle, beleg in chain(eintrag['kandidaten'], menue(), nur_website):
         if reserve and not careers:
             break
         fehler = []
-        von_hand = beleg == 'geprueft'  # nur noch nachsehen, ob es die Seite gibt
+        von_hand = beleg in ('geprueft', 'menue')  # nur noch nachsehen, ob es die Seite gibt
         websuche = von_hand or beleg == 'websuche'
         if von_hand and firma.get('careers_url'):
             gruende.append((careers, 'genauer bekannt'))
@@ -451,6 +495,9 @@ def _recherche_pruefen(eintrag, firma, holen):
             continue
         if not _bringt_neues(a, firma, []):  # ein zweiter Import darf keine inzwischen genauere Adresse überschreiben
             gruende.append((careers, 'genauer bekannt'))
+            continue
+        if beleg == 'menue' and not belegt(a, firma, einmal):  # neue Website, die die Firma nicht nennt
+            gruende.append((careers, 'Beleg'))
             continue
         host = hostname(a['careers_url']).removeprefix('www.')
         if host and host in gesperrt:
@@ -496,11 +543,11 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
         firmen = {n: (m, dict(f, _suchstand=staende.get(n, {}))) for n, (m, f) in firmen.items()}
         diagnosen = db.firmen_diagnosen()
         for a in antworten:
-            name = a['name']
+            name, geliefert = a['name'], [u for u, _, _ in a['kandidaten']]
             modus, firma = firmen.get(name, (None, None))
             grund = ('unbekannt' if not firma else 'aktiv' if firma.get('status') == 'aktiv' or firma.get('aktiv') in (True, 'ja')
                      else 'vergeben' if _vergeben(firma, diagnosen)
-                     else 'eingetragen' if firma.get('careers_url') and firma['careers_url'] in [u for u, _, _ in a['kandidaten']] else None)
+                     else 'eingetragen' if firma.get('careers_url') and firma['careers_url'] in geliefert else None)
             if grund:
                 zaehler['uebersprungen'] += 1
                 print(f'ChatGPT-Import übersprungen ({grund}): {name}', flush=True)
@@ -524,8 +571,10 @@ def chatgpt(ordner, db=datenbank, holen=http.hole, heute=None, korrektur_pfad='d
                                      suchstand=firma['_suchstand'])], Path(ausgabe or korrektur_pfad), db)
             if modus == 'privat':
                 db.speichere_suchstand(name, 'websuche_treffer', _neuer_stand(firma, heute, _versuche(firma)))
-            if grund or not a['careers_url']:
-                print(f"ChatGPT-Import übernommen ({'nur Website' if not a['careers_url'] else grund}): {name}", flush=True)
+            menue = a['careers_url'] and a['careers_url'] not in geliefert
+            if grund or menue or not a['careers_url']:
+                art = ', '.join(filter(None, ('nur Website' if not a['careers_url'] else '', 'Menü' if menue else '', grund)))
+                print(f"ChatGPT-Import übernommen ({art}): {name}{' | ' + a['careers_url'] if menue else ''}", flush=True)
             zaehler[modus] += 1
         print('ChatGPT-Import: geprüft {}, privat {privat}, öffentlich {oeffentlich}, abgelehnt {abgelehnt}, '
               'übersprungen {uebersprungen}, vertagt {vertagt}'.format(len(antworten), **zaehler), flush=True)

@@ -430,7 +430,8 @@ def test_chatgpt_lehnt_ab_und_ueberspringt(tmp_path, capsys):
         aufrufe.append(url)
         return SimpleNamespace(text='<p>nichts</p>', url=url)
     assert k.chatgpt(chatgpt_ordner(tmp_path, zeilen), db=db, holen=holen, korrektur_pfad=pfad, ausgabe=tmp_path / 'aus.csv') == 0
-    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == ['https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt']
+    assert patches == [] and not (tmp_path / 'aus.csv').exists() and aufrufe == [
+        'https://fremd.example', 'https://unbelegt.example/karriere', 'https://boards.greenhouse.io/unbelegt', 'https://unbelegt.example']  # zuletzt das Menü
     out = capsys.readouterr().out
     for zeile in ('abgelehnt (Regel): Fremd', 'abgelehnt (Beleg): Unbelegt', 'übersprungen (aktiv): Aktiv', 'übersprungen (eingetragen): Fertig',
                   'übersprungen (genauer bekannt): Genauer',
@@ -480,7 +481,8 @@ def test_chatgpt_gespeicherter_sperrhost_wird_beachtet_und_bleibt(tmp_path, caps
     pfad, db, patches, _ = umgebung(tmp_path, [FIRMA], [{**FIRMA, 'name': 'Privat'}])
     db.staende['Privat'] = {'gesperrte_hosts': ['jobs.beispiel.example']}
     def holen(url):
-        raise AssertionError('auf gesperrtem Host darf nichts abgerufen werden')
+        assert 'jobs.' not in url, 'auf gesperrtem Host darf nichts abgerufen werden'
+        return SimpleNamespace(text='<p>nichts</p>', url=url)
     ordner = chatgpt_ordner(tmp_path, [['Privat', 'careers_url', 'https://jobs.beispiel.example', ANTWORT['quelle']]])
     assert k.chatgpt(ordner, db=db, holen=holen, korrektur_pfad=pfad) == 0
     assert patches == [] and 'ChatGPT-Import abgelehnt (Regel): Privat' in capsys.readouterr().out
@@ -1088,6 +1090,80 @@ def test_recherche_von_hand_geprueft_achtet_gespeicherte_sperre(tmp_path):
     firma = {'name': 'Muster', 'status_grund': 'robots.txt verbietet Abruf'}
     patches, aufrufe, _ = recherche(tmp_path, firma, [['careers_url', 'https://beispiel.example/karriere', 'https://beispiel.example/', 'geprueft']], {})
     assert aufrufe == [] and [(p[1]['careers_url'], p[1]['status_grund']) for p in patches] == [('https://beispiel.example/karriere', 'robots.txt verbietet Abruf')]
+
+
+HAUS = 'https://beispiel.example'
+
+
+@pytest.mark.parametrize('link,ziel', [
+    ('<a href="/lavora-con-noi">Lavora con noi</a>', HAUS + '/lavora-con-noi'),
+    ('<a class="x" href="/p/17"><span>Nous recrutons&nbsp;!</span></a>', HAUS + '/p/17'),              # nur der Text verrät es
+    ('<a href="/careers.aspx"><img src="x.png"></a>', HAUS + '/careers.aspx'),                         # nur die Adresse verrät es
+    ('<a href="https://muster.bamboohr.com/careers">Open positions</a>', 'https://muster.bamboohr.com/careers'),
+    ('<a href="http://beispiel.example/jobs">Jobs</a>', HAUS + '/jobs'),
+    ('<a href="/blog/career-tips">5 career tips</a>', None),                                            # Artikel
+    ('<a href="/lavori">Lavori</a><a href="/notice">Mode d’emploi</a>', None),                          # Projekte, Gebrauchsanleitung
+    ('<a href="#">Karriere</a><a href="/">Karriere</a>', None),                                         # Aufklappmenü
+    ('<a href="https://www.linkedin.com/company/muster/jobs">Jobs</a>', None),                          # Portale nie
+])
+def test_recherche_liest_den_karriere_link_im_menue(tmp_path, link, ziel):
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']],
+                                    {HAUS: '<p>Willkommen</p>' + link, **({ziel: '<p>x</p>'} if ziel else {})})
+    assert [p[1]['careers_url'] for p in patches] == ([ziel] if ziel else [])
+    assert not any('linkedin' in u or 'blog' in u for u in aufrufe)
+
+
+@pytest.mark.parametrize('erwartet,texte', [
+    (True, ['HQ Careers', 'Jobangebote anzeigen', 'Stellen', 'Jobportal', 'Arbeiten bei uns', 'Working at Muster', 'Work for us', 'View opportunities', 'Hiring Now',
+            'Join our team', 'Carrière', 'Nous rejoindre', 'Rejoignez-nous', 'Offres d’emploi', 'Lavora con noi', 'Trabaja con nosotros', 'Vacatures', 'Karjera', 'Kariéra',
+            'Ledige stillinger', 'Lediga jobb', 'Avoimet työpaikat', 'İnsan Kaynakları', '招贤纳士']),
+    (False, ['Lavori', 'Trabajos', 'Mode d’emploi', 'Work with us', 'Join our newsletter', 'Rejoindre la newsletter', 'Stellenwert der Pflege', 'Bestellen', 'Herstellen',
+             'Recruiting-Software', 'Carrier', 'Business opportunities', 'Investment opportunities', 'Our team', 'Unternehmen']),
+])
+def test_karriere_link_woerter(erwartet, texte):
+    assert [x for x in texte if bool(k._KARRIERELINK.search(x)) != erwartet] == []
+
+
+@pytest.mark.parametrize('ziel,erwartet', [
+    (http_fehler(404), None), (SimpleNamespace(text='x', url=HAUS + '/'), None), (http_fehler(403), 'lehnt Abruf ab (403)')])
+def test_recherche_menue_link_muss_zu_einer_seite_fuehren(tmp_path, ziel, erwartet):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', '']],
+                              {HAUS: '<a href="/karriere">Karriere</a>', HAUS + '/karriere': ziel})
+    assert [p[1]['status_grund'] for p in patches] == ([] if erwartet is None else [erwartet])
+
+
+def test_recherche_menue_link_steht_erst_auf_der_ueber_uns_seite(tmp_path, capsys):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster'}, [['website', HAUS, '', ''], ['careers_url', HAUS + '/jobs', HAUS + '/', '']], {
+        HAUS: '<a href="/ueber-uns">Über uns</a>', HAUS + '/ueber-uns': '<a href="/k">Offene Stellen</a>', HAUS + '/k': 'x'})
+    assert [p[1]['careers_url'] for p in patches] == [HAUS + '/k']
+    assert f'übernommen (Menü): Muster | {HAUS}/k' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('text,erwartet', [('Muster GmbH', 'https://neu.example/karriere'), ('Andere Firma', None)])
+def test_recherche_menue_einer_neuen_website_nur_wenn_sie_die_firma_nennt(tmp_path, text, erwartet):
+    patches, _, _ = recherche(tmp_path, {'name': 'Muster', 'website': ''}, [['website', 'https://neu.example', '', '']], {
+        'https://neu.example': f'<title>{text}</title><a href="/karriere">Karriere</a>', 'https://neu.example/karriere': 'x'})
+    assert [p[1].get('careers_url') for p in patches] == ([erwartet] if erwartet else [])
+
+
+@pytest.mark.parametrize('firma,text,erwartet', [
+    ({'website': HAUS}, 'x', 'robots.txt verbietet Abruf'),
+    ({'website': ''}, 'Muster', 'robots.txt verbietet Abruf'), ({'website': ''}, 'Andere Firma', None)])
+def test_recherche_menue_link_auf_gesperrten_host_wird_nie_abgerufen(tmp_path, firma, text, erwartet):
+    ziel = 'https://jobs.beispiel.example/alle'
+    patches, aufrufe, _ = recherche(tmp_path, {'name': 'Muster', **firma}, [['website', HAUS, '', '']],
+                                    {HAUS: f'<title>{text}</title><a href="{ziel}">Karriere</a>'}, {'Muster': {'gesperrte_hosts': ['jobs.beispiel.example']}})
+    assert [p[1]['status_grund'] for p in patches if p[1].get('careers_url') == ziel] == ([erwartet] if erwartet else [])
+    assert not any('jobs.' in u for u in aufrufe)
+
+
+def test_recherche_menue_nur_wenn_keine_adresse_bekannt_ist(tmp_path):
+    seiten = {HAUS: '<a href="/karriere">Karriere</a>', HAUS + '/karriere': '<h1>Karriere</h1>', HAUS + '/jobs': '<h1>Jobs</h1>'}
+    firma, website = {'name': 'Muster', 'careers_url': HAUS + '/stellen'}, ['website', HAUS, '', '']
+    assert recherche(tmp_path, firma, [website], seiten)[:2] == ([], [])
+    (tmp_path / 'b').mkdir()
+    patches, _, _ = recherche(tmp_path / 'b', {'name': 'Muster'}, [website, ['careers_url', HAUS + '/jobs', HAUS + '/', 'geprueft']], seiten)
+    assert [p[1]['careers_url'] for p in patches] == [HAUS + '/jobs']
 
 
 def test_nachtsuche_darf_ab_dem_zweiten_versuch_eine_falsche_website_ersetzen(tmp_path):
