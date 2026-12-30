@@ -167,3 +167,25 @@ def test_leeres_main_faellt_auf_body_zurueck():
 
 def test_h1_im_inhalt_vor_logo_h1_im_header():
     assert st.stelle_aus_html(_seite('<header><h1>Muster GmbH</h1></header><h1>Data Analyst</h1>'), URL)["titel"] == "Data Analyst"
+
+
+@pytest.mark.parametrize("h1, stelle", [
+    ("104 Jobs im Bereich Industrie und Handwerk in Voerde gefunden", False),  # Randstad 30.12.2026: 916 Suchseiten als Stellen
+    ("1.204 offene Stellen", False),
+    ("17 Treffer", False),
+    ("38 open positions in Germany", False),
+    ("2 Research Software Engineers for Secure Federated AI", True),
+    ("3D-Konstrukteur (m/w/d)", True),
+    ("2 Stellen als Data Analyst (m/w/d)", True),
+])
+def test_trefferliste_ist_keine_stelle(h1, stelle):
+    assert (st.stelle_aus_html(_seite(f"<h1>{h1}</h1>"), URL) is not None) is stelle
+
+
+def test_randstad_filter_trennt_stellen_von_suchseiten():
+    from scraper.companies import lade_unternehmen
+    firma = next(f for f in lade_unternehmen(Path(__file__).parent.parent / "data" / "companies.csv") if f["name"] == "Randstad Deutschland")
+    filter_ = firma["ats_id"].partition("#")[2]
+    assert filter_ in "https://www.randstad.de/jobs/abfueller-mwd_frankfurt-am-main_c01363640/"
+    assert filter_ not in "https://www.randstad.de/jobs/b-industrie-und-handwerk/bayern/simbach-am-inn/"
+    assert filter_ not in "https://www.randstad.de/jobs/nordrhein-westfalen/aachen/remote/"

@@ -924,6 +924,12 @@ def unzugeordnete_offene(seit):
                                  "remote": "eq.false", "erstmals_gesehen": "gte." + seit, "order": "id"})
 
 
+def ohne_land():
+    """Offene Stellen ohne erkanntes Land; dazu alle mit „United States“/„USA“ im Ort (Namensvettern wie Hanover galten bis 30.12.2026 als Deutschland)."""
+    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,ort,land,url,remote,text,abschnitte", "status": "eq.offen", "order": "id",
+                                 "or": '(land.eq."",land.is.null,ort.ilike.*United States*,ort.ilike.*USA*)'})
+
+
 def schliesse_ausland(firma, ids, heute):
     """Zu Unrecht behaltene Auslandsstellen schließen (mit Bewerbung bleiben sie erhalten) und ihre Seiten als verworfen merken."""
     _schliesse(ids, _mit_bewerbung(ids))

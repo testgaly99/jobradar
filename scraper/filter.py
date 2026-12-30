@@ -53,8 +53,24 @@ _STAEDTE = (
     "Magdeburg", "Freiburg", "Krefeld", "Mainz", "Lübeck", "Erfurt", "Rostock", "Potsdam",
     "Gilching", "Gauting", "Metzingen", "Weissach", "Zuffenhausen",
 )
-_DE_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + r"|Germany|Deutschland|Allemagne|Alemania|Germania)\b", re.IGNORECASE)
-_DE_CODE = re.compile(r"\bDE\b")
+_DE_NAME = r"Germany|Deutschland|Allemagne|Alemania|Germania"
+_DE_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + "|" + _DE_NAME + r")\b", re.IGNORECASE)
+_DE_NAME_RE = re.compile(rf"\b(?:{_DE_NAME})\b", re.IGNORECASE)
+_DE_CODE = re.compile(r"(?<![A-Z]{2}\s)\bDE\b|\bDE\b(?!\s[A-Z]{2})")  # nicht „SAN SALVADOR DE JUJUY“
+# Bundesstaaten der USA; Delaware fehlt absichtlich (DE = Deutschland)
+US_STAATEN = ("A[KLRZ]|C[AOT]|DC|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]")
+# „Hanover, PA“, „New Berlin, United States“: gleichnamige Orte in Nordamerika
+_NAMENSVETTER = re.compile(r"[^,;|]*\b(?i:" + "|".join(_STAEDTE) + r")\b[^,;|]*,\s*(?:(?i:United States(?: of America)?|USA|Canada)|US|"
+                           + US_STAATEN + r")\b")
+
+
+def _ohne_namensvettern(ort_text):
+    """Ort ohne nordamerikanische Namensvettern deutscher Städte; ist Deutschland ausdrücklich genannt, unverändert."""
+    if "," not in ort_text or _DE_NAME_RE.search(ort_text) or _DE_CODE.search(ort_text):
+        return ort_text
+    return _NAMENSVETTER.sub("", ort_text)
+
+
 _REMOTE_RE = re.compile(r"\b(Europe|EMEA|EU)\b", re.IGNORECASE)
 # Remote ohne Länderbeschränkung (Q44): Ortstext nur aus "Remote" und Weltweit-Wörtern, z. B. "Remote - Worldwide", "Anywhere".
 # Strenger als "enthält global": "Global Ventures, New York" bleibt draußen.
@@ -87,7 +103,7 @@ def ist_relevant(titel: str, ort_text: str, remote: bool) -> tuple[bool, str]:
         return False, f"Stellenart: {art}"
     if _ist_teilzeit(titel):
         return False, "Stellenart: teilzeit"
-    if _DE_RE.search(ort_text) or _DE_CODE.search(ort_text):
+    if _DE_RE.search(_ohne_namensvettern(ort_text)) or _DE_CODE.search(ort_text):
         return True, ""
     if remote and (not ort_text.strip() or _REMOTE_RE.search(ort_text) or _WELTWEIT_RE.fullmatch(ort_text)):
         return True, ""
@@ -130,6 +146,8 @@ def relevant_fuer_firma(stelle: dict, firma: dict, orte=()) -> tuple[bool, str]:
     """Wie ist_relevant; Stellen ohne erkennbaren Ort bleiben bei deutscher Seite, deutschem Sitz oder .de-Adresse (Q1062).
     `orte`: Ortsverzeichnis (db.ortsverzeichnis), belegt deutsche Orte außerhalb der Städteliste."""
     ort, text = stelle.get("ort", ""), stelle.get("text") or ""
+    if stelle.get("ausland"):  # belegt durch ortsbeleg.mit_ort
+        return False, ist_relevant(stelle["titel"], "", True)[1] or "Ausland"
     # „sprache“ setzt nur der Stellenseiten-Leser und meint das Menü: weltweite Portale zeigen jede Stelle auch unter /de/
     deutsch = stelle.get("sprache") == "de" and _deutscher_text(text)
     if stelle.get("ort_unbekannt") and (
@@ -173,7 +191,7 @@ _STADT_RE = re.compile(r"\b(" + "|".join(_STAEDTE) + r")\b", re.IGNORECASE)
 
 def deutsche_staedte(ort_text: str) -> list[str]:
     ergebnis = []
-    for m in _STADT_RE.finditer(ort_text):
+    for m in _STADT_RE.finditer(_ohne_namensvettern(ort_text)):
         s = _STADT_KANON.get(m.group(1).lower(), m.group(1))  # .get: re.I trifft „KİEL“ als Kiel, .lower() ergibt aber nicht „kiel“
         if s not in ergebnis:
             ergebnis.append(s)
@@ -186,7 +204,7 @@ _CH_RE = re.compile(r"\b(Switzerland|Schweiz|Zürich|Zuerich|Zurich|Genf|Geneva|
 
 def land(ort_text: str) -> str:
     # Deutschland hat Vorrang (der Vorfilter lässt nur Deutschland durch); sonst das zuerst genannte.
-    if _DE_RE.search(ort_text) or _DE_CODE.search(ort_text):
+    if _DE_RE.search(_ohne_namensvettern(ort_text)) or _DE_CODE.search(ort_text):
         return "Deutschland"
     treffer = [(m.start(), name) for name, rx in (("Österreich", _AT_RE), ("Schweiz", _CH_RE))
                if (m := rx.search(ort_text))]

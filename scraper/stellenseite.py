@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, land
 
-HILFSSCHLUESSEL = ("ort_unbekannt", "sprache")  # nur für die Filterung, vor dem Speichern entfernen
+HILFSSCHLUESSEL = ("ort_unbekannt", "sprache", "ausland")  # nur für die Filterung, vor dem Speichern entfernen
 _MIN_TEXT = 200
 _MAX_ORT = 80
 
@@ -37,6 +37,9 @@ _SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle
 # „Wartung“ nur als Seitenmeldung: als bloßes Wort träfe es Stellen in Wartung/Instandhaltung
 _TOT = re.compile(r"nicht mehr (?:verfügbar|online|aktuell)|bereits besetzt|nicht gefunden|no longer (?:available|open)"
                   r"|not found|^404\b|^Wartung(?:sarbeiten|smodus)?\s*(?:$|[|–:-])|wegen Wartung|Wartungsmodus", re.I)
+# Trefferliste einer Stellensuche („104 Jobs in Voerde gefunden“); „2 Stellen als Data Analyst“ bleibt eine Stelle
+_TREFFERLISTE = re.compile(r"\d[\d.]*\s+(?:offene\s+|open\s+)?(?:Jobs?|Stellen(?:angebote|anzeigen)?|Treffer|Ergebnisse|results|positions)\b"
+                           r"(?:(?!\s+(?:als|as|für|for)\b)|.*\b(?:gefunden|found)$)", re.I)
 _DE_PLZ = re.compile(r"-(?:BW|BY|BE|BB|HB|HH|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)-\d{5}/")  # /job/<Ort>-<Titel>-BY-93073/<id>/
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
 _DEUTSCH = ("und", "oder", "Stelle", "Bewerbung", "Aufgaben", "Profil", "Wir bieten")
@@ -191,7 +194,7 @@ def stelle_aus_html(seite: str, url: str) -> dict | None:
     voll, h1 = _titel(seite)
     roh = _haupttext(sauber)
     text = text_aus_html(roh)
-    if not voll or len(text) < _MIN_TEXT or _TOT.search(voll) or _TOT.search(text[:300]):
+    if not voll or len(text) < _MIN_TEXT or _TREFFERLISTE.match(voll) or _TOT.search(voll) or _TOT.search(text[:300]):
         return None
     ort, unbekannt = _ort(sauber, url, voll, h1)
     remote = bool(_REMOTE.search(voll))
