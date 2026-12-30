@@ -350,15 +350,10 @@ def ki_kandidaten():
     """Offene, sichtbare Stellen mit Inhalt (Text oder Abschnitte), seitenweise gelesen (ausgeblendete kosten kein Kontingent,
     Dubletten auch nicht: die Website zeigt bei ihnen die Auswertung des Haupteintrags).
     Mit Migration 033 auch ki_version; ohne fehlt der Schlüssel, dann bildet ki.warteschlange keine Gruppe 3."""
-    zeilen, spalten = [], ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
-                           + (",entfernung_km" if rollieren_da() else ""))
-    while True:
-        teil = _req("GET", "jobs", params={"select": spalten,
-                                           "status": "eq.offen", "sichtbar": "eq.true", "dublette_von": "is.null", **_MIT_INHALT,
-                                           "order": "id", "limit": SEITE, "offset": len(zeilen)})
-        zeilen += teil
-        if len(teil) < SEITE:
-            return zeilen
+    spalten = ("id,text_hash,ki_hash,ki_modell,erstmals_gesehen,ort,remote" + (",ki_version" if ki_version_da() else "")
+               + (",entfernung_km" if rollieren_da() else ""))
+    return _alle_zeilen("jobs", {"select": spalten, "status": "eq.offen", "sichtbar": "eq.true", "dublette_von": "is.null",
+                                 **_MIT_INHALT, "order": "id"})
 
 
 def lade_anzeige(job_id):
@@ -1105,9 +1100,13 @@ def ergaenze_lauf(datum, felder):
 
 
 def _alle_zeilen(tabelle, params):
+    """Alle Zeilen, seitenweise. Nach id sortiert geht es hinter der letzten id weiter: mit offset sortiert Postgres je Seite
+    die ganze Tabelle (30.12.2026: 37 s statt 0,9 s, KI-Auswertung ausgefallen) und überspringt Zeilen, wenn vorne welche wegfallen."""
+    nach_id = params.get('order')=='id' and 'id' not in params and not {'id','*'}.isdisjoint(params['select'].split(','))
     result=[]
     while True:
-        teil=_objektliste(_req('GET',tabelle,params={**params,'offset':len(result),'limit':SEITE}), 'Datenantwort')
+        ab={'id':f"gt.{result[-1]['id']}"} if nach_id and result else {'offset':len(result)}
+        teil=_objektliste(_req('GET',tabelle,params={**params,**ab,'limit':SEITE}), 'Datenantwort')
         result.extend(teil)
         if len(teil)<SEITE:
             return result

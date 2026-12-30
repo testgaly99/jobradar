@@ -50,13 +50,7 @@ def waehle_probe(stellen: list[dict], n: int = 20, stichprobe: int = 0) -> list[
 
 
 def _lade_offene():
-    zeilen = []
-    while True:
-        teil = db._req("GET", "jobs", params={"status": "eq.offen", "select": "id,unternehmen,titel,url,text,abschnitte",
-                                              "order": "id", "limit": db.SEITE, "offset": len(zeilen)})
-        zeilen += teil
-        if len(teil) < db.SEITE:
-            return zeilen
+    return db._alle_zeilen("jobs", {"status": "eq.offen", "select": "id,unternehmen,titel,url,text,abschnitte", "order": "id"})
 
 
 def _liste(v, bleibt=None):

@@ -680,3 +680,51 @@ def test_sitzung_haelt_ruhende_verbindungen_wach():
 
 def test_in_maskiert_backslash_und_anfuehrungszeichen():
     assert db._in(['a\\b', 'c"d']) == 'in.("a\\\\b","c\\"d")'
+
+
+def _seiten(monkeypatch, zeilen, zwischendurch=lambda: None):
+    """Künstliche API: beherrscht id=gt.X, offset und limit; gibt die Parameter jeder Anfrage zurück."""
+    anfragen = []
+    def req(method, pfad, params=None, **kw):
+        if anfragen:
+            zwischendurch()
+        anfragen.append(params)
+        ab = params.get("id", "gt.")[3:]
+        teil = sorted((z for z in zeilen if z.get("id", "x") > ab), key=lambda z: z.get("id", ""))
+        return [dict(z) for z in teil[params.get("offset", 0):][:params["limit"]]]
+    monkeypatch.setattr(db, "_req", req)
+    monkeypatch.setattr(db, "SEITE", 2)
+    return anfragen
+
+
+def test_alle_zeilen_blaettert_nach_kennung_statt_zu_ueberspringen(monkeypatch):
+    # 30.12.2026: offset=19000 kostete je Seite 37 s (ganze Tabelle sortiert), die KI-Auswertung brach ab
+    zeilen = [{"id": f"A & B:{i}"} for i in range(5)]
+    anfragen = _seiten(monkeypatch, zeilen)
+    assert db._alle_zeilen("jobs", {"select": "id,titel", "status": "eq.offen", "order": "id"}) == zeilen
+    assert [p.get("id") for p in anfragen] == [None, "gt.A & B:1", "gt.A & B:3"]
+    assert not any(p.get("offset") for p in anfragen) and all(p["status"] == "eq.offen" for p in anfragen)
+
+
+def test_alle_zeilen_verliert_nichts_wenn_sich_der_bestand_beim_lesen_aendert(monkeypatch):
+    zeilen = [{"id": str(i)} for i in range(6)]
+    _seiten(monkeypatch, zeilen, zwischendurch=lambda: zeilen.pop(0))
+    assert [z["id"] for z in db._alle_zeilen("jobs", {"select": "*", "order": "id"})] == list("012345")
+
+
+@pytest.mark.parametrize("params", [{"select": "name", "order": "name"}, {"select": "titel", "order": "id"},
+                                    {"select": "id", "order": "rang,id"}, {"select": "id", "order": "id", "id": "gt."}])
+def test_alle_zeilen_ohne_nutzbare_kennung_zaehlt_weiter(monkeypatch, params):
+    anfragen = _seiten(monkeypatch, [{"id": str(i)} for i in range(5)])
+    assert len(db._alle_zeilen("companies", params)) == 5
+    assert [p["offset"] for p in anfragen] == [0, 2, 4] and all(p.get("id") == params.get("id") for p in anfragen)
+
+
+def test_ki_warteschlange_und_probe_blaettern_nach_kennung(monkeypatch):
+    from scraper import ki_probe
+    monkeypatch.setattr(db, "_ki_version", True)
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    for lies in (db.ki_kandidaten, db.titel_kandidaten, ki_probe._lade_offene):
+        anfragen = _seiten(monkeypatch, [{"id": str(i)} for i in range(5)])
+        assert len(lies()) == 5
+        assert [p.get("id") for p in anfragen] == [None, "gt.1", "gt.3"], lies.__name__
