@@ -21,7 +21,7 @@ from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
 from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
-from scraper.ortsbeleg import mit_ort
+from scraper.ortsbeleg import mit_ort, orte_aus
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
@@ -256,7 +256,7 @@ def _orte_laden():
     ORTE.clear()
     try:
         if db.rollieren_da():
-            ORTE.update(db.ortsverzeichnis())
+            ORTE.update(orte_aus(db.ortsverzeichnis()))
     except Exception as e:  # nur ein Zusatzbeleg: der Filter arbeitet auch ohne
         print(f"Hinweis: Ortsverzeichnis nicht geladen: {kurzfehler(e)}")
         _fange("ortsverzeichnis", e)

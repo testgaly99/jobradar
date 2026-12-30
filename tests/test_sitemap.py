@@ -85,6 +85,11 @@ def test_sitemap_filter_und_duplikat(monkeypatch):
     assert ADAPTER["sitemap"] is sitemap.hole_stellen
 
 
+def test_filter_mit_zwei_teilen_verlangt_beide(monkeypatch):
+    _standard(monkeypatch)
+    assert [s["url"] for s in sitemap.hole_stellen(ATS_ID + "#leitungsrecht")] == [LEITUNGSRECHT]
+
+
 def test_vorfilter_spart_abruf(monkeypatch):
     abgerufen = _standard(monkeypatch)
     sitemap.hole_stellen(ATS_ID)

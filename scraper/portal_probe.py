@@ -198,7 +198,7 @@ def pruefe_adapter(g):
             return f"{name} | adapter | keine Phenom-Basisadresse"
         karte, _, filter_ = g["ats_id"].partition("#")
         with probegrenzen(), http.zielschutz(pruefe_ziel, gepinnt=True):
-            bekannte = frozenset(sitemap._ext_id(u) for u in sitemap._urls(karte) if not filter_ or filter_ in u)
+            bekannte = frozenset(sitemap._ext_id(u) for u in sitemap._urls(karte) if sitemap.im_filter(u, filter_))
             stellen = phenom.hole_stellen(pb[0], bekannte=bekannte)
             wieder = [s["ext_id"] for s in stellen if s.get("unveraendert")]
             neu = beispiel = [s for s in stellen if "titel" in s]

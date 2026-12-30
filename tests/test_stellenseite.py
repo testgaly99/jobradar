@@ -182,6 +182,16 @@ def test_trefferliste_ist_keine_stelle(h1, stelle):
     assert (st.stelle_aus_html(_seite(f"<h1>{h1}</h1>"), URL) is not None) is stelle
 
 
+def test_cws_filter_nimmt_nur_die_deutsche_fassung():
+    from scraper.companies import lade_unternehmen
+    firma = next(f for f in lade_unternehmen(Path(__file__).parent.parent / "data" / "companies.csv") if f["name"] == "CWS International")
+    teile = firma["ats_id"].split("#")[1:]
+    passt = lambda url: all(t in url for t in teile)
+    assert passt("https://www.cws.com/de-DE/healthcare/job/schichtleitung-JR1014563")
+    assert not any(map(passt, ("https://www.cws.com/pl-PL/odziez/job/kierowca-JR1014595", "https://www.cws.com/de-AT/hygiene/job/x-JR2",
+                               "https://www.cws.com/de-CH/hygiene/job/x-JR1", "https://www.cws.com/de-DE/hygiene/seifenspender")))
+
+
 def test_randstad_filter_trennt_stellen_von_suchseiten():
     from scraper.companies import lade_unternehmen
     firma = next(f for f in lade_unternehmen(Path(__file__).parent.parent / "data" / "companies.csv") if f["name"] == "Randstad Deutschland")

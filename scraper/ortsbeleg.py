@@ -9,15 +9,24 @@ from scraper import entfernung
 from scraper.filter import _AUSLAND_RE, _AT_RE, _CH_RE, _DE_NAME_RE, US_STAATEN, _deutscher_text, deutsche_staedte, land
 
 _PLATZHALTER = re.compile(r"suchen|zurücksetzen|\bfilter\b|\bnavigator\b|^telefon$|^hybrid\b", re.I)  # Knöpfe und Rubriken im Ortsfeld
-_KEIN_ORT = {"deutsch"}  # Dorf im Verzeichnis, in Anzeigen aber die Sprache
+# Dörfer im Verzeichnis, in Anzeigen aber die Sprache oder die Stadt im Ausland
+_NIE_DEUTSCHLAND = {"deutsch", "rom", "prag", "straßburg", "luxemburg", "helsinki", "brünn", "colmar", "salzburg", "baden", "schaffhausen"}
+# Orte, die in Adresse, Titel und Kopfzeilen meist das Alltagswort sind; im Ortsfeld selbst gelten sie
+_ALLTAG = {"stelle", "lehre", "lage", "post", "waren", "löhne", "buchen", "haus", "norden", "osten", "westen"}
 _SF_ADRESSE = re.compile(r"/job/([^/]+)/\d+/?$", re.I)  # /job/<Ort>-<Titel>/<Nummer>/
 _LAND_AM_ENDE = re.compile(r"(.+?)\s*[/,]\s*([^/,]+)")
 _ORT_IM_TITEL = re.compile(r"\b(?:am Standort|Standort|in)\s+([^|,()/]+)|\(([^()]+)\)")
+_PLZ_ORT = re.compile(r"\b\d{5}\s+([^|,()/]+)")  # „Potsdamer Straße 88, 10785 Berlin“
 _STANDORT = re.compile(r"^(?:am\s+)?Standort\s+", re.I)
 _US = re.compile(rf",\s(?:{US_STAATEN})\b"
                  r"|\bWashington,? D\.?C\b|\bRemote,?\s*[-–(]?\s*(?:US|USA|U\.S\.)(?!\w)")
-_FASSUNG = re.compile(r"/(?!hr[-_]it/)[a-z]{2}[-_]([A-Za-z]{2})(?=/)")  # /pl-PL/, /de-ch/; „hr-it“ ist eine Abteilung
-_NEUTRAL = {"DE", "US", "GB", "EU", "EN"}  # Standardfassungen: sagen nichts über den Arbeitsort
+
+
+def orte_aus(verzeichnis):
+    """db.ortsverzeichnis() für die Frage „ist das ein deutscher Ort?“: auch „göppingen“ zu „göppingen, lkr. göppingen“ (rund 4.300 Orte
+    stehen nur so darin). Nicht für Entfernungen: „münster“ gibt es auch bei Augsburg (P206)."""
+    kurz = {o.split(",")[0].strip(): v for o, v in verzeichnis.items()}
+    return {o: v for o, v in {**kurz, **verzeichnis}.items() if o not in _NIE_DEUTSCHLAND}
 
 
 def _im_verzeichnis(woerter, orte, vom_ende=False):
@@ -27,7 +36,7 @@ def _im_verzeichnis(woerter, orte, vom_ende=False):
         for name in dict.fromkeys((" ".join(teil), "-".join(teil))):
             if staedte := [s for s in deutsche_staedte(name) if n == 1]:
                 return staedte[0]
-            if len(name) >= 4 and name.lower() not in _KEIN_ORT and entfernung.bekannt(name, orte):
+            if len(name) >= 4 and "/" not in name and entfernung.ortsname(name) not in _ALLTAG and entfernung.bekannt(name, orte):
                 return name
     return ""
 
@@ -48,9 +57,10 @@ def _land_genannt(zeilen, orte):
             continue
         am_ende = land(m.group(2)) or ("Ausland" if _AUSLAND_RE.fullmatch(m.group(2)) else "")
         if am_ende and _DE_NAME_RE.search(zeile):
-            ort = _im_verzeichnis(m.group(1).split(), orte, vom_ende=True) or ", ".join(deutsche_staedte(zeile))
+            teile = (_im_verzeichnis(teil.split(), orte, vom_ende=True) for teil in re.split(r"[/,]", m.group(1)))
+            ort = next(filter(None, teile), "") or ", ".join(deutsche_staedte(zeile))
             return f"{ort}, Deutschland" if ort else "Deutschland"
-        ausland = ausland or bool(am_ende)
+        ausland = ausland or am_ende not in ("", "Deutschland")  # „…, 10785 Berlin“ nennt nur die Stadt
     return "ausland" if ausland else ""
 
 
@@ -61,13 +71,15 @@ def _ort_genannt(titel, adresse, zeilen, orte):
         if ort := _im_verzeichnis(woerter, orte):
             return ort
     for zeile in zeilen:
+        if (m := _PLZ_ORT.search(zeile)) and (ort := _im_verzeichnis(m.group(1).split(), orte)):
+            return ort
         zeile = _STANDORT.sub("", zeile)
         if _im_verzeichnis(zeile.split(), orte) == zeile:
             return zeile
     return ""
 
 
-def _ausland_belegt(titel, adresse, pfad, text, sitz_deutsch):
+def _ausland_belegt(titel, adresse, text, sitz_deutsch):
     if deutsche_staedte(titel):
         return False
     staedte = any(m.group(1).lower() not in ("austria", "österreich", "oesterreich", "switzerland", "schweiz")
@@ -77,13 +89,12 @@ def _ausland_belegt(titel, adresse, pfad, text, sitz_deutsch):
     # ein Ländername im Titel ist bei deutschen Firmen oft das Verkaufsgebiet
     if not sitz_deutsch and (_AUSLAND_RE.search(titel) or land(titel) in ("Österreich", "Schweiz")):
         return True
-    if adresse and (_AUSLAND_RE.fullmatch(adresse[0]) or land(adresse[0]) in ("Österreich", "Schweiz")):
-        return True
-    return any(m.group(1).upper() not in _NEUTRAL for m in _FASSUNG.finditer(pfad))
+    # die Länderfassung der Adresse (/de-at/, /zh-cn/) belegt nichts: viele Portale zeigen jede Stelle unter jeder Fassung (Ort-Probe 30.12.2026)
+    return bool(adresse and (_AUSLAND_RE.fullmatch(adresse[0]) or land(adresse[0]) in ("Österreich", "Schweiz")))
 
 
 def mit_ort(stelle, firma, orte):
-    """Kopie der Stelle mit belegtem deutschem `ort` oder mit `ausland: True`; ohne Beleg unverändert. `orte`: db.ortsverzeichnis()."""
+    """Kopie der Stelle mit belegtem deutschem `ort` oder mit `ausland: True`; ohne Beleg unverändert. `orte`: orte_aus(…)."""
     titel, ort, text = stelle.get("titel") or "", (stelle.get("ort") or "").strip(), stelle.get("text") or ""
     sitz = firma.get("hauptsitz") or ""
     sitz_deutsch = (land(sitz) == "Deutschland" or entfernung.bekannt(sitz, orte)
@@ -98,8 +109,7 @@ def mit_ort(stelle, firma, orte):
         if deutsch and not stelle.get("remote") and not land(ort) and not _AUSLAND_RE.search(ort) and entfernung.bekannt(ohne, orte):
             return belegt(f"{ohne}, Deutschland")
         return stelle
-    pfad = unquote(urlsplit(stelle.get("url") or "").path)
-    m = _SF_ADRESSE.search(pfad)
+    m = _SF_ADRESSE.search(unquote(urlsplit(stelle.get("url") or "").path))
     adresse = re.split(r"[-\s,]+", m.group(1)) if m else []
     zeilen = _kopfzeilen(stelle.get("abschnitte"))
     genannt = _land_genannt(zeilen, orte)
@@ -107,6 +117,6 @@ def mit_ort(stelle, firma, orte):
         return belegt(genannt)
     if not genannt and deutsch and (gefunden := _ort_genannt(titel, adresse, zeilen, orte)):
         return belegt(f"{gefunden}, Deutschland")
-    if genannt or _ausland_belegt(titel, adresse, pfad, text, sitz_deutsch):
+    if genannt or _ausland_belegt(titel, adresse, text, sitz_deutsch):
         return {**stelle, "ausland": True}
     return stelle

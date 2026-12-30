@@ -1014,6 +1014,14 @@ def _altbestand(id_, **k):
             "text": "You will lead contracting for clinical trials across the region. " * 10, "abschnitte": None, **k}
 
 
+def test_orte_laden_kennt_auch_orte_die_nur_mit_landkreis_im_verzeichnis_stehen(monkeypatch):
+    monkeypatch.setattr(run, "ORTE", {})
+    monkeypatch.setattr(db, "rollieren_da", lambda: True)
+    monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"göppingen, lkr. göppingen": (48.7, 9.6)})
+    run._orte_laden()
+    assert run.ORTE["göppingen"] == (48.7, 9.6)
+
+
 def test_ausland_im_bestand_wird_einmal_nachgeprueft(aufbau, monkeypatch):
     monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"norderstedt": (53.7, 10.0)})
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [{"ext_id": i, "unveraendert": True} for i in sorted(k["bekannte"])]})

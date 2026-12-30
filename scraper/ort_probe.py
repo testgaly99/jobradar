@@ -49,23 +49,34 @@ def bestand(zeilen, firmen):
     return e
 
 
+def _zahlen(g):
+    return f"{g['geprueft']} geprüft, {g['ort_gefunden']} mit Ort, {len(g['ort_abweichend'])} falscher Ort, {len(g['falsch_ausland'])} zu Unrecht Ausland"
+
+
+def _summe(b):
+    n = Counter({art: sum(len(a.get(art, [])) for a in b.values()) for art in ("ausland", "ort", "")})
+    return f"{n['ausland']} schließen, {n['ort']} Ort ergänzen, {n['']} unklar"
+
+
 def alle(firmen):
     run._orte_laden()
     ohne = db.ohne_land()
     oeffentlich = [z for z in ohne if z["unternehmen"] in firmen]
-    print(f"Ortsverzeichnis: {len(run.ORTE)} Orte; {len(ohne)} Stellen zu prüfen, davon {len(ohne) - len(oeffentlich)} Stellen privater Firmen (hier nicht geprüft)")
+    print(f"Ortsverzeichnis: {len(run.ORTE)} Orte; {len(ohne)} Stellen zu prüfen, davon {len(oeffentlich)} öffentlicher Firmen")
     # nach text_hash sortiert = quasi zufällig, aber bei jedem Start dieselben
     mit = [z for ab in (0, 1000) for z in db._req("GET", "jobs", params={
         "select": "id,unternehmen,titel,ort,url,remote,text,abschnitte", "status": "eq.offen", "land": "eq.Deutschland", "order": "text_hash,id", "limit": 1000, "offset": ab})]
     g = gegenprobe([z for z in mit if z["unternehmen"] in firmen], firmen, run.ORTE)
-    print(f"\nGegenprobe: {g['geprueft']} geprüft, {g['ort_gefunden']} mit Ort, {len(g['ort_abweichend'])} falscher Ort, {len(g['falsch_ausland'])} zu Unrecht Ausland")
+    print(f"\nGegenprobe: {_zahlen(g)}")
     for z in g["falsch_ausland"][:60]:
         print(f"   AUSLAND? {z['unternehmen']} | {z['titel'][:80]} | {z['ort'][:60]} | {z['url'][:110]}")
     for z, ort in g["ort_abweichend"][:60]:
         print(f"   ORT? {ort} statt {z['ort'][:60]} | {z['unternehmen']} | {z['titel'][:70]} | {z['url'][:110]}")
     b = bestand(oeffentlich, firmen)
-    summe = Counter({art: sum(len(a.get(art, [])) for a in b.values()) for art in ("ausland", "ort", "")})
-    print(f"\nBestand: {summe['ausland']} schließen, {summe['ort']} Ort ergänzen, {summe['']} unklar")
+    print(f"\nBestand: {_summe(b)}")
+    privat = {f["name"]: f for f in db.db_firmen() if f["name"] not in firmen}
+    p = gegenprobe([z for z in mit if z["unternehmen"] in privat], privat, run.ORTE)
+    print(f"Private Firmen (nur Zahlen): Gegenprobe {_zahlen(p)}; Bestand {_summe(bestand([z for z in ohne if z['unternehmen'] in privat], privat))}")
     for firma, arten in sorted(b.items(), key=lambda x: -sum(map(len, x[1].values()))):
         print(f"{firma}: " + ", ".join(f"{art or 'unklar'} {len(teil)}" for art, teil in sorted(arten.items(), reverse=True)))
         for art, teil in arten.items():
