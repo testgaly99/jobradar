@@ -1058,6 +1058,12 @@ def test_bestand_wird_jeden_tag_mit_dem_heutigen_filter_geprueft(aufbau, monkeyp
     assert "Ort im Bestand geprüft: 4 Auslandsstellen geschlossen, 2 Orte ergänzt, 2 weiter ohne Land." in bericht["ranglisten_hinweise"]
 
 
+def test_bericht_zaehlt_stellen_die_nur_ohne_ortsbeleg_bleiben(aufbau):
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [dict(stelle("7"), ort="", ort_unbekannt=True, sprache="de"),
+                                                           dict(stelle("8", ort="Hintertupfing"), sprache="de"), stelle("9")]})
+    assert run.lauf("2026-12-30", d)["ausland"] == {"ohne_land": 0, "geschlossen": 0, "ort_ergaenzt": 0, "bremse": 0, "neu_ohne_beleg": 2}
+
+
 def test_bestand_schreibt_gleiche_orte_in_einer_anfrage(aufbau, monkeypatch):
     monkeypatch.setattr(run, "ORTE", {"norderstedt": (53.7, 10.0)})
     _, t = aufbau([], {})

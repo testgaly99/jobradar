@@ -109,6 +109,7 @@ PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._s
 # vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
 AUSLAND_BREMSE = 500  # mehr Auslandsstellen auf einmal im Bestand: eher ein Fehler im Ortsfilter, dann schließt der Lauf keine einzige
+OHNE_ORTSBELEG = ("ort unbekannt, deutsch", "ort nicht zugeordnet, deutsch")  # Gründe aus filter.relevant_fuer_firma: behalten ohne belegten Ort
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
@@ -761,11 +762,12 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
                    key=lambda e: (zuletzt.get(e[0]['name'], ''), e[0]['name']))
     _orte_laden()
-    _ausland_nachpruefen(aktive + auswahl, heute, hinweise)
+    ausland = _ausland_nachpruefen(aktive + auswahl, heute, hinweise)
     zeilen = _parallel([f for f, _ in reihe], heute, in_zeit, privat={id(f) for f in auswahl})
     vertagt = zeilen.count(None)
     erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
+    bericht["ausland"] = {**ausland, "neu_ohne_beleg": sum((z.get("gruende") or {}).get(g, 0) for z in zeilen if z for g in OHNE_ORTSBELEG)}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
     oeffentliche_firmen=list(bericht['firmen'])

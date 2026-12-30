@@ -689,10 +689,14 @@ def _gesund(tmp_path, monkeypatch, antwort, secrets=True, laeufe=(200, [])):
 
 # ---- P201: Werte des letzten Täglichen Laufs; nur ins Protokoll, nie Telegram, nie rot ----
 LAUF_GUT = {"datum": "2026-12-31", "laufzeit": 150.2, "frist": [], "anfragen": 9000,
-            "phasen": {"firmen": 70.1, "vorbereitung": 4, "ki": 60, "filterwerte": 8, "rest": 8.1}}
+            "phasen": {"firmen": 70.1, "vorbereitung": 4, "ki": 60, "filterwerte": 8, "rest": 8.1},
+            "ausland": {"ohne_land": 1000, "geschlossen": 12, "ort_ergaenzt": 40, "bremse": 0, "neu_ohne_beleg": 150}}
 
 
 @pytest.mark.parametrize("aenderung, text", [
+    ({"ausland": {**LAUF_GUT["ausland"], "bremse": 501}}, "Bremse im Ortsfilter: 501 Auslandsstellen auf einmal erkannt, keine geschlossen"),
+    ({"ausland": {**LAUF_GUT["ausland"], "neu_ohne_beleg": 151}}, "151 Stellen nur ohne Ortsbeleg behalten (Grenze 150)"),
+    ({"ausland": {**LAUF_GUT["ausland"], "ohne_land": 1001}}, "1001 offene Stellen ohne Land (Grenze 1000)"),
     ({"laufzeit": 240}, "240 min (Grenze 240 min; firmen 70.1, vorbereitung 4, ki 60, filterwerte 8, rest 8.1)"),
     ({"anfragen": 30_001}, "30001 Datenbank-Anfragen (Grenze 30000)"),
     ({"frist": ["ki", "filterwerte"]}, "Zeitfrist erreicht: ki, filterwerte"),
@@ -715,7 +719,7 @@ def test_laufwerte_liest_den_neuesten_fertigen_bericht(aufbau, tmp_path, monkeyp
     assert set(re.findall(r"bericht->(\w+)", params["select"])) <= set(berichte[-1])  # Felder heißen wie im echten Bericht
 
 
-@pytest.mark.parametrize("zeilen", [[LAUF_GUT], [], [{"datum": "2026-12-29", "laufzeit": 114.8, "frist": None, "anfragen": None, "phasen": None}]])
+@pytest.mark.parametrize("zeilen", [[LAUF_GUT], [], [{"datum": "2026-12-29", "laufzeit": 114.8, "frist": None, "anfragen": None, "phasen": None, "ausland": None}]])
 def test_laufwerte_ruhig_bei_gutem_leerem_oder_altem_bericht(tmp_path, monkeypatch, zeilen):
     code, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=(200, zeilen))
     assert code == 0 and api.texte == [] and api.log == ""

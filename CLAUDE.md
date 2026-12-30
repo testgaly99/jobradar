@@ -180,6 +180,8 @@ Steht in `docs/anforderungen.md` Abschnitt 6 (Reihenfolge, Phasen 0–6, Backlog
 
 **Läufe-Regelwerk (Nutzer 2026-12-09, Q760; Entwurf `docs/superpowers/specs/2026-12-09-laeufe-regelwerk-design.md` 6.6):** Vor jeder Klickfrage, die einen echten Lauf startet oder einen geänderten Lauf veröffentlicht: Steckbrief in `docs/laeufe.yml` vollständig, Ausfalltests vorhanden, `tests/test_lauf_steckbrief.py` grün; die Frage nennt „Steckbrief geprüft: Dienste …, Ausfälle …, Grenzen …“. Nach jedem unerwarteten Lauf-Ausgang erst Steckbrief und Test ergänzen, dann den Code ändern.
 
+**Ortsfilter (Q1134, 2026-12-30):** Jede gemeldete falsche Stelle kommt zuerst als Zeile in `tests/fixtures/orte_beispiele.csv`; vor jeder Änderung am Ortsfilter läuft die Ort-Probe mit „alle“.
+
 **Wächter-Ergebnis zu Sitzungsbeginn (Gesamtplan 2026-12-09 Abschnitt 1.3, Q772):** Zu Beginn jeder Sitzung die letzten Läufe von `waechter.yml` im öffentlichen und im privaten Repo lesen (`gh run list` / `gh run view --log`) und die Befunde bearbeiten; das ersetzt die technischen Telegram-Meldungen (Q765, E1).
 
 **Codex-Warteschlange (Nutzerwunsch 2026-11-18):** Freigegebene Pläne trägst du in `docs/codex-warteschlange.md` ein (Reihenfolge, Plan, Halte-Punkt) und hältst den Status aktuell. Codex schlägt zu Sitzungsbeginn den obersten offenen Eintrag vor; ein „okay“ des Nutzers gibt genau diesen Eintrag bis zum nächsten 🛑 frei (`AGENTS.md` Abschnitt 0).
