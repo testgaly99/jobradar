@@ -913,6 +913,21 @@ def test_ort_unbekannt_englisch_ausland(aufbau):
     assert run.lauf("2026-11-06", d)["firmen"][0]["gruende"] == {"Ausland": 1}
 
 
+def test_neue_stelle_bekommt_den_belegten_ort(aufbau):
+    d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [
+        dict(stelle("7"), ort="", ort_unbekannt=True, sprache="de", url="https://x.example/job/Berlin-Analyst/12345/")]})
+    zeile = run.lauf("2026-11-06", d)["firmen"][0]
+    z = t["jobs"]["A:7"]
+    assert (z["ort"], z["staedte"], z["land"]) == ("Berlin, Deutschland", ["Berlin"], "Deutschland") and zeile["gruende"] == {}
+
+
+def test_remote_stelle_mit_us_staat_im_titel_ist_ausland(aufbau):
+    f = {**firma("A", "a"), "hauptsitz": "New York", "careers_url": "https://a.example"}
+    d, t = aufbau([f], {"a": lambda _, **k: [dict(stelle("8", titel="Trading Specialist - Greater Phoenix, AZ Area (REMOTE)"), ort="", remote=True,
+                                                  ort_unbekannt=True, sprache="en", text="You will lead the planning and work with teams across the region to deliver complex projects. " * 5)]})
+    assert run.lauf("2026-11-06", d)["firmen"][0]["gruende"] == {"Ausland": 1} and t["jobs"] == {}
+
+
 def test_markdown_ohne_ort_behalten_ist_nicht_gefiltert():
     f = {"name": "A", "gefunden": 3, "gefiltert": 0, "neu": 3, "geschlossen": 0, "fehler": "",
          "gruende": {"ort unbekannt, deutsch": 2, "ort nicht zugeordnet, deutsch": 1}}

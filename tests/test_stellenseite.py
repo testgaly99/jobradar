@@ -110,6 +110,10 @@ def test_ortsfeld_falsch(html):
     ('<div class="job-location">3 Standorte anzeigen</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<div class="location">View all locations</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<div class="location">Shanghai</div><p>Standort: Tokio</p>', "Shanghai"),
+    ('<div class="job-location">Jobs suchen</div><p>Standort: Hamburg</p>', "Hamburg"),  # Knopf im Ortsfeld
+    ('<div class="job-location">Alle Filter zurücksetzen</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="job-location">Hybrid (vor Ort + Remote)</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="job-location">Hybrid, Idstein</div>', "Hybrid, Idstein"),
     ('<div class="place-items-center job-location">Shanghai</div>', "Shanghai"),
 ])
 def test_ortsfeld_kandidaten(html, ort):

@@ -213,6 +213,7 @@ def _firma(f, heute):
         behalten, ausland_orte, gruende = [], {}, Counter({"bereits verworfen": bereits} if bereits else {})
         schritt = "Filterung"
         for s in voll:
+            s = mit_ort(s, f, ORTE)
             ok, grund = relevant_fuer_firma(s, f, ORTE)
             if ok:
                 try:

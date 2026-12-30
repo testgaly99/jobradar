@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlsplit
 from scraper import entfernung
 from scraper.filter import _AUSLAND_RE, _AT_RE, _CH_RE, _DE_NAME_RE, US_STAATEN, _deutscher_text, deutsche_staedte, land
 
-_PLATZHALTER = re.compile(r"suchen|zurücksetzen|\bfilter\b|\bnavigator\b|^telefon$|^hybrid\b", re.I)  # Knöpfe und Rubriken im Ortsfeld
+_PLATZHALTER = re.compile(r"suchen|zurücksetzen|\bfilter\b|\bnavigator\b|^telefon$|^hybrid(?:\s*\(.*)?$", re.I)  # Knöpfe und Rubriken im Ortsfeld
 # Dörfer im Verzeichnis, in Anzeigen aber die Sprache oder die Stadt im Ausland
 _NIE_DEUTSCHLAND = {"deutsch", "rom", "prag", "straßburg", "luxemburg", "helsinki", "brünn", "colmar", "salzburg", "baden", "schaffhausen"}
 # Orte, die in Adresse, Titel und Kopfzeilen meist das Alltagswort sind; im Ortsfeld selbst gelten sie

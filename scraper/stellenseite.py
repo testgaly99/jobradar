@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, land
+from scraper.ortsbeleg import _PLATZHALTER
 
 HILFSSCHLUESSEL = ("ort_unbekannt", "sprache", "ausland")  # nur für die Filterung, vor dem Speichern entfernen
 _MIN_TEXT = 200
@@ -132,7 +133,7 @@ def _ortswert(sauber):
         if label := _LABEL.fullmatch(zeile):
             werte.append(label.group(1) or next(iter(zeilen[i + 1:]), ""))
     # R16: der erste Kandidat gewinnt; eine spätere deutsche Stadt stammt oft aus „Ähnliche Stellen“
-    return next((w for w in werte if 0 < len(w) <= _MAX_ORT and not _SAMMELTEXT.search(w)), "")
+    return next((w for w in werte if 0 < len(w) <= _MAX_ORT and not _SAMMELTEXT.search(w) and not _PLATZHALTER.search(w)), "")
 
 
 def _ort(sauber, url, titel, h1):
