@@ -9,8 +9,9 @@
     "suche": 1
   },
   "Alphabet Inc.": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "5a492d9aa60d7f6f16e2a7d00ce1ec21e78db33c19ea90781faa97cc11806eb9"
   },
   "DHL": {
     "datum": "2026-11-25",
@@ -224,9 +225,9 @@
     "korrektur_hash": "a9f8b62fa1705853bfe6445c50ec4e2ea90bed89999bfcda5695e8210c7f8914"
   },
   "Alibaba Group": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "fc4ca30a8559419bfdd1dc0ca3a42d16cf750aa9d0c4af38aedba1000b2ba026"
+    "korrektur_hash": "09677045ad6358355c8602c918d896ec581d604b8e65448fd89e2508963da656"
   },
   "Lufthansa": {
     "datum": "2026-12-27",
@@ -418,8 +419,9 @@
     "korrektur_hash": "72eb27f280528f6a6e3f5d808351bccb39e615af3b07f083c6132cba29d977f0"
   },
   "CHINA MOBILE LIMITED": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "09620bb634542a9956552c31bd3a9f7047821fa8dc019ccda554a0a7d908a67d"
   },
   "Ford of Europe": {
     "datum": "2026-12-02",
@@ -514,8 +516,9 @@
     "korrektur_hash": "e70bcb9d723e69dbd754bc5ea9bfcc563bcbcca7d66669b1aa670a9158d0a102"
   },
   "China Railway Construction": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "0cd3086dc488adbf9547bef3d3d36cc9932af7d29cbfd86cdf1593e9790dd119"
   },
   "Deutsche Vermögensberatung": {
     "datum": "2026-12-27",
@@ -533,8 +536,9 @@
     "korrektur_hash": "827b8467c9d8d8b150b1cdb176bd53148afacfc9cc2c186f47916822148ff510"
   },
   "BAOSHAN IRON & STEEL COMPANY LIMITED": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "13a04e5f640aab8bf7d014d35b4af42cfd59609d6691f906493720115fb90ad2"
   },
   "Globus Holding": {
     "datum": "2026-12-27",
@@ -624,9 +628,9 @@
     "suche": 3
   },
   "Synlab": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "e9931c8898fb8b6859d003fb076401d14c642c3010e8bebb5b570c4a64add510"
+    "korrektur_hash": "90c350259f2dec9324c2686d0fd702fe219e3b3c5a01a26c3b82077424f49d6b"
   },
   "DELL TECHNOLOGIES INC.": {
     "datum": "2026-12-27",
@@ -652,9 +656,9 @@
     "suche": 1
   },
   "NETFLIX, INC.": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "12c400ae74ea72ffaac24943315edc2d50bec9a2d6d314df0686d7a1a8e7ba63"
+    "korrektur_hash": "949e8993a9d99a53ca3f3a1653b01e9cb9a3e322b673d4713988fb03cbd5369f"
   },
   "ZF FRIEDRICHSHAFEN AG": {
     "datum": "2026-11-25",
@@ -711,9 +715,9 @@
     "korrektur_hash": "f390f4a47a272d2b38ce6d41526e1c5a4b2edca66f3c1efc5f7d0e9e1450e6f7"
   },
   "Talanx": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "27b91e835e9d888a681f13e596a31abd01eb0d8be41c1ff667794f3d883c7034"
+    "korrektur_hash": "5936a9cb33c13b7b64f029dc55748a1eeb0b85a9cab79e49dfa12d9172c2a6c1"
   },
   "Beiersdorf AG": {
     "datum": "2026-11-25",
@@ -770,13 +774,14 @@
     "suche": 1
   },
   "GEELY SWEDEN HOLDINGS AB": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "19547a48a91c9a542a0f8e444b8c418269139098e397899c3ac08f49ddb02f4e"
   },
   "Phoenix Contact": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "174a985505b7d5607e545a46fe18731e92abb821e36c1e6d0e773710eafb9871"
+    "korrektur_hash": "2baadb1a89149ae57e55ebd1ee139694fae728d31e6710734339eddbd50696c2"
   },
   "Stihl": {
     "datum": "2026-11-25",
@@ -835,9 +840,9 @@
     "suche": 1
   },
   "Volkswagen Nutzfahrzeuge": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "eaaeaccf5f9e8201b994bbe587391563de8ad64adda639654d83bae0bcc98f7a"
+    "korrektur_hash": "349854d42a3fbce819b48e586ea1bea201ca0bdae704840ef45820fda8ce8561"
   },
   "Securitas Deutschland": {
     "datum": "2026-11-25",
@@ -954,9 +959,9 @@
     "korrektur_hash": "b3e64c5400364ab2917c3d170feb12e8c5a63fb45bf2eab6e95982dc619726b5"
   },
   "CANON INCORPORATED": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "8e2d05e58b459afca9343fff488733836431c90081573da6e347ff62049de6af"
+    "korrektur_hash": "5e4806270183e3f48ee68f08a7e11353588e217309960c4804c365461a4531dd"
   },
   "DAIMLER TRUCK HOLDING AG": {
     "datum": "2026-12-27",
@@ -964,9 +969,9 @@
     "korrektur_hash": "07721e1189b91581d5ff6f12d3d0026f3c425e0e22cfe8942925bad08bbcf15b"
   },
   "Züblin": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "173600b5c484fcc218ed70df9b94ff3304957f80f887d623c287bfc9c790832a"
+    "korrektur_hash": "aa3347f8abec7bd6a3ca735eb0fc8585aed6ca6c03e25d8e081a51fff463a68d"
   },
   "CATERPILLAR INC": {
     "datum": "2026-12-27",
@@ -1062,8 +1067,9 @@
     "suche": 1
   },
   "CHINA TELECOM CORPORATION LIMITED": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "419cc0861e9002cf452dbe00c9d5ab740e4d8ba280db90d65a1176a3abac1895"
   },
   "TEXAS INSTRUMENTS INC": {
     "datum": "2026-12-27",
@@ -1177,8 +1183,9 @@
     "suche": 1
   },
   "PDD HOLDINGS INC.": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "ab2296a64c22805a9423786f379da27cf73b2b05da2c2c5dcf682448b85a3eb6"
   },
   "Tchibo": {
     "datum": "2026-12-27",
@@ -1272,9 +1279,9 @@
     "korrektur_hash": "06c3b8e27834730dcc28e9e3c90564c6407e2f3b9bffb1008ca67078996600cc"
   },
   "BOSTON SCIENTIFIC CORP": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "6cd3aa9d3b31791eceacb8f4ea6a95920583a5e4c1e3b331a00b1a96e4fa61aa"
+    "korrektur_hash": "24d65d6debc923874cba05c24e466809d461aa1bb660e47e0b759080df3a375c"
   },
   "LOCKHEED MARTIN CORP": {
     "datum": "2026-12-27",
@@ -1439,8 +1446,9 @@
     "korrektur_hash": "a2944e0d23f442ad4e2224952f416cdd75d74016d91e4a194d89e0b998c6fe6c"
   },
   "CONSTELLATION SOFTWARE INC.": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "d3e5743abdcbfbd387ccb69487a091bccdc5611e295d80d7e60464b4ff6a2bd3"
   },
   "ANALOG DEVICES INC": {
     "datum": "2026-12-27",
@@ -1467,9 +1475,9 @@
     "suche": 1
   },
   "LG CHEM LTD.": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "4ffcf4c4b24f28d547c8da05404f500838e248ded1832df97aac33ff8137cb82"
+    "korrektur_hash": "0dc67adef07873101ccd589282e9cd89bbde0146e8c7544f92e15500db36de45"
   },
   "DEUTSCHE BANK AG": {
     "datum": "2026-12-27",
@@ -1556,8 +1564,9 @@
     "korrektur_hash": "a61c6d116b9ce6505bfd08780a85f7258bcafc3b8145143ae0d2085c0451d791"
   },
   "DONGFENG MOTOR GROUP COMPANY LIMITED": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "1c622aa07e771d84b3808e62d0e0b509412616188e4a05e3d191d8638cd0c8ad"
   },
   "CMS": {
     "datum": "2026-12-27",
@@ -1608,8 +1617,9 @@
     "korrektur_hash": "1b7c871ba76a9bacb9f348143a301729a1ae300921ca7c1fc883d3080375b52b"
   },
   "ALPHABET": {
-    "datum": "2026-12-27",
-    "suche": 3
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "d2b6eb5863b3b1f581ece3cb7554be95072681c29687f28ce8a5ef03bd9f84ea"
   },
   "APPLE": {
     "datum": "2026-12-27",
@@ -1627,9 +1637,9 @@
     "korrektur_hash": "d882589eae98f308a58e45e82decea3adb93145db87d45958ca3f92f07c361b5"
   },
   "AUMOVIO SE": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "0148f4e74a96f07b20910b246440dd8b74ee4e59d9ec7a72549a85a6a29cff1e"
+    "korrektur_hash": "14686a6c6252829253b1639d0ba2982ab6a81224ad8195cd098ff86d85cb556d"
   },
   "Airbus SE": {
     "datum": "2026-12-27",
@@ -1647,9 +1657,9 @@
     "korrektur_hash": "277ad9185d81e46afb06e4a6836c134d2df61f0ad345803806feeee17bf9695b"
   },
   "Aroundtown SA": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "34b4c50feded9aa0dcfe53e0d80a9d75b4652be2f95aeaa998622ba5f6094b55"
+    "korrektur_hash": "ca5169fd1547de47558f91b4963920aac0d7714f6aaaf000b674f14d88e74fea"
   },
   "Asta Energy Solutions": {
     "datum": "2026-12-27",
@@ -1657,9 +1667,9 @@
     "korrektur_hash": "883f0b2ad735d07130193b67dd2ecd8914de52a5ebcd7c352461fa09fbfef882"
   },
   "Atoss": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "6f5312def089e3d2340fcac3b5c0486e4438bf8e8bf11a7cdb01527190f27ef3"
+    "korrektur_hash": "b4e3c443f1e2342624cd68467b74bd01f0e7e483e09ff4b0aea9d3874e3c5983"
   },
   "Aumovio SE": {
     "datum": "2026-12-27",
@@ -1720,9 +1730,9 @@
     "suche": 1
   },
   "CATL": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "70671c5f2ba7d6d271b0e932bddd20e356a44de83ce395f4d45074fa9841aea6"
+    "korrektur_hash": "e892a9cdd57c7f5918e493eca1a6ba9afe26b21ed804e2d4405728a777af522c"
   },
   "CEWE": {
     "datum": "2026-12-27",
@@ -1764,9 +1774,9 @@
     "korrektur_hash": "5a384cfd4f9f5d298fc28ff264a2abeabf9d52835bc4084f2e289f05e48b61f0"
   },
   "DSM-FIRMENICH": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "d417ba34cc912134f1f1057132874ca71d678316586a3dcf31af4d0dc3e53964"
+    "korrektur_hash": "31902da38d07eecf54fa9ad8d780b0826e8fbb9578e7874d6a564e3bc15a3ed6"
   },
   "DWS Group": {
     "datum": "2026-12-27",
@@ -1841,18 +1851,18 @@
     "korrektur_hash": "32a3753bb9f695ec73615b6e8d485fa0d1535fc9c7c7f833caff60488959c2f3"
   },
   "Ericsson": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "836c721e1e920d98538b2ff55b93e928518b2b0d49f88e7bb9c3d5c38e2beafc"
+    "korrektur_hash": "d91f97c5bb545ce48dd69f6766267b9f3fa1c8a6011b63382e834a59e335b56c"
   },
   "Evotec": {
     "datum": "2026-11-26",
     "suche": 1
   },
   "Freenet AG": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "eb33453bba50ee9c14e60d1329cb1b020a2abc8356c8307ead9555102a6d9f01"
+    "korrektur_hash": "0232ba93fc28577bb539614bbc4cf5f9734abe2e2f17a57a2a89c3396a2013d8"
   },
   "Friedrich Vorwerk Group": {
     "datum": "2026-12-27",
@@ -1992,9 +2002,9 @@
     "suche": 1
   },
   "Kontron": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "7e2e20bbca0c47397d68f7a39f4eff745ad44687bbf4c41219e0ae935860623a"
+    "korrektur_hash": "0b236ecb663a4c0724180715c32d394d881cab3d9f723c88a77c0b7881ed4c17"
   },
   "Krones AG": {
     "datum": "2026-11-26",
@@ -2006,9 +2016,9 @@
     "korrektur_hash": "2f12814ea3cf6dc8ab596e4976fc803e7afe3d67b9747ba574d6702c1fb3937f"
   },
   "Kyocera": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "b4c0970e6fb618f045273fccbdf2c4edb94bf5b61171fa3afd73832390ddd86e"
+    "korrektur_hash": "ae1558b36e8c4e90aa9c473f21ac59d25bdf3907b8fd6034d38d04ef8f6d83a2"
   },
   "LEG Immobilien": {
     "datum": "2026-11-26",
@@ -2078,9 +2088,9 @@
     "korrektur_hash": "75029bb38208fa850199d6bae0353ba4c9f79e46755ffa01a6c13ea815cca153"
   },
   "NTT, INC.": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "9a232750814fe738133fdd790c6b0c44b30754857c7ceb6162cc3c3dff4f29c7"
+    "korrektur_hash": "aa2807e342d46f7c9346ea6256e12f58da55cb2411d30138a2d55ee4df12c7d8"
   },
   "NXP Semiconductors": {
     "datum": "2026-12-27",
@@ -2100,9 +2110,9 @@
     "suche": 1
   },
   "OHB SE": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "d5e556b63ff588a94b063dc2dbf26f148a83ee50e599175d5a72ad53776f82b1"
+    "korrektur_hash": "acad8444cc9733d75cf113780a4fba6585212ad8359f9ce856971adced54cb80"
   },
   "Ottobock": {
     "datum": "2026-11-26",
@@ -2114,14 +2124,14 @@
     "korrektur_hash": "81355d6368c6245501f941d1a620fef6789e2f75a65f319a4278e5a160111d91"
   },
   "PNE AG": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "57d2834009dc62685d09ebd523f6bd1801194a5301084899e8bc3444cdeae312"
+    "korrektur_hash": "7e55f83f54392f922bc33c62b7577ce6361646610345edaddf82ec10a519761c"
   },
   "PVA TePla": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "f8fa45ecaa3ccb2a2ae24cab19bea15b7c2a0eeb6099e041c903a96a1189c07f"
+    "korrektur_hash": "7ddcf88090bd001bc6d8c25e4beb305dbe0fafd03b1b302fca950992814f9201"
   },
   "Patrizia Immobilien": {
     "datum": "2026-12-27",
@@ -2137,9 +2147,9 @@
     "suche": 1
   },
   "Porsche Automobil Holding SE": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "6505c6e53a8ea5d4240488389b816f9e21101f1f86c02986ac65f01e6a7f8893"
+    "korrektur_hash": "8dce6ede75a540427897c4c93db437a4a777e5ecf52ce09c2883fe472d09ed9d"
   },
   "ProCredit Holding": {
     "datum": "2026-12-27",
@@ -2309,9 +2319,9 @@
     "korrektur_hash": "8ef19f74de3199506a3dc5fb537568049df20d8bf28d7546d624f861d47b99ff"
   },
   "Stabilus SE": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "4c29224b2f246b5071724a8b1a78db6384e0b1a4e78fbf12e65f9918e0145e84"
+    "korrektur_hash": "4e43de89ac89c3299f551b485c22955b5fbff4c71fadf04cbc7cf647dd5c1605"
   },
   "Stellantis": {
     "datum": "2026-12-28",
@@ -2341,9 +2351,9 @@
     "suche": 1
   },
   "TENCENT": {
-    "datum": "2026-12-28",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "346ecb712c2f31bb818000d438a2f18a7eac803e88b18d91a84577c80e2c2782"
+    "korrektur_hash": "dd7c0dc566dd37a506d3ab143d7ec4e34b72afb8c1dd86d81bff78ba64421dda"
   },
   "TUI": {
     "datum": "2026-11-27",
@@ -2372,9 +2382,9 @@
     "suche": 1
   },
   "United Internet": {
-    "datum": "2026-12-28",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "544de536e3f1825565375c2cc0d03413084901d28c99ff367d1e5a8ed8dc1718"
+    "korrektur_hash": "d944cd865ebc4170b68ce9f47b1c769f15f3090e8a6f439b1e617151f6b5612f"
   },
   "VALEO (Zuordnung offen)": {
     "datum": "2026-12-28",
@@ -2427,9 +2437,9 @@
     "suche": 1
   },
   "secunet Security Networks": {
-    "datum": "2026-12-28",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "53f727b0ec8b0449ea0b5a3cbff4debe6dd8899900aeea7f12389d1033972673"
+    "korrektur_hash": "98f003cdbc7a22817bcffbb90663dc5b0c5f2e43d663f441e47e8e98a3e94357"
   },
   "HUAWEI INVESTMENT & HOLDING CO., LTD.": {
     "datum": "2026-12-27",
@@ -2497,9 +2507,9 @@
     "korrektur_hash": "5d0c71fb36ecd499884cb615f86603d6c7b0ff3fb327a10f6b730c07eceda466"
   },
   "SOFTBANK GROUP CORP": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "d203f9225698834bf63fc2227aae7f1243593ec4a9b887d691145e1a238ce2c0"
+    "korrektur_hash": "10a087ef64bf34346e2a8d881cbb1f1e38510ab30f45911c96ca84f6425ab7f1"
   },
   "UBER TECHNOLOGIES, INC.": {
     "datum": "2026-12-27",
@@ -2582,9 +2592,9 @@
     "korrektur_hash": "fa68dd43b62133e23313d2da2219fa8903db01a2c2399c8ae292c77b97e0e0f8"
   },
   "EVE ENERGY": {
-    "datum": "2026-12-27",
+    "datum": "2026-12-30",
     "suche": 3,
-    "korrektur_hash": "24cd6aac117dfeb1fabb5bc55a3a5a3d9e6fbcd6cd01cd6d5c5481e1c2c85383"
+    "korrektur_hash": "34dcc045da8d767824227b53eb990e97337d5a27b28a992adaf3f2df03ca99c0"
   },
   "FRAUNHOFER GES.": {
     "datum": "2026-12-02",
@@ -2701,5 +2711,20 @@
     "datum": "2026-12-28",
     "suche": 3,
     "korrektur_hash": "481f31442e327dbcd93de425922d93e5e1bff85b636943dc70c528d37d8a3361"
+  },
+  "CHINA UNITED NETWORK COMMUNICATIONS LIMITED": {
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "7c4e6cf8f07329a047d50dc75df9942cdcb25a39a672c3c466f2a420f63f859f"
+  },
+  "DATANG MOBILE": {
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "8087efb70154caa3a34ff34dd4d60d91f43e0a6629a64b426ffdcb42ebc62436"
+  },
+  "VALEO (Zuordnung offen) 2": {
+    "datum": "2026-12-30",
+    "suche": 3,
+    "korrektur_hash": "a3e658bf3b4c862462cff621392f9ebe40737ab06299207d8f7f2764aa7243e6"
   }
 }
