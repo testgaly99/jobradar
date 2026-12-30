@@ -796,7 +796,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
         # Zuletzt: Der Platzwart leert Texte. Was die Phasen davor noch nicht daraus gelesen haben, fehlte sonst für immer.
-        if "stellen" in bericht["filterwerte"] and not {"deutsch", "anforderungen", "filterwerte"} & set(gestoppt):
+        if "stellen" in bericht["filterwerte"] and "filterwerte" not in gestoppt:
             bericht["platz"] = _platzwart()
         else:
             hinweise.append("Platzwart ausgelassen: Werte aus den Anzeigentexten sind noch nicht vollständig.")
