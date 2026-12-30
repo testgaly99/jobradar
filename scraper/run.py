@@ -108,9 +108,7 @@ PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._s
 # Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
 # vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
-# 26.–29.12.2026 galt jede Seite mit deutschem Menü als deutsche Stelle (Johnson & Johnson: Stelle in Dänemark im Digest).
-# Gespeicherte Seiten lädt der Abruf nicht neu, darum prüfen die Läufe bis zu diesem Tag den Bestand nach. Ab April 2027 samt Aufruf löschen.
-AUSLAND_SEIT, AUSLAND_BIS = "2026-12-26", "2027-01-03"
+AUSLAND_BREMSE = 500  # mehr Auslandsstellen auf einmal im Bestand: eher ein Fehler im Ortsfilter, dann schließt der Lauf keine einzige
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
@@ -274,32 +272,44 @@ def bestandsurteil(z, firma):
 
 
 def auslandsstellen(firmen):
-    """Bestand mit dem heutigen Filter prüfen: (Stelle, Auslandsstelle?) je unzugeordneter offener Stelle dieser Firmen."""
+    """Offene Stellen dieser Firmen ohne erkanntes Land, geprüft mit dem heutigen Filter: (Zeile, Art, Stelle) wie bestandsurteil."""
     firmen = {f["name"]: f for f in firmen}
-    for z in db.unzugeordnete_offene(AUSLAND_SEIT):
+    for z in db.ohne_land():
         if f := firmen.get(z["unternehmen"]):
-            s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de",
-                 "text": z.get("text") or als_text(z.get("abschnitte"))}
-            yield z, relevant_fuer_firma(s, f, ORTE)[1] == "Ausland"
+            yield z, *bestandsurteil(z, f)
 
 
 def _ausland_nachpruefen(firmen, heute, hinweise):
-    """Bestand einmal mit dem heutigen Filter prüfen; darf den Lauf nie kippen."""
-    if heute > AUSLAND_BIS or not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
-        return
+    """Gespeicherte Seiten lädt der Abruf nicht neu; nur so wirkt der Ortsfilter auch auf den Bestand. Darf den Lauf nie kippen.
+    `ohne_land` = danach noch offen ohne Land, `bremse` = Zahl der erkannten Auslandsstellen, wenn es zu viele zum Schließen waren."""
+    zahlen = {"ohne_land": 0, "geschlossen": 0, "ort_ergaenzt": 0, "bremse": 0}
+    if not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
+        return zahlen
     try:
-        je_firma, geprueft = {}, 0
-        for z, ausland in auslandsstellen(firmen):
-            geprueft += 1
-            if ausland:
-                je_firma.setdefault(z["unternehmen"], []).append(z["id"])
-        for name, ids in je_firma.items():
-            db.schliesse_ausland(name, ids, heute)
-        if geprueft:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
-            hinweise.append(f"Auslandsstellen im Bestand: {geprueft} geprüft, {sum(map(len, je_firma.values()))} geschlossen ({len(je_firma)} Firmen).")
+        weg, orte, offen = {}, {}, 0
+        for z, art, s in auslandsstellen(firmen):
+            if art == "ausland":
+                weg.setdefault(z["unternehmen"], []).append(z["id"])
+            elif art == "ort":
+                orte[z["id"]] = {"ort": s["ort"], "land": land(s["ort"]), "staedte": deutsche_staedte(s["ort"])}
+            else:
+                offen += not z.get("land")
+        zahlen["ohne_land"] = offen
+        zahlen["ort_ergaenzt"] = db.schreibe_werte("jobs", "id", orte)
+        anzahl = sum(map(len, weg.values()))
+        if anzahl > AUSLAND_BREMSE:
+            zahlen.update(bremse=anzahl, ohne_land=offen + anzahl)
+        else:
+            for name, ids in weg.items():
+                db.schliesse_ausland(name, ids, heute)
+                zahlen["geschlossen"] += len(ids)
+        if anzahl or orte:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
+            hinweise.append(f"Ort im Bestand geprüft: {zahlen['geschlossen']} Auslandsstellen geschlossen, {zahlen['ort_ergaenzt']} Orte ergänzt, "
+                            f"{zahlen['ohne_land']} weiter ohne Land." + (f" Bremse: {anzahl} auf einmal, darum keine geschlossen." if zahlen["bremse"] else ""))
     except Exception as e:
-        print(f"Hinweis: Auslandsstellen im Bestand nicht geprüft: {kurzfehler(e)}")
+        print(f"Hinweis: Ort im Bestand nicht geprüft: {kurzfehler(e)}")
         _fange("ausland", e)
+    return zahlen
 
 
 def _frist(ende, uhr):

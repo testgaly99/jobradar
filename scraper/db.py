@@ -918,12 +918,6 @@ def _schliesse(ids, mit_bewerbung):
             _req("PATCH", "jobs", params={"id": _in(liste[i:i + CHUNK])}, json=patch)
 
 
-def unzugeordnete_offene(seit):
-    """Offene Stellen ohne erkanntes Land, erstmals gesehen ab `seit`; behalten wurden sie nur über die Ersatzregeln des Filters."""
-    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,ort,text,abschnitte", "status": "eq.offen", "land": "eq.",
-                                 "remote": "eq.false", "erstmals_gesehen": "gte." + seit, "order": "id"})
-
-
 def ohne_land():
     """Offene Stellen ohne erkanntes Land; dazu alle mit „United States“/„USA“ im Ort (Namensvettern wie Hanover galten bis 30.12.2026 als Deutschland)."""
     return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,ort,land,url,remote,text,abschnitte", "status": "eq.offen", "order": "id",

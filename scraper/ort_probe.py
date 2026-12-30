@@ -101,12 +101,12 @@ def main(firma="Schwarz-Gruppe"):
     run._orte_laden()
     geprueft = list(run.auslandsstellen(firmen))
     print(f"\nOhne erkanntes Land: {len(geprueft)}; Ortsverzeichnis: {len(run.ORTE)} Orte")
-    print("Adressen beginnen mit:", Counter(z["id"][len(firma) + 1:].split("-")[0] for z, _ in geprueft).most_common(8))
-    for name, art in (("würde schließen", True), ("würde behalten", False)):
-        teil = [z for z, ausland in geprueft if ausland is art]
-        print(f"{name}: {len(teil)}; Orte:", Counter(z.get("ort") or "(leer)" for z in teil).most_common(40))
-        for z in teil[:15]:
-            print(f"   {z['titel']} | {z.get('ort')}")
+    print("Adressen beginnen mit:", Counter(z["id"][len(firma) + 1:].split("-")[0] for z, _, _ in geprueft).most_common(8))
+    for name, art in (("würde schließen", "ausland"), ("würde Ort ergänzen", "ort"), ("würde behalten", "")):
+        teil = [s for _, a, s in geprueft if a == art]
+        print(f"{name}: {len(teil)}; Orte:", Counter(s["ort"] or "(leer)" for s in teil).most_common(40))
+        for s in teil[:15]:
+            print(f"   {s['titel']} | {s['ort']}")
 
 
 if __name__ == "__main__":

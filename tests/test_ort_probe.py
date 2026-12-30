@@ -20,13 +20,14 @@ def test_trockenlauf_schliesst_nichts(monkeypatch, capsys):
     monkeypatch.setattr(ort_probe.db, "_alle_zeilen", lambda *a: [])
     monkeypatch.setattr(ort_probe.db, "rollieren_da", lambda: False)
     en = "You will lead contracting for clinical trials across the region. " * 10
-    monkeypatch.setattr(ort_probe.db, "unzugeordnete_offene", lambda seit: [
-        {"id": f"A:de-jobs-{i}", "unternehmen": "A", "titel": "Analyst", "ort": ort, "text": text, "abschnitte": None}
-        for i, (ort, text) in enumerate((("København Ø", en), ("Neckarsulm", "")))])
+    monkeypatch.setattr(ort_probe.db, "ohne_land", lambda: [
+        {"id": f"A:de-jobs-{i}", "unternehmen": "A", "titel": titel, "ort": ort, "text": text, "abschnitte": None}
+        for i, (titel, ort, text) in enumerate((("Analyst", "København Ø", en), ("Analyst", "Neckarsulm", ""), ("Analyst in Berlin", "", "")))])
     monkeypatch.setattr(ort_probe.db, "_req", lambda *a, **k: pytest.fail("darf nichts schreiben"))
     ort_probe.main("A")
     aus = capsys.readouterr().out
-    assert "[('de', 2)]" in aus and "würde schließen: 1; Orte: [('København Ø', 1)]" in aus and "würde behalten: 1" in aus
+    assert "[('de', 3)]" in aus and "würde schließen: 1; Orte: [('København Ø', 1)]" in aus and "würde behalten: 1" in aus
+    assert "würde Ort ergänzen: 1; Orte: [('Berlin, Deutschland', 1)]" in aus
 
 
 DE = "Du verantwortest die Planung und arbeitest für ein Team, das wir gerade aufbauen und mit dem wir wachsen. " * 5

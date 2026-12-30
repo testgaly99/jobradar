@@ -1037,35 +1037,60 @@ def test_orte_laden_kennt_auch_orte_die_nur_mit_landkreis_im_verzeichnis_stehen(
     assert run.ORTE["göppingen"] == (48.7, 9.6)
 
 
-def test_ausland_im_bestand_wird_einmal_nachgeprueft(aufbau, monkeypatch):
-    monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"norderstedt": (53.7, 10.0)})
+def test_bestand_wird_jeden_tag_mit_dem_heutigen_filter_geprueft(aufbau, monkeypatch):
+    monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"norderstedt": (53.7, 10.0), "idstein": (50.2, 8.3)})
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [{"ext_id": i, "unveraendert": True} for i in sorted(k["bekannte"])]})
     t["companies"]["A"] = {"name": "A"}
     deutsch = [{"titel": "Aufgaben", "punkte": ["Du planst und steuerst die Logistik für das Werk mit dem Team und berichtest an die Leitung"] * 4}]
     for z in (_altbestand("weg"), _altbestand("deutsch", ort="Neckarsulm", text=None, abschnitte=deutsch),
               _altbestand("englisch", ort="Norderstedt"), _altbestand("gemerkt"), _altbestand("alt", erstmals_gesehen="2026-12-01"),
-              _altbestand("ohnetext", ort="Neckarsulm", text=None)):
+              _altbestand("remote", ort="Beijing , Beijing , China", remote=True), _altbestand("ohnetext", ort="Neckarsulm", text=None),
+              _altbestand("kopfzeile", ort="", text=None, abschnitte=[{"titel": "Idstein (PLZ 65510)", "punkte": []}, *deutsch])):
         t["jobs"][z["id"]] = z
     t["applications"].append("A:gemerkt")
-    bericht = run.lauf("2026-12-30", d)
-    status = {i: (z["status"], z["sichtbar"]) for i, z in t["jobs"].items()}
-    assert status == {"A:weg": ("geschlossen", False), "A:deutsch": ("offen", True), "A:englisch": ("offen", True), "A:gemerkt": ("geschlossen", True),
-                      "A:alt": ("offen", True), "A:ohnetext": ("offen", True)}
+    bericht = run.lauf("2027-06-01", d)
+    status = {i[2:]: (z["status"], z["sichtbar"]) for i, z in t["jobs"].items()}
+    weg, da = ("geschlossen", False), ("offen", True)
+    assert status == {"weg": weg, "deutsch": da, "englisch": da, "gemerkt": ("geschlossen", True), "alt": weg, "remote": weg, "ohnetext": da, "kopfzeile": da}
+    assert [(z["ort"], z["land"], z["staedte"]) for z in (t["jobs"]["A:kopfzeile"], t["jobs"]["A:englisch"])] == [
+        ("Idstein, Deutschland", "Deutschland", []), ("Norderstedt, Deutschland", "Deutschland", [])]
     assert db.abdruck("weg") in {z["schluessel"] for z in t["verworfene_seiten"].values()}  # wird nicht neu geladen
-    assert any("Auslandsstellen im Bestand: 5 geprüft, 2 geschlossen" in h for h in bericht["ranglisten_hinweise"])
+    assert "Ort im Bestand geprüft: 4 Auslandsstellen geschlossen, 2 Orte ergänzt, 2 weiter ohne Land." in bericht["ranglisten_hinweise"]
 
 
-def test_ausland_nachpruefung_endet_und_kippt_den_lauf_nie(aufbau, monkeypatch):
+def test_bestand_schreibt_gleiche_orte_in_einer_anfrage(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "ORTE", {"norderstedt": (53.7, 10.0)})
+    _, t = aufbau([], {})
+    for i in "123":
+        t["jobs"][f"A:{i}"] = _altbestand(i, ort="Norderstedt")
+    echt, geschrieben = db._req, []
+    monkeypatch.setattr(db, "_req", lambda m, p, **k: (geschrieben.append(k["json"]) if m == "PATCH" else None) or echt(m, p, **k))
+    assert run._ausland_nachpruefen([firma("A")], "2026-12-30", []) == {"ohne_land": 0, "geschlossen": 0, "ort_ergaenzt": 3, "bremse": 0}
+    assert geschrieben == [{"ort": "Norderstedt, Deutschland", "land": "Deutschland", "staedte": []}]
+
+
+def test_bremse_schliesst_bei_mehr_als_500_keine_einzige(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "ORTE", {"norderstedt": (53.7, 10.0)})
+    _, t = aufbau([], {})
+    for z in (*(_altbestand(f"{i:03}") for i in range(501)), _altbestand("ort", ort="Norderstedt")):
+        t["jobs"][z["id"]] = z
+    hinweise = []
+    assert run._ausland_nachpruefen([firma("A")], "2026-12-30", hinweise) == {"ohne_land": 501, "geschlossen": 0, "ort_ergaenzt": 1, "bremse": 501}
+    assert {z["status"] for z in t["jobs"].values()} == {"offen"} and "Bremse" in hinweise[0]
+    del t["jobs"]["A:000"]
+    assert run._ausland_nachpruefen([firma("A")], "2026-12-30", []) == {"ohne_land": 0, "geschlossen": 500, "ort_ergaenzt": 0, "bremse": 0}
+
+
+def test_bestandspruefung_ohne_ortsverzeichnis_oder_bei_datenbankfehler_aendert_nichts(aufbau, monkeypatch):
     d, t = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
-    monkeypatch.setattr(db, "unzugeordnete_offene", lambda seit: gelesen.append(seit) or [])
     gelesen = []
-    run.lauf("2026-12-30", d)  # Ortsverzeichnis leer
-    monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"norderstedt": (53.7, 10.0)})
-    run.lauf("2027-01-20", d)  # Frist vorbei
+    monkeypatch.setattr(db, "ohne_land", lambda: gelesen.append(1) or [])
+    run.lauf("2026-12-30", d)  # Ortsverzeichnis leer: englische Anzeigen aus kleinen deutschen Orten fielen sonst mit heraus
     assert gelesen == []
-    def kaputt(seit):
+    monkeypatch.setattr(db, "ortsverzeichnis", lambda: {"norderstedt": (53.7, 10.0)})
+    def kaputt():
         raise RuntimeError("Supabase GET jobs: 500")
-    monkeypatch.setattr(db, "unzugeordnete_offene", kaputt)
+    monkeypatch.setattr(db, "ohne_land", kaputt)
     run.lauf("2026-12-30", d)
     assert t["jobs"]["A:1"]["status"] == "offen"
 
