@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, land
 
-HILFSSCHLUESSEL = ("ort_unbekannt", "sprache")  # nur für die Filterung, vor dem Speichern entfernen
+HILFSSCHLUESSEL = ("ort_unbekannt", "sprache", "ausland")  # nur für die Filterung, vor dem Speichern entfernen
 _MIN_TEXT = 200
 _MAX_ORT = 80
 
