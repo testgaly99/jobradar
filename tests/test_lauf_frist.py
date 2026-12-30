@@ -253,7 +253,6 @@ def test_platzwart_wartet_auf_die_phasen_die_texte_lesen(aufbau, monkeypatch, ph
 
 
 def test_platzwart_wartet_wenn_filterwerte_scheitern(aufbau, monkeypatch):
-    # ausfall("supabase", "filterwerte")
     d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
     monkeypatch.setattr(db, "schreibe_werte", lambda *a: 1 / 0)
     monkeypatch.setattr(run, "_platzwart", lambda: pytest.fail("Platzwart trotz unfertiger Werte"))
