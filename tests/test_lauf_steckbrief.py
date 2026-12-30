@@ -113,7 +113,8 @@ def test_waechter_steckbrief_passt_zum_code():
     fehlend = [f for f in e["dienste"]["supabase"] if f'# ausfall("supabase", "{f}")' not in tests]
     assert not fehlend, f"Steckbrief-Fall ohne Marker in tests/test_waechter.py: {fehlend}"
     assert e["grenzen"] == {"probe_ms": waechter.GRENZE_PROBE_MS, "db_summe_bytes": waechter.GRENZE_DB_BYTES,
-                            "vorrat_alter_h": waechter.GRENZE_VORRAT_S // 3600, "supabase_timeout_s": waechter.SUPABASE_TIMEOUT}
+                            "vorrat_alter_h": waechter.GRENZE_VORRAT_S // 3600, "supabase_timeout_s": waechter.SUPABASE_TIMEOUT,
+                            "lauf_min": waechter.GRENZE_LAUF_MIN, "db_anfragen": waechter.GRENZE_DB_ANFRAGEN}
 
 
 def test_notbremse_liegt_zwischen_budget_und_schrittlimit():

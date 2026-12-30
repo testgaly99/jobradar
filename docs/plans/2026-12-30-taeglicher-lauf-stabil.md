@@ -19,7 +19,7 @@
 Warum Firmen und Filterwerte so lange dauern:
 
 1. **Firmenabruf 61 → 184 min (28.12.):** Die Ort-Korrektur (#223/#226) hat einmalig rund 16.000 Merker „diese Seite schon aussortiert“ bei 46 Karriereseiten gelöscht. 9.687 von 10.894 zusätzlich geladenen Seiten stammen von dort. Nicht #197/#206, wie bisher notiert: Am 27.12. waren beide schon live und der Abruf dauerte 61 min. Die Welle läuft von selbst aus (größte betroffene Seite: noch 728 Seiten = 3 Besuche, geschätzt rund 5 Tage).
-2. **Filterwerte 45–61 min:** (a) 10.374 bzw. 13.664 Änderungen, jede einzeln und jede mit neuer Verbindung; die Datenbank selbst braucht je Änderung 3–5 ms. (b) `ghost_gruende` vergleicht jede offene mit jeder geschlossenen Stelle: 41.061 × 25.055, davon 25,5 Mio. Titelvergleiche à 24,6 µs ≈ 12 min Rechenzeit (auf dem PC gemessen), wachsend.
+2. **Filterwerte 45–61 min:** (a) 10.374 bzw. 13.664 Änderungen, jede einzeln und jede mit neuer Verbindung; die Datenbank selbst braucht je Änderung 3–5 ms. (b) `ghost_gruende` vergleicht jede offene mit jeder geschlossenen Stelle: 41.061 × 25.055, davon 25,5 Mio. Titelvergleiche ≈ 5 min Rechenzeit (auf dem PC nachgemessen; die zuerst genannten 12 min übersahen den Zwischenspeicher von `norm_titel_streng`), wachsend.
 3. **Nächste Welle steht fest:** 9.–14.03.2027 laufen rund 80.000 Merker fast gleichzeitig ab (90 Tage, Q850); ein Lauf schafft etwa 7.000–12.000 Seiten.
 
 **Gemeinsames Muster:** Arbeit, die mit dem Bestand wächst, ohne Zeitgrenze in der Schleife und ohne Messwert, der vorher warnt.

@@ -289,11 +289,44 @@ def _untergrenze(api, repo, jetzt, fehler, gefunden):
 GRENZE_PROBE_MS = 1000  # Plan Ladezeit L4: gesund ~50 ms, im Swap 4-48 s
 GRENZE_DB_BYTES = 470_000_000  # Supabase zählt alle Datenbanken gegen 500 MB; 470, weil nach dem Platzwart (Task 13) 450–470 MB Dateigröße Normalbetrieb sind (Kürzen senkt „belegt“, nicht sofort die Datei)
 GRENZE_VORRAT_S = 3 * 3600  # Facetten-Vorrat wird stündlich aufgefrischt
+GRENZE_LAUF_MIN = 240  # P201: Täglicher Lauf; 80 % von run.LAUF_BUDGET_MIN
+GRENZE_DB_ANFRAGEN = 30_000  # P201: ein normaler Lauf braucht rund 10.000; eine Abfrage je Zeile fällt damit am ersten Tag auf
 SUPABASE_TIMEOUT = 20  # Wächter-seitig: ein statement_timeout in der Funktion begrenzt die laufende Anweisung nicht
 
 
 def _zahl(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _laufwerte(get):
+    """P201: Laufzeit, Zeitfrist und Datenbank-Anfragen des letzten Täglichen Laufs. Warnt, bevor die Zeit ausgeht; nur ins
+    Protokoll (kein `eilt`), das Claude zu Sitzungsbeginn liest. Nur Zahlen und Phasennamen, das Protokoll ist öffentlich."""
+    def b(text, datum=""):
+        return [{"art": "laufwerte", "lauf": f"Täglicher Lauf {datum}".strip(), "text": text, "nachstarten": False}]
+
+    url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "")
+    if not url or not key:
+        return []  # meldet schon _gesundheit
+    try:
+        r = get(f"{url}/rest/v1/laeufe", headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=SUPABASE_TIMEOUT, allow_redirects=False,
+                params={"select": "datum,laufzeit:bericht->laufzeit_min,frist:bericht->frist,anfragen:bericht->db_anfragen,phasen:bericht->phasen_min",
+                        "order": "id.desc", "limit": 1})
+        if r.status_code != 200:
+            return b(f"Werte des letzten Laufs nicht lesbar (HTTP {r.status_code})")
+        zeilen = r.json()
+        if zeilen == []:
+            return []
+        z, out = zeilen[0], []
+        if (z["laufzeit"] or 0) >= GRENZE_LAUF_MIN:
+            phasen = ", ".join(f"{k} {v}" for k, v in (z["phasen"] or {}).items())
+            out += b(f"{z['laufzeit']} min (Grenze {GRENZE_LAUF_MIN} min{'; ' + phasen if phasen else ''})", z["datum"])
+        if (z["anfragen"] or 0) > GRENZE_DB_ANFRAGEN:
+            out += b(f"{z['anfragen']} Datenbank-Anfragen (Grenze {GRENZE_DB_ANFRAGEN}): vermutlich eine Abfrage je Zeile", z["datum"])
+        if z["frist"]:
+            out += b("Zeitfrist erreicht: " + ", ".join(z["frist"]), z["datum"])
+        return out
+    except Exception as e:
+        return b(f"Werte des letzten Laufs nicht lesbar ({kurzfehler(e)})")
 
 
 def _gesundheit(post):
@@ -396,7 +429,7 @@ def _main(argv, get, post, senden, jetzt):
             laeufe.pop(key, None)
     gefunden = vorab + befunde(jetzt, plaene, laeufe, steckbriefe, serie, ab)
     if a.db_gesundheit:
-        gefunden += _gesundheit(post)
+        gefunden += _gesundheit(post) + _laufwerte(get)
     if a.art == "privat":
         gefunden += _grenzen(api, a.repo, monat, fehler)
         if a.partner:

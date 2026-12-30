@@ -171,6 +171,38 @@ def test_lauf_gesamt_vermerkt_frist_und_schreibt_80_prozent_notiz(aufbau, monkey
     assert "80 %" in zusammenfassung.read_text(encoding="utf-8")
 
 
+def test_bericht_nennt_phasendauer_und_datenbank_anfragen(aufbau, monkeypatch):
+    uhr = Uhr(0)
+    def dauert(minuten, ergebnis):
+        def f(*a, **k):
+            uhr.t += minuten * 60
+            return ergebnis
+        return f
+    d, _ = aufbau([firma("A", "a")], {"a": dauert(60, [stelle("1")])})
+    monkeypatch.setattr(run, "_ki", dauert(50, {}))
+    monkeypatch.setattr(run, "_filterwerte", dauert(7, {}))
+    monkeypatch.setattr(run, "_nachruesten", dauert(3, {}))
+    monkeypatch.setattr(db, "ANFRAGEN", 99_999)  # Rest eines früheren Laufs zählt nicht mit
+    bericht = run.lauf("2026-12-11", d, uhr=uhr)
+    assert bericht["phasen_min"] == {"firmen": 60.0, "vorbereitung": 0.0, "ki": 50.0, "filterwerte": 7.0, "rest": 3.0}
+    assert bericht["db_anfragen"] == 0  # FakeDB ersetzt _req, der echte Zähler steht in test_db
+    assert "- Phasen: firmen 60.0, vorbereitung 0.0, ki 50.0, filterwerte 7.0, rest 3.0 min; Datenbank-Anfragen: 0" \
+        in (d / "bericht.md").read_text(encoding="utf-8")
+
+
+def test_abgebrochene_phase_steht_im_bericht(aufbau, monkeypatch):
+    uhr, gespeichert = Uhr(0), []
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    def haengt(*a):
+        uhr.t = 302 * 60
+        raise run.LaufUeberzug("Lauf hing bis zur Notbremse")
+    monkeypatch.setattr(run, "_ki", haengt)
+    monkeypatch.setattr(db, "speichere_lauf", lambda b, lauf_id=None: gespeichert.append(dict(b)) or 1)
+    with pytest.raises(run.LaufUeberzug):
+        run.lauf("2026-12-11", d, uhr=uhr)
+    assert gespeichert[-1]["phasen_min"]["abgebrochen"] == 302.0
+
+
 def test_lauf_gesamt_ohne_ueberzug_keine_notiz(aufbau, monkeypatch, tmp_path):
     uhr = Uhr(0)
     def kurz(_, **k):

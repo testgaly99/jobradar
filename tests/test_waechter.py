@@ -133,7 +133,7 @@ class _Api:
     def get(self, url, headers=None, params=None, timeout=None, allow_redirects=None):
         self.gets.append((url, params, headers))
         assert headers.get("Authorization", "Bearer ").startswith("Bearer ") and timeout == 20 and allow_redirects is False
-        r = self.routes.get(url[len(API):], (404, {}))
+        r = self.routes.get(url if url.startswith(SUPA) else url[len(API):], (404, {}))
         return _R(*r(params, headers) if callable(r) else r)
 
     def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
@@ -665,10 +665,11 @@ def test_falsche_argumente_melden_absturz():
 # ---- Frühwarnung (Plan Ladezeit L4): db_gesundheit() über PostgREST, Fake-Antworten, kein Netz ----
 SUPA = "https://x.supabase.test"
 RPC = SUPA + "/rest/v1/rpc/db_gesundheit"
+LAEUFE = SUPA + "/rest/v1/laeufe"
 GUT = {"probe_ms": 40.2, "db_summe_bytes": 400_000_000, "vorrat_alter_s": 1200}
 
 
-def _gesund(tmp_path, monkeypatch, antwort, secrets=True):
+def _gesund(tmp_path, monkeypatch, antwort, secrets=True, laeufe=(200, [])):
     """antwort: (status, body) oder eine Ausnahme; liefert (Exit-Code, Fake-API)."""
     for k, v in (("SUPABASE_URL", SUPA + "/"), ("SUPABASE_SERVICE_KEY", "geheim-schluessel")):
         monkeypatch.setenv(k, v) if secrets else monkeypatch.delenv(k, raising=False)
@@ -678,10 +679,37 @@ def _gesund(tmp_path, monkeypatch, antwort, secrets=True):
             raise antwort
         return antwort
     ok = _lauf("schedule", "04:01", "success", tag=10)
-    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [ok]}), RPC: route},
+    code, api = _lauf_api(tmp_path, monkeypatch, {RUNS: (200, {"workflow_runs": [ok]}), RPC: route, LAEUFE: laeufe},
                           extra=["--db-gesundheit"])
     assert "geheim-schluessel" not in api.log + "".join(api.texte)
     return code, api
+
+
+# ---- P201: Werte des letzten Täglichen Laufs; nur ins Protokoll, nie Telegram, nie rot ----
+LAUF_GUT = {"datum": "2026-12-31", "laufzeit": 150.2, "frist": [], "anfragen": 9000,
+            "phasen": {"firmen": 70.1, "vorbereitung": 4, "ki": 60, "filterwerte": 8, "rest": 8.1}}
+
+
+@pytest.mark.parametrize("aenderung, text", [
+    ({"laufzeit": 240}, "240 min (Grenze 240 min; firmen 70.1, vorbereitung 4, ki 60, filterwerte 8, rest 8.1)"),
+    ({"anfragen": 30_001}, "30001 Datenbank-Anfragen (Grenze 30000)"),
+    ({"frist": ["ki", "filterwerte"]}, "Zeitfrist erreicht: ki, filterwerte"),
+])
+def test_laufwerte_warnen_nur_im_protokoll(tmp_path, monkeypatch, aenderung, text):
+    code, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=(200, [{**LAUF_GUT, **aenderung}]))
+    assert code == 0 and api.texte == [] and f"Täglicher Lauf 2026-12-31: {text}" in api.log and "1 Befund(e)" in api.log
+
+
+@pytest.mark.parametrize("zeilen", [[LAUF_GUT], [], [{"datum": "2026-12-29", "laufzeit": 114.8, "frist": None, "anfragen": None, "phasen": None}]])
+def test_laufwerte_ruhig_bei_gutem_leerem_oder_altem_bericht(tmp_path, monkeypatch, zeilen):
+    code, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=(200, zeilen))
+    assert code == 0 and api.texte == [] and api.log == ""
+
+
+@pytest.mark.parametrize("antwort", [(503, "kaputt"), (200, {"code": "x"}), (200, ["x"]), (200, [{"laufzeit": "x", "frist": 3, "anfragen": "y"}])])
+def test_laufwerte_nicht_lesbar_ist_befund_kein_absturz(tmp_path, monkeypatch, antwort):
+    code, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=antwort)
+    assert code == 0 and api.texte == [] and "Werte des letzten Laufs nicht lesbar" in api.log
 
 
 def test_gesundheit_ohne_flag_kein_aufruf(tmp_path, monkeypatch):

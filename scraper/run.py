@@ -375,6 +375,9 @@ def _markdown(bericht):
     z.extend('- ' + s for s in bericht.get('ranglisten_hinweise', []))
     if 'laufzeit_min' in bericht:
         z.append(f"- Laufzeit: {bericht['laufzeit_min']} min")
+    if 'phasen_min' in bericht:
+        z.append("- Phasen: " + ", ".join(f"{k} {v}" for k, v in bericht['phasen_min'].items())
+                 + f" min; Datenbank-Anfragen: {bericht['db_anfragen']}")
     return "\n".join(z) + "\n"
 
 
@@ -642,6 +645,12 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     start = uhr()
     LAUFSTAND.clear()
     LAUFSTAND.update(_neuer_stand())
+    db.ANFRAGEN = 0
+    phasen, marke = {}, start
+    def phase(name):  # Dauer seit dem Ende der vorigen Phase
+        nonlocal marke
+        jetzt = uhr()
+        phasen[name], marke = round((jetzt - marke) / 60, 1), jetzt
     datenordner = Path(datenordner)
     firmen = lade_unternehmen(datenordner / "companies.csv")
     hinweise, ausgaben = [], []
@@ -764,8 +773,11 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     _, stopp, gestoppt = _frist(ende, uhr)
     rest_ki, stopp_ki, gestoppt_ki = _frist(ende - NACH_KI_MIN * 60, uhr)
     def sichern(lauf_id=None):
+        bericht["db_anfragen"] = db.ANFRAGEN
         _schreibe_text(datenordner / "bericht.md", _markdown({**bericht, 'firmen': oeffentliche_firmen}))
         return db.speichere_lauf(bericht, lauf_id)
+    phase("firmen")
+    bericht["phasen_min"] = phasen
     bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
     lauf_id = sichern()  # Zwischenbericht: übersteht Abbruch und Ausnahmen der späteren Phasen; am Ende wird dieselbe laeufe-Zeile ergänzt
     # erst nach dem Speichern: ohne laeufe-Zeile gibt es auch keinen Digest, dann soll das Mindestergebnis rot werden
@@ -776,8 +788,11 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["entfernung"] = _entfernung_nachruesten(stopp)  # vor der KI: die Reihenfolge der Warteschlange nutzt sie
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
         bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
+        phase("vorbereitung")
         bericht["ki"] = _ki(heute, rest_ki, stopp_ki)
+        phase("ki")
         bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
+        phase("filterwerte")
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
         bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
@@ -787,6 +802,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
         LAUFSTAND["frist"] = gestoppt
         laufend = sys.exc_info()[1]  # Ausnahme einer Phase, die gerade weiterläuft; sie bleibt die, die zählt
+        phase("abgebrochen" if laufend else "rest")
         if gestoppt:
             hinweise.append("Zeitfrist erreicht, Rest im nächsten Lauf: " + ", ".join(gestoppt) + ".")
         bericht['laufzeit_min'] = round((uhr() - start) / 60, 1)
