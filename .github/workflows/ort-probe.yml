@@ -1,4 +1,5 @@
-# Einmalige Probe zu P42 (fremdsprachige Schwarz-Gruppe-Stellen). Nur per Knopf, liest nur, schreibt nichts.
+# Probe des Ortsfilters am Bestand: „alle“ misst beide Richtungen (Q1134, vor jeder Änderung am Ortsfilter starten),
+# sonst eine Firma (P42). Nur per Knopf, liest nur, schreibt nichts.
 # Das Protokoll ist öffentlich: das Skript gibt nur Stellen einer Firma aus data/companies.csv aus.
 name: Ort-Probe
 
@@ -6,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       firma:
-        description: 'Firma aus data/companies.csv'
+        description: 'alle oder eine Firma aus data/companies.csv'
         type: string
-        default: Schwarz-Gruppe
+        default: alle
 
 permissions:
   contents: read

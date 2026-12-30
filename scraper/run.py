@@ -21,6 +21,7 @@ from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
 from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
+from scraper.ortsbeleg import mit_ort
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
@@ -259,6 +260,16 @@ def _orte_laden():
     except Exception as e:  # nur ein Zusatzbeleg: der Filter arbeitet auch ohne
         print(f"Hinweis: Ortsverzeichnis nicht geladen: {kurzfehler(e)}")
         _fange("ortsverzeichnis", e)
+
+
+def bestandsurteil(z, firma):
+    """(art, Stelle) einer gespeicherten Stelle nach heutigem Filter: „ausland“, „ort“ (deutscher Ort neu belegt) oder „“ (nichts zu tun)."""
+    s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de", "remote": bool(z.get("remote")),
+         "url": z.get("url"), "abschnitte": z.get("abschnitte"), "text": z.get("text") or als_text(z.get("abschnitte"))}
+    s = mit_ort(s, firma, ORTE)
+    if relevant_fuer_firma(s, firma, ORTE)[1] == "Ausland":
+        return "ausland", s
+    return ("ort" if s["ort"] != (z.get("ort") or "") else ""), s
 
 
 def auslandsstellen(firmen):
