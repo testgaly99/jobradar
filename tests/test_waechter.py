@@ -1,13 +1,15 @@
 """Kontroll-Logik des Wächters (ohne Netz)."""
 import io
+import re
 from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from scraper import waechter
+from scraper import db, run, waechter
 from scraper.waechter import FENSTER
+from tests.test_run import aufbau, firma, stelle  # noqa: F401  (aufbau ist eine Fixture)
 
 J = datetime(2026, 12, 10, 10, 17, tzinfo=UTC)  # Wächterzeit
 SB = {n: {"repo": "oeffentlich", "umgebaut": False, "nachstart": "ja"}
@@ -698,6 +700,19 @@ LAUF_GUT = {"datum": "2026-12-31", "laufzeit": 150.2, "frist": [], "anfragen": 9
 def test_laufwerte_warnen_nur_im_protokoll(tmp_path, monkeypatch, aenderung, text):
     code, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=(200, [{**LAUF_GUT, **aenderung}]))
     assert code == 0 and api.texte == [] and f"Täglicher Lauf 2026-12-31: {text}" in api.log and "1 Befund(e)" in api.log
+
+
+def test_laufwerte_liest_den_neuesten_fertigen_bericht(aufbau, tmp_path, monkeypatch):
+    # Zwischenbericht (nach dem Firmenabruf, `frist` fehlt noch) zählt nicht: Am 26.12.2026 lief der Wächter mitten im Lauf
+    berichte = []
+    monkeypatch.setattr(db, "speichere_lauf", lambda bericht, lauf_id=None: berichte.append(dict(bericht)) or 1)
+    ordner, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    run.lauf("2026-12-31", ordner)
+    _, api = _gesund(tmp_path, monkeypatch, (200, GUT), laeufe=(200, [LAUF_GUT]))
+    (params,) = [p for url, p, _ in api.gets if url == LAEUFE]
+    assert params["order"] == "id.desc" and params["limit"] == 1 and params["bericht->frist"] == "not.is.null"
+    assert "frist" not in berichte[0]
+    assert set(re.findall(r"bericht->(\w+)", params["select"])) <= set(berichte[-1])  # Felder heißen wie im echten Bericht
 
 
 @pytest.mark.parametrize("zeilen", [[LAUF_GUT], [], [{"datum": "2026-12-29", "laufzeit": 114.8, "frist": None, "anfragen": None, "phasen": None}]])

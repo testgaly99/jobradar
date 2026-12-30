@@ -1,4 +1,5 @@
 import hashlib
+import socket
 
 import pytest
 import requests
@@ -666,3 +667,16 @@ def test_req_nutzt_immer_dieselbe_sitzung_und_zaehlt(monkeypatch):
         assert db._req("GET", "jobs") == []
     assert isinstance(db._SITZUNG, requests.Session)
     assert wege == [("GET", "https://datenbank.example.invalid/rest/v1/jobs")] * 3 and db.ANFRAGEN == 3
+
+
+def test_sitzung_haelt_ruhende_verbindungen_wach():
+    # Ruhende Verbindung stumm vergessen (Router, NAT) = nächste Anfrage hängt 60 s und scheitert; Lebenszeichen ab 60 s Stille
+    optionen = db._SITZUNG.get_adapter("https://datenbank.example.invalid").poolmanager.connection_pool_kw["socket_options"]
+    assert (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1) in optionen
+    assert {(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60), (socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 15),
+            (socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 4)} <= set(optionen)
+    assert (socket.IPPROTO_TCP, socket.TCP_NODELAY, 1) in optionen  # Vorgabe von urllib3; ohne sie wird jede Anfrage langsamer
+
+
+def test_in_maskiert_backslash_und_anfuehrungszeichen():
+    assert db._in(['a\\b', 'c"d']) == 'in.("a\\\\b","c\\"d")'

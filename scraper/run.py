@@ -795,7 +795,11 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         phase("filterwerte")
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
-        bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
+        # Zuletzt: Der Platzwart leert Texte. Was die Phasen davor noch nicht daraus gelesen haben, fehlte sonst für immer.
+        if "stellen" in bericht["filterwerte"] and not {"deutsch", "anforderungen", "filterwerte"} & set(gestoppt):
+            bericht["platz"] = _platzwart()
+        else:
+            hinweise.append("Platzwart ausgelassen: Werte aus den Anzeigentexten sind noch nicht vollständig.")
     finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
         _notbremse_aus()  # darf das Speichern nicht unterbrechen
         gestoppt = gestoppt_ki + gestoppt

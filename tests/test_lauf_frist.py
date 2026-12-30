@@ -143,6 +143,22 @@ def test_filterwerte_schreiben_haelt_an_der_frist(monkeypatch):
     assert gestoppt == ["filterwerte"]
 
 
+def test_filterwerte_firmen_halten_an_der_frist(monkeypatch):
+    uhr = Uhr(0)
+    monkeypatch.setattr(db, "ki_version_da", lambda: True)
+    monkeypatch.setattr(db, "filter_stellen", lambda s: [])
+    monkeypatch.setattr(db, "geschlossene_notizen", lambda h: [])
+    monkeypatch.setattr(db, "firmen_werte", lambda: [])
+    monkeypatch.setattr(run.filterwerte, "firmenwerte", lambda *a: {f"F{i}": {"geschaeftsmodell": "beratung"} for i in range(90)})
+    monkeypatch.setattr(run, "wende_korrekturen_an", lambda f, p: [])
+
+    def req(*a, **k):
+        uhr.t += 6
+    monkeypatch.setattr(db, "_req", req)
+    rest, stopp, gestoppt = run._frist(10, uhr)
+    assert run._filterwerte("2026-12-11", [], run.Path("."), stopp) == {"stellen": 0, "firmen": 80} and gestoppt == ["filterwerte"]
+
+
 def test_nachruesten_haelt_vor_der_naechsten_bewerbung(monkeypatch):
     monkeypatch.setattr(db, "bewerbungen_zum_nachruesten", lambda: [{"id": "1", "link": "http://x"}])
     erg = nachruesten.lauf(frage=None, frage_ft=None, hole=lambda *a, **k: pytest.fail("Abruf nach der Frist"),
@@ -213,3 +229,40 @@ def test_lauf_gesamt_ohne_ueberzug_keine_notiz(aufbau, monkeypatch, tmp_path):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(zusammenfassung))
     bericht = run.lauf("2026-12-11", d, uhr=uhr)
     assert bericht["frist"] == [] and not zusammenfassung.exists()
+
+
+@pytest.mark.parametrize("phase", ["deutsch", "anforderungen", "filterwerte"])
+def test_platzwart_wartet_auf_die_phasen_die_texte_lesen(aufbau, monkeypatch, phase):
+    # Leert er einen Text, bevor dessen Werte gespeichert sind, fehlen sie für immer (Prüfung 30.12.2026)
+    uhr = Uhr(0)
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    monkeypatch.setattr(run, "_platzwart", lambda: pytest.fail("Platzwart trotz unfertiger Werte"))
+
+    def an_der_frist(erg):
+        def f(*a, **k):
+            uhr.t = 291 * 60
+            stopp = k.get("stopp") or a[-1]
+            assert stopp(phase)
+            return erg
+        return f
+    monkeypatch.setattr(run, f"_{phase}" + ("" if phase == "filterwerte" else "_nachruesten"),
+                        an_der_frist({"stellen": 40} if phase == "filterwerte" else 1))
+    bericht = run.lauf("2026-12-11", d, uhr=uhr)
+    assert phase in bericht["frist"] and "platz" not in bericht
+    assert any("Platzwart ausgelassen" in h for h in bericht["ranglisten_hinweise"])
+
+
+def test_platzwart_wartet_wenn_filterwerte_scheitern(aufbau, monkeypatch):
+    # ausfall("supabase", "filterwerte")
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    monkeypatch.setattr(db, "schreibe_werte", lambda *a: 1 / 0)
+    monkeypatch.setattr(run, "_platzwart", lambda: pytest.fail("Platzwart trotz unfertiger Werte"))
+    bericht = run.lauf("2026-12-11", d)
+    assert bericht["filterwerte"] == {} and "platz" not in bericht
+
+
+def test_platzwart_laeuft_nach_fertigen_filterwerten(aufbau, monkeypatch):
+    d, _ = aufbau([firma("A", "a")], {"a": lambda _, **k: [stelle("1")]})
+    aufrufe = []
+    monkeypatch.setattr(run, "_platzwart", lambda: aufrufe.append(1) or {})
+    assert run.lauf("2026-12-11", d)["platz"] == {} and aufrufe == [1]

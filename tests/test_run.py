@@ -621,6 +621,15 @@ def test_firma_sitemap_reicht_verworfene_durch(aufbau):
     assert len(gesehen) == 1 and len(gesehen[0]) == 1 and "alt" in gesehen[0] and "uralt" not in gesehen[0]
 
 
+def test_lauf_loescht_merker_erst_nach_der_laengsten_frist(aufbau):
+    d, t = aufbau([], {})
+    for ext_id, am in (("119 Tage", "2026-08-10"), ("121 Tage", "2026-08-08")):  # Löschen nach 60 hieße: alle laufen gleichzeitig ab
+        k = db.abdruck(ext_id)
+        t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
+    run.lauf("2026-12-07", d)
+    assert list(t["verworfene_seiten"]) == [("Firma", db.abdruck("119 Tage"))]
+
+
 @pytest.mark.parametrize("ats_id, offen, vergisst", [
     ("https://x.example/sitemap.xml#/job/", False, True),        # noch nie eine offene Stelle (Ort fehlte)
     ("https://x.example/sitemap.xml#/job/", True, False),
@@ -1036,3 +1045,17 @@ def test_ausland_nachpruefung_endet_und_kippt_den_lauf_nie(aufbau, monkeypatch):
     monkeypatch.setattr(db, "unzugeordnete_offene", kaputt)
     run.lauf("2026-12-30", d)
     assert t["jobs"]["A:1"]["status"] == "offen"
+
+
+@pytest.mark.parametrize("status", [401, 403, 429, 503])
+def test_schreibe_werte_zugang_limit_oder_serverfehler_bricht_ab(monkeypatch, status):
+    from scraper.fehler import DatenbankFehler
+    anfragen = []
+
+    def req(m, p, params, json):
+        anfragen.append(params["id"])
+        raise DatenbankFehler(m, p, status)
+    monkeypatch.setattr(db, "_req", req)
+    with pytest.raises(DatenbankFehler):  # liegt nicht an einer Zeile: nicht 40-mal einzeln wiederholen
+        db.schreibe_werte("jobs", "id", {f"j{i}": {"f_ghost": []} for i in range(90)})
+    assert len(anfragen) == 1

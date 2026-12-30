@@ -2,10 +2,13 @@
 import hashlib
 import json
 import os
+import socket
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection
 from scraper.abschnitte import als_text
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.sprachniveau import rang
@@ -15,7 +18,20 @@ BATCH = 500
 SEITE = 1000
 ANFRAGE_S = 300  # Gesamtdauer einer Anfrage; timeout=60 begrenzt nur die Stille
 CHUNK = 40  # ids pro in.(...)-Abfrage, haelt die URL kurz
+WACH = {socket.TCP_KEEPIDLE: 60, socket.TCP_KEEPINTVL: 15, socket.TCP_KEEPCNT: 4}  # nach 60 s Stille fragen, nach 2 min gilt sie als tot
+
+
+class _Wach(HTTPAdapter):
+    """Ruht eine Verbindung minutenlang (langsame Firma, Claude-Aufruf), vergisst sie das Netz stumm: Die nächste Anfrage
+    hinge 60 s und scheiterte. Lebenszeichen halten sie wach und melden eine tote, bevor sie wieder benutzt wird."""
+    def init_poolmanager(self, *args, **kw):
+        super().init_poolmanager(*args, **kw, socket_options=[
+            *HTTPConnection.default_socket_options, (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1),
+            *((socket.IPPROTO_TCP, option, wert) for option, wert in WACH.items())])
+
+
 _SITZUNG = requests.Session()  # P201: hält die Verbindung offen; eine neue je Anfrage kostete ein Vielfaches der Abfrage selbst
+_SITZUNG.mount("https://", _Wach())
 ANFRAGEN = 0  # Anfragen seit Laufbeginn (run.lauf setzt zurück); bei parallelen Firmen nur ungefähr
 
 
@@ -468,7 +484,7 @@ def setze_logo(name, url):
 
 
 def _in(werte):
-    return "in.(" + ",".join('"' + w.replace('"', '\\"') + '"' for w in werte) + ")"
+    return "in.(" + ",".join('"' + w.replace("\\", "\\\\").replace('"', '\\"') + '"' for w in werte) + ")"
 
 
 def _objektliste(antwort, kontext):
@@ -1127,8 +1143,8 @@ def firmen_werte():
 def schreibe_werte(tabelle, schluessel, patches, stopp=lambda: False):
     """patches: Schlüsselwert -> nur die geänderten Spalten; gleiche Änderungen gehen gebündelt in einen PATCH. Lehnt die
     Datenbank ein Bündel ab (4xx, z. B. Prüfregel aus 033), folgen seine Zeilen einzeln; eine abgelehnte Zeile wird gezählt
-    und übersprungen, sonst blockierte sie jede Nacht alle späteren. Netz- und Serverfehler brechen ab. Meldet stopp() die
-    Frist, bleibt der Rest für den nächsten Lauf. Gibt die Zahl geschriebener Zeilen zurück."""
+    und übersprungen, sonst blockierte sie jede Nacht alle späteren. Netz-, Server-, Zugangs- und Limitfehler brechen ab.
+    Meldet stopp() die Frist, bleibt der Rest für den nächsten Lauf. Gibt die Zahl geschriebener Zeilen zurück."""
     gruppen = {}
     for wert, patch in patches.items():
         gruppen.setdefault(json.dumps(patch, sort_keys=True), (patch, []))[1].append(wert)
@@ -1140,7 +1156,7 @@ def schreibe_werte(tabelle, schluessel, patches, stopp=lambda: False):
             _req("PATCH", tabelle, params={schluessel: _in(werte) if len(werte) > 1 else f"eq.{werte[0]}"}, json=patch)
             geschrieben += len(werte)
         except DatenbankFehler as e:
-            if not (e.status and 400 <= e.status < 500):
+            if not (e.status and 400 <= e.status < 500) or e.status in (401, 403, 429):
                 raise
             if len(werte) > 1:
                 buendel += [(patch, [wert]) for wert in werte]

@@ -299,7 +299,7 @@ def _zahl(x):
 
 
 def _laufwerte(get):
-    """P201: Laufzeit, Zeitfrist und Datenbank-Anfragen des letzten Täglichen Laufs. Warnt, bevor die Zeit ausgeht; nur ins
+    """P201: Laufzeit, Zeitfrist und Datenbank-Anfragen des letzten beendeten Täglichen Laufs. Warnt, bevor die Zeit ausgeht; nur ins
     Protokoll (kein `eilt`), das Claude zu Sitzungsbeginn liest. Nur Zahlen und Phasennamen, das Protokoll ist öffentlich."""
     def b(text, datum=""):
         return [{"art": "laufwerte", "lauf": f"Täglicher Lauf {datum}".strip(), "text": text, "nachstarten": False}]
@@ -310,6 +310,7 @@ def _laufwerte(get):
     try:
         r = get(f"{url}/rest/v1/laeufe", headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=SUPABASE_TIMEOUT, allow_redirects=False,
                 params={"select": "datum,laufzeit:bericht->laufzeit_min,frist:bericht->frist,anfragen:bericht->db_anfragen,phasen:bericht->phasen_min",
+                        "bericht->frist": "not.is.null",  # fehlt im Zwischenbericht: läuft der Lauf noch, zählt der vorige
                         "order": "id.desc", "limit": 1})
         if r.status_code != 200:
             return b(f"Werte des letzten Laufs nicht lesbar (HTTP {r.status_code})")
