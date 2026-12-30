@@ -1,5 +1,6 @@
 """Supabase per PostgREST (Service-Key). Jeder HTTP-Aufruf geht durch _req, damit Tests ihn ersetzen koennen."""
 import hashlib
+import json
 import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -1116,21 +1117,31 @@ def firmen_werte():
     return _alle_zeilen("companies", {"select": "name,wikidata_id,eigentuemer,geschaeftsmodell", "order": "name"})
 
 
-def schreibe_werte(tabelle, schluessel, patches):
-    """patches: Schlüsselwert -> nur die geänderten Spalten, je Zeile ein PATCH. Lehnt die Datenbank eine Zeile ab
-    (4xx, z. B. Prüfregel aus 033), wird sie gezählt und übersprungen, sonst blockierte sie jede Nacht alle
-    späteren; Netz- und Serverfehler brechen ab. Gibt die Zahl geschriebener Zeilen zurück."""
-    abgelehnt = 0
+def schreibe_werte(tabelle, schluessel, patches, stopp=lambda: False):
+    """patches: Schlüsselwert -> nur die geänderten Spalten; gleiche Änderungen gehen gebündelt in einen PATCH. Lehnt die
+    Datenbank ein Bündel ab (4xx, z. B. Prüfregel aus 033), folgen seine Zeilen einzeln; eine abgelehnte Zeile wird gezählt
+    und übersprungen, sonst blockierte sie jede Nacht alle späteren. Netz- und Serverfehler brechen ab. Meldet stopp() die
+    Frist, bleibt der Rest für den nächsten Lauf. Gibt die Zahl geschriebener Zeilen zurück."""
+    gruppen = {}
     for wert, patch in patches.items():
+        gruppen.setdefault(json.dumps(patch, sort_keys=True), (patch, []))[1].append(wert)
+    buendel = [(patch, werte[i:i + CHUNK]) for patch, werte in gruppen.values() for i in range(0, len(werte), CHUNK)]
+    geschrieben = abgelehnt = 0
+    while buendel and not stopp():
+        patch, werte = buendel.pop(0)
         try:
-            _req("PATCH", tabelle, params={schluessel: f"eq.{wert}"}, json=patch)
+            _req("PATCH", tabelle, params={schluessel: _in(werte) if len(werte) > 1 else f"eq.{werte[0]}"}, json=patch)
+            geschrieben += len(werte)
         except DatenbankFehler as e:
             if not (e.status and 400 <= e.status < 500):
                 raise
-            abgelehnt += 1
+            if len(werte) > 1:
+                buendel += [(patch, [wert]) for wert in werte]
+            else:
+                abgelehnt += 1
     if abgelehnt:  # nur die Anzahl: Firmennamen gehören nicht ins öffentliche Protokoll
         print(f"Hinweis: {abgelehnt} Zeilen in {tabelle} von der Datenbank abgelehnt, übrige geschrieben.")
-    return len(patches) - abgelehnt
+    return geschrieben
 
 
 def admin_ids():

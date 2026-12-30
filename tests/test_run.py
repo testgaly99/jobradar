@@ -3,7 +3,7 @@ import copy
 
 from scraper import db, run
 from scraper.fehler import DatenbankFehler
-from tests.fakedb import FakeDB
+from tests.fakedb import FakeDB, _in as fake_in
 
 
 def firma(name, typ="fake", aktiv="ja"):
@@ -564,6 +564,37 @@ def test_schreibe_werte_ueberspringt_abgelehnte_zeile_bricht_bei_serverfehler_ab
     assert geschrieben == ["eq.a", "eq.b"] and "1 Zeilen in jobs" in capsys.readouterr().out
     with pytest.raises(DatenbankFehler):
         db.schreibe_werte("jobs", "id", {"weg": {}})
+
+
+def test_schreibe_werte_buendelt_gleiche_aenderungen(monkeypatch):
+    anfragen = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params, json: anfragen.append((params["name"], json)))
+    firmen = ["A, GmbH (Test)", *(f"F{i}" for i in range(89))]
+    patches = {n: {"geschaeftsmodell": "beratung"} for n in firmen} | {"Einzel": {"geschaeftsmodell": "produkt"}}
+    assert db.schreibe_werte("companies", "name", patches) == 91
+    assert [len(fake_in(p)) for p, _ in anfragen[:3]] == [40, 40, 10] and anfragen[3:] == [("eq.Einzel", {"geschaeftsmodell": "produkt"})]
+    assert [n for p, _ in anfragen[:3] for n in fake_in(p)] == firmen
+
+
+def test_schreibe_werte_abgelehntes_buendel_einzeln(monkeypatch, capsys):
+    from scraper.fehler import DatenbankFehler
+    geschrieben = []
+
+    def req(m, p, params, json):
+        ids = fake_in(params["id"]) if params["id"].startswith("in.") else [params["id"][3:]]
+        if "kaputt" in ids:
+            raise DatenbankFehler(m, p, 400, "23514")
+        geschrieben.extend(ids)
+    monkeypatch.setattr(db, "_req", req)
+    assert db.schreibe_werte("jobs", "id", {i: {"f_ghost": []} for i in ("a", "kaputt", "b")}) == 2
+    assert geschrieben == ["a", "b"] and "1 Zeilen in jobs" in capsys.readouterr().out
+
+
+def test_schreibe_werte_haelt_an_der_frist(monkeypatch):
+    anfragen = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params, json: anfragen.append(params["id"]))
+    assert db.schreibe_werte("jobs", "id", {f"j{i}": {"f_ghost": []} for i in range(90)}, lambda: len(anfragen) == 1) == 40
+    assert len(anfragen) == 1
 
 
 # --- verworfene Sitemap-Seiten (Q501) ---

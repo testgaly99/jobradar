@@ -109,6 +109,23 @@ def test_filterwerte_wikidata_haelt_vor_dem_naechsten_buendel(monkeypatch):
     assert fragen == [200] and gestoppt == ["filterwerte"]
 
 
+def test_filterwerte_schreiben_haelt_an_der_frist(monkeypatch):
+    uhr = Uhr(0)
+    monkeypatch.setattr(db, "ki_version_da", lambda: True)
+    monkeypatch.setattr(db, "filter_stellen", lambda s: [])
+    monkeypatch.setattr(db, "geschlossene_notizen", lambda h: [])
+    monkeypatch.setattr(db, "firmen_werte", lambda: [])
+    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: {f"j{i}": {"f_ghost": []} for i in range(90)})
+    monkeypatch.setattr(run, "wende_korrekturen_an", lambda f, p: [])
+
+    def req(*a, **k):
+        uhr.t += 6
+    monkeypatch.setattr(db, "_req", req)
+    rest, stopp, gestoppt = run._frist(10, uhr)
+    assert run._filterwerte("2026-12-11", [], run.Path("."), stopp)["stellen"] == 80  # 2 von 3 Bündeln, der Rest kommt morgen
+    assert gestoppt == ["filterwerte"]
+
+
 def test_nachruesten_haelt_vor_der_naechsten_bewerbung(monkeypatch):
     monkeypatch.setattr(db, "bewerbungen_zum_nachruesten", lambda: [{"id": "1", "link": "http://x"}])
     erg = nachruesten.lauf(frage=None, frage_ft=None, hole=lambda *a, **k: pytest.fail("Abruf nach der Frist"),

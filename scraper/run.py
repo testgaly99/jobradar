@@ -457,7 +457,8 @@ def _filterwerte(heute, firmen, datenordner, stopp=lambda phase: False):
         if not db.ki_version_da():  # gleiche Migration wie die Filterspalten
             return {"hinweis": "Migration 033 fehlt, Filterwerte übersprungen"}
         stellen = db.filter_stellen(filterwerte.SPALTEN)
-        erg["stellen"] = db.schreibe_werte("jobs", "id", filterwerte.aenderungen(stellen, db.geschlossene_notizen(heute), heute))
+        erg["stellen"] = db.schreibe_werte("jobs", "id", filterwerte.aenderungen(stellen, db.geschlossene_notizen(heute), heute),
+                                           lambda: stopp("filterwerte"))
         firmen_db = db.firmen_werte()
         offen = [f["wikidata_id"] for f in firmen_db if f.get("eigentuemer") is None and f.get("wikidata_id")]
         wd = {}
@@ -472,7 +473,8 @@ def _filterwerte(heute, firmen, datenordner, stopp=lambda phase: False):
                 break
         korr = {f["name"]: {k: f[k] for k in KORREKTUR_NUR if f.get(k)}
                 for f in wende_korrekturen_an(firmen, datenordner / "firmen_korrekturen.csv")}
-        erg["firmen"] = db.schreibe_werte("companies", "name", filterwerte.firmenwerte(firmen_db, stellen, wd, korr))
+        erg["firmen"] = db.schreibe_werte("companies", "name", filterwerte.firmenwerte(firmen_db, stellen, wd, korr),
+                                          lambda: stopp("filterwerte"))
     except Exception as e:
         print(f"Hinweis: Filterwerte fehlgeschlagen: {kurzfehler(e)}")
         _fange("filterwerte", e)
