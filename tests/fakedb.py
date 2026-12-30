@@ -129,7 +129,7 @@ class FakeDB:
             assert params["status"] == "eq.offen" and params["or"] == MIT_INHALT and "text" not in params and params["steckbrief->deutsch"] == "is.null"
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and _mit_inhalt(z)
                            and not (z.get("steckbrief") or {}).get("deutsch")), key=lambda z: z["id"])
-            rows = rows[params["offset"]:params["offset"] + params["limit"]]
+            rows = rows[params.get("offset", 0):][:params["limit"]]
             return [{k: z.get(k) for k in ("id", "text", "abschnitte", "steckbrief")} for z in rows]
         elif method == "GET" and pfad == "jobs" and params.get("select") == "ki_version":
             self.pruefungen_ki_version += 1
@@ -140,10 +140,10 @@ class FakeDB:
             assert (params["status"], params["sichtbar"]) == ("eq.offen", "eq.true")
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
-        elif method == "GET" and pfad == "jobs" and params.get("select") == "unternehmen,titel,geschlossen_am:zuletzt_gesehen":
+        elif method == "GET" and pfad == "jobs" and params.get("select") == "id,unternehmen,titel,geschlossen_am:zuletzt_gesehen":
             ab = params["zuletzt_gesehen"][4:]
-            rows = [z for z in self.t["jobs"].values() if z["status"] == "geschlossen" and (z.get("zuletzt_gesehen") or "") >= ab]
-            return [{"unternehmen": z["unternehmen"], "titel": z.get("titel"), "geschlossen_am": z["zuletzt_gesehen"]}
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "geschlossen" and (z.get("zuletzt_gesehen") or "") >= ab), key=lambda z: z["id"])
+            return [{"id": z["id"], "unternehmen": z["unternehmen"], "titel": z.get("titel"), "geschlossen_am": z["zuletzt_gesehen"]}
                     for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "applications" and params.get("select") == "job_id" and "status" in params:
             assert (params["status"], params["job_id"]) == ("eq.gemerkt", "not.is.null")
