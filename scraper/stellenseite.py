@@ -39,7 +39,7 @@ _SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle
 _TOT = re.compile(r"nicht mehr (?:verfügbar|online|aktuell)|bereits besetzt|nicht gefunden|no longer (?:available|open)"
                   r"|not found|^404\b|^Wartung(?:sarbeiten|smodus)?\s*(?:$|[|–:-])|wegen Wartung|Wartungsmodus", re.I)
 # Trefferliste einer Stellensuche („104 Jobs in Voerde gefunden“); „2 Stellen als Data Analyst“ bleibt eine Stelle
-_TREFFERLISTE = re.compile(r"\d[\d.]*\s+(?:offene\s+|open\s+)?(?:Jobs?|Stellen(?:angebote|anzeigen)?|Treffer|Ergebnisse|results|positions)\b"
+_TREFFERLISTE = re.compile(r"(?!.*\([mwdfx]/[mwdfx])\d[\d.]*\s+(?:offene\s+|open\s+)?(?:Jobs?|Stellen(?:angebote|anzeigen)?|Treffer|Ergebnisse|results|positions)\b"
                            r"(?:(?!\s+(?:als|as|für|for)\b)|.*\b(?:gefunden|found)$)", re.I)
 _DE_PLZ = re.compile(r"-(?:BW|BY|BE|BB|HB|HH|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)-\d{5}/")  # /job/<Ort>-<Titel>-BY-93073/<id>/
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)

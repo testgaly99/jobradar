@@ -1064,6 +1064,21 @@ def test_bericht_zaehlt_stellen_die_nur_ohne_ortsbeleg_bleiben(aufbau):
     assert run.lauf("2026-12-30", d)["ausland"] == {"ohne_land": 0, "geschlossen": 0, "ort_ergaenzt": 0, "bremse": 0, "neu_ohne_beleg": 2}
 
 
+def test_platzhalter_im_bestand_gilt_wie_ein_fehlender_ort():
+    f = {**firma("A"), "hauptsitz": "Berlin"}
+    assert [run.bestandsurteil(_altbestand("1", ort=ort), f)[0] for ort in ("", "Hybrid (vor Ort + Remote)", "København Ø")] == ["", "", "ausland"]
+
+
+def test_bestand_prueft_auch_auslandsorte_die_frueher_als_deutschland_galten(aufbau, monkeypatch):
+    monkeypatch.setattr(run, "ORTE", {"norderstedt": (53.7, 10.0)})
+    _, t = aufbau([], {})
+    for i, ort in enumerate(("Hanover, United States", "Hanover, US", "East Berlin, US, 17316", "CHARTRES DE BRETAGNE, France", "SANTA CRUZ DE TENERIFE, ES",
+                             "Berlin", "Berlin, DE, 10115", "Berlin DE 10115")):
+        t["jobs"][f"A:{i}"] = _altbestand(i, ort=ort, land="Deutschland")
+    assert run._ausland_nachpruefen([firma("A")], "2026-12-30", []) == {"ohne_land": 0, "geschlossen": 5, "ort_ergaenzt": 0, "bremse": 0}
+    assert [z["ort"] for z in t["jobs"].values() if z["status"] == "offen"] == ["Berlin", "Berlin, DE, 10115", "Berlin DE 10115"]
+
+
 def test_bestand_schreibt_gleiche_orte_in_einer_anfrage(aufbau, monkeypatch):
     monkeypatch.setattr(run, "ORTE", {"norderstedt": (53.7, 10.0)})
     _, t = aufbau([], {})

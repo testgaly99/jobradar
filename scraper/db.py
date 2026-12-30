@@ -919,9 +919,10 @@ def _schliesse(ids, mit_bewerbung):
 
 
 def ohne_land():
-    """Offene Stellen ohne erkanntes Land; dazu alle mit „United States“/„USA“ im Ort (Namensvettern wie Hanover galten bis 30.12.2026 als Deutschland)."""
+    """Offene Stellen ohne erkanntes Land; dazu alle mit „United States“, „USA“, „, US“ oder „ DE “ im Ort: Namensvettern wie
+    „Hanover, US“ und Orte wie „Chartres de Bretagne, France“ galten bis 30.12.2026 als Deutschland."""
     return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,ort,land,url,remote,text,abschnitte", "status": "eq.offen", "order": "id",
-                                 "or": '(land.eq."",land.is.null,ort.ilike.*United States*,ort.ilike.*USA*)'})
+                                 "or": '(land.eq."",land.is.null,ort.ilike.*United States*,ort.ilike.*USA*,ort.ilike."*, US*",ort.ilike."* DE *")'})
 
 
 def schliesse_ausland(firma, ids, heute):

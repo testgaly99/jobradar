@@ -181,6 +181,7 @@ def test_h1_im_inhalt_vor_logo_h1_im_header():
     ("2 Research Software Engineers for Secure Federated AI", True),
     ("3D-Konstrukteur (m/w/d)", True),
     ("2 Stellen als Data Analyst (m/w/d)", True),
+    ("2 Stellen wissenschaftliche/r Mitarbeiter/in (m/w/d)", True),
 ])
 def test_trefferliste_ist_keine_stelle(h1, stelle):
     assert (st.stelle_aus_html(_seite(f"<h1>{h1}</h1>"), URL) is not None) is stelle

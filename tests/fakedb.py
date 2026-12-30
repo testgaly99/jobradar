@@ -222,8 +222,9 @@ class FakeDB:
             return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
         elif method == "GET" and pfad == "jobs" and params.get("or", "").startswith("(land.eq."):  # db.ohne_land
             assert params["status"] == "eq.offen"
+            muster = "|".join(re.escape(m) for m in re.findall(r'ort\.ilike\."?\*([^*]+)\*', params["or"]))
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen"
-                           and (not z.get("land") or re.search("United States|USA", z.get("ort") or "", re.I))), key=lambda z: z["id"])
+                           and (not z.get("land") or re.search(muster, z.get("ort") or "", re.I))), key=lambda z: z["id"])
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:][:params["limit"]]]
         elif method == "GET" and pfad == "jobs" and "zuletzt_gesehen" in params:  # verstummte Firmen
             assert params["status"] == "eq.offen"
