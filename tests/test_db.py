@@ -483,10 +483,10 @@ def test_merke_verworfene_leer_ohne_aufruf(monkeypatch):
 
 
 def test_lade_verworfene_nur_firma_und_frisch(fake, monkeypatch):
-    _verworfen(fake, ("A, GmbH", "x", "2026-11-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
+    _verworfen(fake, ("A, GmbH", "x", "2026-08-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
                ("B", "z", "2026-12-01"))
     monkeypatch.setattr(db, "SEITE", 1)  # erzwingt mehrere Seiten
-    erg = db.lade_verworfene("A, GmbH", "2026-11-05")
+    erg = db.lade_verworfene("A, GmbH", "2026-12-05")
     assert isinstance(erg, db.Abdruecke) and len(erg) == 2 and "y" in erg and "w" in erg and "x" not in erg and "z" not in erg
 
 
@@ -495,8 +495,18 @@ def test_lade_verworfene_schluessel(fake, monkeypatch):
     aufrufe = []
     orig = db._req
     monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append((p, k["params"]["select"])) or orig(m, p, *a, **k))
-    assert "y" in db.lade_verworfene("A", "2026-11-05")
-    assert aufrufe == [("verworfene_seiten", "schluessel")]
+    assert "y" in db.lade_verworfene("A", "2026-12-05")
+    assert aufrufe == [("verworfene_seiten", "schluessel,verworfen_am")]
+
+
+def test_verworfene_laufen_verteilt_ab(fake):
+    """P201: 80.000 Merker aus einer Woche dürfen nicht in einer Woche ablaufen (Welle ab 09.03.2027); im Mittel bleiben 90 Tage (Q850)."""
+    from datetime import date, timedelta
+    _verworfen(fake, *(("A", f"https://a.example/job/{i}", "2026-12-09") for i in range(6000)))
+    bekannt = [len(db.lade_verworfene("A", (date(2026, 12, 9) + timedelta(days=t)).isoformat())) for t in range(59, 122)]
+    assert bekannt[0] == 6000 and bekannt[-1] == 0
+    ab = [a - b for a, b in zip(bekannt, bekannt[1:])]  # ab[i]: läuft im Alter von 60 + i Tagen ab
+    assert max(ab) <= 200 and abs(sum((60 + i) * n for i, n in enumerate(ab)) / 6000 - 90) < 2
 
 
 def test_bereinige_verworfene(fake):

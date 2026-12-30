@@ -580,16 +580,23 @@ def verworfene_da():
     return _verworfene
 
 
-def lade_verworfene(firma, seit):
-    ids = []
+# So lange werden geladene, aber verworfene Seiten nicht neu geladen (Q501/Q850: im Mittel 90 Tage). Jede Seite hat ihre
+# eigene, feste Frist zwischen den Grenzen, sonst läuft alles auf einmal ab, was in derselben Woche verworfen wurde (P201).
+VERWORFEN_MIN, VERWORFEN_MAX = 60, 120
+
+
+def lade_verworfene(firma, heute):
+    tag = date.fromisoformat(heute)
+    zeilen = []
     while True:
         teil = _objektliste(_req("GET", "verworfene_seiten", params={
-            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "schluessel",
-            "order": "schluessel", "limit": SEITE, "offset": len(ids),
+            "firma": f"eq.{firma}", "verworfen_am": f"gte.{tag - timedelta(days=VERWORFEN_MAX)}", "select": "schluessel,verworfen_am",
+            "order": "schluessel", "limit": SEITE, "offset": len(zeilen),
         }), "Verworfene-Antwort")
-        ids += [z["schluessel"] for z in teil]
+        zeilen += teil
         if len(teil) < SEITE:
-            return Abdruecke(ids)
+            return Abdruecke(z["schluessel"] for z in zeilen if (tag - date.fromisoformat(z["verworfen_am"])).days
+                             < VERWORFEN_MIN + z["schluessel"] % (VERWORFEN_MAX - VERWORFEN_MIN + 1))
 
 
 def merke_verworfene(firma, ext_ids, heute):

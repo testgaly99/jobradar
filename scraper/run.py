@@ -101,9 +101,9 @@ NOTBREMSE_MIN = LAUF_BUDGET_MIN + 2  # P181: hängt der Lauf, bricht er sich sel
 NOTBREMSE_WIEDERHOLUNG_S = 120  # falls danach die nächste Phase hängt
 ABZUG_VORHER_S = 60  # so lange vor der Notbremse kommt die Aufrufliste ins Protokoll
 RESERVE_MIN = 10  # am Ende für Bericht + Speichern
+NACH_KI_MIN = 30  # so viel früher endet die KI: Filterwerte, Nachrüsten, Original-Suche und Platzwart fielen am 29.12.2026 sonst aus
 NOTIZ_AB = 0.8  # Laufzeit ab 80 % des Budgets: Notiz in der Job-Zusammenfassung (Spec 6.4)
 PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._sperren). shortcut: Logzeilen der Firmen mischen sich, bei Bedarf Firmenname je Zeile
-VERWORFEN_TAGE = 90  # so lange werden geladene, aber verworfene Sitemap-Seiten nicht neu geladen (Q501; Q850: 90 statt 30, sonst läuft eine Welle gemerkter Seiten auf einmal ab)
 # Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
 # vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
@@ -177,11 +177,10 @@ def _firma(f, heute):
         verworfen = frozenset()
         seiten = f["ats_typ"] in ("sitemap", "liste")  # nur diese Adapter laden Einzelseiten und bekommen die Menge
         if db.verworfene_da():
-            grenze = (date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat()
             try:
                 if seiten and (not bekannte or "/fr/" in f["ats_id"]) and heute >= ORT_FEHLT_BIS:
                     db.bereinige_verworfene(ORT_FEHLT_BIS, name)
-                verworfen = db.lade_verworfene(name, grenze)
+                verworfen = db.lade_verworfene(name, heute)
             except Exception as e:  # nur ein Zeitgewinn: dann heute alle Seiten laden
                 print(f"Hinweis: verworfene nicht geladen: {kurzfehler(e)}")
                 _fange("verworfene", e)
@@ -684,7 +683,7 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
                 _fange("ranglisten", e)
     try:
         if db.verworfene_da():
-            db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=VERWORFEN_TAGE)).isoformat())
+            db.bereinige_verworfene((date.fromisoformat(heute) - timedelta(days=db.VERWORFEN_MAX)).isoformat())
         else:
             hinweise.append('Migration 053 offen; verworfene Seiten werden nicht gemerkt.')
     except Exception as e:  # Nebenfunktion: nie den Lauf kippen; für heute aus, keine Wiederholung je Firma
@@ -761,7 +760,9 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     if vertagt:  # nur die Anzahl: bericht.md ist öffentlich, private Firmen zählen mit
         hinweise.append(f'Zeitbudget: {vertagt} Firmen auf den nächsten Lauf verschoben, nichts geschlossen.')
     # Alle Phasen nach dem Firmenabruf teilen sich eine Frist; was nicht mehr passt, bleibt für den nächsten Lauf.
-    rest, stopp, gestoppt = _frist(start + (LAUF_BUDGET_MIN - RESERVE_MIN) * 60, uhr)
+    ende = start + (LAUF_BUDGET_MIN - RESERVE_MIN) * 60
+    _, stopp, gestoppt = _frist(ende, uhr)
+    rest_ki, stopp_ki, gestoppt_ki = _frist(ende - NACH_KI_MIN * 60, uhr)
     def sichern(lauf_id=None):
         _schreibe_text(datenordner / "bericht.md", _markdown({**bericht, 'firmen': oeffentliche_firmen}))
         return db.speichere_lauf(bericht, lauf_id)
@@ -775,13 +776,14 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
         bericht["entfernung"] = _entfernung_nachruesten(stopp)  # vor der KI: die Reihenfolge der Warteschlange nutzt sie
         bericht["deutsch"] = _deutsch_nachruesten(stopp)  # vor den KI-Schritten (Plan Sprachniveau, Task 3)
         bericht["anforderungen"] = _anforderungen_nachruesten(stopp=stopp)  # Plan 6a, Task 1
-        bericht["ki"] = _ki(heute, rest, stopp)
+        bericht["ki"] = _ki(heute, rest_ki, stopp_ki)
         bericht["filterwerte"] = _filterwerte(heute, firmen, datenordner, stopp)  # nach der KI: braucht deren neue Felder
         bericht["nachruesten"] = _nachruesten(lambda: stopp("nachruesten"))
         bericht["original_suche"] = _original_suche(lambda: stopp("original_suche"))
         bericht["platz"] = _platzwart()  # zuletzt: kürzt, was die vorigen Phasen noch gebraucht haben
     finally:  # Bericht wird auch bei Ausnahme vervollständigt und gespeichert; die Ausnahme läuft danach unverändert weiter (nie verschlucken)
         _notbremse_aus()  # darf das Speichern nicht unterbrechen
+        gestoppt = gestoppt_ki + gestoppt
         bericht["frist"] = gestoppt  # Phasen, die an der Zeitfrist endeten (nur Namen)
         LAUFSTAND["frist"] = gestoppt
         laufend = sys.exc_info()[1]  # Ausnahme einer Phase, die gerade weiterläuft; sie bleibt die, die zählt

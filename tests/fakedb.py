@@ -272,4 +272,4 @@ class FakeDB:
                     and z["verworfen_am"] >= params.get("verworfen_am", "gte.").removeprefix("gte.")]
             rows.sort(key=lambda z: z["schluessel"])
             o = params.get("offset", 0)
-            return [{"schluessel": z["schluessel"]} for z in rows[o:o + params.get("limit", len(rows))]]
+            return [{k: z[k] for k in params["select"].split(",")} for z in rows[o:o + params.get("limit", len(rows))]]

@@ -27,6 +27,23 @@ def test_budget_zahlen():
     assert run.LAUF_BUDGET_MIN == 300 and run.RESERVE_MIN == 10
 
 
+def test_zeitanteile_passen_ins_budget():
+    ueberhang, ki_min = 20, 60  # letzte vor der Grenze begonnene Firma (29.12.2026: 20 min); KI-Auswertung bis zum leeren Kontingent
+    assert run.FIRMEN_BUDGET_S / 60 + ueberhang + ki_min <= run.LAUF_BUDGET_MIN - run.RESERVE_MIN - run.NACH_KI_MIN
+
+
+def test_ki_laesst_den_folgephasen_zeit(aufbau, monkeypatch):
+    uhr, gesehen = Uhr(0), {}
+    def langsam(_, **k):
+        uhr.t = 261 * 60
+        return [stelle("1")]
+    d, _ = aufbau([firma("A", "a")], {"a": langsam})
+    monkeypatch.setattr(run, "_ki", lambda heute, rest, stopp: gesehen.update(ki=(rest(), stopp("ki"))) or {})
+    monkeypatch.setattr(run, "_filterwerte", lambda h, f, o, stopp: gesehen.update(filterwerte=stopp("filterwerte")) or {})
+    bericht = run.lauf("2026-12-11", d, uhr=uhr)
+    assert gesehen == {"ki": (-60, True), "filterwerte": False} and bericht["frist"] == ["ki"]
+
+
 def test_titel_vorpruefung_haelt_vor_dem_naechsten_buendel(monkeypatch):
     kand = [{"id": str(i), "titel": f"T{i}", "unternehmen": "F"} for i in range(4)]
     monkeypatch.setattr(db, "titel_kandidaten", lambda: kand)

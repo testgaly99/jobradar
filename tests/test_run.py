@@ -608,7 +608,7 @@ def _spion(ergebnis):
 
 
 def _alt_uralt(t):
-    for ext_id, am in (("alt", "2026-11-27"), ("uralt", "2026-08-01")):  # uralt: älter als VERWORFEN_TAGE (90, Q850)
+    for ext_id, am in (("alt", "2026-11-27"), ("uralt", "2026-08-01")):  # uralt: älter als db.VERWORFEN_MAX
         k = db.abdruck(ext_id)
         t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
 
@@ -772,7 +772,7 @@ def test_firmen_laufen_parallel(aufbau):
 
 def test_verworfene_seiten_90_tage():
     # Q850 (15.12.2026): 90 statt 30 Tage, damit gemerkte Seiten nicht in einer Welle neu geladen werden (Abruf-Bericht 14.12.)
-    assert run.VERWORFEN_TAGE == 90
+    assert (db.VERWORFEN_MIN, db.VERWORFEN_MAX) == (60, 120)  # im Mittel 90 (Q850)
 
 
 def _entfernung_db(monkeypatch, verzeichnis, offen):
