@@ -169,7 +169,7 @@ def test_portalliste_gleich_wie_website():
     ts = (Path(__file__).parent.parent / "web/lib/jobportale.ts").read_text(encoding="utf-8")
     liste = re.search(r"export const PORTALE(?:: string\[\])? = \[(.*?)\];", ts, re.S).group(1)
     assert sorted(re.findall(r'"([^"]+)"', liste)) == sorted(nachruesten.PORTALE)
-    for host in ["www.indeed.co.uk", "x.xing.com", "linkedin.de", "jobs.stepstone.de", "flexa.careers", "www.faircompany.de", "karriere.firma.de"]:
+    for host in ["www.indeed.co.uk", "x.xing.com", "linkedin.de", "jobs.stepstone.de", "flexa.careers", "www.faircompany.de", "ideal.51job.com", "karriere.firma.de"]:
         assert nachruesten.ist_portal(host) == (host != "karriere.firma.de" and host != "linkedin.de"), host
 
 
