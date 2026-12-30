@@ -330,6 +330,11 @@ def _stelle(seite, url, ext_id, heute):
     }
 
 
+def im_filter(url: str, filter_: str) -> bool:
+    """`filter_` = Text hinter dem ersten „#“ der ats_id; „/de-DE/#/job/“ verlangt beide Teile."""
+    return all(teil in url for teil in filter_.split("#"))
+
+
 def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
                 verworfen: frozenset[str] | None = None) -> list[dict]:
     melden, verworfen = verworfen is not None, verworfen or frozenset()
@@ -338,7 +343,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
     # Gleiche ID, andere URL: die erste gilt, jede weitere wird gemeldet (run.py schließt dann nichts).
     urls, stellen = {}, []
     for url in _urls(sitemap):  # Fehler der Sitemap selbst kippen die Firma
-        if filter_ not in url:
+        if not im_filter(url, filter_):
             continue
         ext_id = _ext_id(url)
         if ext_id in urls and urls[ext_id] != url:

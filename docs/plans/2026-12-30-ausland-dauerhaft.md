@@ -113,6 +113,16 @@ Spalten der Sammlung: `titel, ort, remote, url, textsprache (de|en), kopfzeile, 
 
 **Weiter nur, wenn:** Gegenprobe höchstens 10 von 2.000 (0,5 %) zu Unrecht „Ausland“; in 30 gelesenen „schliessen“-Beispielen keine deutsche Stelle; in 30 „ort_ergaenzen“-Beispielen kein falscher Ort. Jeder Fehltreffer kommt zuerst als Zeile in die Sammlung, dann wird die Regel geändert.
 
+**Ergebnis der ersten Ort-Probe (30.12.2026, Lauf 52813540096):** Gegenprobe 1.031 geprüft, 12 zu Unrecht „Ausland“ (1,2 %, erlaubt 0,5 %), 18 abweichende Orte; Bestand 165 schließen, 650 Ort ergänzen, 999 unklar. Darum Aufgabe 3b vor Aufgabe 4.
+
+### Aufgabe 3b: Fehltreffer der Probe (Zweig `ortsbeleg-2`)
+
+- 7 × „Potsdamer Straße 88, 10785 Berlin“: Stadt hinter dem Komma galt als fremdes Land. Behoben, PLZ + Ort ist jetzt ein Beleg.
+- 5 × Länderfassung (`/zh-cn/`, `/de-at/`, `/pt_br/`): Die Regel 5 aus Aufgabe 2 **entfällt**, viele Portale zeigen jede Stelle unter jeder Fassung. CWS bekommt stattdessen den Adressfilter `#/de-DE/#/job/` (beide Teile nötig).
+- Sprachmenü „Deutsch (Deutschland)“, „(m/w/d/ohne Angabe)“ und Alltagswörter sind kein Ort.
+- Rund 4.300 Orte stehen nur als „göppingen, lkr. göppingen“ im Verzeichnis und wurden nie gefunden: `orte_aus` ergänzt den Kurznamen (Entfernungen: P206).
+- Probe zählt jetzt auch private Firmen, nur als Zahlen. Danach Probe wiederholen, Grenzen wie oben.
+
 ### Aufgabe 4: Ortsbeleg einschalten
 
 **Dateien:** Ändern `scraper/run.py` (vor `relevant_fuer_firma` in der Filterung), `scraper/einrichtung.py` (`_probe`), `scraper/stellenseite.py` (`_SAMMELTEXT` um die Platzhalter aus Aufgabe 2 ergänzen); Test `tests/test_run.py`, `tests/test_einrichtung_suche.py`, `tests/test_stellenseite.py`
