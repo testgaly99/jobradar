@@ -129,7 +129,8 @@ def stellen_ohne_deutsch(limit=2000):
     while len(zeilen) < limit:
         teil = _req("GET", "jobs", params={"select": "id,text,abschnitte,steckbrief", "status": "eq.offen", **_MIT_INHALT,
                                            "steckbrief->deutsch": "is.null", "order": "id",
-                                           "limit": min(SEITE, limit - len(zeilen)), "offset": len(zeilen)})
+                                           "limit": min(SEITE, limit - len(zeilen)),
+                                           **({"id": f"gt.{zeilen[-1]['id']}"} if zeilen else {})})  # wie _alle_zeilen
         zeilen += teil
         if len(teil) < SEITE:
             break
@@ -234,6 +235,13 @@ def speichere_profil(dokument_id, owner, text_hash, aussagen):
          json={'dokument_id': dokument_id, 'owner_id': owner, 'text_hash': text_hash, 'aussagen': aussagen})
 
 
+def _neueste_zuerst(spalten):
+    """Offene, sichtbare Stellen mit Anforderungsliste. Sortiert wird hier: nach Datum blättern kostete die Datenbank ~19 s je Seite."""
+    zeilen = _alle_zeilen('jobs', {'select': spalten, 'status': 'eq.offen', 'sichtbar': 'eq.true',
+                                   'anforderungs_hash': 'not.is.null', 'order': 'id'})
+    return sorted(zeilen, key=lambda j: j.get('erstmals_gesehen') or '', reverse=True)
+
+
 def stellen_fuer_abgleich(owner, grenze):
     """Gemerkte Stellen zuerst (mit Stelle über deren Liste, ohne Stelle über die Bewerbung), dann offene Stellen mit
     Titel-Stichwort; nur sichtbare Firmen; ohne gültiges Ergebnis (cv_abgleich.offen)."""
@@ -259,13 +267,11 @@ def stellen_fuer_abgleich(owner, grenze):
     _, woerter = wunsch_und_stichwoerter(owner)
     if woerter:
         sichtbar = sichtbare_firmen(owner)
-        for j in _alle_zeilen('jobs', {'select': 'id,unternehmen,titel,anforderungsliste,anforderungs_hash',
-                                       'status': 'eq.offen', 'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null',
-                                       'order': 'erstmals_gesehen.desc,id'}):
+        for j in _neueste_zuerst('id,unternehmen,titel,erstmals_gesehen,anforderungsliste,anforderungs_hash'):
             if j.get('unternehmen') in sichtbar and passt(j, set(), woerter):
                 kandidaten.append({'job_id': j['id'], 'anforderungen': j.get('anforderungsliste') or [],
                                    'anforderungs_hash': j.get('anforderungs_hash')})
-    vorhanden = _alle_zeilen('cv_ergebnisse', {'select': 'job_id,application_id,weg', 'owner_id': f'eq.{owner}', 'order': 'id'})
+    vorhanden = _alle_zeilen('cv_ergebnisse', {'select': 'id,job_id,application_id,weg', 'owner_id': f'eq.{owner}', 'order': 'id'})
     return offen(kandidaten, vorhanden, grenze)
 
 
@@ -303,11 +309,9 @@ def stellen_fuer_schaetzung(owner, cv_hashes):
     Schätzung haben; neueste zuerst. Veraltet: Anforderungen geändert oder ein aktueller CV fehlt/anders in der Schätzung."""
     sichtbar = sichtbare_firmen(owner)
     ergebnisse = {z['job_id']: z for z in _alle_zeilen('cv_ergebnisse', {
-        'select': 'job_id,weg,anforderungs_hash,cv_hashes', 'owner_id': f'eq.{owner}', 'job_id': 'not.is.null', 'order': 'id'})}
+        'select': 'id,job_id,weg,anforderungs_hash,cv_hashes', 'owner_id': f'eq.{owner}', 'job_id': 'not.is.null', 'order': 'id'})}
     aus = []
-    for j in _alle_zeilen('jobs', {'select': 'id,unternehmen,anforderungsliste,anforderungs_hash', 'status': 'eq.offen',
-                                   'sichtbar': 'eq.true', 'anforderungs_hash': 'not.is.null',
-                                   'order': 'erstmals_gesehen.desc,id'}):
+    for j in _neueste_zuerst('id,unternehmen,erstmals_gesehen,anforderungsliste,anforderungs_hash'):
         e = ergebnisse.get(j['id'])
         if j.get('unternehmen') in sichtbar and j.get('anforderungsliste') and (
                 e is None or (e['weg'] in ('schaetzung', 'browser-vorlaeufig') and (e.get('anforderungs_hash') != j['anforderungs_hash'] or any(
@@ -1131,7 +1135,7 @@ def geschlossene_notizen(heute, tage=180):
     """Geschlossene Stellen (auch Mini-Notizen) der letzten `tage` für den Ghost-Grund wieder_neu;
     geschlossen_am = zuletzt gesehen (am Tag danach war die Anzeige weg)."""
     ab = (date.fromisoformat(heute) - timedelta(days=tage)).isoformat()
-    return _alle_zeilen("jobs", {"select": "unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
+    return _alle_zeilen("jobs", {"select": "id,unternehmen,titel,geschlossen_am:zuletzt_gesehen", "status": "eq.geschlossen",
                                  "zuletzt_gesehen": f"gte.{ab}", "order": "id"})
 
 

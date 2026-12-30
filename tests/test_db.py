@@ -728,3 +728,39 @@ def test_ki_warteschlange_und_probe_blaettern_nach_kennung(monkeypatch):
         anfragen = _seiten(monkeypatch, [{"id": str(i)} for i in range(5)])
         assert len(lies()) == 5
         assert [p.get("id") for p in anfragen] == [None, "gt.1", "gt.3"], lies.__name__
+
+
+def test_grosse_listen_blaettern_alle_nach_kennung(monkeypatch):
+    # PR #161 (19.12.) lag 11 Tage: jede Liste über die ganze Tabelle muss nach id lesen, sonst dauert jede Seite 20–40 s
+    monkeypatch.setattr(db, "sichtbare_firmen", lambda o: {"Sichtbar"})
+    monkeypatch.setattr(db, "wunsch_und_stichwoerter", lambda o: (set(), ["Data"]))
+    for lies in (lambda: db.geschlossene_notizen("2026-12-10"), lambda: db.stellen_ohne_deutsch(limit=5),
+                 lambda: db.stellen_fuer_schaetzung("o", {}), lambda: db.stellen_fuer_abgleich("o", 50)):
+        gelesen = []
+        def req(method, pfad, params=None, **kw):
+            if pfad not in ("jobs", "cv_ergebnisse"):
+                return []
+            gelesen.append((pfad, params))
+            ids = [i for i in "12345" if i > params.get("id", "gt.")[3:]]
+            return [{"id": i, "job_id": i, "unternehmen": "Sichtbar", "titel": "Data", "erstmals_gesehen": None}
+                    for i in ids[params.get("offset", 0):][:params["limit"]]]
+        monkeypatch.setattr(db, "_req", req)
+        monkeypatch.setattr(db, "SEITE", 2)
+        lies()
+        for tabelle in {t for t, _ in gelesen}:
+            assert [p.get("id") for t, p in gelesen if t == tabelle] == [None, "gt.2", "gt.4"], (tabelle, gelesen)
+
+
+def test_stellen_ohne_deutsch_haelt_die_grenze(monkeypatch):
+    anfragen = _seiten(monkeypatch, [{"id": str(i)} for i in range(9)])
+    assert [z["id"] for z in db.stellen_ohne_deutsch(limit=3)] == ["0", "1", "2"]
+    assert [p["limit"] for p in anfragen] == [2, 1]
+
+
+def test_stellen_fuer_schaetzung_neueste_zuerst_bei_gleichem_datum_nach_id(monkeypatch):
+    jobs = [{"id": f"J{i}", "unternehmen": "Sichtbar", "anforderungsliste": [{"id": "a"}], "anforderungs_hash": "h",
+             "erstmals_gesehen": d} for i, d in ((1, "2026-01-01"), (2, "2026-03-01"), (3, "2026-03-01"), (4, None))]
+    monkeypatch.setattr(db, "_alle_zeilen", lambda t, p: [] if t == "cv_ergebnisse" else
+                        [{k: j[k] for k in p["select"].split(",")} for j in jobs])  # nur Abgefragtes, sonst fiele ein fehlendes Datum nicht auf
+    monkeypatch.setattr(db, "sichtbare_firmen", lambda o: {"Sichtbar"})
+    assert [k["job_id"] for k in db.stellen_fuer_schaetzung("o", {})] == ["J2", "J3", "J1", "J4"]
