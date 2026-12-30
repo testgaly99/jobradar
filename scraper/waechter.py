@@ -291,6 +291,8 @@ GRENZE_DB_BYTES = 470_000_000  # Supabase zählt alle Datenbanken gegen 500 MB; 
 GRENZE_VORRAT_S = 3 * 3600  # Facetten-Vorrat wird stündlich aufgefrischt
 GRENZE_LAUF_MIN = 240  # P201: Täglicher Lauf; 80 % von run.LAUF_BUDGET_MIN
 GRENZE_DB_ANFRAGEN = 30_000  # P201: ein normaler Lauf braucht rund 10.000; eine Abfrage je Zeile fällt damit am ersten Tag auf
+GRENZE_NEU_OHNE_BELEG = 150  # Q1134: im Lauf nur ohne Ortsbeleg behaltene Stellen (27.–30.12.2026: 906, 673, 690, 168); mehr = eine Quelle liefert keinen Ort
+GRENZE_OHNE_LAND = 1000  # Q1134: danach noch offen ohne Land (30.12.2026: 2.196)
 SUPABASE_TIMEOUT = 20  # Wächter-seitig: ein statement_timeout in der Funktion begrenzt die laufende Anweisung nicht
 
 
@@ -309,7 +311,7 @@ def _laufwerte(get):
         return []  # meldet schon _gesundheit
     try:
         r = get(f"{url}/rest/v1/laeufe", headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=SUPABASE_TIMEOUT, allow_redirects=False,
-                params={"select": "datum,laufzeit:bericht->laufzeit_min,frist:bericht->frist,anfragen:bericht->db_anfragen,phasen:bericht->phasen_min",
+                params={"select": "datum,laufzeit:bericht->laufzeit_min,frist:bericht->frist,anfragen:bericht->db_anfragen,phasen:bericht->phasen_min,ausland:bericht->ausland",
                         "bericht->frist": "not.is.null",  # fehlt im Zwischenbericht: läuft der Lauf noch, zählt der vorige
                         "order": "id.desc", "limit": 1})
         if r.status_code != 200:
@@ -325,6 +327,13 @@ def _laufwerte(get):
             out += b(f"{z['anfragen']} Datenbank-Anfragen (Grenze {GRENZE_DB_ANFRAGEN}): vermutlich eine Abfrage je Zeile", z["datum"])
         if z["frist"]:
             out += b("Zeitfrist erreicht: " + ", ".join(z["frist"]), z["datum"])
+        o = z.get("ausland") or {}  # fehlt in Berichten bis 30.12.2026
+        if o.get("bremse"):
+            out += b(f"Bremse im Ortsfilter: {o['bremse']} Auslandsstellen auf einmal erkannt, keine geschlossen", z["datum"])
+        if o.get("neu_ohne_beleg", 0) > GRENZE_NEU_OHNE_BELEG:
+            out += b(f"{o['neu_ohne_beleg']} Stellen nur ohne Ortsbeleg behalten (Grenze {GRENZE_NEU_OHNE_BELEG})", z["datum"])
+        if o.get("ohne_land", 0) > GRENZE_OHNE_LAND:
+            out += b(f"{o['ohne_land']} offene Stellen ohne Land (Grenze {GRENZE_OHNE_LAND})", z["datum"])
         return out
     except Exception as e:
         return b(f"Werte des letzten Laufs nicht lesbar ({kurzfehler(e)})")

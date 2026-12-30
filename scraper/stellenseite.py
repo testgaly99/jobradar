@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from scraper.abschnitte import abschnitte, text_aus_html
 from scraper.filter import deutsche_staedte, land
+from scraper.ortsbeleg import _PLATZHALTER
 
 HILFSSCHLUESSEL = ("ort_unbekannt", "sprache", "ausland")  # nur für die Filterung, vor dem Speichern entfernen
 _MIN_TEXT = 200
@@ -38,7 +39,7 @@ _SAMMELTEXT = re.compile(r"\bStandorte\b|locations\b|anzeigen", re.I)  # „Alle
 _TOT = re.compile(r"nicht mehr (?:verfügbar|online|aktuell)|bereits besetzt|nicht gefunden|no longer (?:available|open)"
                   r"|not found|^404\b|^Wartung(?:sarbeiten|smodus)?\s*(?:$|[|–:-])|wegen Wartung|Wartungsmodus", re.I)
 # Trefferliste einer Stellensuche („104 Jobs in Voerde gefunden“); „2 Stellen als Data Analyst“ bleibt eine Stelle
-_TREFFERLISTE = re.compile(r"\d[\d.]*\s+(?:offene\s+|open\s+)?(?:Jobs?|Stellen(?:angebote|anzeigen)?|Treffer|Ergebnisse|results|positions)\b"
+_TREFFERLISTE = re.compile(r"(?!.*\([mwdfx]/[mwdfx])\d[\d.]*\s+(?:offene\s+|open\s+)?(?:Jobs?|Stellen(?:angebote|anzeigen)?|Treffer|Ergebnisse|results|positions)\b"
                            r"(?:(?!\s+(?:als|as|für|for)\b)|.*\b(?:gefunden|found)$)", re.I)
 _DE_PLZ = re.compile(r"-(?:BW|BY|BE|BB|HB|HH|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)-\d{5}/")  # /job/<Ort>-<Titel>-BY-93073/<id>/
 _REMOTE = re.compile(r"\b(?:remote|home[- ]?office)\b", re.I)
@@ -132,7 +133,7 @@ def _ortswert(sauber):
         if label := _LABEL.fullmatch(zeile):
             werte.append(label.group(1) or next(iter(zeilen[i + 1:]), ""))
     # R16: der erste Kandidat gewinnt; eine spätere deutsche Stadt stammt oft aus „Ähnliche Stellen“
-    return next((w for w in werte if 0 < len(w) <= _MAX_ORT and not _SAMMELTEXT.search(w)), "")
+    return next((w for w in werte if 0 < len(w) <= _MAX_ORT and not _SAMMELTEXT.search(w) and not _PLATZHALTER.search(w)), "")
 
 
 def _ort(sauber, url, titel, h1):

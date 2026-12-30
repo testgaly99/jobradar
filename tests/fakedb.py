@@ -1,4 +1,6 @@
 """In-Memory-Ersatz fuer db._req (PostgREST), nur so viel wie der Scraper braucht."""
+import re
+
 from scraper.fehler import DatenbankFehler
 
 
@@ -218,10 +220,11 @@ class FakeDB:
             assert params["status"] == "eq.offen" and params["sichtbar"] == "eq.true"
             rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z["sichtbar"]), key=lambda z: z["id"])
             return [{"id": z["id"], "titel": z.get("titel")} for z in rows[params["offset"]:params["offset"] + params["limit"]]]
-        elif method == "GET" and pfad == "jobs" and "erstmals_gesehen" in params:  # Auslandsstellen im Bestand
-            assert (params["status"], params["land"], params["remote"]) == ("eq.offen", "eq.", "eq.false")
-            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen" and z.get("land") == "" and z.get("remote") is False
-                           and z["erstmals_gesehen"] >= params["erstmals_gesehen"][4:]), key=lambda z: z["id"])
+        elif method == "GET" and pfad == "jobs" and params.get("or", "").startswith("(land.eq."):  # db.ohne_land
+            assert params["status"] == "eq.offen"
+            muster = "|".join(re.escape(m) for m in re.findall(r'ort\.ilike\."?\*([^*]+)\*', params["or"]))
+            rows = sorted((z for z in self.t["jobs"].values() if z["status"] == "offen"
+                           and (not z.get("land") or re.search(muster, z.get("ort") or "", re.I))), key=lambda z: z["id"])
             return [{k: z.get(k) for k in params["select"].split(",")} for z in rows[params["offset"]:][:params["limit"]]]
         elif method == "GET" and pfad == "jobs" and "zuletzt_gesehen" in params:  # verstummte Firmen
             assert params["status"] == "eq.offen"

@@ -29,6 +29,7 @@ from scraper.filter import relevant_fuer_firma
 from scraper.lauf import _anhaengen, abschliessen, ist_fremd, ist_zugang
 from scraper.http import ist_portal, registrierbare_domain as _regdom
 from scraper.nachruesten import pruefe_ziel
+from scraper.ortsbeleg import mit_ort
 from scraper.portal_probe import plattform, phenom_basis
 from scraper.quellen import websites as _websites
 from scraper.ranglisten_holen import lies_json, schreibe_json, schreibe_firmen
@@ -609,7 +610,7 @@ def _probe(result, adapter):
             raise ValueError('Ungültige Probeantwort')
         if not stellen and len(antwort) > len(stellen):
             return dict(result, status='offen', aktiv='nein', status_grund='Ratenbegrenzung, später erneut')
-        relevant = any(relevant_fuer_firma(s, result)[0] for s in stellen)
+        relevant = any(relevant_fuer_firma(mit_ort(s, result, {}), result)[0] for s in stellen)
         # Probe nur ein Ausschnitt (Grenze erreicht)? Dann ist „keine Stellen in DE“ nicht bewiesen: aktiv, der
         # Tägliche Lauf filtert jede Stelle ohnehin nach Ort und Titel.
         relevant = relevant or (bool(stellen) and len(antwort) > len(stellen))

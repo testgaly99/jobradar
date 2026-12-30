@@ -142,6 +142,21 @@ def _nur_fremdwaehrung(text: str) -> bool:
     return bool(waehrungen) and not waehrungen & {"EUR", "€"}
 
 
+# „Hanover, US“, „Stein, CH“, „Hanover, MD“: der Code direkt hinter dem ersten Ort. BE (auch Berlin) und SA (auch Sachsen-Anhalt) fehlen absichtlich
+_FREMDCODE = re.compile(r"[^,;|/]*,\s*(?:AT|CH|LI|LU|FR|NL|PL|CZ|SK|HU|SI|HR|RO|BG|RS|BA|GR|IT|ES|PT|GB|UK|IE|DK|SE|NO|FI|IS|EE|LV|LT|UA|RU|TR"
+                        r"|IL|AE|EG|ZA|US|CA|MX|BR|AR|CL|CO|PE|CN|JP|KR|IN|SG|MY|ID|VN|PH|TW|HK|TH|AU|NZ|" + US_STAATEN + r")\b")
+
+
+def fremder_ort(ort: str) -> bool:
+    return land(ort) in ("Österreich", "Schweiz") or bool(_AUSLAND_RE.search(ort) or _FREMDCODE.match(ort))
+
+
+def deutscher_sitz(firma: dict, orte=()) -> bool:
+    sitz = firma.get("hauptsitz") or ""
+    return (land(sitz) == "Deutschland" or not fremder_ort(sitz) and entfernung.bekannt(sitz, orte)
+            or (urlsplit(firma.get("careers_url") or "").hostname or "").endswith(".de"))
+
+
 def relevant_fuer_firma(stelle: dict, firma: dict, orte=()) -> tuple[bool, str]:
     """Wie ist_relevant; Stellen ohne erkennbaren Ort bleiben bei deutscher Seite, deutschem Sitz oder .de-Adresse (Q1062).
     `orte`: Ortsverzeichnis (db.ortsverzeichnis), belegt deutsche Orte außerhalb der Städteliste."""
@@ -150,17 +165,13 @@ def relevant_fuer_firma(stelle: dict, firma: dict, orte=()) -> tuple[bool, str]:
         return False, ist_relevant(stelle["titel"], "", True)[1] or "Ausland"
     # „sprache“ setzt nur der Stellenseiten-Leser und meint das Menü: weltweite Portale zeigen jede Stelle auch unter /de/
     deutsch = stelle.get("sprache") == "de" and _deutscher_text(text)
-    if stelle.get("ort_unbekannt") and (
-        deutsch
-        or deutsche_staedte(firma.get("hauptsitz") or "")
-        or (urlsplit(firma.get("careers_url") or "").hostname or "").endswith(".de")
-    ) and not _nur_fremdwaehrung(text):
+    if stelle.get("ort_unbekannt") and (deutsch or deutscher_sitz(firma, orte)) and not _nur_fremdwaehrung(text):
         ok, grund = ist_relevant(stelle["titel"], "", True)
         return ok, "ort unbekannt, deutsch" if ok else grund
     ok, grund = ist_relevant(stelle["titel"], ort, stelle.get("remote", False))
     # R15: deutsche Stellenseite mit Ort außerhalb der Städteliste
     if (grund == "Ausland" and not stelle.get("ort_unbekannt") and (deutsch or stelle.get("sprache") == "de" and entfernung.bekannt(ort, orte))
-            and land(ort) not in ("Österreich", "Schweiz") and not _AUSLAND_RE.search(ort) and not _nur_fremdwaehrung(text)):
+            and not fremder_ort(ort) and not _nur_fremdwaehrung(text)):
         return True, "ort nicht zugeordnet, deutsch"
     return ok, grund
 
@@ -199,7 +210,7 @@ def deutsche_staedte(ort_text: str) -> list[str]:
 
 
 _AT_RE = re.compile(r"\b(Austria|Österreich|Oesterreich|Wien|Vienna)\b", re.IGNORECASE)
-_CH_RE = re.compile(r"\b(Switzerland|Schweiz|Zürich|Zuerich|Zurich|Genf|Geneva|Basel)\b", re.IGNORECASE)
+_CH_RE = re.compile(r"\b(Switzerland|Schweiz|Zürich|Zuerich|Zurich|Genf|Geneva|Basel(?!\s+(?:I{1,3}|IV|V)\b))\b", re.IGNORECASE)  # „Basel IV“ ist eine Bankenregel
 
 
 def land(ort_text: str) -> str:

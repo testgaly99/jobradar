@@ -21,7 +21,7 @@ from scraper.anforderungen import pruefsumme, zerlege
 from scraper.ats import ADAPTER
 from scraper import db, entfernung, filterwerte, http, ki, nachruesten, telegram
 from scraper.companies import KORREKTUR_NUR, lade_unternehmen, wende_korrekturen_an
-from scraper.ortsbeleg import mit_ort, orte_aus
+from scraper.ortsbeleg import _PLATZHALTER, mit_ort, orte_aus
 from scraper.quellen import wikidata
 from scraper.logo import hole_logo
 from scraper.steckbrief import deutsch_nachtragen, steckbrief
@@ -108,9 +108,8 @@ PARALLEL = 4  # F4a: Firmen gleichzeitig; Höflichkeit bleibt je Domain (http._s
 # Bis dahin galt „Ort nicht lesbar“ als „Ausland“ und sperrte die Seite 90 Tage: Firmen ohne eine einzige offene Stelle
 # vergessen ältere Sperren einmal, ebenso Firmen mit französischer Fassung („Allemagne“ galt als Ausland). Beim Merge auf den Folgetag stellen; Zeile und Aufruf ab April 2027 löschen.
 ORT_FEHLT_BIS = "2026-12-28"
-# 26.–29.12.2026 galt jede Seite mit deutschem Menü als deutsche Stelle (Johnson & Johnson: Stelle in Dänemark im Digest).
-# Gespeicherte Seiten lädt der Abruf nicht neu, darum prüfen die Läufe bis zu diesem Tag den Bestand nach. Ab April 2027 samt Aufruf löschen.
-AUSLAND_SEIT, AUSLAND_BIS = "2026-12-26", "2027-01-03"
+AUSLAND_BREMSE = 500  # mehr Auslandsstellen auf einmal im Bestand: eher ein Fehler im Ortsfilter, dann schließt der Lauf keine einzige
+OHNE_ORTSBELEG = ("ort unbekannt, deutsch", "ort nicht zugeordnet, deutsch")  # Gründe aus filter.relevant_fuer_firma: behalten ohne belegten Ort
 MAX_KUERZEN_AUFRUFE = 5  # Platzwart: so viele Kürz-Aufrufe je Lauf (je höchstens 2000 Zeilen)
 ALARM_KM = 100  # Telegram, wenn die Kürzgrenze (kleinste Entfernung einer gekürzten Stelle) darunter fällt
 ALARM_PHYSISCH = 470_000_000  # = Wächter-Grenze GRENZE_DB_BYTES; Kürzen senkt „belegt“, die Dateigröße erst nach vacuum full
@@ -213,6 +212,7 @@ def _firma(f, heute):
         behalten, ausland_orte, gruende = [], {}, Counter({"bereits verworfen": bereits} if bereits else {})
         schritt = "Filterung"
         for s in voll:
+            s = mit_ort(s, f, ORTE)
             ok, grund = relevant_fuer_firma(s, f, ORTE)
             if ok:
                 try:
@@ -264,7 +264,7 @@ def _orte_laden():
 
 def bestandsurteil(z, firma):
     """(art, Stelle) einer gespeicherten Stelle nach heutigem Filter: „ausland“, „ort“ (deutscher Ort neu belegt) oder „“ (nichts zu tun)."""
-    s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de", "remote": bool(z.get("remote")),
+    s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort") or bool(_PLATZHALTER.search(z["ort"])), "sprache": "de", "remote": bool(z.get("remote")),
          "url": z.get("url"), "abschnitte": z.get("abschnitte"), "text": z.get("text") or als_text(z.get("abschnitte"))}
     s = mit_ort(s, firma, ORTE)
     if relevant_fuer_firma(s, firma, ORTE)[1] == "Ausland":
@@ -273,32 +273,44 @@ def bestandsurteil(z, firma):
 
 
 def auslandsstellen(firmen):
-    """Bestand mit dem heutigen Filter prüfen: (Stelle, Auslandsstelle?) je unzugeordneter offener Stelle dieser Firmen."""
+    """Offene Stellen dieser Firmen ohne erkanntes Land, geprüft mit dem heutigen Filter: (Zeile, Art, Stelle) wie bestandsurteil."""
     firmen = {f["name"]: f for f in firmen}
-    for z in db.unzugeordnete_offene(AUSLAND_SEIT):
+    for z in db.ohne_land():
         if f := firmen.get(z["unternehmen"]):
-            s = {"titel": z["titel"], "ort": z.get("ort") or "", "ort_unbekannt": not z.get("ort"), "sprache": "de",
-                 "text": z.get("text") or als_text(z.get("abschnitte"))}
-            yield z, relevant_fuer_firma(s, f, ORTE)[1] == "Ausland"
+            yield z, *bestandsurteil(z, f)
 
 
 def _ausland_nachpruefen(firmen, heute, hinweise):
-    """Bestand einmal mit dem heutigen Filter prüfen; darf den Lauf nie kippen."""
-    if heute > AUSLAND_BIS or not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
-        return
+    """Gespeicherte Seiten lädt der Abruf nicht neu; nur so wirkt der Ortsfilter auch auf den Bestand. Darf den Lauf nie kippen.
+    `ohne_land` = danach noch offen ohne Land, `bremse` = Zahl der erkannten Auslandsstellen, wenn es zu viele zum Schließen waren."""
+    zahlen = {"ohne_land": 0, "geschlossen": 0, "ort_ergaenzt": 0, "bremse": 0}
+    if not ORTE:  # ohne Ortsverzeichnis fielen englische Anzeigen aus kleineren deutschen Orten mit heraus
+        return zahlen
     try:
-        je_firma, geprueft = {}, 0
-        for z, ausland in auslandsstellen(firmen):
-            geprueft += 1
-            if ausland:
-                je_firma.setdefault(z["unternehmen"], []).append(z["id"])
-        for name, ids in je_firma.items():
-            db.schliesse_ausland(name, ids, heute)
-        if geprueft:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
-            hinweise.append(f"Auslandsstellen im Bestand: {geprueft} geprüft, {sum(map(len, je_firma.values()))} geschlossen ({len(je_firma)} Firmen).")
+        weg, orte, offen = {}, {}, 0
+        for z, art, s in auslandsstellen(firmen):
+            if art == "ausland":
+                weg.setdefault(z["unternehmen"], []).append(z["id"])
+            elif art == "ort":
+                orte[z["id"]] = {"ort": s["ort"], "land": land(s["ort"]), "staedte": deutsche_staedte(s["ort"])}
+            else:
+                offen += not z.get("land")
+        zahlen["ohne_land"] = offen
+        zahlen["ort_ergaenzt"] = db.schreibe_werte("jobs", "id", orte)
+        anzahl = sum(map(len, weg.values()))
+        if anzahl > AUSLAND_BREMSE:
+            zahlen.update(bremse=anzahl, ohne_land=offen + anzahl)
+        else:
+            for name, ids in weg.items():
+                db.schliesse_ausland(name, ids, heute)
+                zahlen["geschlossen"] += len(ids)
+        if anzahl or orte:  # nur Zahlen: bericht.md ist öffentlich, private Firmen zählen mit
+            hinweise.append(f"Ort im Bestand geprüft: {zahlen['geschlossen']} Auslandsstellen geschlossen, {zahlen['ort_ergaenzt']} Orte ergänzt, "
+                            f"{zahlen['ohne_land']} weiter ohne Land." + (f" Bremse: {anzahl} auf einmal, darum keine geschlossen." if zahlen["bremse"] else ""))
     except Exception as e:
-        print(f"Hinweis: Auslandsstellen im Bestand nicht geprüft: {kurzfehler(e)}")
+        print(f"Hinweis: Ort im Bestand nicht geprüft: {kurzfehler(e)}")
         _fange("ausland", e)
+    return zahlen
 
 
 def _frist(ende, uhr):
@@ -750,11 +762,12 @@ def lauf(heute, datenordner="data", uhr=time.monotonic):
     reihe = sorted([(f, False) for f in aktive] + [(f, True) for f in auswahl],
                    key=lambda e: (zuletzt.get(e[0]['name'], ''), e[0]['name']))
     _orte_laden()
-    _ausland_nachpruefen(aktive + auswahl, heute, hinweise)
+    ausland = _ausland_nachpruefen(aktive + auswahl, heute, hinweise)
     zeilen = _parallel([f for f, _ in reihe], heute, in_zeit, privat={id(f) for f in auswahl})
     vertagt = zeilen.count(None)
     erg = {f["name"]: z for (f, privat), z in zip(reihe, zeilen) if z is not None and not privat}
     bericht = {"stand": heute, "firmen": [erg[f["name"]] for f in aktive if f["name"] in erg], 'ranglisten_hinweise': hinweise}
+    bericht["ausland"] = {**ausland, "neu_ohne_beleg": sum((z.get("gruende") or {}).get(g, 0) for z in zeilen if z for g in OHNE_ORTSBELEG)}
     if os.environ.get('GITHUB_RUN_ID'):
         bericht['workflow_lauf']={'id':os.environ['GITHUB_RUN_ID'],'versuch':os.environ.get('GITHUB_RUN_ATTEMPT','1')}
     oeffentliche_firmen=list(bericht['firmen'])

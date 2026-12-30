@@ -103,7 +103,7 @@ def test_workflow_ohne_steckbrief_und_steckbrief_ohne_workflow(tmp_path):
 def test_lauf_budget_ist_die_eine_zahl_aus_dem_steckbrief():
     from scraper import run
     grenzen = steckbrief.lade(ROOT / "docs/laeufe.yml")["taeglich"]["grenzen"]
-    assert (run.LAUF_BUDGET_MIN, run.NACH_KI_MIN) == (grenzen["budget_min"], grenzen["nach_ki_min"])
+    assert (run.LAUF_BUDGET_MIN, run.NACH_KI_MIN, run.AUSLAND_BREMSE) == (grenzen["budget_min"], grenzen["nach_ki_min"], grenzen["ausland_bremse"])
 
 
 def test_waechter_steckbrief_passt_zum_code():
@@ -114,7 +114,8 @@ def test_waechter_steckbrief_passt_zum_code():
     assert not fehlend, f"Steckbrief-Fall ohne Marker in tests/test_waechter.py: {fehlend}"
     assert e["grenzen"] == {"probe_ms": waechter.GRENZE_PROBE_MS, "db_summe_bytes": waechter.GRENZE_DB_BYTES,
                             "vorrat_alter_h": waechter.GRENZE_VORRAT_S // 3600, "supabase_timeout_s": waechter.SUPABASE_TIMEOUT,
-                            "lauf_min": waechter.GRENZE_LAUF_MIN, "db_anfragen": waechter.GRENZE_DB_ANFRAGEN}
+                            "lauf_min": waechter.GRENZE_LAUF_MIN, "db_anfragen": waechter.GRENZE_DB_ANFRAGEN,
+                            "neu_ohne_beleg": waechter.GRENZE_NEU_OHNE_BELEG, "ohne_land": waechter.GRENZE_OHNE_LAND}
 
 
 def test_notbremse_liegt_zwischen_budget_und_schrittlimit():

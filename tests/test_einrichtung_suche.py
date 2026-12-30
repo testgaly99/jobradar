@@ -458,6 +458,13 @@ def test_probe_behaelt_firma_mit_ort_unbekannt_deutsch(monkeypatch):
     assert r["status"] == "aktiv"
 
 
+def test_probe_nur_mit_auslandsstellen_ohne_ortsfeld_ist_keine_stellen_de():
+    adapter = {"sitemap": lambda ats_id: [{"titel": "Trading Specialist - Greater Phoenix, AZ Area (REMOTE)", "ort": "", "remote": True, "ort_unbekannt": True, "sprache": "en", "ext_id": "1",
+                                          "text": "You will lead the planning and work with teams across the region to deliver complex projects. " * 5}]}
+    r = e._probe(dict(name="Muster Inc", website="https://muster.example", hauptsitz="New York", careers_url="https://muster.example/jobs", ats_typ="sitemap", ats_id="https://muster.example/sitemap.xml#/jobs/"), adapter)
+    assert r["status"] == "keine_stellen_de"
+
+
 def test_suchversion_3_macht_alte_staende_faellig():
     assert e.SUCHVERSION == 3
     assert e.faellig({"name": "A", "status": "offen", "aktiv": "nein"}, {"datum": "2026-12-20", "suche": 2}, date(2026, 12, 27)) is True

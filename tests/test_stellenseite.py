@@ -110,6 +110,10 @@ def test_ortsfeld_falsch(html):
     ('<div class="job-location">3 Standorte anzeigen</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<div class="location">View all locations</div><p>Standort: Hamburg</p>', "Hamburg"),
     ('<div class="location">Shanghai</div><p>Standort: Tokio</p>', "Shanghai"),
+    ('<div class="job-location">Jobs suchen</div><p>Standort: Hamburg</p>', "Hamburg"),  # Knopf im Ortsfeld
+    ('<div class="job-location">Alle Filter zurücksetzen</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="job-location">Hybrid (vor Ort + Remote)</div><p>Standort: Hamburg</p>', "Hamburg"),
+    ('<div class="job-location">Hybrid, Idstein</div>', "Hybrid, Idstein"),
     ('<div class="place-items-center job-location">Shanghai</div>', "Shanghai"),
 ])
 def test_ortsfeld_kandidaten(html, ort):
@@ -177,6 +181,7 @@ def test_h1_im_inhalt_vor_logo_h1_im_header():
     ("2 Research Software Engineers for Secure Federated AI", True),
     ("3D-Konstrukteur (m/w/d)", True),
     ("2 Stellen als Data Analyst (m/w/d)", True),
+    ("2 Stellen wissenschaftliche/r Mitarbeiter/in (m/w/d)", True),
 ])
 def test_trefferliste_ist_keine_stelle(h1, stelle):
     assert (st.stelle_aus_html(_seite(f"<h1>{h1}</h1>"), URL) is not None) is stelle
