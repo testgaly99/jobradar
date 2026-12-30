@@ -72,15 +72,22 @@ def _tage(heute, datum):
     return (date.fromisoformat(heute) - date.fromisoformat(datum[:10])).days
 
 
+def geschlossen_index(geschlossene):
+    """(Firma, norm_titel_streng) -> Schließdaten; einmal je Lauf, statt jede offene mit jeder geschlossenen zu vergleichen."""
+    index = {}
+    for g in geschlossene:
+        index.setdefault((g["unternehmen"], norm_titel_streng(g["titel"] or "")), []).append(g["geschlossen_am"])
+    return index
+
+
 def ghost_gruende(stelle, geschlossene, heute):
     """`lange_online`: offen und vor mehr als 60 Tagen erstmals gesehen. `wieder_neu`: gleiche Firma und gleicher
-    Titel (norm_titel_streng) war in den letzten 180 Tagen geschlossen (`geschlossene`: unternehmen, titel, geschlossen_am)."""
+    Titel (norm_titel_streng) war in den letzten 180 Tagen geschlossen (`geschlossene`: geschlossen_index)."""
     gruende = []
     if stelle.get("status") == "offen" and stelle.get("erstmals_gesehen") and _tage(heute, stelle["erstmals_gesehen"]) > 60:
         gruende.append("lange_online")
     titel = norm_titel_streng(stelle.get("titel") or "")
-    if titel and any(g["unternehmen"] == stelle.get("unternehmen") and norm_titel_streng(g["titel"] or "") == titel
-                     and 0 <= _tage(heute, g["geschlossen_am"]) <= 180 for g in geschlossene):
+    if titel and any(0 <= _tage(heute, am) <= 180 for am in geschlossene.get((stelle.get("unternehmen"), titel), ())):
         gruende.append("wieder_neu")
     return gruende
 
@@ -157,7 +164,8 @@ SPALTEN = ("f_gehalt_min", "f_gehalt_max", "f_erfahrung", "f_abschluss", "f_fueh
 
 def aenderungen(stellen, geschlossene, heute):
     """Je Stellen-ID nur abweichende Filterwerte, Dubletten, Gehaltsschätzungen und Erfahrungskorrekturen."""
-    werte = {s["id"]: filterwerte(s, heute, geschlossene) for s in stellen}
+    index = geschlossen_index(geschlossene)
+    werte = {s["id"]: filterwerte(s, heute, index) for s in stellen}
     for i, d in dubletten(stellen).items():
         werte[i].update(d)
     # Dubletten nicht mitzählen: eine Anzeige in drei Städten sind nicht "3 Anzeigen derselben Firma".

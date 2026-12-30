@@ -66,18 +66,32 @@ def stelle(**kw):
 
 
 def test_ghost_lange_online_grenze():
-    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(61)), [], HEUTE) == ["lange_online"]
-    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(60)), [], HEUTE) == []
-    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(90), status="geschlossen"), [], HEUTE) == []
+    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(61)), {}, HEUTE) == ["lange_online"]
+    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(60)), {}, HEUTE) == []
+    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(90), status="geschlossen"), {}, HEUTE) == []
 
 
 def test_ghost_wieder_neu():
+    index = lambda *z: f.geschlossen_index(z)
     zu = lambda tage, **kw: {"unternehmen": "Acme", "titel": "Data Analyst (m/w/d)", "geschlossen_am": vor(tage), **kw}
-    assert f.ghost_gruende(stelle(), [zu(100)], HEUTE) == ["wieder_neu"]
-    assert f.ghost_gruende(stelle(), [zu(200)], HEUTE) == []
-    assert f.ghost_gruende(stelle(), [zu(100, unternehmen="Andere AG")], HEUTE) == []
-    assert f.ghost_gruende(stelle(), [zu(100, titel="Data Engineer")], HEUTE) == []
-    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(70)), [zu(100)], HEUTE) == ["lange_online", "wieder_neu"]
+    assert f.ghost_gruende(stelle(), index(zu(100)), HEUTE) == ["wieder_neu"]
+    assert f.ghost_gruende(stelle(), index(zu(200), zu(100)), HEUTE) == ["wieder_neu"]  # irgendeine Schließung im Fenster reicht
+    assert f.ghost_gruende(stelle(titel=""), index(zu(100, titel="(m/w/d)")), HEUTE) == []
+    assert f.ghost_gruende(stelle(), index(zu(200)), HEUTE) == []
+    assert f.ghost_gruende(stelle(), index(zu(100, unternehmen="Andere AG")), HEUTE) == []
+    assert f.ghost_gruende(stelle(), index(zu(100, titel="Data Engineer")), HEUTE) == []
+    assert f.ghost_gruende(stelle(erstmals_gesehen=vor(70)), index(zu(100)), HEUTE) == ["lange_online", "wieder_neu"]
+
+
+def test_aenderungen_normiert_jeden_titel_hoechstens_dreimal(monkeypatch):
+    """P201: offen × geschlossen wären hier 90.000 Vergleiche, im echten Bestand eine Milliarde."""
+    echt, rufe = f.norm_titel_streng, []
+    monkeypatch.setattr(f, "norm_titel_streng", lambda t: rufe.append(t) or echt(t))
+    offen = [stelle(id=f"o{i}", titel=f"Analyst {i}") for i in range(300)]
+    zu = [{"unternehmen": "Acme", "titel": f"Analyst {i + 299}", "geschlossen_am": vor(5)} for i in range(300)]
+    erg = f.aenderungen(offen, zu, HEUTE)
+    assert [i for i in erg if "wieder_neu" in erg[i]["f_ghost"]] == ["o299"]
+    assert len(rufe) <= 3 * 600
 
 
 def test_filterwerte_aus_steckbrief_ki_und_text():
@@ -86,7 +100,7 @@ def test_filterwerte_aus_steckbrief_ki_und_text():
                ki={"abschluss": "Master oder Promotion", "fuehrung": "ja", "vertrieb": "kein", "buerotage": 2,
                    "remote_gebiet": "eu", "workation": True, "variabel": None, "vermittler": False,
                    "geschaeftsmodell": "beratung", "kundenbranche": ["Bank"], "rahmen": []})
-    assert f.filterwerte(s, HEUTE, []) == {
+    assert f.filterwerte(s, HEUTE, {}) == {
         "f_gehalt_min": 60000, "f_gehalt_max": 72000, "f_erfahrung": 3, "f_abschluss": 3, "f_fuehrung": True,
         "f_vertrieb": "kein", "f_buerotage": 2, "f_remote_gebiet": "eu", "f_workation": True, "f_befristet": True,
         "f_urlaubstage": 30, "f_variabel": None, "f_vermittler": False, "f_kundenbranche": ["Bank"],
@@ -94,13 +108,13 @@ def test_filterwerte_aus_steckbrief_ki_und_text():
 
 
 def test_filterwerte_ohne_angaben_ist_alles_none():
-    r = f.filterwerte(stelle(text=None, steckbrief=None, ki=None), HEUTE, [])
+    r = f.filterwerte(stelle(text=None, steckbrief=None, ki=None), HEUTE, {})
     assert r["f_ghost"] == []
     assert all(v is None for k, v in r.items() if k != "f_ghost") and len(r) == 15
 
 
 def test_filterwerte_fuehrung_nein_und_leere_kundenbranche():
-    r = f.filterwerte(stelle(ki={"fuehrung": "nein", "kundenbranche": [], "rahmen": []}), HEUTE, [])
+    r = f.filterwerte(stelle(ki={"fuehrung": "nein", "kundenbranche": [], "rahmen": []}), HEUTE, {})
     assert r["f_fuehrung"] is False and r["f_kundenbranche"] is None
 
 
@@ -115,8 +129,8 @@ def test_unveraenderte_stelle_mit_firmenerfahrung_korrigiert_steckbrief_und_leve
 
 def test_kundenbranche_nur_bei_beratung_oder_dienstleister():  # Groq-Probe 03.12.: Sales-Stelle einer Bank mit ["Bank", "Fintech"]
     ki = {"geschaeftsmodell": "finanz", "kundenbranche": ["Bank", "Fintech"], "rahmen": []}
-    assert f.filterwerte(stelle(ki=ki), HEUTE, [])["f_kundenbranche"] is None
-    assert f.filterwerte(stelle(ki={**ki, "geschaeftsmodell": "dienstleister"}), HEUTE, [])["f_kundenbranche"] == ["Bank", "Fintech"]
+    assert f.filterwerte(stelle(ki=ki), HEUTE, {})["f_kundenbranche"] is None
+    assert f.filterwerte(stelle(ki={**ki, "geschaeftsmodell": "dienstleister"}), HEUTE, {})["f_kundenbranche"] == ["Bank", "Fintech"]
 
 
 # --- Task 3 ---
@@ -204,7 +218,7 @@ def test_firmenwerte_wikidata_nur_fuer_nie_gefragte_korrektur_gewinnt():
 
 def test_filterwerte_aus_abschnitten():
     s = stelle(text=None, abschnitte=[{"titel": "Wir bieten", "punkte": ["30 Tage Urlaub"]}])
-    assert f.filterwerte(s, HEUTE, [])["f_urlaubstage"] == 30
+    assert f.filterwerte(s, HEUTE, {})["f_urlaubstage"] == 30
 
 
 def test_filterwerte_ohne_inhalt_behaelt():
