@@ -56,7 +56,7 @@ def _db_fehler(monkeypatch, status=None, code=None, wirft=None):
         m.setattr(db, "_lade_env", lambda: None)
         m.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
         m.setenv("SUPABASE_SERVICE_KEY", "geheim")
-        m.setattr(requests, "request", anfrage)
+        m.setattr(db._SITZUNG, "request", anfrage)
         with pytest.raises(DatenbankFehler) as e:
             ECHT_REQ("GET", "jobs")
     return e.value

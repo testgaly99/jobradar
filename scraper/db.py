@@ -14,6 +14,8 @@ BATCH = 500
 SEITE = 1000
 ANFRAGE_S = 300  # Gesamtdauer einer Anfrage; timeout=60 begrenzt nur die Stille
 CHUNK = 40  # ids pro in.(...)-Abfrage, haelt die URL kurz
+_SITZUNG = requests.Session()  # P201: hält die Verbindung offen; eine neue je Anfrage kostete ein Vielfaches der Abfrage selbst
+ANFRAGEN = 0  # Anfragen seit Laufbeginn (run.lauf setzt zurück); bei parallelen Firmen nur ungefähr
 
 
 def _lade_env(pfad=Path(__file__).parent.parent / ".env"):
@@ -28,11 +30,13 @@ def _lade_env(pfad=Path(__file__).parent.parent / ".env"):
 
 
 def _req(method, pfad, **kw):
+    global ANFRAGEN
+    ANFRAGEN += 1
     _lade_env()
     url, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_KEY"]
     headers = {"apikey": key, "Authorization": f"Bearer {key}", **kw.pop("headers", {})}
     try:
-        r = hoechstens(ANFRAGE_S, requests.request, method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
+        r = hoechstens(ANFRAGE_S, _SITZUNG.request, method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
     except requests.RequestException as e:
         raise DatenbankFehler(method, pfad, getattr(getattr(e, "response", None), "status_code", None),
                               ursache=type(e).__name__) from None

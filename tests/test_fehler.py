@@ -24,7 +24,7 @@ def test_db_fehler_enthaelt_status_code_aber_keine_rohantwort(monkeypatch, statu
         @property
         def text(self):
             pytest.fail("Rohtext darf für diese öffentliche Fehlermeldung nicht gelesen werden")
-    monkeypatch.setattr(requests, "request", lambda *a, **k: Antwort())
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: Antwort())
     with pytest.raises(RuntimeError) as exc:
         db._req("GET", "jobs", params={"unternehmen": MARKER})
     meldung = kurzfehler(exc.value)
@@ -37,7 +37,7 @@ def test_ungeeignete_fehlerkoerper_geben_keine_rohwerte_aus(monkeypatch, jsonwer
     monkeypatch.setattr(db, "_lade_env", lambda: None)
     monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", MARKER)
-    monkeypatch.setattr(requests, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=500, text=MARKER, json=lambda: jsonwert))
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=500, text=MARKER, json=lambda: jsonwert))
     with pytest.raises(RuntimeError) as exc:
         db._req("POST", "jobs?geheim=" + MARKER)
     assert MARKER not in str(exc.value)
@@ -50,7 +50,7 @@ def test_transportfehler_verraet_weder_url_noch_beliebige_ausnahmedetails(monkey
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", MARKER)
     def kaputt(*a, **k):
         raise requests.Timeout("https://example.invalid/?token=" + MARKER)
-    monkeypatch.setattr(requests, "request", kaputt)
+    monkeypatch.setattr(db._SITZUNG, "request", kaputt)
     with pytest.raises(RuntimeError) as exc:
         db._req("PATCH", "jobs")
     assert "Timeout" in str(exc.value) and "PATCH jobs" in str(exc.value)
@@ -103,7 +103,7 @@ def test_nicht_json_antwort_bleibt_bereinigt(monkeypatch, ok, status):
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", MARKER)
     def kaputt():
         raise ValueError(MARKER)
-    monkeypatch.setattr(requests, "request", lambda *a, **k: SimpleNamespace(ok=ok, status_code=status, text=MARKER, json=kaputt))
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: SimpleNamespace(ok=ok, status_code=status, text=MARKER, json=kaputt))
     with pytest.raises(RuntimeError) as exc:
         db._req("GET", "jobs")
     assert MARKER not in str(exc.value) and str(status) in str(exc.value)
@@ -127,9 +127,9 @@ def test_bereinigte_datenbankfehler_erhalten_migrations_fallbacks(monkeypatch, c
     monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", MARKER)
     monkeypatch.setattr(db, "_spalten", None)
-    monkeypatch.setattr(requests, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=400, json=lambda: {"code": "42703", "message": MARKER}))
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=400, json=lambda: {"code": "42703", "message": MARKER}))
     assert db._spalten_da() is False and db.ki_spalten_da() is False and db.firmen_ohne_logo() == set()
-    monkeypatch.setattr(requests, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=404, json=lambda: {"code": "PGRST202", "message": MARKER}))
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: SimpleNamespace(ok=False, status_code=404, json=lambda: {"code": "PGRST202", "message": MARKER}))
     db.snapshot_nachruesten()
     ausgabe = capsys.readouterr().out
     assert "Migration 005" in ausgabe and "Migration 006" in ausgabe and "Migration 009" in ausgabe
@@ -169,7 +169,7 @@ def test_p0001_behaelt_eigenen_pruefungstext_andere_felder_nicht(monkeypatch):
         status_code = 400
         def json(self):
             return {"code": "P0001", "message": "Identitaetskollision: Portal mit anderem Firmennamen", "details": MARKER, "hint": MARKER}
-    monkeypatch.setattr(requests, "request", lambda *a, **k: Antwort())
+    monkeypatch.setattr(db._SITZUNG, "request", lambda *a, **k: Antwort())
     with pytest.raises(RuntimeError) as exc:
         db._req("POST", "rpc/sync_dateifirmen", json={})
     assert kurzfehler(exc.value).endswith("400 P0001 Identitaetskollision: Portal mit anderem Firmennamen")

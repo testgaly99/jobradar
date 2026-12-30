@@ -1,6 +1,7 @@
 import hashlib
 
 import pytest
+import requests
 
 from scraper import db
 from tests.fakedb import FakeDB, _in as fake_in
@@ -634,3 +635,24 @@ def test_titel_ausblenden_liest_bewerbungen_nur_einmal(fake, monkeypatch):
     monkeypatch.setattr(db, "_req", lambda m, p, **kw: (abfragen.append(p), echt(m, p, **kw))[1])
     assert db.titel_ausblenden(lambda t: t == "Zusteller") == 4
     assert abfragen.count("applications") == 1
+
+
+# --- P201: eine Verbindung für alle Anfragen (jede neue kostete ~0,2 s, bei 10.000 Anfragen über 30 min) ---
+def test_req_nutzt_immer_dieselbe_sitzung_und_zaehlt(monkeypatch):
+    monkeypatch.setattr(db, "_lade_env", lambda: None)
+    monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "geheim")
+    monkeypatch.setattr(db, "ANFRAGEN", 0)
+    wege = []
+
+    def anfrage(methode, url, **kw):
+        wege.append((methode, url))
+        r = requests.Response()
+        r.status_code, r._content = 200, b"[]"
+        return r
+    monkeypatch.setattr(db._SITZUNG, "request", anfrage)
+    monkeypatch.setattr(requests, "request", lambda *a, **k: pytest.fail("eigene Verbindung je Anfrage"))
+    for _ in range(3):
+        assert db._req("GET", "jobs") == []
+    assert isinstance(db._SITZUNG, requests.Session)
+    assert wege == [("GET", "https://datenbank.example.invalid/rest/v1/jobs")] * 3 and db.ANFRAGEN == 3
