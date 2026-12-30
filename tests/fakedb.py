@@ -54,6 +54,9 @@ class FakeDB:
 
     def __call__(self, method, pfad, params=None, json=None, headers=None):
         params = params or {}
+        if method == "GET" and str(params.get("id", "")).startswith("gt."):  # Folgeseite von db._alle_zeilen
+            alle = self(method, pfad, {**{k: v for k, v in params.items() if k != "id"}, "offset": 0, "limit": 10**9}, json, headers)
+            return [z for z in alle if z["id"] > params["id"][3:]][:params["limit"]]
         if pfad == "verworfene_seiten":
             return self._verworfene(method, params, json)
         if method == 'GET' and pfad == 'jobs' and params.get('select') == 'anforderungs_hash':
