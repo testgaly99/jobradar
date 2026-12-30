@@ -3,7 +3,7 @@
 | Firma | Website | Bester Rang | Grund | Diagnose |
 |---|---|---|---|---|
 | AMAZON.COM, INC. | https://www.amazon.com | 1 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
-| Alphabet Inc. | https://abc.xyz/ | 2 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
+| Alphabet Inc. | https://abc.xyz/ | 2 | Probe fehlgeschlagen: ValueError | claude_nicht_eindeutig |
 | META PLATFORMS, INC. | https://www.meta.com/ | 3 | Karriereseite nicht gefunden | claude_nicht_eindeutig |
 | EDEKA | https://www.edeka.de | 5 | robots.txt verbietet Abruf | claude_nicht_eindeutig |
 | APPLE INC. | https://www.apple.com/ | 5 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -52,7 +52,7 @@
 | T-Mobile Deutschland | https://www.telekom.com/ | 55 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | TESLA, INC. | https://www.tesla.com | 55 | lehnt Abruf ab (403) | claude_nicht_eindeutig |
 | Moderna | https://www.modernatx.com/ | 56 | mehrere Portale: workday | mehrere_portale |
-| CHINA MOBILE LIMITED | https://www.chinamobileltd.com/ | 58 | Karriereseite nicht gefunden | kein_karriere_link |
+| CHINA MOBILE LIMITED | https://www.chinamobileltd.com/ | 58 | lehnt Abruf ab (403) | kein_karriere_link |
 | MEDIATEK INC. | https://www.mediatek.com | 59 | Karriereseite nicht gefunden | kein_karriere_link |
 | Hochtief | https://www.hochtief.de/ | 60 | Karriereseite nicht gefunden | kein_karriere_link |
 | Denso | https://www.denso.com/ | 60 | lehnt Abruf ab (403) |  |
@@ -66,10 +66,10 @@
 | CHINA COMMUNICATIONS CONSTRUCTION COMPANY LIMITED |  | 68 | Karriereseite nicht gefunden | kein_karriere_link |
 | C&A | https://www.c-and-a.com/ | 69 | successfactors | anbieter_successfactors |
 | HON HAI PRECISION IND. CO., LTD. | https://www.honhai.com/en-us | 69 | Karriereseite nicht gefunden | kein_karriere_link |
-| China Railway Construction | http://www.crcc.cn | 70 | Karriereseite nicht gefunden | kein_karriere_link |
+| China Railway Construction | https://www.crcc.cn | 70 | Karriereseite nicht gefunden | kein_karriere_link |
 | Micron Technology | https://www.micron.com/ | 71 | robots.txt verbietet Abruf |  |
 | Globus Holding | https://globus.de | 72 | Karriereseite nicht gefunden | kein_karriere_link |
-| BAOSHAN IRON & STEEL COMPANY LIMITED | https://www.baosteel.com | 72 | Karriereseite nicht gefunden | kein_karriere_link |
+| BAOSHAN IRON & STEEL COMPANY LIMITED | https://www.baosteel.com/ | 72 | Karriereseite nicht gefunden | kein_karriere_link |
 | Bombardier Transportation | https://www.alstom.com | 73 | successfactors | andere_endung_ohne_stellen |
 | POWER CONSTRUCTION CORPORATION OF CHINA ,LTD | https://www.powerchina.cn/ | 73 | robots.txt verbietet Abruf |  |
 | Müller | https://www.mueller.de/ | 74 | lehnt Abruf ab (403) |  |
@@ -92,22 +92,19 @@
 | BLOCK INC | https://block.xyz | 89 | Karriereseite nicht gefunden | kein_karriere_link |
 | Airbus Helicopters | https://www.airbus.com/en/products-services/helicopters | 91 | mehrere Portale: workday | mehrere_portale |
 | MEITUAN | https://www.meituan.com | 92 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
-| Talanx | http://www.talanx.com/ | 94 | Karriereseite nicht gefunden | kein_karriere_link |
+| Talanx | https://www.talanx.com/ | 94 | Karriereseite nicht gefunden | kein_karriere_link |
 | RENAULT | https://www.renaultgroup.com | 95 | robots.txt verbietet Abruf | kein_karriere_link |
 | LG ELECTRONICS INC. | https://lg.com | 96 | Karriereseite nicht gefunden | kein_karriere_link |
 | MEDTRONIC PUBLIC LIMITED COMPANY | https://www.medtronic.com/ | 97 | lehnt Abruf ab (403) |  |
 | ATLASSIAN CORPORATION | https://www.atlassian.com | 98 | Karriereseite nicht gefunden | kein_karriere_link |
 | WORKDAY, INC. | https://www.workday.com | 99 | mehrere Portale: workday | mehrere_portale |
 | INCYTE CORPORATION | https://www.incyte.com | 100 | Probe fehlgeschlagen: RobotsNichtErreichbar: Ursache Timeout: Ursache TimeoutError | nicht_erreichbar |
-| Phoenix Contact | http://www.phoenixcontact.com/ | 102 | lehnt Abruf ab (403) |  |
-| GEELY SWEDEN HOLDINGS AB | https://geelyswedenholdings.com | 102 | Karriereseite nicht gefunden | kein_karriere_link |
 | CONTEMPORARY AMPEREX TECHNOLOGY CO., LTD. | https://www.catl.com/ | 103 | Website nicht erreichbar | nicht_erreichbar |
 | Kempinski | http://www.kempinski.com | 105 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | SAIC MOTOR CORPORATION LIMITED | https://www.saicmotor.com | 106 | Karriereseite nicht gefunden | kein_karriere_link |
 | Tönnies Holding | https://premiumfoodgroup.de/ | 107 | Karriereseite nicht gefunden | kein_karriere_link |
 | HSBC HOLDINGS PLC | https://hsbc.com | 107 | Karriereseite nicht gefunden | kein_karriere_link |
 | NETEASE, INC. | https://www.netease.com/ | 108 | Website nicht erreichbar | nicht_erreichbar |
-| Volkswagen Nutzfahrzeuge | https://www.volkswagen-nutzfahrzeuge.de/ | 109 | Karriereseite nicht gefunden | kein_karriere_link |
 | SCHNEIDER ELECTRIC SE | https://www.se.com | 110 | Probe fehlgeschlagen: RobotsNichtErreichbar: Ursache Timeout: Ursache TimeoutError | nicht_erreichbar |
 | NXP SEMICONDUCTORS N.V | https://www.nxp.com | 111 | workday | anbieter_workday |
 | INFINEON TECHNOLOGIES AG | https://www.infineon.com | 113 | robots.txt verbietet Abruf |  |
@@ -124,7 +121,6 @@
 | NESTLE S.A. | https://www.nestle.com/ | 123 | lehnt Abruf ab (403) |  |
 | CRRC CORPORATION LIMITED | https://www.crrcgc.cc/crrcgc/ | 124 | Karriereseite nicht gefunden | kein_karriere_link |
 | Barmer Ersatzkasse | https://www.barmer.de/ | 125 | Karriereseite nicht gefunden | kein_karriere_link |
-| CANON INCORPORATED | https://global.canon | 125 | Karriereseite nicht gefunden | kein_karriere_link |
 | Züblin | https://www.zueblin.de/ | 126 | Karriereseite nicht gefunden | kein_karriere_link |
 | DAIMLER TRUCK HOLDING AG | https://www.daimlertruck.com | 126 | Karriereseite nicht gefunden | kein_karriere_link |
 | Deutsche Ausrüstungswerke |  | 127 | keine Website bekannt | keine_website |
@@ -135,7 +131,7 @@
 | BIOGEN INC. | https://www.biogen.com | 134 | mehrere Portale: workday | mehrere_portale |
 | PAYPAL HOLDINGS, INC. | https://www.paypal.com/ | 135 | workday | anbieter_workday |
 | OTSUKA HOLDINGS CO LTD | https://www.otsuka.com/en/ | 136 | workday | anbieter_workday |
-| CHINA TELECOM CORPORATION LIMITED | https://www.chinatelecom-h.com | 138 | Karriereseite nicht gefunden | kein_karriere_link |
+| CHINA TELECOM CORPORATION LIMITED | https://www.chinatelecom-h.com/ | 138 | Karriereseite nicht gefunden | kein_karriere_link |
 | Axel Springer SE | https://www.axelspringer.de | 139 | robots.txt verbietet Abruf |  |
 | TEXAS INSTRUMENTS INC | https://www.ti.com | 139 | Karriereseite nicht gefunden | kein_karriere_link |
 | Auswärtiges Amt | https://www.auswaertiges-amt.de/ | 140 | Website nicht erreichbar | nicht_erreichbar |
@@ -152,7 +148,7 @@
 | SYNGENTA AG | https://www.syngenta.com | 149 | smartrecruiters | kein_karriere_link |
 | Hermes Europe | https://www.hermesworld.com/ | 150 | Karriereseite nicht gefunden | kein_karriere_link |
 | Tchibo | https://www.tchibo.com/ | 152 | successfactors |  |
-| PDD HOLDINGS INC. | https://www.admin.ch | 152 | lehnt Abruf ab (403) | kein_karriere_link |
+| PDD HOLDINGS INC. | https://www.pddholdings.com/ | 152 | lehnt Abruf ab (403) | kein_karriere_link |
 | Hubert Burda Media Holding | https://www.burda.com/ | 153 | lehnt Abruf ab (403) | mehrere_portale |
 | CARL ZEISS AG | https://www.zeiss.com | 153 | Karriereseite nicht gefunden | kein_karriere_link |
 | WESTERN DIGITAL CORP | https://www.westerndigital.com | 154 | Website nicht erreichbar | nicht_erreichbar |
@@ -165,7 +161,6 @@
 | HP INC. | https://www.hp.com | 160 | Probe fehlgeschlagen: HTTPError: HTTP 404 |  |
 | KUAISHOU TECHNOLOGY |  | 161 | robots.txt verbietet Abruf |  |
 | TDK CORPORATION | https://www.tdk.com | 162 | lehnt Abruf ab (403) |  |
-| BOSTON SCIENTIFIC CORP | https://www.bostonscientific.com | 163 | robots.txt verbietet Abruf |  |
 | LOCKHEED MARTIN CORP | https://lockheedmartin.com | 164 | robots.txt verbietet Abruf |  |
 | TOKYO ELECTRON LIMITED | https://www.tel.com | 165 | mehrere Portale: workday | mehrere_portale |
 | EBAY INC | https://www.ebay.com | 166 | lehnt Abruf ab (403) |  |
@@ -183,17 +178,16 @@
 | Generali Deutschland | https://www.generali.de/ | 178 | Karriereseite nicht gefunden | kein_karriere_link |
 | SHANGHAI CONSTRUCTION GROUP CO., LTD. |  | 178 | keine Website bekannt | keine_website |
 | EWE AG | https://www.ewe.com/ | 179 | mehrere Portale: workday | mehrere_portale |
-| CHINA UNITED NETWORK COMMUNICATIONS LIMITED |  | 179 | keine Website bekannt | keine_website |
+| CHINA UNITED NETWORK COMMUNICATIONS LIMITED | https://www.chinaunicom-a.com/ | 179 | Website nicht erreichbar | nicht_erreichbar |
 | BOE TECHNOLOGY GROUP CO.,LTD. | https://www.boe.com | 181 | Karriereseite nicht gefunden | kein_karriere_link |
 | ASICS | https://www.asics.com/ | 182 | successfactors | anbieter_successfactors |
 | SPOTIFY TECHNOLOGY S.A. | https://www.spotify.com | 182 | Karriereseite nicht gefunden | kein_karriere_link |
 | Bain & Company | https://www.bain.com/ | 183 | Karriereseite nicht gefunden | kein_karriere_link |
-| CONSTELLATION SOFTWARE INC. | https://www.csisoftware.com | 183 | Karriereseite nicht gefunden | kein_karriere_link |
+| CONSTELLATION SOFTWARE INC. | https://www.csisoftware.com/ | 183 | keine passenden Stellen in DE/remote | kein_karriere_link |
 | NKD | https://www.nkdgroup.com/ | 184 | robots.txt verbietet Abruf |  |
 | ANALOG DEVICES INC | https://www.analog.com | 184 | Website nicht erreichbar | nicht_erreichbar |
 | WAGO GmbH & Co. KG | https://www.wago.com/ | 185 | lehnt Abruf ab (403) |  |
 | AUTODESK INC | https://www.autodesk.com | 185 | robots.txt verbietet Abruf |  |
-| LG CHEM LTD. | https://www.lgchem.com | 186 | Karriereseite nicht gefunden | kein_karriere_link |
 | Kathrein-Werke | http://www.kathrein.com/ | 187 | Karriereseite nicht gefunden | kein_karriere_link |
 | DEUTSCHE BANK AG | https://www.db.com | 187 | Karriereseite nicht gefunden | kein_karriere_link |
 | MITSUBISHI ELECTRIC CORPORATION | https://www.mitsubishielectric.com | 188 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -205,7 +199,7 @@
 | DATEV | https://www.datev.de/ | 196 | mehrere Portale: workday | mehrere_portale |
 | AMADEUS IT GROUP, S.A. | https://amadeus.com/en | 196 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | ArianeGroup | https://www.ariane.group | 197 | mehrere Portale: workday | mehrere_portale |
-| DONGFENG MOTOR GROUP COMPANY LIMITED | https://www.dfmg.com.cn | 197 | Karriereseite nicht gefunden | nur_javascript |
+| DONGFENG MOTOR GROUP COMPANY LIMITED | https://www.dfmg.com.cn/ | 197 | Karriereseite nicht gefunden | kein_karriere_link |
 | CMS | https://cms.law | 198 | workday | anbieter_workday |
 | GREAT WALL MOTOR COMPANY LIMITED | https://www.gwm-global.com/ | 198 | Karriereseite nicht gefunden | kein_karriere_link |
 | KLA CORPORATION | https://www.kla.com | 199 | workday | anbieter_workday |
@@ -217,11 +211,11 @@
 | DWS Group | http://www.dws.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Aumovio SE | https://www.aumovio.com/de.html |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Sartorius AG | http://www.sartorius.com/ |  | workday | anbieter_workday |
-| Porsche Automobil Holding SE | http://www.porsche-se.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| Porsche Automobil Holding SE | https://www.porsche-se.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Renk | https://www.renk.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
-| Freenet AG | http://freenet.ag |  | Karriereseite nicht gefunden | kein_karriere_link |
+| Freenet AG | https://freenet.ag |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Bilfinger SE | https://www.bilfinger.com/ |  | robots.txt verbietet Abruf |  |
-| United Internet | http://united-internet.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| United Internet | https://united-internet.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Aroundtown SA | https://www.aroundtown.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Aixtron | http://www.aixtron.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Ionos | https://www.ionos-group.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
@@ -239,15 +233,15 @@
 | LPKF Laser & Electronics | http://www.lpkf.com/ |  | keine passenden Stellen in DE/remote | kein_karriere_link |
 | SAF-Holland | https://corporate.safholland.com/ |  | keine passenden Stellen in DE/remote |  |
 | NORMA Group SE | http://www.normagroup.com |  | keine passenden Stellen in DE/remote |  |
-| PVA TePla | http://www.pvatepla.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| PVA TePla | https://www.pvatepla.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Patrizia Immobilien | https://www.patrizia.ag/ |  | lehnt Abruf ab (403) |  |
 | Springer Nature | https://group.springernature.com/ |  | Website nicht erreichbar | nicht_erreichbar |
-| secunet Security Networks | http://www.secunet.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| secunet Security Networks | https://www.secunet.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | STRATEC | http://www.stratec.com/ |  | keine passenden Stellen in DE/remote |  |
-| Stabilus SE | http://www.stabilus.com |  | Karriereseite nicht gefunden | kein_karriere_link |
+| Stabilus SE | https://www.stabilus.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Redcare Pharmacy | https://www.redcare-pharmacy.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | ADVA Optical Networking | https://www.adtran-networks.com/en |  | workday | anbieter_workday |
-| Kontron | http://www.kontron.com |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
+| Kontron | https://www.kontron.com |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | Grand City Properties | http://grandcityproperties.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | SGL Carbon SE | https://www.sglcarbon.com/ |  | robots.txt verbietet Abruf |  |
 | Wacker Neuson SE | https://wackerneusongroup.com/ |  | robots.txt verbietet Abruf |  |
@@ -260,7 +254,7 @@
 | Deutsche EuroShop AG | https://www.deutsche-euroshop.de |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | Vossloh | https://www.vossloh.com/ |  | mehrere Portale: workday | mehrere_portale |
 | SIXT SE | https://www.sixt.com |  | Karriereseite nicht gefunden | kein_karriere_link |
-| Atoss | http://www.atoss.com |  | Karriereseite nicht gefunden | kein_karriere_link |
+| Atoss | https://www.atoss.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Verbio | https://www.verbio.de/ |  | robots.txt verbietet Abruf | kein_karriere_link |
 | Sto | http://www.sto.de/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Carl Zeiss Meditec | https://www.zeiss.com/meditec-ag/en/home.html |  | Karriereseite nicht gefunden | kein_karriere_link |
@@ -273,9 +267,7 @@
 | Huawei | https://www.huawei.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | LG Electronics | https://www.lg.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | NOKIA | https://www.nokia.com/ |  | robots.txt verbietet Abruf |  |
-| Ericsson | https://www.ericsson.com/ |  | robots.txt verbietet Abruf |  |
-| CATL | https://www.catl.com/en/ |  | Website nicht erreichbar | nicht_erreichbar |
-| ALPHABET | https://abc.xyz |  | robots.txt verbietet Abruf |  |
+| ALPHABET | https://www.google.com |  | Probe fehlgeschlagen: ValueError |  |
 | RTX | https://www.rtx.com |  | lehnt Abruf ab (403) |  |
 | SONY | https://www.sony.com/en/ |  | lehnt Abruf ab (403) |  |
 | INTERDIGITAL | https://www.interdigital.com/ |  | mehrere Portale: workday | mehrere_portale |
@@ -290,7 +282,7 @@
 | OPPO MOBILE | https://www.oppo.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | Safran | https://www.safran-group.com |  | robots.txt verbietet Abruf |  |
 | Honeywell | https://www.honeywell.com/ |  | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
-| Kyocera | https://global.kyocera.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| Kyocera | https://global.kyocera.com/ |  | robots.txt verbietet Abruf | kein_karriere_link |
 | MEDTRONIC | https://www.medtronic.com |  | lehnt Abruf ab (403) |  |
 | SK | https://www.sk-inc.com/en/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | NXP Semiconductors | https://www.nxp.co.kr |  | workday | anbieter_workday |
@@ -312,10 +304,9 @@
 | Nestlé | https://www.nestle.com/ |  | lehnt Abruf ab (403) |  |
 | STMICROELECTRONICS | https://www.st.com |  | Website nicht erreichbar | nicht_erreichbar |
 | NIPPON STEEL | https://www.nipponsteel.com |  | Karriereseite nicht gefunden | kein_karriere_link |
-| DSM-FIRMENICH | https://www.dsm-firmenich.com |  | robots.txt verbietet Abruf |  |
 | Tetra Laval | http://www.tetralaval.com |  | lehnt Abruf ab (403) |  |
 | RENAULT GROUP | https://www.renaultgroup.com |  | robots.txt verbietet Abruf | kein_karriere_link |
-| EVE ENERGY | https://www.evebattery.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
+| EVE ENERGY | https://www.evebattery.com/ |  | lehnt Abruf ab (403) | kein_karriere_link |
 | SHIN-ETSU | https://www.shinetsu.co.jp/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | VIVO MOBILE | https://www.vivo.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | CHINA NATIONAL CHEMICAL | https://www.chemchina.com/ |  | lehnt Abruf ab (403) |  |
@@ -324,9 +315,9 @@
 | SLB LIMITED | https://www.slb.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | John Deere | https://www.deere.com/ |  | robots.txt verbietet Abruf |  |
 | Mitsubishi Electric | https://www.mitsubishielectric.com/ |  | Karriereseite nicht gefunden | kein_karriere_link |
-| DATANG MOBILE |  |  | keine Website bekannt | keine_website |
+| DATANG MOBILE | https://www.datangmobile.cn/ |  | Karriereseite nicht gefunden | kein_karriere_link |
 | AUMOVIO SE | https://www.aumovio.com |  | Karriereseite nicht gefunden | kein_karriere_link |
-| VALEO (Zuordnung offen) 2 |  |  | keine Website bekannt | keine_website |
+| VALEO (Zuordnung offen) 2 | https://www.valeo.com/ |  | mehrere Portale: workday | mehrere_portale |
 
 ## Portal-Arten
 
