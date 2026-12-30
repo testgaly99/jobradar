@@ -1,10 +1,14 @@
 """Supabase per PostgREST (Service-Key). Jeder HTTP-Aufruf geht durch _req, damit Tests ihn ersetzen koennen."""
 import hashlib
+import json
 import os
+import socket
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection
 from scraper.abschnitte import als_text
 from scraper.fehler import DatenbankFehler, kurzfehler
 from scraper.sprachniveau import rang
@@ -14,6 +18,21 @@ BATCH = 500
 SEITE = 1000
 ANFRAGE_S = 300  # Gesamtdauer einer Anfrage; timeout=60 begrenzt nur die Stille
 CHUNK = 40  # ids pro in.(...)-Abfrage, haelt die URL kurz
+WACH = {socket.TCP_KEEPIDLE: 60, socket.TCP_KEEPINTVL: 15, socket.TCP_KEEPCNT: 4}  # nach 60 s Stille fragen, nach 2 min gilt sie als tot
+
+
+class _Wach(HTTPAdapter):
+    """Ruht eine Verbindung minutenlang (langsame Firma, Claude-Aufruf), vergisst sie das Netz stumm: Die nächste Anfrage
+    hinge 60 s und scheiterte. Lebenszeichen halten sie wach und melden eine tote, bevor sie wieder benutzt wird."""
+    def init_poolmanager(self, *args, **kw):
+        super().init_poolmanager(*args, **kw, socket_options=[
+            *HTTPConnection.default_socket_options, (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1),
+            *((socket.IPPROTO_TCP, option, wert) for option, wert in WACH.items())])
+
+
+_SITZUNG = requests.Session()  # P201: hält die Verbindung offen; eine neue je Anfrage kostete ein Vielfaches der Abfrage selbst
+_SITZUNG.mount("https://", _Wach())
+ANFRAGEN = 0  # Anfragen seit Laufbeginn (run.lauf setzt zurück); bei parallelen Firmen nur ungefähr
 
 
 def _lade_env(pfad=Path(__file__).parent.parent / ".env"):
@@ -28,11 +47,13 @@ def _lade_env(pfad=Path(__file__).parent.parent / ".env"):
 
 
 def _req(method, pfad, **kw):
+    global ANFRAGEN
+    ANFRAGEN += 1
     _lade_env()
     url, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_KEY"]
     headers = {"apikey": key, "Authorization": f"Bearer {key}", **kw.pop("headers", {})}
     try:
-        r = hoechstens(ANFRAGE_S, requests.request, method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
+        r = hoechstens(ANFRAGE_S, _SITZUNG.request, method, f"{url}/rest/v1/{pfad}", headers=headers, timeout=60, **kw)
     except requests.RequestException as e:
         raise DatenbankFehler(method, pfad, getattr(getattr(e, "response", None), "status_code", None),
                               ursache=type(e).__name__) from None
@@ -463,7 +484,7 @@ def setze_logo(name, url):
 
 
 def _in(werte):
-    return "in.(" + ",".join('"' + w.replace('"', '\\"') + '"' for w in werte) + ")"
+    return "in.(" + ",".join('"' + w.replace("\\", "\\\\").replace('"', '\\"') + '"' for w in werte) + ")"
 
 
 def _objektliste(antwort, kontext):
@@ -575,16 +596,23 @@ def verworfene_da():
     return _verworfene
 
 
-def lade_verworfene(firma, seit):
-    ids = []
+# So lange werden geladene, aber verworfene Seiten nicht neu geladen (Q501/Q850: im Mittel 90 Tage). Jede Seite hat ihre
+# eigene, feste Frist zwischen den Grenzen, sonst läuft alles auf einmal ab, was in derselben Woche verworfen wurde (P201).
+VERWORFEN_MIN, VERWORFEN_MAX = 60, 120
+
+
+def lade_verworfene(firma, heute):
+    tag = date.fromisoformat(heute)
+    zeilen = []
     while True:
         teil = _objektliste(_req("GET", "verworfene_seiten", params={
-            "firma": f"eq.{firma}", "verworfen_am": f"gte.{seit}", "select": "schluessel",
-            "order": "schluessel", "limit": SEITE, "offset": len(ids),
+            "firma": f"eq.{firma}", "verworfen_am": f"gte.{tag - timedelta(days=VERWORFEN_MAX)}", "select": "schluessel,verworfen_am",
+            "order": "schluessel", "limit": SEITE, "offset": len(zeilen),
         }), "Verworfene-Antwort")
-        ids += [z["schluessel"] for z in teil]
+        zeilen += teil
         if len(teil) < SEITE:
-            return Abdruecke(ids)
+            return Abdruecke(z["schluessel"] for z in zeilen if (tag - date.fromisoformat(z["verworfen_am"])).days
+                             < VERWORFEN_MIN + z["schluessel"] % (VERWORFEN_MAX - VERWORFEN_MIN + 1))
 
 
 def merke_verworfene(firma, ext_ids, heute):
@@ -1112,21 +1140,31 @@ def firmen_werte():
     return _alle_zeilen("companies", {"select": "name,wikidata_id,eigentuemer,geschaeftsmodell", "order": "name"})
 
 
-def schreibe_werte(tabelle, schluessel, patches):
-    """patches: Schlüsselwert -> nur die geänderten Spalten, je Zeile ein PATCH. Lehnt die Datenbank eine Zeile ab
-    (4xx, z. B. Prüfregel aus 033), wird sie gezählt und übersprungen, sonst blockierte sie jede Nacht alle
-    späteren; Netz- und Serverfehler brechen ab. Gibt die Zahl geschriebener Zeilen zurück."""
-    abgelehnt = 0
+def schreibe_werte(tabelle, schluessel, patches, stopp=lambda: False):
+    """patches: Schlüsselwert -> nur die geänderten Spalten; gleiche Änderungen gehen gebündelt in einen PATCH. Lehnt die
+    Datenbank ein Bündel ab (4xx, z. B. Prüfregel aus 033), folgen seine Zeilen einzeln; eine abgelehnte Zeile wird gezählt
+    und übersprungen, sonst blockierte sie jede Nacht alle späteren. Netz-, Server-, Zugangs- und Limitfehler brechen ab.
+    Meldet stopp() die Frist, bleibt der Rest für den nächsten Lauf. Gibt die Zahl geschriebener Zeilen zurück."""
+    gruppen = {}
     for wert, patch in patches.items():
+        gruppen.setdefault(json.dumps(patch, sort_keys=True), (patch, []))[1].append(wert)
+    buendel = [(patch, werte[i:i + CHUNK]) for patch, werte in gruppen.values() for i in range(0, len(werte), CHUNK)]
+    geschrieben = abgelehnt = 0
+    while buendel and not stopp():
+        patch, werte = buendel.pop(0)
         try:
-            _req("PATCH", tabelle, params={schluessel: f"eq.{wert}"}, json=patch)
+            _req("PATCH", tabelle, params={schluessel: _in(werte) if len(werte) > 1 else f"eq.{werte[0]}"}, json=patch)
+            geschrieben += len(werte)
         except DatenbankFehler as e:
-            if not (e.status and 400 <= e.status < 500):
+            if not (e.status and 400 <= e.status < 500) or e.status in (401, 403, 429):
                 raise
-            abgelehnt += 1
+            if len(werte) > 1:
+                buendel += [(patch, [wert]) for wert in werte]
+            else:
+                abgelehnt += 1
     if abgelehnt:  # nur die Anzahl: Firmennamen gehören nicht ins öffentliche Protokoll
         print(f"Hinweis: {abgelehnt} Zeilen in {tabelle} von der Datenbank abgelehnt, übrige geschrieben.")
-    return len(patches) - abgelehnt
+    return geschrieben
 
 
 def admin_ids():

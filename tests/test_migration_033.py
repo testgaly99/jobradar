@@ -32,7 +32,7 @@ def test_spalten_passen_zu_website_und_nachtlauf():
     rueckgabe = _rueckgabe()
     assert set(web) | {'mitarbeitende_ca', 'eigentuemer', 'geschaeftsmodell'} <= set(rueckgabe)
     # alles, was scraper/filterwerte.py je Stelle liefert, hat eine Spalte
-    werte = filterwerte.filterwerte({}, '2026-12-03', [])
+    werte = filterwerte.filterwerte({}, '2026-12-03', {})
     assert set(werte) <= set(_jobs_spalten())
     assert {'f_schaetz_min', 'f_schaetz_max', 'f_schaetz_quelle', 'f_schaetz_anzahl', 'ki_version'} <= set(_jobs_spalten())
 

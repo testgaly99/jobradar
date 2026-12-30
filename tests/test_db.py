@@ -1,6 +1,8 @@
 import hashlib
+import socket
 
 import pytest
+import requests
 
 from scraper import db
 from tests.fakedb import FakeDB, _in as fake_in
@@ -482,10 +484,10 @@ def test_merke_verworfene_leer_ohne_aufruf(monkeypatch):
 
 
 def test_lade_verworfene_nur_firma_und_frisch(fake, monkeypatch):
-    _verworfen(fake, ("A, GmbH", "x", "2026-11-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
+    _verworfen(fake, ("A, GmbH", "x", "2026-08-01"), ("A, GmbH", "y", "2026-12-01"), ("A, GmbH", "w", "2026-12-02"),
                ("B", "z", "2026-12-01"))
     monkeypatch.setattr(db, "SEITE", 1)  # erzwingt mehrere Seiten
-    erg = db.lade_verworfene("A, GmbH", "2026-11-05")
+    erg = db.lade_verworfene("A, GmbH", "2026-12-05")
     assert isinstance(erg, db.Abdruecke) and len(erg) == 2 and "y" in erg and "w" in erg and "x" not in erg and "z" not in erg
 
 
@@ -494,8 +496,18 @@ def test_lade_verworfene_schluessel(fake, monkeypatch):
     aufrufe = []
     orig = db._req
     monkeypatch.setattr(db, "_req", lambda m, p, *a, **k: aufrufe.append((p, k["params"]["select"])) or orig(m, p, *a, **k))
-    assert "y" in db.lade_verworfene("A", "2026-11-05")
-    assert aufrufe == [("verworfene_seiten", "schluessel")]
+    assert "y" in db.lade_verworfene("A", "2026-12-05")
+    assert aufrufe == [("verworfene_seiten", "schluessel,verworfen_am")]
+
+
+def test_verworfene_laufen_verteilt_ab(fake):
+    """P201: 80.000 Merker aus einer Woche dürfen nicht in einer Woche ablaufen (Welle ab 09.03.2027); im Mittel bleiben 90 Tage (Q850)."""
+    from datetime import date, timedelta
+    _verworfen(fake, *(("A", f"https://a.example/job/{i}", "2026-12-09") for i in range(6000)))
+    bekannt = [len(db.lade_verworfene("A", (date(2026, 12, 9) + timedelta(days=t)).isoformat())) for t in range(59, 122)]
+    assert bekannt[0] == 6000 and bekannt[-1] == 0
+    ab = [a - b for a, b in zip(bekannt, bekannt[1:])]  # ab[i]: läuft im Alter von 60 + i Tagen ab
+    assert max(ab) <= 200 and abs(sum((60 + i) * n for i, n in enumerate(ab)) / 6000 - 90) < 2
 
 
 def test_bereinige_verworfene(fake):
@@ -634,3 +646,37 @@ def test_titel_ausblenden_liest_bewerbungen_nur_einmal(fake, monkeypatch):
     monkeypatch.setattr(db, "_req", lambda m, p, **kw: (abfragen.append(p), echt(m, p, **kw))[1])
     assert db.titel_ausblenden(lambda t: t == "Zusteller") == 4
     assert abfragen.count("applications") == 1
+
+
+# --- P201: eine Verbindung für alle Anfragen (jede neue kostete ~0,2 s, bei 10.000 Anfragen über 30 min) ---
+def test_req_nutzt_immer_dieselbe_sitzung_und_zaehlt(monkeypatch):
+    monkeypatch.setattr(db, "_lade_env", lambda: None)
+    monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "geheim")
+    monkeypatch.setattr(db, "ANFRAGEN", 0)
+    wege = []
+
+    def anfrage(methode, url, **kw):
+        wege.append((methode, url))
+        r = requests.Response()
+        r.status_code, r._content = 200, b"[]"
+        return r
+    monkeypatch.setattr(db._SITZUNG, "request", anfrage)
+    monkeypatch.setattr(requests, "request", lambda *a, **k: pytest.fail("eigene Verbindung je Anfrage"))
+    for _ in range(3):
+        assert db._req("GET", "jobs") == []
+    assert isinstance(db._SITZUNG, requests.Session)
+    assert wege == [("GET", "https://datenbank.example.invalid/rest/v1/jobs")] * 3 and db.ANFRAGEN == 3
+
+
+def test_sitzung_haelt_ruhende_verbindungen_wach():
+    # Ruhende Verbindung stumm vergessen (Router, NAT) = nächste Anfrage hängt 60 s und scheitert; Lebenszeichen ab 60 s Stille
+    optionen = db._SITZUNG.get_adapter("https://datenbank.example.invalid").poolmanager.connection_pool_kw["socket_options"]
+    assert (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1) in optionen
+    assert {(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60), (socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 15),
+            (socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 4)} <= set(optionen)
+    assert (socket.IPPROTO_TCP, socket.TCP_NODELAY, 1) in optionen  # Vorgabe von urllib3; ohne sie wird jede Anfrage langsamer
+
+
+def test_in_maskiert_backslash_und_anfuehrungszeichen():
+    assert db._in(['a\\b', 'c"d']) == 'in.("a\\\\b","c\\"d")'

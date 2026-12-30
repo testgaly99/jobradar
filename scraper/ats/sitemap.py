@@ -29,7 +29,7 @@ _LD = re.compile(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", re.S |
 _DM_TEXT = re.compile(r'data-testid="job-detail-description"[^>]*>(.*?)<[^>]*\bdata-testid=', re.S)
 _TEXTFELDER = ("description", "responsibilities", "qualifications", "skills", "jobBenefits")
 _MAX_FEHLSERIE = 5  # so viele Ausfälle in Folge (siehe _ausfall): Firma abbrechen statt je bis zu 30 s warten
-# Verworfene Seiten (Ausland, abgelaufen, ohne JobPosting) lädt run.py für VERWORFEN_TAGE nicht neu; sie zählen nicht gegen MAX_NEU.
+# Verworfene Seiten (Ausland, abgelaufen, ohne JobPosting) lädt run.py 60–120 Tage lang nicht neu (db.VERWORFEN_MIN/MAX); sie zählen nicht gegen MAX_NEU.
 MAX_NEU = 300  # neue Stellenseiten je Firma und Lauf (Plan 2026-11-24 Task 2); schont Lauf und Server
 _DE = re.compile(r"/de(?:[/_-]|$)|de[_-]de|germany|deutschland", re.I)
 _META = re.compile(r"<meta\b[^>]*>", re.I)
@@ -403,7 +403,7 @@ def hole_stellen(ats_id: str, bekannte: frozenset[str] = frozenset(),
         else:
             zaehler["geladen"] += 1
             stellen.append(s)
-    # Keine einzige Stelle gelesen (JobPosting oder Rückfall; z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts für VERWORFEN_TAGE verwerfen
+    # Keine einzige Stelle gelesen (JobPosting oder Rückfall; z. B. Wartungs- oder Bot-Seite mit Status 200 überall): nichts auf Monate verwerfen
     if melden and (zaehler["geladen"] or zaehler["abgelaufen"]):
         stellen += ohne_jp
     if vertagt:

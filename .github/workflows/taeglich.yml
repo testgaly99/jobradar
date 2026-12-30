@@ -48,7 +48,7 @@ jobs:
     needs: sperre
     if: ${{ !cancelled() && needs.sperre.outputs.weiter != 'false' }}
     runs-on: ubuntu-latest
-    # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S), alle Phasen zusammen höchstens LAUF_BUDGET_MIN (300) Min.; GitHub erlaubt 360.
+    # Firmen höchstens 180 Min. (scraper/run.py FIRMEN_BUDGET_S), die KI endet NACH_KI_MIN (30) Min. vor den übrigen Phasen, alle zusammen höchstens LAUF_BUDGET_MIN (300) Min.; GitHub erlaubt 360.
     timeout-minutes: 330
     outputs:
       scraper: ${{ steps.scraper.outcome }}

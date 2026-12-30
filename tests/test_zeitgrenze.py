@@ -67,7 +67,7 @@ def test_datenbank_haenger_ist_fremder_ausfall(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://datenbank.example.invalid")
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", "geheim")
     monkeypatch.setattr(db, "ANFRAGE_S", 0.05)
-    monkeypatch.setattr(requests, "request", _haengt)
+    monkeypatch.setattr(db._SITZUNG, "request", _haengt)
     with pytest.raises(DatenbankFehler) as e:
         db._req("GET", "jobs")
     assert e.value.ursache == "Gesamtgrenze" and ist_fremd(e.value)

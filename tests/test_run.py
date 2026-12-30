@@ -3,7 +3,7 @@ import copy
 
 from scraper import db, run
 from scraper.fehler import DatenbankFehler
-from tests.fakedb import FakeDB
+from tests.fakedb import FakeDB, _in as fake_in
 
 
 def firma(name, typ="fake", aktiv="ja"):
@@ -566,6 +566,37 @@ def test_schreibe_werte_ueberspringt_abgelehnte_zeile_bricht_bei_serverfehler_ab
         db.schreibe_werte("jobs", "id", {"weg": {}})
 
 
+def test_schreibe_werte_buendelt_gleiche_aenderungen(monkeypatch):
+    anfragen = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params, json: anfragen.append((params["name"], json)))
+    firmen = ["A, GmbH (Test)", *(f"F{i}" for i in range(89))]
+    patches = {n: {"geschaeftsmodell": "beratung"} for n in firmen} | {"Einzel": {"geschaeftsmodell": "produkt"}}
+    assert db.schreibe_werte("companies", "name", patches) == 91
+    assert [len(fake_in(p)) for p, _ in anfragen[:3]] == [40, 40, 10] and anfragen[3:] == [("eq.Einzel", {"geschaeftsmodell": "produkt"})]
+    assert [n for p, _ in anfragen[:3] for n in fake_in(p)] == firmen
+
+
+def test_schreibe_werte_abgelehntes_buendel_einzeln(monkeypatch, capsys):
+    from scraper.fehler import DatenbankFehler
+    geschrieben = []
+
+    def req(m, p, params, json):
+        ids = fake_in(params["id"]) if params["id"].startswith("in.") else [params["id"][3:]]
+        if "kaputt" in ids:
+            raise DatenbankFehler(m, p, 400, "23514")
+        geschrieben.extend(ids)
+    monkeypatch.setattr(db, "_req", req)
+    assert db.schreibe_werte("jobs", "id", {i: {"f_ghost": []} for i in ("a", "kaputt", "b")}) == 2
+    assert geschrieben == ["a", "b"] and "1 Zeilen in jobs" in capsys.readouterr().out
+
+
+def test_schreibe_werte_haelt_an_der_frist(monkeypatch):
+    anfragen = []
+    monkeypatch.setattr(db, "_req", lambda m, p, params, json: anfragen.append(params["id"]))
+    assert db.schreibe_werte("jobs", "id", {f"j{i}": {"f_ghost": []} for i in range(90)}, lambda: len(anfragen) == 1) == 40
+    assert len(anfragen) == 1
+
+
 # --- verworfene Sitemap-Seiten (Q501) ---
 def _spion(ergebnis):
     gesehen = []
@@ -577,7 +608,7 @@ def _spion(ergebnis):
 
 
 def _alt_uralt(t):
-    for ext_id, am in (("alt", "2026-11-27"), ("uralt", "2026-08-01")):  # uralt: älter als VERWORFEN_TAGE (90, Q850)
+    for ext_id, am in (("alt", "2026-11-27"), ("uralt", "2026-08-01")):  # uralt: älter als db.VERWORFEN_MAX
         k = db.abdruck(ext_id)
         t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
 
@@ -588,6 +619,15 @@ def test_firma_sitemap_reicht_verworfene_durch(aufbau):
     _alt_uralt(t)
     run.lauf("2026-12-07", d)
     assert len(gesehen) == 1 and len(gesehen[0]) == 1 and "alt" in gesehen[0] and "uralt" not in gesehen[0]
+
+
+def test_lauf_loescht_merker_erst_nach_der_laengsten_frist(aufbau):
+    d, t = aufbau([], {})
+    for ext_id, am in (("119 Tage", "2026-08-10"), ("121 Tage", "2026-08-08")):  # Löschen nach 60 hieße: alle laufen gleichzeitig ab
+        k = db.abdruck(ext_id)
+        t["verworfene_seiten"][("Firma", k)] = {"firma": "Firma", "schluessel": k, "verworfen_am": am}
+    run.lauf("2026-12-07", d)
+    assert list(t["verworfene_seiten"]) == [("Firma", db.abdruck("119 Tage"))]
 
 
 @pytest.mark.parametrize("ats_id, offen, vergisst", [
@@ -741,7 +781,7 @@ def test_firmen_laufen_parallel(aufbau):
 
 def test_verworfene_seiten_90_tage():
     # Q850 (15.12.2026): 90 statt 30 Tage, damit gemerkte Seiten nicht in einer Welle neu geladen werden (Abruf-Bericht 14.12.)
-    assert run.VERWORFEN_TAGE == 90
+    assert (db.VERWORFEN_MIN, db.VERWORFEN_MAX) == (60, 120)  # im Mittel 90 (Q850)
 
 
 def _entfernung_db(monkeypatch, verzeichnis, offen):
@@ -1005,3 +1045,17 @@ def test_ausland_nachpruefung_endet_und_kippt_den_lauf_nie(aufbau, monkeypatch):
     monkeypatch.setattr(db, "unzugeordnete_offene", kaputt)
     run.lauf("2026-12-30", d)
     assert t["jobs"]["A:1"]["status"] == "offen"
+
+
+@pytest.mark.parametrize("status", [401, 403, 429, 503])
+def test_schreibe_werte_zugang_limit_oder_serverfehler_bricht_ab(monkeypatch, status):
+    from scraper.fehler import DatenbankFehler
+    anfragen = []
+
+    def req(m, p, params, json):
+        anfragen.append(params["id"])
+        raise DatenbankFehler(m, p, status)
+    monkeypatch.setattr(db, "_req", req)
+    with pytest.raises(DatenbankFehler):  # liegt nicht an einer Zeile: nicht 40-mal einzeln wiederholen
+        db.schreibe_werte("jobs", "id", {f"j{i}": {"f_ghost": []} for i in range(90)})
+    assert len(anfragen) == 1
