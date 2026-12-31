@@ -112,7 +112,7 @@
 | DEERE & CO | https://www.deere.com/ | 114 | robots.txt verbietet Abruf |  |
 | Covestro | https://www.covestro.com | 116 | lehnt Abruf ab (403) |  |
 | Brenntag | https://corporate.brenntag.com | 117 | mehrere Portale: workday | mehrere_portale |
-| METALLURGICAL CORPORATION OF CHINA LTD. |  | 117 | keine Website bekannt | keine_website |
+| METALLURGICAL CORPORATION OF CHINA LTD. | https://www.mcc.com.cn | 117 | Karriereseite nicht gefunden | kein_karriere_link |
 | Flughafen Düsseldorf GmbH | https://www.dus.com/ | 118 | join | kein_karriere_link |
 | ETL-Gruppe | https://www.etl.de | 119 | Karriereseite nicht gefunden | kein_karriere_link |
 | GEELY AUTOMOBILE HOLDINGS LIMITED | https://www.geelyautogroup.com/ | 120 | Karriereseite nicht gefunden | kein_karriere_link |
@@ -176,7 +176,7 @@
 | HONEYWELL INTERNATIONAL INC | https://www.honeywell.com | 175 | Karriereseite nicht gefunden | andere_endung_ohne_stellen |
 | LI AUTO INC. | https://www.lixiang.com | 177 | Karriereseite nicht gefunden | kein_karriere_link |
 | Generali Deutschland | https://www.generali.de/ | 178 | Karriereseite nicht gefunden | kein_karriere_link |
-| SHANGHAI CONSTRUCTION GROUP CO., LTD. |  | 178 | keine Website bekannt | keine_website |
+| SHANGHAI CONSTRUCTION GROUP CO., LTD. | https://www.scg.com.cn/ | 178 | Stellen nur auf dem Jobportal 51job | keine_website |
 | EWE AG | https://www.ewe.com/ | 179 | mehrere Portale: workday | mehrere_portale |
 | CHINA UNITED NETWORK COMMUNICATIONS LIMITED | https://www.chinaunicom-a.com/ | 179 | Website nicht erreichbar | nicht_erreichbar |
 | BOE TECHNOLOGY GROUP CO.,LTD. | https://www.boe.com | 181 | Karriereseite nicht gefunden | kein_karriere_link |
