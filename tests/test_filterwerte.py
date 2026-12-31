@@ -226,3 +226,90 @@ def test_filterwerte_ohne_inhalt_behaelt():
                steckbrief={"erfahrung_jahre": f.MAX_ERFAHRUNGSJAHRE + 1})
     patch = f.aenderungen([s], [], HEUTE).get(s["id"], {})
     assert not {"f_urlaubstage", "f_befristet", "f_erfahrung", "steckbrief", "erfahrungslevel"} & set(patch)
+
+# --- Studium per Textregel (Q1143–Q1145) ---
+
+_FUELL = " Wir freuen uns auf deine Bewerbung im Team." * 6  # unter 200 Zeichen urteilt die Regel nicht
+
+
+@pytest.mark.parametrize("titel, text, erwartet", [
+    ("Buchhalter", "Abgeschlossene kaufmännische Ausbildung.", "nein"),
+    ("Kaufmann", "Kaufmaennische Berufsausbildung und erste Erfahrung.", "nein"),
+    ("Technician", "Completed vocational training as a mechatronics technician.", "nein"),
+    ("Anlagenbediener", "Ausbildung als Industriemechaniker.", "nein"),
+    ("Bankberater", "Du verfügst über eine abgeschlossene Bankausbildung.", "nein"),
+    ("Data Analyst", "Abgeschlossenes Studium der Informatik.", "ja"),
+    ("Specialist", "University degree in chemistry.", "ja"),
+    ("Analyst", "Bachelor’s or Master’s degree in a relevant discipline.", "ja"),
+    ("Controller", "Abgeschlossenes Studium oder kaufmännische Ausbildung.", None),
+    ("Spezialist Betrugsabwehr", "Volljurist oder abgeschlossene Ausbildung im Versicherungswesen.", None),
+    ("Coordinator", "Completed apprenticeship as a carpenter or studies in logistics.", None),
+    ("Oberarzt Neurochirurgie", "Ausbildung der Assistenzärzte. Abgeschlossene Facharztausbildung.", None),
+    ("Field Service Engineer", "Abgeschlossene technische Ausbildung.", None),  # akademischer Titel schützt
+    ("Regionalleiter", "Gehalt auf Grundlage der Berufserfahrung, der Ausbildung und der Qualifikation.", None),
+    ("Sales Executive", "Conditions may apply for roles in vocational training.", None),
+    ("Trainer", "Angebote zur Aus- und Weiterbildung.", None),
+    ("Client Support", "We place a high degree of value in our people.", None),
+    ("Lagerhelfer", "Kurse an der Volkshochschule.", None),
+    ("Support", "Clean master data in the ERP system.", None),
+    # Q1145: gleichwertige Alternative bleibt für die KI
+    ("Einkaufsspezialist", "Abgeschlossene kaufmännische Ausbildung oder vergleichbare Qualifikation.", None),
+    ("IT Support", "Abgeschlossene Ausbildung im IT-Bereich oder ein vergleichbarer Abschluss.", None),
+    ("Operator", "Erfolgreich eine Ausbildung zum Kaufmann für Spedition oder vergleichbar abgeschlossen.", None),
+    ("Metallbauer", "Ausbildung als Metallbauer, Schlosser oder vergleichbarer Beruf.", None),
+    ("Leitung Cash Management", "Ausbildung zum Bankkaufmann oder eine vergleichbare Aus- bzw. Weiterbildung.", None),
+    # Funde der unabhängigen Prüfung an echten Anzeigen (31.12.2026)
+    ("Personalreferent", "Einen Studienabschluss mit dem Schwerpunkt Personal oder eine abgeschlossene kaufmännische Ausbildung.", None),
+    ("IT-Spezialist", "Ausbildung als Techniker, Meister oder Ingenieur.", None),
+    ("Bauleiter", "Abgeschlossene Berufsausbildung. Dipl.-Ing., Bautechniker, Meister.", None),
+    ("Erzieher", "Abgeschlossene Ausbildung als Erzieher:in, Kindheitspädagogin, Sozialpädagogin.", None),
+    ("Logopäde", "Abgeschlossene Ausbildung als Logopäde oder Sprachheilpädagoge.", None),
+    ("Lehrkraft im Bildungszentrum", "Stützlehrkraft im Rahmen einer Berufsausbildung.", None),
+    ("Fachkraft für Arbeitssicherheit", "Ausbildung zur Fachkraft für Arbeitssicherheit gemäß § 7 ASiG.", None),
+    ("Erzieher", "Abgeschlossene Ausbildung als Erzieher, sozialpädagogische Erfahrung.", "nein"),
+])
+def test_studium_regel(titel, text, erwartet):
+    assert f.studium_regel(titel, text + _FUELL) == erwartet
+
+
+@pytest.mark.parametrize("text", [None, "", "Abgeschlossene kaufmännische Ausbildung."])
+def test_studium_regel_ohne_oder_mit_sehr_kurzem_text(text):
+    assert f.studium_regel("Buchhalter", text) is None
+
+
+NUR_AUSBILDUNG, STUDIUM = "Abgeschlossene kaufmännische Ausbildung." + _FUELL, "Abgeschlossenes Studium der Informatik." + _FUELL
+
+
+def test_aenderungen_setzt_studium_nur_ohne_ki_ergebnis():
+    stellen = [stelle(id="regel", text=NUR_AUSBILDUNG), stelle(id="ja", titel="B", text=STUDIUM),
+               stelle(id="ki", titel="C", text=NUR_AUSBILDUNG, studium="unklar", ki={"rahmen": []})]
+    erg = f.aenderungen(stellen, [], HEUTE)
+    assert erg["regel"]["studium"] == "nein" and erg["ja"]["studium"] == "ja" and "studium" not in erg["ki"]
+
+
+def test_aenderungen_studium_folgt_dem_text_und_bleibt_ohne_text():
+    alt = lambda **kw: f.aenderungen([stelle(**kw)], [], HEUTE)["a"]
+    assert alt(studium="ja", text="Nichts zum Abschluss." + _FUELL)["studium"] is None  # Anzeige wurde geändert
+    assert "studium" not in alt(studium="ja", text=STUDIUM)
+    assert "studium" not in alt(studium="ja", text=None, abschnitte=None)  # vom Platzwart gekürzt
+    assert "studium" not in alt(studium="nein", text=STUDIUM)  # „nein“ der Titel-Vorprüfung bleibt
+    assert "studium" not in alt(studium="unklar", text=NUR_AUSBILDUNG)  # kommt nur von der KI
+
+
+def test_aenderungen_hoechstens_so_viele_nein_je_lauf(monkeypatch):
+    monkeypatch.setattr(f, "STUDIUM_NEIN_JE_LAUF", 2)
+    stellen = [stelle(id=f"s{i}", titel=f"Kaufmann {i}", text=NUR_AUSBILDUNG) for i in range(4)]
+    erste = f.aenderungen(stellen, [], HEUTE)
+    nein = {i for i in erste if erste[i].get("studium") == "nein"}
+    assert len(nein) == 2
+    for s in stellen:
+        s.update(erste.get(s["id"], {}))
+    zweite = f.aenderungen(stellen, [], HEUTE)
+    assert {i: p["studium"] for i, p in zweite.items()} == {i: "nein" for i in {"s0", "s1", "s2", "s3"} - nein}
+
+
+def test_aenderungen_erste_portion_nicht_nach_firma_sortiert(monkeypatch):
+    monkeypatch.setattr(f, "STUDIUM_NEIN_JE_LAUF", 20)
+    stellen = [stelle(id=f"{firma}:{i}", titel=f"Kaufmann {i}", text=NUR_AUSBILDUNG) for firma in "ABCD" for i in range(20)]
+    erg = f.aenderungen(stellen, [], HEUTE)
+    assert {i[0] for i in erg if erg[i].get("studium") == "nein"} == set("ABCD")  # sonst sagt die Stichprobe nichts über die übrigen Firmen

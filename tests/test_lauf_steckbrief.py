@@ -101,9 +101,10 @@ def test_workflow_ohne_steckbrief_und_steckbrief_ohne_workflow(tmp_path):
 
 
 def test_lauf_budget_ist_die_eine_zahl_aus_dem_steckbrief():
-    from scraper import run
+    from scraper import filterwerte, run
     grenzen = steckbrief.lade(ROOT / "docs/laeufe.yml")["taeglich"]["grenzen"]
-    assert (run.LAUF_BUDGET_MIN, run.NACH_KI_MIN, run.AUSLAND_BREMSE) == (grenzen["budget_min"], grenzen["nach_ki_min"], grenzen["ausland_bremse"])
+    assert (run.LAUF_BUDGET_MIN, run.NACH_KI_MIN, run.AUSLAND_BREMSE, filterwerte.STUDIUM_NEIN_JE_LAUF) == (
+        grenzen["budget_min"], grenzen["nach_ki_min"], grenzen["ausland_bremse"], grenzen["studium_nein_je_lauf"])
 
 
 def test_waechter_steckbrief_passt_zum_code():
