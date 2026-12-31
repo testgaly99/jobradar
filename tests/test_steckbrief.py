@@ -24,6 +24,13 @@ def test_firmenerfahrung_ist_keine_bewerberanforderung():
         assert sb(text, abschnitte)["erfahrung_jahre"] == 5
     assert sb("Mit über 75 Jahren Erfahrung sind wir ein etablierter Anbieter.")["erfahrung_jahre"] is None
     assert sb("With over 75 years of experience, we are established. You have 10 years of experience.")["erfahrung_jahre"] == 10
+    # Nutzer 31.12.2026: „Lead (ab 50 Jahren)“ bei einer Reinigungsstelle; Firmenalter und Mindestalter sind keine Berufserfahrung
+    for text in ("Die Muster GmbH verfügt als inhabergeführtes Unternehmen mit 50 Jahren Erfahrung über ein einzigartiges Know-how.",
+                 "Mit über 35 Jahren Erfahrung sind wir Ihr Ansprechpartner.", "With over 20 years’ experience in developing wind farms",
+                 "Mindestalter von 18 Jahren erforderlich. Berufserfahrung im Lager"):
+        assert sb(text)["erfahrung_jahre"] is None, text
+    assert sb("Mit über 35 Jahren Erfahrung sind wir für Sie da. Sie bringen 3 Jahre Berufserfahrung mit.")["erfahrung_jahre"] == 3
+    assert sb("In der Regel mehr als 15 Jahre Erfahrung in der Beratung")["erfahrung_jahre"] == 15
 
 
 def test_gehalt():
