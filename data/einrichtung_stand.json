@@ -2726,5 +2726,15 @@
     "datum": "2026-12-30",
     "suche": 3,
     "korrektur_hash": "a3e658bf3b4c862462cff621392f9ebe40737ab06299207d8f7f2764aa7243e6"
+  },
+  "METALLURGICAL CORPORATION OF CHINA LTD.": {
+    "datum": "2026-12-31",
+    "suche": 3,
+    "korrektur_hash": "3b1b84258752b6ea316933f6297372c0e4ca7498c175a586f0c48d851e45d1a3"
+  },
+  "SHANGHAI CONSTRUCTION GROUP CO., LTD.": {
+    "datum": "2026-12-31",
+    "suche": 3,
+    "korrektur_hash": "aefee06d2a3368c814db12f4b520ff69fe8a4fb6c5db7070b539c237b62bf7df"
   }
 }
