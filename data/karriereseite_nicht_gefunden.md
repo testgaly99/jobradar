@@ -304,6 +304,7 @@
 | Nestlé | https://www.nestle.com/ |  | lehnt Abruf ab (403) |  |
 | STMICROELECTRONICS | https://www.st.com |  | Website nicht erreichbar | nicht_erreichbar |
 | NIPPON STEEL | https://www.nipponsteel.com |  | Karriereseite nicht gefunden | kein_karriere_link |
+| SCHNEIDER | https://www.se.com |  | Karriereseite nicht gefunden | kein_karriere_link |
 | Tetra Laval | http://www.tetralaval.com |  | lehnt Abruf ab (403) |  |
 | RENAULT GROUP | https://www.renaultgroup.com |  | robots.txt verbietet Abruf | kein_karriere_link |
 | EVE ENERGY | https://www.evebattery.com/ |  | lehnt Abruf ab (403) | kein_karriere_link |
