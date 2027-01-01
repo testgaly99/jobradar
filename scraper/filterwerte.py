@@ -3,6 +3,7 @@ import math
 import re
 from collections import Counter
 from datetime import date
+from zlib import crc32
 
 from scraper.abschnitte import als_text
 from scraper.filter import erfahrungslevel
@@ -30,6 +31,52 @@ def abschluss_stufe(text):
     if re.search(_STUDIUM, klein) and not any(s >= 2 for s in stufen):
         stufen.append(2)
     return min(stufen) if stufen else None
+
+
+# Vorläufiges Studium-Urteil aus dem Anzeigentext, solange die KI nicht geurteilt hat (Q1143). Text und Titel klein geschrieben.
+# Breit: schon ein Hinweis auf ein Studium verhindert „nein“. Eng: nur eine echte Voraussetzung ergibt „ja“.
+# Wortlisten statt eines großen Musters und kein \b am Musteranfang: sonst 320 statt 50 s je 40.000 Texte.
+STUDIUM_NEIN_JE_LAUF = 1000  # „nein“ löscht die Stelle am nächsten Tag: ein Fehler soll nach einer Portion auffallen
+STUDIUM_MIN_ZEICHEN = 200
+_STUDIUM_BREIT = ("bachelor", "master", "dipl", "magister", "staatsexamen", "promotion", "doktor", "doctorate", "studium", "studien", "studier",
+                  "student", "studies", "hochschul", "universit", "akademi", "degree", "approbation", "facharzt", "ingenieur", "jurist")
+_STUDIUM_KURZ = [re.compile(m) for m in (r"m\.?\s?sc\b", r"b\.?\s?sc\b", r"ph\.?\s?d\b")]
+_SOZIALBERUF = re.compile(r"(?:sozial|kindheits|heil)\w*pädagog(?!isch)")  # Studienberufe, oft neben einer Ausbildung genannt
+_STUDIUM_ENG = ("bachelor", "magister", "staatsexamen", "doctorate", "studium", "hochschulabschluss", "hochschulbildung",
+                "universitätsabschluss", "approbation", "volljurist")
+_STUDIUM_ENG_MUSTER = re.compile(r"master(?:-|\b)(?!\s*data)|diplom(?!at)|(?:university|academic|master.?s?|completed|a|your) degree"
+                                 r"|degree (?:in|or)\b")
+_AUSBILDUNG_BREIT = re.compile(r"ausbildung(?<!hochschulausbildung)(?<!universitätsausbildung)(?<!akademische ausbildung)|vocational"
+                               r"|apprenticeship|professional training|lehre(?<=\blehre)\b")
+_AUSBILDUNG_ENG = re.compile(r"berufsausbildung|(?:abgeschlossene[nr]?|abgeschl\.|(?:kaufm(?:ä|ae)nnisch|technisch|handwerklich|gewerblich"
+                             r"|anerkannt|einschlägig|fundiert)e[nr]?)\W+(?:\w+\W+){0,3}(?!facharzt|hochschul|universit)\w*ausbildung\b"
+                             r"|ausbildung\W+(?:als|zum|zur)\b|(?:completed|finished|successful\w*)\W+(?:\w+\W+){0,3}(?:vocational|apprenticeship)"
+                             r"|vocational (?:training|education|qualification) (?:as|in)\b|apprenticeship as\b")
+# Q1145: „oder vergleichbare Qualifikation“ entscheidet die KI
+_GLEICH_WORTE = ("vergleichbar", "gleichwertig", "ähnlich", "äquivalent", "comparable", "equivalent", "similar")
+_GLEICHWERTIG = f"(?:{'|'.join(_GLEICH_WORTE)})"
+_VERGLEICHBAR = re.compile(_GLEICHWERTIG + r"\w*\W+(?:\w+\W+){0,2}(?:qualifi|abschluss|\w*ausbildung|weiterbildung|aus-|beruf|education)"
+                           r"|\b(?:oder|bzw\.?|or)\W+(?:etwas\W+)?" + _GLEICHWERTIG + r"(?:e[srnm]?)?\s*(?:[.,;:)\n]|$|abgeschlossen)")
+# Sicherheitsfachkraft ist eine Zusatzausbildung für Ingenieure, Techniker und Meister (§ 7 ASiG)
+_TITEL_SCHUTZ = re.compile(r"arzt|ärzt|ingenieur|engineer|jurist|anwalt|anwält|referendar|wissenschaftl|professor|psycholog|apotheker"
+                           r"|architekt|consultant|scientist|pädagog|lehrkraft|lehrer|dozent|sprachmittler|arbeitssicherheit|sifa")
+
+
+def studium_regel(titel, text):
+    """„ja“ (Studium verlangt, keine Ausbildung genannt), „nein“ (nur Ausbildung verlangt) oder None = entscheidet die KI."""
+    if len(text or "") < STUDIUM_MIN_ZEICHEN:
+        return None
+    klein = text.lower()
+    kurz = any(m.search(klein) for m in _STUDIUM_KURZ)
+    if kurz or any(w in klein for w in _STUDIUM_BREIT):
+        if _AUSBILDUNG_BREIT.search(klein):
+            return None
+        return "ja" if kurz or any(w in klein for w in _STUDIUM_ENG) or _STUDIUM_ENG_MUSTER.search(klein) else None
+    if not any(w in klein for w in ("ausbildung", "vocational", "apprenticeship")) or not _AUSBILDUNG_ENG.search(klein):
+        return None
+    if "pädagog" in klein and _SOZIALBERUF.search(klein) or any(w in klein for w in _GLEICH_WORTE) and _VERGLEICHBAR.search(klein):
+        return None
+    return None if _TITEL_SCHUTZ.search((titel or "").lower()) else "nein"
 
 
 def jahresgehalt(gehalt):
@@ -155,15 +202,15 @@ def familie_ergaenzen(eigentuemer, kis):
     return eigentuemer + ["familie"] if ist and "familie" not in eigentuemer else eigentuemer
 
 
-# Spalten aus Migration 033, die aenderungen() schreibt (gelesen werden sie zum Vergleich).
+# Spalten aus Migration 033 und 009 (studium), die aenderungen() schreibt (gelesen werden sie zum Vergleich).
 SPALTEN = ("f_gehalt_min", "f_gehalt_max", "f_erfahrung", "f_abschluss", "f_fuehrung", "f_vertrieb", "f_buerotage",
            "f_remote_gebiet", "f_workation", "f_befristet", "f_urlaubstage", "f_variabel", "f_vermittler",
            "f_kundenbranche", "f_ghost", "dublette_von", "gruppe_staedte", "gruppe_remote",
-           "f_schaetz_min", "f_schaetz_max", "f_schaetz_quelle", "f_schaetz_anzahl")
+           "f_schaetz_min", "f_schaetz_max", "f_schaetz_quelle", "f_schaetz_anzahl", "studium")
 
 
 def aenderungen(stellen, geschlossene, heute):
-    """Je Stellen-ID nur abweichende Filterwerte, Dubletten, Gehaltsschätzungen und Erfahrungskorrekturen."""
+    """Je Stellen-ID nur abweichende Filterwerte, Dubletten, Gehaltsschätzungen, Erfahrungskorrekturen und Studium per Regel."""
     index = geschlossen_index(geschlossene)
     werte = {s["id"]: filterwerte(s, heute, index) for s in stellen}
     for i, d in dubletten(stellen).items():
@@ -171,11 +218,17 @@ def aenderungen(stellen, geschlossene, heute):
     # Dubletten nicht mitzählen: eine Anzeige in drei Städten sind nicht "3 Anzeigen derselben Firma".
     mit_angabe = [{**s, **werte[s["id"]]} for s in stellen
                   if werte[s["id"]]["f_gehalt_min"] is not None and werte[s["id"]]["dublette_von"] is None]
-    erg = {}
-    for s in stellen:
+    erg, nein = {}, 0
+    for s in sorted(stellen, key=lambda s: crc32(s["id"].encode())):  # gemischt: die ersten „nein“ sollen nicht alle von Firmen mit A kommen
         w = werte[s["id"]]
         g = schaetze({**s, **w}, mit_angabe) or {}
         w.update({f"f_schaetz_{k}": g.get(k) for k in ("min", "max", "quelle", "anzahl")})
+        text = s.get("text") or als_text(s.get("abschnitte"))
+        if text and s.get("ki") is None and s.get("studium") in (None, "ja"):  # die KI hat Vorrang; gekürzter Text ändert nichts
+            urteil = studium_regel(s.get("titel"), text)
+            nein += urteil == "nein"
+            if urteil != "nein" or nein <= STUDIUM_NEIN_JE_LAUF:
+                w["studium"] = urteil
         diff = {k: v for k, v in w.items() if s.get(k) != v}
         if diff:
             erg[s["id"]] = diff

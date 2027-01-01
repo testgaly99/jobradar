@@ -210,7 +210,7 @@ def _mit_wikidata_original(monkeypatch, fehler):
     monkeypatch.setattr(db, "geschlossene_notizen", lambda h: {})
     monkeypatch.setattr(db, "schreibe_werte", lambda *a: 0)
     monkeypatch.setattr(db, "firmen_werte", lambda: [{"wikidata_id": "Q1001", "eigentuemer": None}])
-    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: [])
+    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: {})
     monkeypatch.setattr(run.filterwerte, "firmenwerte", lambda *a: [])
     monkeypatch.setattr(run, "wende_korrekturen_an", lambda f, p: [])
     run.LAUFSTAND.update({"fremd": [], "eigene": []})

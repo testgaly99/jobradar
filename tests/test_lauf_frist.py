@@ -115,7 +115,7 @@ def test_filterwerte_wikidata_haelt_vor_dem_naechsten_buendel(monkeypatch):
     monkeypatch.setattr(db, "geschlossene_notizen", lambda h: {})
     monkeypatch.setattr(db, "schreibe_werte", lambda *a: 0)
     monkeypatch.setattr(db, "firmen_werte", lambda: [{"wikidata_id": f"Q{i}", "eigentuemer": None} for i in range(250)])
-    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: [])
+    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: {})
     monkeypatch.setattr(run.filterwerte, "firmenwerte", lambda *a: [])
     monkeypatch.setattr(run, "wende_korrekturen_an", lambda f, p: [])
     fragen = []
@@ -265,3 +265,15 @@ def test_platzwart_laeuft_nach_fertigen_filterwerten(aufbau, monkeypatch):
     aufrufe = []
     monkeypatch.setattr(run, "_platzwart", lambda: aufrufe.append(1) or {})
     assert run.lauf("2026-12-11", d)["platz"] == {} and aufrufe == [1]
+
+
+def test_filterwerte_melden_studium_regel(monkeypatch):
+    monkeypatch.setattr(db, "ki_version_da", lambda: True)
+    monkeypatch.setattr(db, "filter_stellen", lambda s: [])
+    monkeypatch.setattr(db, "geschlossene_notizen", lambda h: [])
+    monkeypatch.setattr(db, "firmen_werte", lambda: [])
+    monkeypatch.setattr(db, "schreibe_werte", lambda t, s, p, stopp: len(p))
+    monkeypatch.setattr(run, "wende_korrekturen_an", lambda f, p: [])
+    monkeypatch.setattr(run.filterwerte, "aenderungen", lambda *a: {
+        "a": {"studium": "nein"}, "b": {"studium": "ja"}, "c": {"studium": "nein"}, "d": {"studium": None}, "e": {"f_ghost": []}})
+    assert run._filterwerte("2026-12-11", [], run.Path("."))["studium_regel"] == {"nein": 2, "ja": 1}

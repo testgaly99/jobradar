@@ -8,7 +8,7 @@ _BEZUG = re.compile(r"experience|erfahrung", re.I)
 _PROFIL = {"profil", "dein profil", "ihr profil", "anforderungen", "deine anforderungen", "ihre anforderungen",
            "qualifikationen", "deine qualifikationen", "ihre qualifikationen",
            "your profile", "requirements", "qualifications", "minimum qualifications", "required qualifications"}
-MAX_ERFAHRUNGSJAHRE = 50  # Höhere Zahlen in Anzeigen sind in der Regel Unternehmensgeschichte.
+MAX_ERFAHRUNGSJAHRE = 15  # Darüber fast immer Firmenalter („Mit 35 Jahren Erfahrung sind wir …“) oder Mindestalter (gezählt 31.12.2026)
 
 _NIVEAU = [(r"\b([ABC][12])\b", None), (r"flie(?:ß|ss)end|fluent(?:ly)?", "fließend"),
            (r"verhandlungssicher", "verhandlungssicher"), (r"muttersprach\w*|native", "Muttersprache")]
