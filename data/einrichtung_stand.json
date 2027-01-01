@@ -2209,11 +2209,6 @@
     "suche": 3,
     "korrektur_hash": "14a62b5e331cf5333f01b5473fc1e3b3345083230f82c384fa8abf5446b38ad1"
   },
-  "SCHNEIDER": {
-    "datum": "2026-12-10",
-    "suche": 2,
-    "korrektur_hash": "89a9ea517193678325589ff14ad5b51bc8906730ddb6d638bc8a6c1502deb654"
-  },
   "SFC Energy": {
     "datum": "2026-12-27",
     "suche": 3,
@@ -2736,5 +2731,10 @@
     "datum": "2026-12-31",
     "suche": 3,
     "korrektur_hash": "aefee06d2a3368c814db12f4b520ff69fe8a4fb6c5db7070b539c237b62bf7df"
+  },
+  "SCHNEIDER": {
+    "datum": "2027-01-01",
+    "suche": 3,
+    "korrektur_hash": "89a9ea517193678325589ff14ad5b51bc8906730ddb6d638bc8a6c1502deb654"
   }
 }
